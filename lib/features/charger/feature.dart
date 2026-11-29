@@ -39,7 +39,7 @@ class ChargerFeature extends Feature {
 
   @override
   Future<List<MapPoint>> mapPoints(Complex c) async {
-    final set = await stationsOf(c.areaId);
+    final set = await stationsOf(c.areaId, at: c);
     final near = set.all.where((s) => meters(c.pos, s.pos) <= 3000).toList()
       ..sort((a, b) => meters(c.pos, a.pos).compareTo(meters(c.pos, b.pos)));
     return [
@@ -63,7 +63,7 @@ class _NearCard extends StatelessWidget {
 
   // (가장 가까운 빈 곳, 그곳 빈 칸, 가까운 5곳 빈 칸 합, 지금 상태를 받았는지)
   Future<(Station, int, int, bool)?> _load() async {
-    final set = await stationsOf(c.areaId);
+    final set = await stationsOf(c.areaId, at: c);
     await loadMyPlugs();
     final mine = myPlugs.value;
     final near = set.all.where((s) => meters(c.pos, s.pos) <= 3000 && s.pick(plugs: mine).isNotEmpty).toList()

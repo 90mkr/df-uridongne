@@ -94,7 +94,7 @@ class _ChargerPageState extends State<ChargerPage> {
   Future<void> _load() async {
     final first = await loadMyPlugs();
     await Future.wait([loadPrices(), loadTimer()]);
-    final s = await stationsOf(c.areaId);
+    final s = await stationsOf(c.areaId, at: c);
     if (!mounted) return;
     final near2 = s.all.where((x) => meters(c.pos, x.pos) <= 2000).length;
     setState(() {

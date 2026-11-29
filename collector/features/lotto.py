@@ -16,6 +16,7 @@
 import json
 import math
 import os
+import sys
 import re
 import time
 import urllib.parse
@@ -373,7 +374,11 @@ def match_win(shop, wins):
 
 
 def build_areas(stores, latest):
-    reg = load(REGIONS, {})
+    # 전국 동네(대표님 11-29 「제주 마라도까지」) — 1등 나온 집은 공개 자료라 전국, 카카오 판매점은 예전 동네만(앱이 그 자리에서 찾음)
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    import regions_nat
+    reg = regions_nat.load()
+    kakao_ok = regions_nat.local_ready()
     areas = [(s.get("name", ""), a) for s in reg.get("sido", []) for a in s.get("areas", [])]
     stamp = datetime.now(KST).strftime("%Y-%m-%d %H:%M")
     for sido, a in areas:
@@ -390,7 +395,7 @@ def build_areas(stores, latest):
             path = os.path.join(OUT, f"area_{a['id']}.json")
             old = load(path, {})
             shops = old.get("shops", [])
-            if a.get("collect") or a.get("ready"):
+            if a["id"] in kakao_ok:
                 got = kakao_shops(grow(box, 1.0))
                 if got:
                     shops = got

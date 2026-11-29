@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../core/data.dart';
+import '../../core/kk.dart';
 
 // ---------------- 당첨번호 ----------------
 class Draw {
@@ -114,9 +115,9 @@ final Map<String, AreaLotto> _areas = {};
 int _i(dynamic v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
 double? _d(dynamic v) => v is num ? v.toDouble() : double.tryParse('$v');
 
-Future<AreaLotto> loadArea(String areaId) async {
+Future<AreaLotto> loadArea(String areaId, {Complex? at}) async {
   final have = _areas[areaId];
-  if (have != null) return have;
+  if (have != null) return at != null && have.shops.isEmpty ? AreaLotto(have.wins, await _liveShops(at, have.wins), have.upto) : have;
   final j = await getJson('${dataBase}lotto/area_$areaId.json');
   final wins = <Store>[];
   final shops = <Store>[];
@@ -147,7 +148,28 @@ Future<AreaLotto> loadArea(String areaId) async {
   }
   final a = AreaLotto(wins, shops, j is Map ? _i(j['upto']) : 0);
   if (j is Map) _areas[areaId] = a;
+  if (at != null && shops.isEmpty) return AreaLotto(wins, await _liveShops(at, wins), a.upto);
   return a;
+}
+
+// 전국: 판매점은 그 자리 둘레에서 카카오로 바로 (저장 안 함) — 1등 나온 집과 이름·거리로 이어 붙임 (대표님 11-29)
+Future<List<Store>> _liveShops(Complex c, List<Store> wins) async {
+  final at = {'x': '${c.lng}', 'y': '${c.lat}', 'radius': '3000', 'sort': 'distance'};
+  final r = await Future.wait([kkAll('keyword', {...at, 'query': '복권'}, pages: 2), kkAll('keyword', {...at, 'query': '로또'}, pages: 2)]);
+  final seen = <String>{};
+  final out = <Store>[];
+  for (final d in [...r[0], ...r[1]]) {
+    final n = '${d['place_name'] ?? ''}', cat = '${d['category_name'] ?? ''}';
+    if (!(cat.contains('복권') || n.contains('복권') || n.contains('로또'))) continue;
+    final id = '${d['id'] ?? ''}';
+    final y = double.tryParse('${d['y']}'), x = double.tryParse('${d['x']}');
+    if (id.isEmpty || y == null || x == null || !seen.add(id)) continue;
+    final p = LatLng(y, x);
+    final w = wins.where((w) => meters(w.pos, p) < 40).firstOrNull;
+    final road = '${d['road_address_name'] ?? ''}';
+    out.add(Store(id: id, name: n, addr: road.isNotEmpty ? road : '${d['address_name'] ?? ''}', tel: '${d['phone'] ?? ''}', lat: y, lng: x, wins: w?.wins ?? 0));
+  }
+  return out;
 }
 
 // ---------------- 등수 ----------------

@@ -64,6 +64,7 @@ jobs:
           AIRKOREA_KEY: ${{ secrets.AIRKOREA_KEY }}
           EV_KEY: ${{ secrets.EV_KEY }}
           NEIS_KEY: ${{ secrets.NEIS_KEY }}
+          VWORLD_KEY: ${{ secrets.VWORLD_KEY }} # 학교 좌표 (전국, 11-29)
           KOPIS_KEY: ${{ secrets.KOPIS_KEY }}
           KRIC_KEY: ${{ secrets.KRIC_KEY }}
           YOUTH_KEY: ${{ secrets.YOUTH_KEY }} # 지원금 「청년정책」 칸 (온통청년 오픈API, 없으면 건너뜀)

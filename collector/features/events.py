@@ -11,6 +11,7 @@
 import json
 import math
 import os
+import sys
 import time
 import urllib.parse
 import urllib.request
@@ -93,10 +94,13 @@ def main():
         if len(its) < 1000:
             break
     print(f"문화축제 표준데이터 {len(std)}건")
-    reg = json.load(open(os.path.join(DATA, "regions.json"), encoding="utf-8"))
+    # 전국 동네 (대표님 11-29)
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    import regions_nat
+    reg = regions_nat.load()
     for s in reg["sido"]:
         for a in s["areas"]:
-            if not a.get("bbox") or not a.get("ready"):
+            if not a.get("bbox"):
                 continue
             x1, y1, x2, y2 = a["bbox"]
             mid = ((y1 + y2) / 2, (x1 + x2) / 2)

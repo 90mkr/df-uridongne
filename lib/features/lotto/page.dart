@@ -43,7 +43,7 @@ class _LottoPageState extends State<LottoPage> {
   }
 
   Future<void> _load() async {
-    final r = await Future.wait([loadDraws(), loadArea(c.areaId), loadMine()]);
+    final r = await Future.wait([loadDraws(), loadArea(c.areaId, at: c), loadMine()]);
     if (!mounted) return;
     setState(() {
       draws = r[0] as Draws?;

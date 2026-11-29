@@ -76,3 +76,22 @@ Future<List<Complex>> kkComplexes({String q = '', LatLng? near}) async {
   if (near != null) out.sort((a, b) => meters(near, a.pos).compareTo(meters(near, b.pos)));
   return out;
 }
+
+/// 이 자리의 시군구 코드 5자리 (예: 강남구 11680) — 전국 동네(k<코드>)면 그대로, 아니면 카카오 행정구역으로 (대표님 11-29 전국)
+final Map<String, String> _sgg = {};
+Future<String> sggOf(Complex c) async {
+  final m = RegExp(r'^k(\d{5})').firstMatch(c.areaId);
+  if (m != null) return m.group(1)!;
+  if (c.areaId == 'songdo') return '28185';
+  final key = '${c.lat.toStringAsFixed(3)},${c.lng.toStringAsFixed(3)}';
+  final have = _sgg[key];
+  if (have != null) return have;
+  final j = await kkGet('v2/local/geo/coord2regioncode.json', {'x': '${c.lng}', 'y': '${c.lat}'});
+  var code = '';
+  for (final d in (j?['documents'] as List? ?? const [])) {
+    if (d is Map && d['region_type'] == 'B') code = '${d['code'] ?? ''}';
+  }
+  code = code.length >= 5 ? code.substring(0, 5) : '';
+  if (code.isNotEmpty) _sgg[key] = code;
+  return code;
+}

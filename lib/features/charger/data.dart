@@ -12,6 +12,7 @@ import '../../core/data.dart';
 import '../../core/dg.dart';
 import '../../core/fb.dart';
 import '../../core/keys.dart';
+import '../../core/kk.dart';
 
 // ---------------- 충전기 ----------------
 // 상태: 1 통신이상 · 2 충전대기(빔) · 3 충전 중 · 4 운영중지 · 5 점검 중 · 9 상태 미확인
@@ -176,10 +177,14 @@ class StationSet {
 
 final Map<String, StationSet> _cache = {};
 
-// 동네의 충전소 (자동 제작이 모아 둔 것)
-Future<StationSet> stationsOf(String areaId) async {
+// 동네의 충전소 (자동 제작이 모아 둔 것) — 없으면(전국) at 둘레 시군구를 바로 부른다
+Future<StationSet> stationsOf(String areaId, {Complex? at}) async {
   final have = _cache[areaId];
   if (have != null) return have;
+  if (at != null) {
+    final j = await getJson('${dataBase}charger/$areaId.json');
+    if (j is! Map) return _liveSet(at);
+  }
   final j = await getJson('${dataBase}charger/$areaId.json');
   final set = StationSet(
     [for (final x in (j is Map ? (j['s'] as List? ?? const []) : const []))
@@ -189,6 +194,56 @@ Future<StationSet> stationsOf(String areaId) async {
     j is Map && j['live'] == true,
   );
   if (set.all.isNotEmpty) _cache[areaId] = set;
+  return set;
+}
+
+// ---------------- 전국: 시군구 충전소를 바로 받기 (대표님 11-29) ----------------
+const _kind = {'A0': '공공시설', 'B0': '주차시설', 'C0': '휴게시설', 'D0': '관광시설', 'E0': '상업시설', 'F0': '차량정비시설', 'G0': '기타시설', 'H0': '공동주택', 'I0': '근린생활시설', 'J0': '교육문화시설'};
+final Map<String, StationSet> _liveSets = {};
+
+Future<StationSet> _liveSet(Complex c) async {
+  if (!canLive) return const StationSet([], '', false);
+  final sgg = await sggOf(c);
+  if (sgg.isEmpty) return const StationSet([], '', false);
+  final have = _liveSets[sgg];
+  if (have != null) return have;
+  final st = <String, Map<String, dynamic>>{};
+  for (var page = 1; page <= 3; page++) {
+    List rows = const [];
+    try {
+      final r = await dgGet('$_api?pageNo=$page&numOfRows=9999&dataType=JSON&zcode=${sgg.substring(0, 2)}&zscode=$sgg', cache: 3600);
+      if (r.statusCode == 200) rows = _items(jsonDecode(utf8.decode(r.bodyBytes)));
+    } catch (_) {}
+    for (final r in rows) {
+      if (r is! Map || '${r['delYn'] ?? 'N'}'.toUpperCase() == 'Y') continue;
+      final id = '${r['statId'] ?? ''}'.trim();
+      final y = double.tryParse('${r['lat']}'), x = double.tryParse('${r['lng']}');
+      if (id.isEmpty || y == null || x == null) continue;
+      final s = st.putIfAbsent(id, () {
+        final loc = '${r['location'] ?? ''}'.trim();
+        return {
+          'i': id,
+          'n': '${r['statNm'] ?? ''}'.trim(),
+          'a': '${r['addr'] ?? ''}'.trim(),
+          'd': loc == 'null' ? '' : loc,
+          'y': y,
+          'x': x,
+          'b': '${r['busiNm'] ?? ''}'.trim(),
+          'tel': '${r['busiCall'] ?? ''}'.trim(),
+          't': '${r['useTime'] ?? ''}'.trim(),
+          'p': '${r['parkingFree'] ?? ''}'.toUpperCase() == 'Y' ? 1 : 0,
+          'l': '${r['limitYn'] ?? 'N'}'.toUpperCase() == 'Y' ? ('${r['limitDetail'] ?? ''}'.trim().isEmpty ? '이용 제한' : '${r['limitDetail']}'.trim()) : '',
+          'k': _kind['${r['kind'] ?? ''}'.trim()] ?? '',
+          'z': '${r['zcode'] ?? ''}'.trim(),
+          'c': <List>[],
+        };
+      });
+      (s['c'] as List).add(['${r['chgerId'] ?? ''}', '${r['chgerType'] ?? ''}'.padLeft(2, '0'), int.tryParse('${r['output']}') ?? 0, int.tryParse('${r['stat']}') ?? 9, '${r['statUpdDt'] ?? ''}']);
+    }
+    if (rows.length < 9999) break;
+  }
+  final set = StationSet([for (final x in st.values) if (Station.fromJson(x) case final s?) s], '', true);
+  if (set.all.isNotEmpty) _liveSets[sgg] = set;
   return set;
 }
 

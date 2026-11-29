@@ -33,7 +33,7 @@ class LottoFeature extends Feature {
   // 지도 탭: 단지 3km 안 1등 나온 집
   @override
   Future<List<MapPoint>> mapPoints(Complex c) async {
-    final a = await loadArea(c.areaId);
+    final a = await loadArea(c.areaId, at: c);
     return [
       for (final s in a.wins)
         if (meters(c.pos, s.pos) <= kNear)
