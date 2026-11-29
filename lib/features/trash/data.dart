@@ -6,6 +6,7 @@ import 'package:cloud_firestore/cloud_firestore.dart' as fs;
 import 'package:flutter/foundation.dart';
 
 import '../../core/data.dart';
+import '../../core/kk.dart';
 import '../../core/fb.dart';
 
 // 종류: g 일반(종량제) · f 음식물 · r 재활용 · b 대형(일시적 다량)
@@ -161,7 +162,17 @@ Future<(String?, List<String>, String)> _codeOf(Complex c) async {
   }
   // 직접 넣은 단지 등: 주소의 「인천 연수구」로 찾기
   final idx = await _get('index.json');
-  final w = c.addr.trim().split(RegExp(r'\s+'));
+  var addr = c.addr.trim();
+  // 주소가 없는 「지금 내 위치」·전국 단지: 좌표로 시·구 이름을 바로 알아냄 (대표님 11-29 전국)
+  if (addr.split(RegExp(r'\s+')).length < 2) {
+    final j = await kkGet('v2/local/geo/coord2regioncode.json', {'x': '${c.lng}', 'y': '${c.lat}'});
+    final docs = j?['documents'];
+    if (docs is List && docs.isNotEmpty && docs.first is Map) {
+      final d = docs.first as Map;
+      addr = '${d['region_1depth_name'] ?? ''} ${d['region_2depth_name'] ?? ''}'.trim();
+    }
+  }
+  final w = addr.split(RegExp(r'\s+'));
   if (idx is Map && w.length >= 2) {
     final sido = w[0].length >= 2 ? w[0].substring(0, 2) : w[0];
     for (final g in (idx['gu'] as List? ?? const [])) {

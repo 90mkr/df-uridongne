@@ -194,7 +194,7 @@ Future<List<Shop>> shopsOf(String areaId, {Complex? at}) async {
     return c == null ? const [] : _liveShops(c);
   }
   final have = _cache[areaId];
-  if (have != null) return have.isEmpty && at != null ? _liveShops(at) : have;
+  if (have != null) return have.isEmpty && at != null ? _liveShops(at) : _withPublic(have, at);
   final r = await Future.wait([getJson('$storeBase$areaId.json'), getJson('$kKokpleDataUrl$areaId.json')]);
   final j = r[0] is Map ? r[0] as Map : const {};
   final list = <Shop>[
@@ -240,7 +240,28 @@ Future<List<Shop>> shopsOf(String areaId, {Complex? at}) async {
   _cache[areaId] = list;
   // 사장님 직접 관리 표시 (있으면)
   _loadOwned(areaId, byId);
-  return list;
+  return _withPublic(list, at);
+}
+
+// 전국 자료(소상공인 상가정보)에는 주민센터·구청·우체국 같은 공공기관이 없다 → 그 자리 둘레 공공기관만 카카오에서 바로 붙임 (대표님 11-29 신사동 주민센터)
+final Map<String, List<Shop>> _pubLive = {};
+Future<List<Shop>> _withPublic(List<Shop> list, Complex? at) async {
+  if (at == null || list.any((s) => s.cats.contains('public'))) return list;
+  final key = 'pub_${at.id}';
+  var pub = _pubLive[key];
+  if (pub == null) {
+    final docs = await kkAll('category', {'x': '${at.lng}', 'y': '${at.lat}', 'radius': '3000', 'sort': 'distance', 'category_group_code': 'PO3'});
+    pub = <Shop>[];
+    for (final d in docs) {
+      final id = '${d['id'] ?? ''}';
+      final lat = double.tryParse('${d['y']}'), lng = double.tryParse('${d['x']}');
+      if (id.isEmpty || lat == null || lng == null) continue;
+      final road = '${d['road_address_name'] ?? ''}';
+      pub.add(Shop(id, '${d['place_name'] ?? ''}'.trim(), ['public'], '${d['category_name'] ?? ''}'.split('>').last.trim(), road.isNotEmpty ? road : '${d['address_name'] ?? ''}', '${d['phone'] ?? ''}'.trim(), lat, lng));
+    }
+    if (pub.isNotEmpty) _pubLive[key] = pub;
+  }
+  return pub.isEmpty ? list : [...list, ...pub];
 }
 
 // 콕플 맛집(카카오 번호)과 공공데이터 가게(다른 번호)를 이름·거리로 이어 붙이기

@@ -9,6 +9,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../core/data.dart';
+import '../../core/kk.dart';
 import '../../core/theme.dart';
 
 // ---------------- 검색 화면 주소 (web/postcode.html) ----------------
@@ -26,7 +27,7 @@ final Map<String, Map<String, dynamic>> _zips = {};
 
 // [우편번호, 도로명, 지번, 건물 이름] — 아직 못 모은 단지는 null
 Future<List<String>?> complexZip(Complex c) async {
-  if (c.areaId.isEmpty) return null;
+  if (c.areaId.isEmpty) return _zipLive(c);
   var m = _zips[c.areaId];
   if (m == null) {
     final j = await getJson('${dataBase}postcode/${c.areaId}.json');
@@ -35,7 +36,20 @@ Future<List<String>?> complexZip(Complex c) async {
   }
   final v = m[c.id];
   if (v is List && v.isNotEmpty && '${v[0]}'.isNotEmpty) return [for (final x in v) '$x'];
-  return null;
+  return _zipLive(c);
+}
+
+// 아직 안 모은 동네(전국): 단지 좌표로 카카오 주소를 바로 불러 우편번호를 화면에만 보여 줌 (저장 안 함, 대표님 11-29 전국)
+Future<List<String>?> _zipLive(Complex c) async {
+  final j = await kkGet('v2/local/geo/coord2address.json', {'x': '${c.lng}', 'y': '${c.lat}'});
+  final docs = j?['documents'];
+  if (docs is! List || docs.isEmpty || docs.first is! Map) return null;
+  final d = docs.first as Map;
+  final road = d['road_address'] is Map ? d['road_address'] as Map : const {};
+  final jb = d['address'] is Map ? d['address'] as Map : const {};
+  final zip = '${road['zone_no'] ?? ''}';
+  if (zip.isEmpty) return null;
+  return [zip, '${road['address_name'] ?? ''}', '${jb['address_name'] ?? ''}', '${road['building_name'] ?? ''}'];
 }
 
 // ---------------- 주소 하나 ----------------
@@ -222,7 +236,7 @@ class PostPlace {
 final Map<String, List<PostPlace>> _places = {};
 
 Future<List<PostPlace>> postPlaces(Complex c) async {
-  if (c.areaId.isEmpty) return [];
+  if (c.areaId.isEmpty) return _placesLive(c);
   final have = _places[c.areaId];
   if (have != null) return have;
   final j = await getJson('${dataBase}postcode/po_${c.areaId}.json');
@@ -232,7 +246,37 @@ Future<List<PostPlace>> postPlaces(Complex c) async {
         PostPlace('${x['id']}', '${x['k']}', '${x['n']}', '${x['a'] ?? ''}', '${x['t'] ?? ''}', (x['y'] as num).toDouble(), (x['x'] as num).toDouble()),
   ];
   if (l.isNotEmpty) _places[c.areaId] = l;
-  return l;
+  return l.isNotEmpty ? l : _placesLive(c);
+}
+
+// 아직 안 모은 동네(전국): 우체국·CU·GS25 를 그 자리 둘레에서 바로 찾기 (저장 안 함)
+Future<List<PostPlace>> _placesLive(Complex c) async {
+  final at = {'x': '${c.lng}', 'y': '${c.lat}', 'sort': 'distance'};
+  final r = await Future.wait([
+    kkAll('keyword', {...at, 'query': '우체국', 'radius': '5000'}, pages: 2),
+    kkAll('keyword', {...at, 'query': 'CU', 'radius': '1500'}, pages: 1),
+    kkAll('keyword', {...at, 'query': 'GS25', 'radius': '1500'}, pages: 1),
+  ]);
+  final seen = <String>{};
+  final out = <PostPlace>[];
+  for (var i = 0; i < r.length; i++) {
+    for (final d in r[i]) {
+      final n = '${d['place_name'] ?? ''}', cat = '${d['category_name'] ?? ''}';
+      String? k;
+      if (i == 0) {
+        if ((n.contains('우체국') || n.contains('우편취급국')) && cat.contains('우체국') && !n.contains('택배') && !n.contains('보험')) k = 'po';
+      } else if (cat.contains('편의점')) {
+        final u = n.toUpperCase();
+        k = u.startsWith('CU') ? 'cu' : (u.startsWith('GS25') ? 'gs' : null);
+      }
+      final lat = double.tryParse('${d['y']}'), lng = double.tryParse('${d['x']}');
+      final id = '${d['id'] ?? ''}';
+      if (k == null || lat == null || lng == null || id.isEmpty || !seen.add(id)) continue;
+      final road = '${d['road_address_name'] ?? ''}';
+      out.add(PostPlace(id, k, n, road.isNotEmpty ? road : '${d['address_name'] ?? ''}', '${d['phone'] ?? ''}', lat, lng));
+    }
+  }
+  return out;
 }
 
 // ---------------- 이 폴더 전용 그림 (가는 선 + 옅은 면) ----------------
