@@ -172,8 +172,10 @@ Future<List<Stop>> stopsNear(Complex c) async {
   // 서울은 TAGO 에 없어 서울시 버스정보시스템으로 (대표님 11-29)
   if (inSeoul(c.pos)) {
     final l = await _seoulNear(c.pos);
-    if (l.isNotEmpty) _nearLive[c.id] = l;
-    return l;
+    if (l.isNotEmpty) {
+      _nearLive[c.id] = l;
+      return l;
+    }
   }
   final items = await _call('BusSttnInfoInqireService/getCrdntPrxmtSttnList',
       {'gpsLati': c.lat.toStringAsFixed(6), 'gpsLong': c.lng.toStringAsFixed(6), 'numOfRows': '40', 'pageNo': '1'},
