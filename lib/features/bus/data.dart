@@ -13,6 +13,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 
 import '../../core/data.dart';
@@ -168,6 +169,12 @@ Future<List<Stop>> stopsNear(Complex c) async {
   // 2) 바로 부르기
   final have = _nearLive[c.id];
   if (have != null) return have;
+  // 서울은 TAGO 에 없어 서울시 버스정보시스템으로 (대표님 11-29)
+  if (inSeoul(c.pos)) {
+    final l = await _seoulNear(c.pos);
+    if (l.isNotEmpty) _nearLive[c.id] = l;
+    return l;
+  }
   final items = await _call('BusSttnInfoInqireService/getCrdntPrxmtSttnList',
       {'gpsLati': c.lat.toStringAsFixed(6), 'gpsLong': c.lng.toStringAsFixed(6), 'numOfRows': '40', 'pageNo': '1'},
       keep: const Duration(hours: 12));
@@ -187,6 +194,7 @@ List<Stop> _sorted(List<Stop> l, LatLng p) => l..sort((a, b) => meters(p, a.pos)
 
 // ---------------- 도착 ----------------
 Future<List<Arrival>?> arrivals(Stop s) async {
+  if (s.city == kSeoulCity) return _seoulArrivals(s);
   final items = await _call('ArvlInfoInqireService/getSttnAcctoArvlPrearngeInfoList', {'cityCode': '${s.city}', 'nodeId': s.id, 'numOfRows': '60', 'pageNo': '1'});
   if (items == null) return null;
   final out = [
@@ -272,6 +280,7 @@ Future<List<RouteStop>> routeStops(int city, String routeId) async {
 }
 
 Future<List<BusOnRoute>?> busesOn(int city, String routeId) async {
+  if (city == kSeoulCity) return null;
   final items = await _call('BusLcInfoInqireService/getRouteAcctoBusLcList', {'cityCode': '$city', 'routeId': routeId, 'numOfRows': '100', 'pageNo': '1'});
   if (items == null) return null;
   return [
@@ -297,6 +306,7 @@ Future<List<String>> _routeIdsAt(Stop s) async {
 }
 
 Future<String> towardOf(Stop s, [List<Arrival> arr = const []]) async {
+  if (s.city == kSeoulCity) return _seoulToward[s.id] ?? '';
   final have = _toward[s.id];
   if (have != null) return have;
   final ids = <String>{for (final a in arr.take(2)) if (a.routeId.isNotEmpty) a.routeId};
@@ -387,4 +397,65 @@ Future<bool> toggleFavRoute(int city, String routeId, String no, {Stop? stop, St
   }
   await prefSet('bus.favRoutes', jsonEncode(l.take(20).toList()));
   return i < 0;
+}
+
+
+// ---------------- 서울 (서울시 버스정보시스템 ws.bus.go.kr — 다리 /sb/ 경유, 공공데이터포털 같은 열쇠) ----------------
+const kSeoulCity = 1100; // TAGO 도시 번호와 겹치지 않는 서울 표시
+bool inSeoul(LatLng p) => p.latitude > 37.42 && p.latitude < 37.72 && p.longitude > 126.76 && p.longitude < 127.19;
+final Map<String, String> _seoulToward = {};
+
+Future<List<Map>?> _sb(String path, Map<String, String> q, {int cache = 30}) async {
+  if (kDataProxy.isEmpty) return null;
+  final qs = Uri(queryParameters: {...q, 'resultType': 'json', '_c': '$cache'}).query;
+  try {
+    final r = await http.get(Uri.parse('$kDataProxy/sb/$path?$qs'), headers: dgHeaders).timeout(const Duration(seconds: 10));
+    if (r.statusCode != 200) return null;
+    final j = jsonDecode(utf8.decode(r.bodyBytes));
+    final head = j is Map ? j['msgHeader'] : null;
+    final code = head is Map ? '${head['headerCd'] ?? ''}' : '';
+    if (code != '0' && code != '4') return null; // 4: 결과 없음
+    final it = (j['msgBody'] as Map?)?['itemList'];
+    if (it is List) return [for (final x in it) if (x is Map) x];
+    if (it is Map) return [it];
+    return const [];
+  } catch (_) {
+    return null;
+  }
+}
+
+Future<List<Stop>> _seoulNear(LatLng p) async {
+  final items = await _sb('stationinfo/getStationByPos', {'tmX': p.longitude.toStringAsFixed(6), 'tmY': p.latitude.toStringAsFixed(6), 'radius': '700'}, cache: 43200);
+  final out = <Stop>[];
+  for (final x in items ?? const <Map>[]) {
+    final y = _d(x['gpsY']), lng = _d(x['gpsX']);
+    final ars = _s(x['arsId']);
+    if (y == null || lng == null || ars.isEmpty || ars == '0') continue;
+    out.add(Stop(id: ars, name: _s(x['stationNm']), no: ars, city: kSeoulCity, pos: LatLng(y, lng)));
+  }
+  return _sorted(out, p).take(10).toList();
+}
+
+Future<List<Arrival>?> _seoulArrivals(Stop s) async {
+  final items = await _sb('stationinfo/getStationByUid', {'arsId': s.id});
+  if (items == null) return null;
+  const types = {'1': '공항', '2': '마을', '3': '간선', '4': '지선', '5': '순환', '6': '광역', '7': '인천', '8': '경기', '0': '공용'};
+  final out = <Arrival>[];
+  for (final x in items) {
+    final nx = _s(x['nxtStn']);
+    if (nx.isNotEmpty) _seoulToward[s.id] = '$nx 방면';
+    final msg = _s(x['arrmsg1']);
+    if (msg.contains('운행종료') || msg.contains('출발대기')) continue;
+    final left = int.tryParse(RegExp(r'\[(\d+)번째').firstMatch(msg)?.group(1) ?? '') ?? (msg.contains('곧 도착') ? 0 : 99);
+    out.add(Arrival(
+      routeId: _s(x['busRouteId']),
+      routeNo: _s(x['rtNm']),
+      type: types[_s(x['routeType'])] ?? '',
+      secs: _i(x['traTime1']),
+      left: left,
+      vehicle: _s(x['busType1']) == '1' ? '저상' : '',
+    ));
+  }
+  out.sort((a, b) => a.secs.compareTo(b.secs));
+  return out;
 }

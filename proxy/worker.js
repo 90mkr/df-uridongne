@@ -10,6 +10,8 @@
 //   (앱이 보낸 글자를 그대로 쓰지 않음 · 3분 안에 만든 문서만 · 한 번만 → 문서에 nt 표시)
 // 막기: 미리보기 주소(github.io)·내 컴퓨터에서 온 요청, 또는 앱이 보내는 X-App: dongne 머리값만 통과
 const ORIGINS = ['https://90mkr.github.io', 'http://localhost', 'http://127.0.0.1'];
+// 서울 버스(서울시 버스정보시스템, 공공데이터포털 같은 열쇠): /sb/<stationinfo|arrive|busRouteInfo|buspos>/... → ws.bus.go.kr (대표님 11-29 서울 버스)
+const SB_PATHS = /^(stationinfo|arrive|busRouteInfo|buspos)\/[A-Za-z]+$/;
 const PATHS = /^(1613000|1360000|B552584|B552657|B551182|B553077|1741000|1611000|B551011|1471000|1230000|1192000|B190001|B552555|6260000|B553530|1543061|B552061|1262000|B552015)\//;
 
 function cors(origin) {
@@ -30,14 +32,15 @@ export default {
     if (url.pathname === '/' || url.pathname === '/ping') return new Response('dongne dari OK', { headers: { ...h, 'content-type': 'text/plain; charset=utf-8' } });
     if (req.method === 'GET' && url.pathname.startsWith('/kk/')) return kakao(req, url, env, ctx, h);
     if (req.method === 'POST' && url.pathname === '/notify') return notify(req, url, env, h);
-    if (req.method !== 'GET' || !url.pathname.startsWith('/dg/')) return new Response('not found', { status: 404, headers: h });
+    const sb = url.pathname.startsWith('/sb/');
+    if (req.method !== 'GET' || !(sb || url.pathname.startsWith('/dg/'))) return new Response('not found', { status: 404, headers: h });
 
     const okOrigin = ORIGINS.some((o) => origin.startsWith(o));
     const okApp = req.headers.get('X-App') === 'dongne';
     if (!okOrigin && !okApp) return new Response('forbidden', { status: 403, headers: h });
 
     const path = url.pathname.slice(4);
-    if (!PATHS.test(path)) return new Response('path not allowed', { status: 403, headers: h });
+    if (!(sb ? SB_PATHS : PATHS).test(path)) return new Response('path not allowed', { status: 403, headers: h });
     if (!env.DG_KEY) return new Response('no key', { status: 500, headers: h });
 
     const q = new URLSearchParams(url.search);
@@ -50,11 +53,12 @@ export default {
 
     // 같은 질문은 묶어 두기 (열쇠 없는 주소로 저장)
     const cache = caches.default;
-    const ckey = new Request(`https://dari.cache/${path}?${qs}`);
+    const ckey = new Request(`https://dari.cache/${sb ? 'sb/' : ''}${path}?${qs}`);
     let res = await cache.match(ckey);
     if (!res) {
       const key = env.DG_KEY.includes('%') ? env.DG_KEY : encodeURIComponent(env.DG_KEY);
-      const up = await fetch(`https://apis.data.go.kr/${path}?serviceKey=${key}${qs ? '&' + qs : ''}`, { headers: { Accept: '*/*' } });
+      const base = sb ? 'http://ws.bus.go.kr/api/rest/' : 'https://apis.data.go.kr/';
+      const up = await fetch(`${base}${path}?serviceKey=${key}${qs ? '&' + qs : ''}`, { headers: { Accept: '*/*' } });
       const body = await up.arrayBuffer();
       res = new Response(body, {
         status: up.status,
