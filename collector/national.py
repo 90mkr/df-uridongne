@@ -205,10 +205,17 @@ def build_regions(sido_name, shops):
                 parts = [(f"k{g}", gn, lst)]
             else:
                 parts = []
+                used = set()  # 같은 구 안에서 이름이 겹치지 않게 (서초구 서초 ×2 → 둘째는 양재 등, 멍냥캐슬 방 11-29)
                 for i, grp in enumerate(groups, 1):
                     codes = {d[0] for d in grp}
-                    big = max(grp, key=lambda d: d[2])
-                    parts.append((f"k{g}_{i}", f"{gn} {short_dong(big[1])}", [s for s in lst if s["_d"] in codes]))
+                    nm = ""
+                    for d in sorted(grp, key=lambda d: -d[2]):
+                        if short_dong(d[1]) not in used:
+                            nm = short_dong(d[1])
+                            break
+                    nm = nm or f"{short_dong(max(grp, key=lambda d: d[2])[1])} {i}"
+                    used.add(nm)
+                    parts.append((f"k{g}_{i}", f"{gn} {nm}", [s for s in lst if s["_d"] in codes]))
         for rid, name, ps in parts:
             bb = bbox_of(ps)
             regions.append({
