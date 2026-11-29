@@ -470,7 +470,7 @@ class _EvSheetState extends State<_EvSheet> {
   @override
   void initState() {
     super.initState();
-    pb.shopsOf(widget.c.areaId).then((all) {
+    pb.shopsOf(widget.c.areaId, at: widget.c).then((all) {
       final e = widget.e;
       final l = all.where((s) => s.kok != null && meters(e.pos, s.pos) <= 2000).toList()
         ..sort((a, b) => (b.kok!.grate).compareTo(a.kok!.grate));

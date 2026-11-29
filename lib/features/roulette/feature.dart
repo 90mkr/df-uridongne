@@ -226,7 +226,7 @@ class _SheetState extends State<_Sheet> with SingleTickerProviderStateMixin {
 
   Future<void> _init() async {
     final l = await _loadFoods();
-    final all = await pb.shopsOf(widget.c.areaId);
+    final all = await pb.shopsOf(widget.c.areaId, at: widget.c);
     final near = all.where((s) => meters(widget.c.pos, s.pos) <= 3000).toList()
       ..sort((a, b) => meters(widget.c.pos, a.pos).compareTo(meters(widget.c.pos, b.pos)));
     if (!mounted) return;

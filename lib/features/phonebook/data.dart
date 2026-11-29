@@ -187,13 +187,14 @@ Future<String> livePhone(Shop s) async {
   return s.phone;
 }
 
-Future<List<Shop>> shopsOf(String areaId) async {
+// at: 이 단지(또는 「지금 내 위치」) 둘레 — 모아 둔 동네 자료가 없으면 그 자리에서 바로 부른다 (대표님 11-29 신사동: 집 둘레로 불러 아무것도 안 나오던 것)
+Future<List<Shop>> shopsOf(String areaId, {Complex? at}) async {
   if (areaId.isEmpty) {
-    final c = complex.value;
+    final c = at ?? complex.value;
     return c == null ? const [] : _liveShops(c);
   }
   final have = _cache[areaId];
-  if (have != null) return have;
+  if (have != null) return have.isEmpty && at != null ? _liveShops(at) : have;
   final r = await Future.wait([getJson('$storeBase$areaId.json'), getJson('$kKokpleDataUrl$areaId.json')]);
   final j = r[0] is Map ? r[0] as Map : const {};
   final list = <Shop>[
@@ -203,6 +204,8 @@ Future<List<Shop>> shopsOf(String areaId) async {
             (s['y'] as num).toDouble(), (s['x'] as num).toDouble())
   ];
   _updated[areaId] = '${j['updated'] ?? ''}';
+  // 동네 목록에는 있지만 아직 가게를 안 모은 곳(서울 등) → 그 자리 둘레를 바로 부른다
+  if (list.isEmpty && at != null) return _liveShops(at);
   final byId = {for (final s in list) s.id: s};
   final tops = <Shop>[];
   final k = r[1] is Map ? r[1] as Map : const {};

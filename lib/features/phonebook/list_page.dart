@@ -29,7 +29,7 @@ class ShopListFor extends StatelessWidget {
     final p = preload;
     if (p != null) return ShopListPage(complex: complex, all: p, cat: cat);
     return FutureBuilder<List<Shop>>(
-      future: shopsOf(complex.areaId),
+      future: shopsOf(complex.areaId, at: complex),
       builder: (context, s) => s.hasData
           ? ShopListPage(complex: complex, all: s.data!, cat: cat)
           : const Scaffold(backgroundColor: kBg, body: Center(child: CircularProgressIndicator(color: kBlue))),

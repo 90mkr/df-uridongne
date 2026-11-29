@@ -38,7 +38,7 @@ class PhonebookFeature extends Feature {
 
   @override
   Future<List<MapPoint>> mapPoints(Complex c) async {
-    final all = await shopsOf(c.areaId);
+    final all = await shopsOf(c.areaId, at: c);
     final near = [...all]..sort((a, b) => meters(c.pos, a.pos).compareTo(meters(c.pos, b.pos)));
     return [
       for (final s in near.take(300)) MapPoint(id: s.id, name: s.name, sub: s.sub, pos: s.pos, icon: s.cats.isEmpty ? '' : s.cats.first, onTap: (ctx) => showShop(ctx, s, c), card: (ctx, close) => ShopCard(shop: s, complex: c, onClose: close)),
@@ -51,7 +51,7 @@ class PhonebookFeature extends Feature {
 
   @override
   Future<List<MapPoint>> mapPointsFor(Complex c, String filter) async {
-    final all = await shopsOf(c.areaId);
+    final all = await shopsOf(c.areaId, at: c);
     final list = shopsInCat(all, filter)..sort((a, b) => meters(c.pos, a.pos).compareTo(meters(c.pos, b.pos)));
     return [
       for (final s in list.take(300))
@@ -73,7 +73,7 @@ class _HomeCardState extends State<_HomeCard> {
   Complex get c => widget.c;
 
   void _open(BuildContext context, Cat? cat) async {
-    final all = await shopsOf(c.areaId);
+    final all = await shopsOf(c.areaId, at: c);
     if (!context.mounted) return;
     pushNearby(context, 'phonebook', c, (b) => ShopListFor(complex: b, cat: cat, preload: b.id == c.id ? all : null));
   }
@@ -170,7 +170,7 @@ class _PhonebookPageState extends State<PhonebookPage> {
     final c = widget.complex;
     loadedFor = c.id;
     setState(() => loading = true);
-    final list = await shopsOf(c.areaId);
+    final list = await shopsOf(c.areaId, at: c);
     if (!mounted || loadedFor != c.id) return;
     setState(() {
       all = list;

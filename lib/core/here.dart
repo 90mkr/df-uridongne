@@ -29,7 +29,8 @@ Complex hereComplex(LatLng p, Complex home) {
     id: 'here_${p.latitude.toStringAsFixed(3)}_${p.longitude.toStringAsFixed(3)}',
     name: '지금 내 위치',
     addr: a?.name ?? '',
-    areaId: a?.id ?? home.areaId,
+    // 동네 범위 밖이면 빈칸(그 자리 둘레를 바로 부름) — 예전엔 집 동네(송도)를 그대로 써서 부산·서울에서 송도 자료가 나왔음 (대표님 11-29)
+    areaId: a != null && a.contains(p) ? a.id : '',
     lat: p.latitude,
     lng: p.longitude,
   );
