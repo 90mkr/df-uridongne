@@ -184,10 +184,31 @@ bool _sameLine(String a, String b) {
 
 bool _capital(LatLng p) => p.latitude > 36.9 && p.latitude < 38.0 && p.longitude > 126.3 && p.longitude < 127.6;
 
+// 서울 역 이름 (괄호 붙은 이름: 증산 → 증산(명지대앞)) — 하루 한 번 다리가 모아 줌
+List<String>? _swNames;
+Future<String> _seoulName(String name) async {
+  if (_swNames == null) {
+    try {
+      final r = await http.get(Uri.parse('$kDataProxy/swn'), headers: dgHeaders).timeout(const Duration(seconds: 10));
+      final j = r.statusCode == 200 ? jsonDecode(utf8.decode(r.bodyBytes)) : null;
+      _swNames = j is List ? [for (final x in j) '$x'] : const [];
+    } catch (_) {
+      _swNames = const [];
+    }
+  }
+  final l = _swNames!;
+  if (l.contains(name)) return name;
+  for (final n in l) {
+    if (n.startsWith('$name(')) return n;
+  }
+  return name;
+}
+
 /// 서울 실시간 도착 → {'U': [(hhmm, 종착)], 'D': [...]} (상행·내선 = U)
-Future<Map<String, List<(String, String)>>> _seoulLive(String name, String line) async {
+Future<Map<String, List<(String, String)>>> _seoulLive(String name0, String line) async {
   if (kDataProxy.isEmpty) return const {};
   try {
+    final name = await _seoulName(name0);
     final r = await http.get(Uri.parse('$kDataProxy/sw/${Uri.encodeComponent(name)}'), headers: dgHeaders).timeout(const Duration(seconds: 8));
     if (r.statusCode != 200) return const {};
     final j = jsonDecode(utf8.decode(r.bodyBytes));

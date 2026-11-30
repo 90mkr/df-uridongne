@@ -33,6 +33,7 @@ export default {
     if (req.method === 'GET' && url.pathname.startsWith('/kk/')) return kakao(req, url, env, ctx, h);
     if (req.method === 'POST' && url.pathname === '/notify') return notify(req, url, env, h);
     if (req.method === 'GET' && url.pathname.startsWith('/sw/')) return seoulSubway(req, url, env, ctx, h);
+    if (req.method === 'GET' && url.pathname === '/swn') return seoulNames(req, env, ctx, h);
     const sb = url.pathname.startsWith('/sb/');
     if (req.method !== 'GET' || !(sb || url.pathname.startsWith('/dg/'))) return new Response('not found', { status: 404, headers: h });
 
@@ -106,6 +107,31 @@ async function seoulSubway(req, url, env, ctx, h) {
     const up = await fetch(`http://swopenapi.seoul.go.kr/api/subway/${env.SEOUL_KEY}/json/realtimeStationArrival/0/40/${encodeURIComponent(name)}`);
     res = new Response(await up.arrayBuffer(), { status: up.status, headers: { 'content-type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=20' } });
     if (up.ok) ctx.waitUntil(cache.put(ckey, res.clone()));
+  }
+  const out = new Response(res.body, res);
+  for (const [k, v] of Object.entries(h)) out.headers.set(k, v);
+  return out;
+}
+
+// 서울 지하철 역 이름 목록 (「증산(명지대앞)」처럼 괄호 붙은 이름 맞추기용) — 하루 한 번만 (일괄 3번 호출)
+async function seoulNames(req, env, ctx, h) {
+  const origin = req.headers.get('Origin') || '';
+  if (!ORIGINS.some((o) => origin.startsWith(o)) && req.headers.get('X-App') !== 'dongne') return new Response('forbidden', { status: 403, headers: h });
+  const cache = caches.default;
+  const ckey = new Request('https://dari.cache/swn');
+  let res = await cache.match(ckey);
+  if (!res) {
+    const names = new Set();
+    for (const [a, b] of [[0, 999], [1000, 1999], [2000, 2999], [3000, 3999]]) {
+      try {
+        const j = await (await fetch(`http://swopenapi.seoul.go.kr/api/subway/${env.SEOUL_KEY}/json/realtimeStationArrival/ALL/${a}/${b}`)).json();
+        const l = j.realtimeArrivalList || [];
+        for (const x of l) if (x.statnNm) names.add(x.statnNm);
+        if (l.length < 999) break;
+      } catch (e) { break; }
+    }
+    res = new Response(JSON.stringify([...names]), { headers: { 'content-type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=86400' } });
+    if (names.size > 50) ctx.waitUntil(cache.put(ckey, res.clone()));
   }
   const out = new Response(res.body, res);
   for (const [k, v] of Object.entries(h)) out.headers.set(k, v);
