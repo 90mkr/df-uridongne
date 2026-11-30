@@ -205,4 +205,8 @@ Future<void> prefSet(String key, String value) async {
   try {
     await (await SharedPreferences.getInstance()).setString(key, value);
   } catch (_) {}
+  prefChanged?.call(key);
 }
+
+/// 휴대폰 설정이 바뀔 때 알림 (로그인한 분 설정 백업, settings_sync.dart)
+void Function(String key)? prefChanged;

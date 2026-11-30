@@ -153,7 +153,9 @@ class _RowCard extends StatelessWidget {
 const _topMain = {'pet'};
 
 // 본문 큰 카드 이름 (mainCard 는 기능 이름과 다르게 부름)
-const _mainNames = {'parking': '내 차 어디 댔지', 'charger': '충전소 찾기', 'gas': '제일 싼 주유소', 'anniv': '다가오는 기념일', 'school': '우리 아이 학교 급식', 'events': '주변 행사·축제', 'board': '우리 단지 이야기', 'pet': '오늘의 반려 생활', 'subway': '우리 역 노선도'};
+const _mainNames = {'parking': '내 차 어디 댔지', 'charger': '충전소 찾기', 'gas': '제일 싼 주유소', 'anniv': '다가오는 기념일', 'school': '우리 아이 학교 급식', 'events': '주변 행사·축제', 'board': '우리 단지 이야기', 'pet': '오늘의 반려 생활', 'subway': '지하철 노선도'};
+// 같은 기능이 큰 카드·한 줄 카드 둘로 나올 때 홈 편집에서 헷갈리지 않게 (대표님 11-30 「지하철이 두 개」)
+const _cardNames = {'subway': '지하철 시간표'};
 
 /// 홈 한 칸
 class HomeBlock {
@@ -170,7 +172,7 @@ List<HomeBlock> defaultBlocks(BuildContext context, Complex c, {required Widget 
   List<Feature> at(Slot s) => features.where((f) => f.slot == s).toList()..sort((a, b) => a.order.compareTo(b.order));
   final out = <HomeBlock>[];
   for (final f in at(Slot.hero)) {
-    out.add(HomeBlock('f:${f.id}', f.name, f.icon, (_) => card(f)));
+    out.add(HomeBlock('f:${f.id}', _cardNames[f.id] ?? f.name, f.icon, (_) => card(f)));
   }
   if (at(Slot.hero).isEmpty) out.add(HomeBlock('today', '지금 우리 단지', 'weather', (_) => today()));
   // 켜면 첫 화면 맨 위 카드 바로 아래에 오는 배너형 큰 카드 (반려동물 「오늘의 반려 생활」, 대표님 11-26)
@@ -179,11 +181,11 @@ List<HomeBlock> defaultBlocks(BuildContext context, Complex c, {required Widget 
     if (w != null) out.add(HomeBlock('m:${f.id}', _mainNames[f.id] ?? f.name, f.icon, (_) => w));
   }
   for (final f in at(Slot.half)) {
-    out.add(HomeBlock('f:${f.id}', f.name, f.icon, (_) => card(f), half: true));
+    out.add(HomeBlock('f:${f.id}', _cardNames[f.id] ?? f.name, f.icon, (_) => card(f), half: true));
   }
   for (final s in [Slot.section, Slot.wide]) {
     for (final f in at(s)) {
-      out.add(HomeBlock('f:${f.id}', f.name, f.icon, (_) => card(f)));
+      out.add(HomeBlock('f:${f.id}', _cardNames[f.id] ?? f.name, f.icon, (_) => card(f)));
     }
   }
   for (final f in [...features]..sort((a, b) => a.mainOrder.compareTo(b.mainOrder))) {
@@ -198,7 +200,7 @@ List<HomeBlock> defaultBlocks(BuildContext context, Complex c, {required Widget 
     out.add(HomeBlock('r:${f.id}', '${t.$1} ${t.$2}', f.icon, (_) => _RowCard(key: ValueKey(baseFor(c, f.id).id), f: f, c: baseFor(c, f.id))));
   }
   for (final f in at(Slot.tail)) {
-    out.add(HomeBlock('f:${f.id}', f.name, f.icon, (_) => card(f)));
+    out.add(HomeBlock('f:${f.id}', _cardNames[f.id] ?? f.name, f.icon, (_) => card(f)));
   }
   // 홈 칸이 없는 기능은 아이콘 줄에만 (예: 화장실·로또·지원금)
   final have = {for (final b in out) b.fid};
