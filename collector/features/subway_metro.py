@@ -65,7 +65,8 @@ BS_CODES = list(range(95, 135)) + list(range(201, 244)) + list(range(301, 318)) 
 
 
 def busan_items(code, day, ud):
-    t = get(BS + "?" + q(dict(act="json", scode=code, day=day, updown=ud, stime="0400", etime="2359", enum="999")))
+    # 11-30: enum 은 10대까지만 — numOfRows 로 하루치를 한 번에 (updown 은 무시되고 두 방향이 같이 옴)
+    t = get(BS + "?" + q(dict(act="json", scode=code, day=day, updown=ud, stime="0400", etime="2359", numOfRows="2500", pageNo="1")))
     try:
         d = json.loads(t)
     except Exception:  # noqa: BLE001
@@ -83,8 +84,7 @@ def busan():
     for c in BS_CODES:
         rows = []
         for day in ("1", "2", "3"):
-            for ud in ("0", "1"):
-                rows += [(day, x) for x in busan_items(str(c), day, ud)]
+            rows += [(day, x) for x in busan_items(str(c), day, "0")]
         if rows:
             raw[c] = rows
             names[str(c)] = rows[0][1].get("sname", "")
@@ -162,7 +162,7 @@ def main():
     if not KEY:
         print("DATA_GO_KR_KEY 없음 — 건너뜀")
         return
-    for f in ((gwangju,) if os.environ.get("BUSAN") != "1" else (busan, gwangju)):
+    for f in (busan, gwangju):
         try:
             f()
         except Exception as e:  # noqa: BLE001
