@@ -78,7 +78,7 @@ class MeTab extends StatelessWidget {
                       if (u != null) _row('회원 탈퇴', '', () => _leave(context)), // 앱 안에서 바로 (대표님 11-28 플레이 출시)
                     ]),
                     const SizedBox(height: 20),
-                    const Text('우동콕 · 디자인필', style: T.tiny),
+                    const Text('니즈콕 · 디자인필', style: T.tiny),
                   ]),
                 ),
               ),
@@ -146,7 +146,7 @@ Future<void> _leave(BuildContext context) async {
       backgroundColor: Colors.white,
       surfaceTintColor: Colors.transparent,
       title: const Text('탈퇴되었습니다', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-      content: const Text('그동안 우동콕을 써 주셔서 고맙습니다.\n고른 단지와 홈 설정은 이 휴대폰에만 남아 있어요.', style: TextStyle(fontSize: 13.5, height: 1.5)),
+      content: const Text('그동안 니즈콕을 써 주셔서 고맙습니다.\n고른 단지와 홈 설정은 이 휴대폰에만 남아 있어요.', style: TextStyle(fontSize: 13.5, height: 1.5)),
       actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('확인', style: TextStyle(color: kBlue, fontWeight: FontWeight.w800)))],
     ),
   );
@@ -200,7 +200,7 @@ Future<void> showWelcome(BuildContext context, {bool mail = false}) => showDialo
             const Text('가입되었습니다', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.6, color: kInk)),
             const SizedBox(height: 8),
             Text(
-              '${myName.isNotEmpty ? '$myName님, ' : ''}우동콕 회원이 되신 걸 환영해요.\n자동으로 로그인되었어요.',
+              '${myName.isNotEmpty ? '$myName님, ' : ''}니즈콕 회원이 되신 걸 환영해요.\n자동으로 로그인되었어요.',
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 14, height: 1.45, color: kSub, letterSpacing: -0.3),
             ),
@@ -260,7 +260,7 @@ class _LoginState extends State<_Login> {
   Widget build(BuildContext context) => SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(kPad, 16, kPad, 16 + MediaQuery.of(context).viewInsets.bottom),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const MixTitle('우동콕', '로그인', size: 17),
+          const MixTitle('니즈콕', '로그인', size: 17),
           const SizedBox(height: 4),
           const Text('콕플 계정이 있으면 그대로 쓸 수 있어요. 로그인하면 우리 단지·홈 배치·내 기록이 저장돼 다시 깔아도 그대로예요', style: T.small),
           const SizedBox(height: 16),

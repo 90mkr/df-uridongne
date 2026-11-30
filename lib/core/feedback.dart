@@ -153,7 +153,7 @@ class _FeedbackSheetState extends State<_FeedbackSheet> {
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
         title: const Text('잘 받았습니다', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-        content: Text(kind == 'bug' ? '알려 주셔서 고맙습니다.\n확인하고 빠르게 고치겠습니다.' : '좋은 의견 고맙습니다.\n적극 반영해 더 좋은 우동콕을 만들겠습니다.', style: const TextStyle(fontSize: 13.5, height: 1.5)),
+        content: Text(kind == 'bug' ? '알려 주셔서 고맙습니다.\n확인하고 빠르게 고치겠습니다.' : '좋은 의견 고맙습니다.\n적극 반영해 더 좋은 니즈콕을 만들겠습니다.', style: const TextStyle(fontSize: 13.5, height: 1.5)),
         actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('확인', style: TextStyle(color: kBlue, fontWeight: FontWeight.w800)))],
       ),
     );

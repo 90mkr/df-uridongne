@@ -197,7 +197,7 @@ class _ShellState extends State<Shell> {
 }
 
 
-// 첫 화면 (대표님 11-24 우동콕): 아이콘과 같은 파랑 바탕 + 웃는 집 그림, 위에 앱 이름
+// 첫 화면 (대표님 11-24 니즈콕): 아이콘과 같은 파랑 바탕 + 웃는 집 그림, 위에 앱 이름
 class _Splash extends StatelessWidget {
   const _Splash();
   // 첫 화면 (대표님 11-28 새 배경): 「콕」 로고 + 생활 기능 고리 그림을 아래에, 위 빈 파랑에 앱 이름
@@ -226,7 +226,7 @@ class _Splash extends StatelessWidget {
                 SizedBox(height: 8),
                 Text.rich(
                   TextSpan(children: [
-                    TextSpan(text: '우동', style: TextStyle(fontWeight: FontWeight.w300)),
+                    TextSpan(text: '니즈', style: TextStyle(fontWeight: FontWeight.w300)),
                     TextSpan(text: '콕', style: TextStyle(fontWeight: FontWeight.w800)),
                   ]),
                   style: TextStyle(fontSize: 46, color: Colors.white, letterSpacing: -1.5, height: 1.1),

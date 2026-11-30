@@ -213,7 +213,7 @@ async function notify(req, url, env, h) {
   let sent = false;
   if (m[1] === 'dn_feedback') {
     const kind = fv(d, 'kind') === 'bug' ? '오류 신고' : '개선 제안';
-    sent = await fcm(tok, 'dn_admin', `[우동콕 의견] ${kind}`, `${fv(d, 'name') || '이용자'} · ${String(fv(d, 'text')).slice(0, 80)}`, { open: 'feedback' });
+    sent = await fcm(tok, 'dn_admin', `[니즈콕 의견] ${kind}`, `${fv(d, 'name') || '이용자'} · ${String(fv(d, 'text')).slice(0, 80)}`, { open: 'feedback' });
   } else if (!m[3]) {
     const cid = fv(d, 'cid'), cat = fv(d, 'cat');
     const where = cid.startsWith('a_') ? '우리 동네' : '우리 단지';

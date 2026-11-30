@@ -101,7 +101,7 @@ def main():
             if ((d.get("fields") or {}).get("nt") or {}).get("booleanValue"):
                 continue
             kind = "오류 신고" if sv(d, "kind") == "bug" else "개선 제안"
-            n += send(project, tok, "dn_admin", f"[우동콕 의견] {kind}", f"{sv(d, 'name') or '이용자'} · {sv(d, 'text')[:80]}", {"open": "feedback"})
+            n += send(project, tok, "dn_admin", f"[니즈콕 의견] {kind}", f"{sv(d, 'name') or '이용자'} · {sv(d, 'text')[:80]}", {"open": "feedback"})
     except Exception as e:
         print("의견 찾기 실패", repr(e)[:120])
     os.makedirs(os.path.dirname(STATE), exist_ok=True)
