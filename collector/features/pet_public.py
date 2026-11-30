@@ -67,15 +67,22 @@ def img(u):
     return (u or "").strip()
 
 
+def vworld(addr, kind):
+    vkey = os.environ.get("VWORLD_KEY", "").strip()
+    if not vkey:
+        return None
+    addr = re.sub(r"\s*\(.*?\)|,.*$", "", addr).strip()
+    q = {"service": "address", "request": "getcoord", "version": "2.0", "crs": "epsg:4326", "address": addr, "format": "json", "type": kind, "key": vkey}
+    try:
+        with urllib.request.urlopen("https://api.vworld.kr/req/address?" + urllib.parse.urlencode(q), timeout=20) as r:
+            pt = json.loads(r.read().decode())["response"]["result"]["point"]
+        return round(float(pt["y"]), 6), round(float(pt["x"]), 6)
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def funeral():
     """행정안전부 동물장묘업 (1741000/animal_cremation/info) → funeral.json — 영업 중인 곳만, 좌표 EPSG:5174 → 위경도"""
-    try:
-        from pyproj import Transformer
-    except ImportError:
-        import subprocess, sys
-        subprocess.run([sys.executable, "-m", "pip", "install", "-q", "pyproj", "--break-system-packages"], check=False)
-        from pyproj import Transformer
-    tr = Transformer.from_crs("EPSG:5174", "EPSG:4326", always_xy=True)
     rows, page = [], 1
     while page < 30:
         q = urllib.parse.urlencode(dict(serviceKey=KEY, pageNo=page, numOfRows=100, returnType="json"))
@@ -113,12 +120,13 @@ def funeral():
         st = pick(x, "SALS_STTS_NM", "DTL_SALS_STTS_NM")
         if st and "영업" not in st and "정상" not in st:
             continue
-        try:
-            lng, lat = tr.transform(float(pick(x, "CRD_INFO_X", "X")), float(pick(x, "CRD_INFO_Y", "Y")))
-        except Exception:  # noqa: BLE001
+        road = pick(x, "ROAD_NM_ADDR")
+        p = vworld(road, "road") if road else None
+        if not p and pick(x, "LOTNO_ADDR"):
+            p = vworld(pick(x, "LOTNO_ADDR"), "parcel")
+        if not p:
             continue
-        if not (33 < lat < 39 and 124 < lng < 132):
-            continue
+        lat, lng = p
         out.append({"name": pick(x, "BPLC_NM"), "addr": pick(x, "ROAD_NM_ADDR", "LOTNO_ADDR"), "tel": pick(x, "TELNO"),
                     "y": round(lat, 6), "x": round(lng, 6), "kind": pick(x, "DTL_TASK_SE_NM", "BZSTAT_SE_NM", "UPTAE_NM")})
     print(f"== 장례식장: {len(rows)}건 중 영업 {len(out)}곳")
