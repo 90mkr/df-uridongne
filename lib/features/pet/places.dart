@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../core/data.dart';
 import '../../core/feature.dart';
+import '../../core/here.dart';
 import '../../core/icons.dart';
 import '../../core/map.dart';
 import '../../core/nav.dart';
@@ -162,9 +163,9 @@ class _PetEmergencyPageState extends State<PetEmergencyPage> {
   }
 
   Future<void> _load() async {
-    final p = await myLocation(ask: true).timeout(const Duration(seconds: 6), onTimeout: () => null);
-    at = p ?? widget.complex.pos;
-    fromGps = p != null;
+    // 11-30 대표님: 위 「집 / 현위치」 고른 것을 따름 (집으로 보면 집 둘레, 현위치로 보면 지금 계신 곳)
+    at = widget.complex.pos;
+    fromGps = widget.complex.isHere;
     final r = await Future.wait([nightVets(at!), petNear(at!, km: 6)]);
     final mine = r[1].where((x) => x.$1.kind == PetKind.hosp).toList();
     // 24시: 카카오(지금 찾은 것) + 동네 자료 상호 → 이름으로 합침
@@ -204,7 +205,7 @@ class _PetEmergencyPageState extends State<PetEmergencyPage> {
                       for (final x in near.where((x) => !x.$1.night).take(80)) petPoint(x.$1, x.$2),
                     ])
                   : ListView(padding: const EdgeInsets.fromLTRB(kPad, 14, kPad, 30), children: [
-                      Text(fromGps ? '지금 계신 곳에서 가까운 순' : '${widget.complex.name} 기준 · 위치를 켜면 지금 계신 곳 기준', style: T.small),
+                      Text(fromGps ? '지금 계신 곳에서 가까운 순' : '${widget.complex.name}에서 가까운 순', style: T.small),
                       const SizedBox(height: 10),
                       _Hero(p: top.$1, m: top.$2, night: night.isNotEmpty, nightNow: nightNow),
                       if (night.length > 1) ...[
