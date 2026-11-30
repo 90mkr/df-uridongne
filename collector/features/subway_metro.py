@@ -108,6 +108,11 @@ def busan():
             st["tt"].setdefault(f"0{day}{ud}", []).append([hhmm, end])
         stations[str(c)] = st
         idx[f"{st['n']}|{ln}"] = str(c)
+    # 11-30: 한 번에 10대까지만 와서(아침 7시까지) 하루치가 안 채워짐 → 다 채워질 때까지 저장하지 않음 (틀린 시간표보다 없는 게 나음)
+    most = max((len(v) for st in stations.values() for v in st["tt"].values()), default=0)
+    if most < 60:
+        print(f"  부산: 역당 열차가 {most}대뿐 — 하루치가 아니라 저장 안 함")
+        return
     write("bs", stations, idx)
 
 
@@ -157,7 +162,7 @@ def main():
     if not KEY:
         print("DATA_GO_KR_KEY 없음 — 건너뜀")
         return
-    for f in (busan, gwangju):
+    for f in ((gwangju,) if os.environ.get("BUSAN") != "1" else (busan, gwangju)):
         try:
             f()
         except Exception as e:  # noqa: BLE001
