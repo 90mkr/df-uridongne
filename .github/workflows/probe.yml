@@ -5,9 +5,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: python3 collector/probe_metro.py
-        env:
-          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
       - run: python3 collector/probe_kric.py
         env:
           KRIC_KEY: ${{ secrets.KRIC_KEY }}

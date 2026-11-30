@@ -1,0 +1,168 @@
+"""부산·광주 지하철 역별 시간표 (대표님 11-30 「서울뿐 아니라 어디든 전부 연결」)
+
+서울·수도권은 실시간 도착(다리 /sw/)으로 채우고, 실시간이 없는 지방 도시는 공공 시간표를 주 1회 받아 둔다.
+  · 부산: 부산교통공사 열차시각표 (B551542/trainTime/getTrainTime) — 역 번호(scode)마다 평일·토·휴일
+  · 광주: 광주교통공사 열차 시간표 (B551232/grtcTimetable/timetable) — 전체 표를 쪽 단위로
+앱에 바로 쓰는 모양으로 저장 (앱 Station.tt 와 같은 모양):
+  web/data/subway/bs/<역번호>.json, gj/<역번호>.json = {"n":역, "l":"1호선", "tt":{"01U":[["0800","다대포해수욕장"], ...]}}
+  web/data/subway/bs/idx.json, gj/idx.json = {"서면|1": "119", ...}   (역 이름 괄호 뺀 것 | 호선 숫자)
+열쇠: DATA_GO_KR_KEY (두 서비스 모두 활용 승인됨 11-30)
+"""
+import json
+import os
+import re
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
+
+KEY = os.environ.get("DATA_GO_KR_KEY", "").strip()
+OUT = os.path.join(os.path.dirname(__file__), "..", "..", "web", "data", "subway")
+UA = {"User-Agent": "Mozilla/5.0 (udongkok collector)"}
+
+
+def q(params):
+    key = KEY if "%" in KEY else urllib.parse.quote(KEY, safe="")
+    return "serviceKey=" + key + "&" + urllib.parse.urlencode(params)
+
+
+def get(url):
+    for _ in range(3):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=40) as r:
+                return r.read().decode("utf-8", "replace")
+        except Exception as e:  # noqa: BLE001
+            err = e
+    print("  !! 못 받음", url.split("?")[0], repr(err)[:120])
+    return ""
+
+
+def base(n):
+    n = re.sub(r"\(.*?\)", "", n or "").strip()
+    return n[:-1] if n.endswith("역") and len(n) > 2 else n
+
+
+def write(city, stations, idx):
+    d = os.path.join(OUT, city)
+    os.makedirs(d, exist_ok=True)
+    n = 0
+    for code, st in stations.items():
+        if not st["tt"]:
+            continue
+        for k in st["tt"]:
+            st["tt"][k] = sorted({tuple(x) for x in st["tt"][k]})
+            st["tt"][k] = [list(x) for x in st["tt"][k]]
+        with open(os.path.join(d, f"{code}.json"), "w", encoding="utf-8") as f:
+            json.dump(st, f, ensure_ascii=False, separators=(",", ":"))
+        n += 1
+    with open(os.path.join(d, "idx.json"), "w", encoding="utf-8") as f:
+        json.dump(idx, f, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+    print(f"== {city}: 역 {n}곳 저장")
+
+
+# ---------------- 부산 ----------------
+BS = "https://apis.data.go.kr/B551542/trainTime/getTrainTime"
+BS_CODES = list(range(95, 135)) + list(range(201, 244)) + list(range(301, 318)) + list(range(401, 415))
+
+
+def busan_items(code, day, ud):
+    t = get(BS + "?" + q(dict(act="json", scode=code, day=day, updown=ud, stime="0400", etime="2359", enum="999")))
+    try:
+        d = json.loads(t)
+    except Exception:  # noqa: BLE001
+        return []
+    body = (d.get("response") or d).get("body") or {}
+    items = body.get("items") or {}
+    it = items.get("item") if isinstance(items, dict) else items
+    if isinstance(it, dict):
+        it = [it]
+    return it or []
+
+
+def busan():
+    raw, names = {}, {}
+    for c in BS_CODES:
+        rows = []
+        for day in ("1", "2", "3"):
+            for ud in ("0", "1"):
+                rows += [(day, x) for x in busan_items(str(c), day, ud)]
+        if rows:
+            raw[c] = rows
+            names[str(c)] = rows[0][1].get("sname", "")
+    stations, idx = {}, {}
+    for c, rows in raw.items():
+        x0 = rows[0][1]
+        ln = str(x0.get("line", "")).strip()
+        st = {"n": base(x0.get("sname", "")), "l": f"{ln}호선", "tt": {}}
+        seen = set()
+        for day, x in rows:
+            t = str(x.get("arrtime", ""))
+            if len(t) < 5:
+                continue
+            hhmm = t[:2] + t[3:5]
+            ud = "U" if str(x.get("updown")) == "0" else "D"
+            key = (day, ud, x.get("trainno"), hhmm)
+            if key in seen:
+                continue
+            seen.add(key)
+            end = base(names.get(str(x.get("endcode", "")), ""))
+            st["tt"].setdefault(f"0{day}{ud}", []).append([hhmm, end])
+        stations[str(c)] = st
+        idx[f"{st['n']}|{ln}"] = str(c)
+    write("bs", stations, idx)
+
+
+# ---------------- 광주 ----------------
+GJ = "https://apis.data.go.kr/B551232/grtcTimetable/timetable"
+
+
+def gwangju():
+    rows, page = [], 1
+    while page < 200:
+        t = get(GJ + "?" + q(dict(pageNo=page, numOfRows=1000)))
+        try:
+            root = ET.fromstring(t)
+        except Exception:  # noqa: BLE001
+            print("  광주 원문", t[:200])
+            break
+        items = root.findall(".//item")
+        if not items:
+            break
+        rows += [{c.tag: (c.text or "").strip() for c in it} for it in items]
+        total = root.findtext(".//totalCount")
+        if total and len(rows) >= int(total):
+            break
+        page += 1
+    print("  광주 줄 수", len(rows))
+    days = {"평일": ["01"], "토요일": ["02"], "휴일": ["03"], "공휴일": ["03"], "일요일": ["03"]}
+    has_sat = any(r.get("day") == "토요일" for r in rows)
+    if not has_sat:
+        days["휴일"] = ["02", "03"]
+    stations, idx = {}, {}
+    for r in rows:
+        code = r.get("subwayCord", "")
+        t = re.sub(r"\D", "", r.get("time", ""))
+        if not code or len(t) < 3:
+            continue
+        t = t.zfill(4)
+        ln = r.get("subwayLine", "1") or "1"
+        st = stations.setdefault(code, {"n": base(r.get("subwayName", "")), "l": f"{ln}호선", "tt": {}})
+        ud = "U" if r.get("direction") == "1" else "D"
+        for dc in days.get(r.get("day", ""), []):
+            st["tt"].setdefault(f"{dc}{ud}", []).append([t, base(r.get("endName", ""))])
+        idx[f"{st['n']}|{ln}"] = code
+    write("gj", stations, idx)
+
+
+def main():
+    if not KEY:
+        print("DATA_GO_KR_KEY 없음 — 건너뜀")
+        return
+    for f in (busan, gwangju):
+        try:
+            f()
+        except Exception as e:  # noqa: BLE001
+            print("!!", f.__name__, "실패", repr(e)[:200])
+
+
+if __name__ == "__main__":
+    main()

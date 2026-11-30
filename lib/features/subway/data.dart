@@ -260,7 +260,17 @@ Future<List<Station>> stationsLive(LatLng p, {double km = 2}) async {
     if (name.isEmpty || lat == null || lng == null || !seen.add('$name|$line')) continue;
     final i = out.length;
     out.add(Station(name: name, line: line, id: '', pos: LatLng(lat, lng), tt: const {}));
-    if (i >= 4 || !cap) continue;
+    if (i >= 4) continue;
+    final city = cap ? '' : _metroCity(p);
+    if (!cap && city.isEmpty) continue;
+    if (!cap) {
+      jobs.add(() async {
+        final tt = await _metroTT(city, name, line);
+        if (tt.isEmpty) return;
+        out[i] = Station(name: name, line: line, id: city, pos: LatLng(lat, lng), tt: tt);
+      }());
+      continue;
+    }
     jobs.add(() async {
       final live = await _seoulLive(name, line);
       if (live.isEmpty) return;
@@ -269,4 +279,49 @@ Future<List<Station>> stationsLive(LatLng p, {double km = 2}) async {
   }
   await Future.wait(jobs);
   return out;
+}
+
+// ---------------- 부산·광주: 공공 시간표 (collector/features/subway_metro.py 가 주 1회 받아 둠, 11-30) ----------------
+String _metroCity(LatLng p) {
+  final a = p.latitude, o = p.longitude;
+  if (a > 35.0 && a < 35.45 && o > 128.85 && o < 129.32) return 'bs'; // 부산·양산
+  if (a > 35.05 && a < 35.26 && o > 126.74 && o < 127.0) return 'gj'; // 광주
+  return '';
+}
+
+final Map<String, Map<String, String>> _metroIdx = {};
+
+Future<Map<String, List<(String, String)>>> _metroTT(String city, String name0, String line) async {
+  try {
+    var idx = _metroIdx[city];
+    if (idx == null) {
+      final j = await getJson('${dataBase}subway/$city/idx.json');
+      idx = j is Map ? {for (final e in j.entries) '${e.key}': '${e.value}'} : <String, String>{};
+      _metroIdx[city] = idx;
+    }
+    final name = name0.replaceAll(RegExp(r'\(.*?\)'), '').trim();
+    final ln = line.replaceAll(RegExp(r'\D'), '');
+    var code = idx['$name|$ln'];
+    if (code == null && ln.isEmpty) {
+      for (final e in idx.entries) {
+        if (e.key.startsWith('$name|')) code = e.value;
+      }
+    }
+    if (code == null) return const {};
+    final j = await getJson('${dataBase}subway/$city/$code.json');
+    final raw = j is Map ? j['tt'] : null;
+    if (raw is! Map) return const {};
+    final tt = <String, List<(String, String)>>{};
+    raw.forEach((k, v) {
+      if (v is List) {
+        tt['$k'] = [
+          for (final r in v)
+            if (r is List && r.isNotEmpty && '${r[0]}'.length == 4) ('${r[0]}', r.length > 1 ? '${r[1]}' : ''),
+        ];
+      }
+    });
+    return tt;
+  } catch (_) {
+    return const {};
+  }
 }
