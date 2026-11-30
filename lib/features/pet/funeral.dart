@@ -49,7 +49,7 @@ class _PetFuneralPageState extends State<PetFuneralPage> {
   Widget build(BuildContext context) {
     final v = items;
     return DetailPage(
-      title: '장례·추모',
+      title: '반려동물 장례',
       icon: 'pet',
       white: false,
       body: ListView(padding: const EdgeInsets.fromLTRB(kPad, 16, kPad, 30), children: [
@@ -112,32 +112,28 @@ class _PetFuneralPageState extends State<PetFuneralPage> {
                 ),
             ]),
           ),
-        const SizedBox(height: 18),
-        // 온라인 추모관 (대표님 별도 서비스 — 서버에서 주소가 오면 열림)
-        Material(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(kRadius),
-          child: InkWell(
+        // 온라인 추모관 칸은 뺌 (대표님 11-30) — 나중에 서버 promo.json 에 memorial 주소가 오면 그때만 보임
+        if (memorial?['url'] != null) ...[
+          const SizedBox(height: 18),
+          Material(
+            color: Colors.white,
             borderRadius: BorderRadius.circular(kRadius),
-            onTap: memorial?['url'] == null ? () => toast(context, '온라인 추모관은 곧 열려요') : () => openUrl('${memorial!['url']}'),
-            child: Ink(
-              decoration: cardBox(),
-              padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
-              child: Row(children: [
-                const LineIcon('flower', size: 40),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('${memorial?['title'] ?? '온라인 추모관'}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
-                    const SizedBox(height: 2),
-                    Text('${memorial?['sub'] ?? '사진과 이야기를 남기고, 가족·친구가 함께 기억하는 공간 · 준비 중'}', maxLines: 2, style: T.small),
-                  ]),
-                ),
-                const Icon(Icons.chevron_right, color: kMute),
-              ]),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(kRadius),
+              onTap: () => openUrl('${memorial!['url']}'),
+              child: Ink(
+                decoration: cardBox(),
+                padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
+                child: Row(children: [
+                  const LineIcon('flower', size: 40),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text('${memorial!['title'] ?? ''}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800))),
+                  const Icon(Icons.chevron_right, color: kMute),
+                ]),
+              ),
             ),
           ),
-        ),
+        ],
       ]),
     );
   }

@@ -93,7 +93,7 @@ class _PetHubState extends State<PetHub> {
       // 새 칸 (11-26 껍데기) — 3D 아이콘 받기 전까지 선 아이콘
       ('calc', '사료·물 계산', '몸무게 기록', () => const PetCalcPage()),
       ('lost', '실종·구조', '우리 동네', () => PetLostPage(complex: c)),
-      ('funeral', '장례·추모', '허가 장례식장', () => PetFuneralPage(complex: c)),
+      ('funeral', '장례식장', '허가받은 곳'), () => PetFuneralPage(complex: c)),
     ];
     return DetailPage(
       title: '우리 동네 반려동물',
