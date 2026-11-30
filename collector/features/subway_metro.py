@@ -83,8 +83,10 @@ def busan():
     raw, names = {}, {}
     for c in BS_CODES:
         rows = []
-        for day in ("1", "2", "3"):
-            rows += [(day, x) for x in busan_items(str(c), day, "0")]
+        # day 값도 무시되고 평일·토·휴일이 섞여 옴 → 열차마다 붙은 dayType 으로 나눔
+        for x in busan_items(str(c), "1", "0"):
+            dt_ = str(x.get("dayType", "")).strip()
+            rows.append((dt_ if dt_ in ("1", "2", "3") else "1", x))
         if rows:
             raw[c] = rows
             names[str(c)] = rows[0][1].get("sname", "")
