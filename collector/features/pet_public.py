@@ -116,6 +116,8 @@ def funeral():
                 return str(v).strip()
         return ""
     out = []
+    from collections import Counter
+    print("  상태:", Counter(pick(x, "SALS_STTS_NM") for x in rows).most_common(5), "브이월드 열쇠", len(os.environ.get("VWORLD_KEY", "")))
     for x in rows:
         st = pick(x, "SALS_STTS_NM", "DTL_SALS_STTS_NM")
         if st and "영업" not in st and "정상" not in st:
@@ -125,6 +127,8 @@ def funeral():
         if not p and pick(x, "LOTNO_ADDR"):
             p = vworld(pick(x, "LOTNO_ADDR"), "parcel")
         if not p:
+            if len(out) < 1:
+                print("  주소 못 찾음:", road or pick(x, "LOTNO_ADDR"))
             continue
         lat, lng = p
         out.append({"name": pick(x, "BPLC_NM"), "addr": pick(x, "ROAD_NM_ADDR", "LOTNO_ADDR"), "tel": pick(x, "TELNO"),
