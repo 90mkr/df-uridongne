@@ -197,6 +197,10 @@ List<Stop> _sorted(List<Stop> l, LatLng p) => l..sort((a, b) => meters(p, a.pos)
 // ---------------- 도착 ----------------
 Future<List<Arrival>?> arrivals(Stop s) async {
   if (s.city == kSeoulCity) return _seoulArrivals(s);
+  if (s.city == 21 && s.id.startsWith('BSB')) {
+    final b = await _busanArrivals(s);
+    if (b != null && b.isNotEmpty) return b;
+  }
   final items = await _call('ArvlInfoInqireService/getSttnAcctoArvlPrearngeInfoList', {'cityCode': '${s.city}', 'nodeId': s.id, 'numOfRows': '60', 'pageNo': '1'});
   if (items == null) return null;
   final out = [
@@ -457,6 +461,49 @@ Future<List<Arrival>?> _seoulArrivals(Stop s) async {
       left: left,
       vehicle: _s(x['busType1']) == '1' ? '저상' : '',
     ));
+  }
+  out.sort((a, b) => a.secs.compareTo(b.secs));
+  return out;
+}
+
+// ---------------- 부산: 부산버스정보시스템 (TAGO 에는 부산 도착이 비어 옴, 대표님 11-30 동래) ----------------
+// TAGO 정류장 번호 BSB166030101 → 부산 정류소ID 166030101
+String _xv(String item, String tag) => RegExp('<$tag>([^<]*)</$tag>').firstMatch(item)?.group(1)?.trim() ?? '';
+
+Future<List<Arrival>?> _busanArrivals(Stop s) async {
+  final id = s.id.replaceAll(RegExp(r'\D'), '');
+  if (id.isEmpty) return null;
+  final url = 'https://apis.data.go.kr/6260000/BusanBIMS/stopArrByBstopid?bstopid=$id';
+  final hit = _cache[url];
+  List<Map>? items = hit != null && DateTime.now().difference(hit.$1) < const Duration(seconds: 30) ? hit.$2 : null;
+  if (items == null) {
+    try {
+      final r = await dgGet(url, cache: 30);
+      if (r.statusCode != 200) return null;
+      final body = utf8.decode(r.bodyBytes);
+      items = [
+        for (final m in RegExp(r'<item>(.*?)</item>', dotAll: true).allMatches(body))
+          {for (final t in ['lineno', 'lineid', 'bustype', 'min1', 'station1', 'lowplate1', 'min2', 'station2', 'lowplate2']) t: _xv(m.group(1)!, t)},
+      ];
+      _cache[url] = (DateTime.now(), items);
+    } catch (_) {
+      return null;
+    }
+  }
+  final out = <Arrival>[];
+  for (final x in items) {
+    for (final n in ['1', '2']) {
+      final m = int.tryParse('${x['min$n']}');
+      if (m == null) continue;
+      out.add(Arrival(
+        routeId: 'BSB${x['lineid']}', // TAGO 노선 번호와 같은 모양 (노선 화면 열기)
+        routeNo: '${x['lineno']}',
+        type: '${x['bustype']}'.replaceAll('버스', ''),
+        secs: m * 60,
+        left: int.tryParse('${x['station$n']}') ?? 99,
+        vehicle: '${x['lowplate$n']}' == '1' ? '저상' : '',
+      ));
+    }
   }
   out.sort((a, b) => a.secs.compareTo(b.secs));
   return out;
