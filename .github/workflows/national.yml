@@ -43,7 +43,7 @@ jobs:
             git init -q /tmp/store
           fi
       - name: 만들기
-        run: python3 collector/national.py
+        run: python3 -u collector/national.py
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
           VWORLD_KEY: ${{ secrets.VWORLD_KEY }}
