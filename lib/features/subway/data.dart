@@ -201,6 +201,10 @@ Future<String> _seoulName(String name) async {
   for (final n in l) {
     if (n.startsWith('$name(')) return n;
   }
+  // 6호선 응암처럼 서울시 자료에 「응암순환(상선)」으로만 있는 역
+  for (final n in l) {
+    if (n.startsWith(name)) return n;
+  }
   return name;
 }
 
