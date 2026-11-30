@@ -67,6 +67,67 @@ def img(u):
     return (u or "").strip()
 
 
+def funeral():
+    """행정안전부 동물장묘업 (1741000/animal_cremation/info) → funeral.json — 영업 중인 곳만, 좌표 EPSG:5174 → 위경도"""
+    try:
+        from pyproj import Transformer
+    except ImportError:
+        import subprocess, sys
+        subprocess.run([sys.executable, "-m", "pip", "install", "-q", "pyproj", "--break-system-packages"], check=False)
+        from pyproj import Transformer
+    tr = Transformer.from_crs("EPSG:5174", "EPSG:4326", always_xy=True)
+    rows, page = [], 1
+    while page < 30:
+        q = urllib.parse.urlencode(dict(serviceKey=KEY, pageNo=page, numOfRows=100, returnType="json"))
+        d = None
+        for _ in range(4):
+            try:
+                with urllib.request.urlopen(f"https://apis.data.go.kr/1741000/animal_cremation/info?{q}", timeout=90) as r:
+                    d = json.loads(r.read().decode("utf-8", "replace"))
+                break
+            except Exception as e:  # noqa: BLE001
+                print("  장묘업 다시", repr(e)[:80])
+        if not d:
+            break
+        body = (d.get("response") or {}).get("body") or {}
+        items = body.get("items") or {}
+        it = items.get("item") if isinstance(items, dict) else items
+        if isinstance(it, dict):
+            it = [it]
+        if not it:
+            break
+        rows += it
+        if page == 1:
+            print("  장묘업 칸:", sorted(it[0].keys()))
+        if len(rows) >= int(body.get("totalCount") or 0):
+            break
+        page += 1
+    def pick(x, *names):
+        for n in names:
+            v = x.get(n)
+            if v not in (None, ""):
+                return str(v).strip()
+        return ""
+    out = []
+    for x in rows:
+        st = pick(x, "SALS_STTS_NM", "DTL_SALS_STTS_NM")
+        if st and "영업" not in st and "정상" not in st:
+            continue
+        try:
+            lng, lat = tr.transform(float(pick(x, "CRD_INFO_X", "X")), float(pick(x, "CRD_INFO_Y", "Y")))
+        except Exception:  # noqa: BLE001
+            continue
+        if not (33 < lat < 39 and 124 < lng < 132):
+            continue
+        out.append({"name": pick(x, "BPLC_NM"), "addr": pick(x, "ROAD_NM_ADDR", "LOTNO_ADDR"), "tel": pick(x, "TELNO"),
+                    "y": round(lat, 6), "x": round(lng, 6), "kind": pick(x, "DTL_TASK_SE_NM", "BZSTAT_SE_NM", "UPTAE_NM")})
+    print(f"== 장례식장: {len(rows)}건 중 영업 {len(out)}곳")
+    if out:
+        os.makedirs(OUT, exist_ok=True)
+        with open(os.path.join(OUT, "funeral.json"), "w", encoding="utf-8") as f:
+            json.dump({"updated": (dt.datetime.utcnow() + dt.timedelta(hours=9)).strftime("%Y-%m-%d %H:%M"), "items": out}, f, ensure_ascii=False, separators=(",", ":"))
+
+
 def main():
     if not KEY:
         print("DATA_GO_KR_KEY 없음 — 건너뜀")
@@ -114,3 +175,7 @@ def main():
 
 if __name__ == "__main__":
     main()
+    try:
+        funeral()
+    except Exception as e:  # noqa: BLE001
+        print("!! 장례식장 실패", repr(e)[:200])
