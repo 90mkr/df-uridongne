@@ -2,7 +2,7 @@ import os, urllib.request, urllib.parse
 K = os.environ.get("DATA_GO_KR_KEY", "").strip()
 key = K if "%" in K else urllib.parse.quote(K, safe="")
 def go(path, p):
-    u = "https://apis.data.go.kr/6260000/BusanBims/" + path + "?serviceKey=" + key + "&" + urllib.parse.urlencode(p)
+    u = "https://apis.data.go.kr/6260000/BusanBIMS/" + path + "?serviceKey=" + key + "&" + urllib.parse.urlencode(p)
     try:
         t = urllib.request.urlopen(u, timeout=30).read().decode()
     except urllib.error.HTTPError as e:
