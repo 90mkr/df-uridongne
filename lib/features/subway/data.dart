@@ -162,8 +162,12 @@ final Map<String, List<(String, String)>> _tagoTt = {}; // 「역번호|0103U」
 Future<List<Map>> _tagoItems(String op, Map<String, String> q, {int cache = 86400}) async {
   try {
     final r = await dgGet('$_tago$op?${Uri(queryParameters: {...q, '_type': 'json', 'numOfRows': '400', 'pageNo': '1'}).query}', cache: cache);
-    if (r.statusCode != 200) return const [];
+    if (r.statusCode != 200) {
+      debugPrint('[TAGO] $op ${r.statusCode}');
+      return const [];
+    }
     final j = jsonDecode(utf8.decode(r.bodyBytes));
+    if (j is Map && j['response'] is! Map) debugPrint('[TAGO] $op ${utf8.decode(r.bodyBytes).substring(0, 200.clamp(0, r.bodyBytes.length))}');
     final items = (((j is Map ? j['response'] : null) as Map?)?['body'] as Map?)?['items'];
     final it = items is Map ? items['item'] : null;
     if (it is List) return [for (final x in it) if (x is Map) x];
@@ -189,6 +193,7 @@ Future<String> _findId(String name, String line) async {
   final have = _tagoId[key];
   if (have != null) return have;
   final found = await _tagoItems('getKwrdFndSubwaySttnList', {'subwayStationName': name}, cache: 604800);
+  debugPrint('[역찾기] $name|$line → ${found.length}건 ${found.map((f) => '${f['subwayRouteName']}:${f['subwayStationId']}').join(',')}');
   final digits = line.replaceAll(RegExp(r'\D'), '');
   final words = line.replaceAll(RegExp(r'[0-9호선\s]'), '');
   Map? best;
@@ -220,6 +225,7 @@ Future<List<(String, String)>> _todayTable(String id, String day, String ud) asy
     if (t.isNotEmpty && t != '0000') out.add((t, '${r['endSubwayStationNm'] ?? ''}'.trim()));
   }
   out.sort((a, b) => a.$1.compareTo(b.$1));
+  debugPrint('[시간표] $id $day$ud → ${rows.length}줄 ${out.length}개');
   _tagoTt[key] = out;
   return out;
 }
