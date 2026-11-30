@@ -10,6 +10,7 @@
   앱에서는 국가동물보호정보시스템 원문으로 가서 연락하게 한다.
 """
 import datetime as dt
+import math
 import json
 import os
 import re
@@ -67,6 +68,29 @@ def img(u):
     return (u or "").strip()
 
 
+# 동물장묘업 좌표 EPSG:5174(베셀 중부원점, 보정 없음) → WGS84 위경도 (pyproj 와 10m 안쪽 차이)
+def tm5174_to_wgs(x, y):
+    a=6377397.155; f=1/299.1528128; e2=2*f-f*f; ep2=e2/(1-e2)
+    lat0=math.radians(38); lon0=math.radians(127.0028902777778); k0=1; FE=200000; FN=500000
+    def M(phi):
+        return a*((1-e2/4-3*e2**2/64-5*e2**3/256)*phi-(3*e2/8+3*e2**2/32+45*e2**3/1024)*math.sin(2*phi)+(15*e2**2/256+45*e2**3/1024)*math.sin(4*phi)-(35*e2**3/3072)*math.sin(6*phi))
+    m=M(lat0)+(y-FN)/k0
+    mu=m/(a*(1-e2/4-3*e2**2/64-5*e2**3/256)); e1=(1-math.sqrt(1-e2))/(1+math.sqrt(1-e2))
+    p1=mu+(3*e1/2-27*e1**3/32)*math.sin(2*mu)+(21*e1**2/16-55*e1**4/32)*math.sin(4*mu)+(151*e1**3/96)*math.sin(6*mu)+(1097*e1**4/512)*math.sin(8*mu)
+    C1=ep2*math.cos(p1)**2; T1=math.tan(p1)**2; N1=a/math.sqrt(1-e2*math.sin(p1)**2); R1=a*(1-e2)/(1-e2*math.sin(p1)**2)**1.5; D=(x-FE)/(N1*k0)
+    lat=p1-(N1*math.tan(p1)/R1)*(D*D/2-(5+3*T1+10*C1-4*C1*C1-9*ep2)*D**4/24+(61+90*T1+298*C1+45*T1*T1-252*ep2-3*C1*C1)*D**6/720)
+    lon=lon0+(D-(1+2*T1+C1)*D**3/6+(5-2*C1+28*T1-3*C1*C1+8*ep2+24*T1*T1)*D**5/120)/math.cos(p1)
+    # Bessel geodetic -> ECEF -> +towgs84 -> WGS84 geodetic
+    N=a/math.sqrt(1-e2*math.sin(lat)**2)
+    X=N*math.cos(lat)*math.cos(lon); Y=N*math.cos(lat)*math.sin(lon); Z=N*(1-e2)*math.sin(lat)
+    X+=-146.43; Y+=507.89; Z+=681.46
+    a2=6378137.0; f2=1/298.257223563; e22=2*f2-f2*f2
+    lon2=math.atan2(Y,X); p=math.hypot(X,Y); lat2=math.atan2(Z,p*(1-e22))
+    for _ in range(6):
+        N2=a2/math.sqrt(1-e22*math.sin(lat2)**2); lat2=math.atan2(Z+e22*N2*math.sin(lat2),p)
+    return math.degrees(lat2), math.degrees(lon2)
+
+
 def vworld(addr, kind):
     vkey = os.environ.get("VWORLD_KEY", "").strip()
     if not vkey:
@@ -122,15 +146,12 @@ def funeral():
         st = pick(x, "SALS_STTS_NM", "DTL_SALS_STTS_NM")
         if st and "영업" not in st and "정상" not in st:
             continue
-        road = pick(x, "ROAD_NM_ADDR")
-        p = vworld(road, "road") if road else None
-        if not p and pick(x, "LOTNO_ADDR"):
-            p = vworld(pick(x, "LOTNO_ADDR"), "parcel")
-        if not p:
-            if len(out) < 1:
-                print("  주소 못 찾음:", road or pick(x, "LOTNO_ADDR"))
+        try:
+            lat, lng = tm5174_to_wgs(float(pick(x, "CRD_INFO_X")), float(pick(x, "CRD_INFO_Y")))
+        except Exception:  # noqa: BLE001
             continue
-        lat, lng = p
+        if not (33 < lat < 39 and 124 < lng < 132):
+            continue
         out.append({"name": pick(x, "BPLC_NM"), "addr": pick(x, "ROAD_NM_ADDR", "LOTNO_ADDR"), "tel": pick(x, "TELNO"),
                     "y": round(lat, 6), "x": round(lng, 6), "kind": pick(x, "DTL_TASK_SE_NM", "BZSTAT_SE_NM", "UPTAE_NM")})
     print(f"== 장례식장: {len(rows)}건 중 영업 {len(out)}곳")
