@@ -246,22 +246,45 @@ Future<List<Shop>> shopsOf(String areaId, {Complex? at}) async {
 // 전국 자료(소상공인 상가정보)에는 주민센터·구청·우체국 같은 공공기관이 없다 → 그 자리 둘레 공공기관만 카카오에서 바로 붙임 (대표님 11-29 신사동 주민센터)
 final Map<String, List<Shop>> _pubLive = {};
 Future<List<Shop>> _withPublic(List<Shop> list, Complex? at) async {
-  if (at == null || list.any((s) => s.cats.contains('public'))) return list;
-  final key = 'pub_${at.id}';
-  var pub = _pubLive[key];
-  if (pub == null) {
-    final docs = await kkAll('category', {'x': '${at.lng}', 'y': '${at.lat}', 'radius': '3000', 'sort': 'distance', 'category_group_code': 'PO3'});
-    pub = <Shop>[];
-    for (final d in docs) {
-      final id = '${d['id'] ?? ''}';
-      final lat = double.tryParse('${d['y']}'), lng = double.tryParse('${d['x']}');
-      if (id.isEmpty || lat == null || lng == null) continue;
-      final road = '${d['road_address_name'] ?? ''}';
-      pub.add(Shop(id, '${d['place_name'] ?? ''}'.trim(), ['public'], '${d['category_name'] ?? ''}'.split('>').last.trim(), road.isNotEmpty ? road : '${d['address_name'] ?? ''}', '${d['phone'] ?? ''}'.trim(), lat, lng));
-    }
-    if (pub.isNotEmpty) _pubLive[key] = pub;
+  // 공공데이터(소상공인)에 아예 없는 분야(주민센터·은행 등)는 그 자리 둘레를 카카오에서 바로 채운다 (대표님 11-30 「은행이 안 나와」)
+  if (at == null) return list;
+  final have = <String>{for (final s in list) ...s.cats};
+  final miss = [for (final k in _liveRules.keys) if (!have.contains(k)) k];
+  if (miss.isEmpty) return list;
+  final key = 'fill_${at.id}_${miss.join(',')}';
+  var add = _pubLive[key];
+  if (add == null) {
+    final seen = <String>{for (final s in list) s.id};
+    final byId = <String, Shop>{};
+    final base = {'x': '${at.lng}', 'y': '${at.lat}', 'sort': 'distance'};
+    await Future.wait([
+      for (final k in miss)
+        for (final r in _liveRules[k]!)
+          (r.$1 == 'c'
+                  ? kkAll('category', {...base, 'radius': k == 'public' ? '3000' : '2000', 'category_group_code': r.$2})
+                  : kkAll('keyword', {...base, 'radius': '2000', 'query': r.$2}))
+              .then((docs) {
+            for (final d in docs) {
+              final name = '${d['place_name'] ?? ''}'.trim();
+              final cname = '${d['category_name'] ?? ''}';
+              if (r.$3.isNotEmpty && !r.$3.any((w) => name.contains(w) || cname.contains(w))) continue;
+              final id = '${d['id'] ?? ''}';
+              final lat = double.tryParse('${d['y']}'), lng = double.tryParse('${d['x']}');
+              if (id.isEmpty || lat == null || lng == null || seen.contains(id)) continue;
+              final old = byId[id];
+              if (old != null) {
+                if (!old.cats.contains(k)) old.cats.add(k);
+                continue;
+              }
+              final road = '${d['road_address_name'] ?? ''}';
+              byId[id] = Shop(id, name, [k], cname.split('>').last.trim(), road.isNotEmpty ? road : '${d['address_name'] ?? ''}', '${d['phone'] ?? ''}'.trim(), lat, lng);
+            }
+          }),
+    ]);
+    add = byId.values.toList();
+    if (add.isNotEmpty) _pubLive[key] = add;
   }
-  return pub.isEmpty ? list : [...list, ...pub];
+  return add.isEmpty ? list : [...list, ...add];
 }
 
 // 콕플 맛집(카카오 번호)과 공공데이터 가게(다른 번호)를 이름·거리로 이어 붙이기
