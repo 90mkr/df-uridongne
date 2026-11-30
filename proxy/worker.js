@@ -32,6 +32,7 @@ export default {
     if (url.pathname === '/' || url.pathname === '/ping') return new Response('dongne dari OK', { headers: { ...h, 'content-type': 'text/plain; charset=utf-8' } });
     if (req.method === 'GET' && url.pathname.startsWith('/kk/')) return kakao(req, url, env, ctx, h);
     if (req.method === 'POST' && url.pathname === '/notify') return notify(req, url, env, h);
+    if (req.method === 'GET' && url.pathname.startsWith('/sw/')) return seoulSubway(req, url, env, ctx, h);
     const sb = url.pathname.startsWith('/sb/');
     if (req.method !== 'GET' || !(sb || url.pathname.startsWith('/dg/'))) return new Response('not found', { status: 404, headers: h });
 
@@ -90,6 +91,26 @@ async function kakao(req, url, env, ctx, h) {
   return out;
 }
 
+
+// ---------------- 서울 지하철 실시간 도착 (서울열린데이터광장, 비밀 변수 SEOUL_KEY) — /sw/<역 이름> (대표님 11-30) ----------------
+async function seoulSubway(req, url, env, ctx, h) {
+  const origin = req.headers.get('Origin') || '';
+  if (!ORIGINS.some((o) => origin.startsWith(o)) && req.headers.get('X-App') !== 'dongne') return new Response('forbidden', { status: 403, headers: h });
+  if (!env.SEOUL_KEY) return new Response('no key', { status: 500, headers: h });
+  const name = decodeURIComponent(url.pathname.slice(4)).replace(/[^가-힣0-9A-Za-z.()·]/g, '').slice(0, 20);
+  if (!name) return new Response('bad', { status: 400, headers: h });
+  const cache = caches.default;
+  const ckey = new Request(`https://dari.cache/sw/${encodeURIComponent(name)}`);
+  let res = await cache.match(ckey);
+  if (!res) {
+    const up = await fetch(`http://swopenapi.seoul.go.kr/api/subway/${env.SEOUL_KEY}/json/realtimeStationArrival/0/40/${encodeURIComponent(name)}`);
+    res = new Response(await up.arrayBuffer(), { status: up.status, headers: { 'content-type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=20' } });
+    if (up.ok) ctx.waitUntil(cache.put(ckey, res.clone()));
+  }
+  const out = new Response(res.body, res);
+  for (const [k, v] of Object.entries(h)) out.headers.set(k, v);
+  return out;
+}
 
 // ---------------- 바로 알림 (FCM) ----------------
 const BOARD_NAMES = { news: '공지·소식', share: '나눔터', free: '자유게시판', rec: '업체 추천', lost: '분실물' };

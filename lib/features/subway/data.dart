@@ -4,11 +4,13 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/data.dart';
 import '../../core/dg.dart';
+import '../../core/keys.dart';
 import '../../core/kk.dart';
 
 class Departure {
@@ -154,27 +156,12 @@ Future<void> openNaverStation(Station s) async {
 
 // ---------------- 그 자리에서 찾기 (전국) ----------------
 // 역 위치: 카카오 지하철역 분류(SW8) — 저장하지 않고 부를 때마다 새로
-// 역 번호·시간표: 국토교통부 TAGO 지하철정보 (다리가 하루 묶어 둠 — 시간표는 잘 안 바뀜)
-const _tago = 'https://apis.data.go.kr/1613000/SubwayInfoService/';
-final Map<String, String> _tagoId = {}; // 「신사|3호선」 → TAGO 역 번호 ('' = 못 찾음)
-final Map<String, List<(String, String)>> _tagoTt = {}; // 「역번호|0103U」 → 시간표
-
-Future<List<Map>> _tagoItems(String op, Map<String, String> q, {int cache = 86400}) async {
-  try {
-    final r = await dgGet('$_tago$op?${Uri(queryParameters: {...q, '_type': 'json', 'numOfRows': '400', 'pageNo': '1'}).query}', cache: cache);
-    if (r.statusCode != 200) {
-      debugPrint('[TAGO] $op ${r.statusCode}');
-      return const [];
-    }
-    final j = jsonDecode(utf8.decode(r.bodyBytes));
-    if (j is Map && j['response'] is! Map) debugPrint('[TAGO] $op ${utf8.decode(r.bodyBytes).substring(0, 200.clamp(0, r.bodyBytes.length))}');
-    final items = (((j is Map ? j['response'] : null) as Map?)?['body'] as Map?)?['items'];
-    final it = items is Map ? items['item'] : null;
-    if (it is List) return [for (final x in it) if (x is Map) x];
-    if (it is Map) return [it];
-  } catch (_) {}
-  return const [];
-}
+// 서울·수도권: 서울열린데이터광장 실시간 도착 (다리 /sw/<역>, 20초 묶음) → 곧 올 열차를 시간표 칸에 채움 (대표님 11-30)
+// (국토부 TAGO 지하철 시간표는 서비스가 폐기돼 쓰지 않음)
+const _swLine = {
+  '1001': '1호선', '1002': '2호선', '1003': '3호선', '1004': '4호선', '1005': '5호선', '1006': '6호선', '1007': '7호선', '1008': '8호선', '1009': '9호선',
+  '1061': '중앙선', '1063': '경의중앙선', '1065': '공항철도', '1067': '경춘선', '1075': '수인분당선', '1077': '신분당선', '1092': '우이신설선', '1093': '서해선', '1081': '경강선', '1032': 'GTX-A',
+};
 
 String _shortName(String placeName) {
   final n = placeName.split(' ').first;
@@ -188,49 +175,46 @@ String _lineOf(Map d) {
   return cn.split('>').last.trim();
 }
 
-Future<String> _findId(String name, String line) async {
-  final key = '$name|$line';
-  final have = _tagoId[key];
-  if (have != null) return have;
-  final found = await _tagoItems('getKwrdFndSubwaySttnList', {'subwayStationName': name}, cache: 604800);
-  debugPrint('[역찾기] $name|$line → ${found.length}건 ${found.map((f) => '${f['subwayRouteName']}:${f['subwayStationId']}').join(',')}');
-  final digits = line.replaceAll(RegExp(r'\D'), '');
-  final words = line.replaceAll(RegExp(r'[0-9호선\s]'), '');
-  Map? best;
-  for (final f in found) {
-    final rn = '${f['subwayRouteName'] ?? ''}';
-    if (digits.isNotEmpty && !rn.contains(digits)) continue;
-    if (digits.isEmpty && words.length >= 2 && !rn.contains(words.substring(0, 2))) continue;
-    best = f;
-    break;
-  }
-  best ??= found.length == 1 ? found.first : null;
-  final id = '${best?['subwayStationId'] ?? ''}';
-  _tagoId[key] = id;
-  return id;
+bool _sameLine(String a, String b) {
+  final da = a.replaceAll(RegExp(r'\D'), ''), db = b.replaceAll(RegExp(r'\D'), '');
+  if (da.isNotEmpty || db.isNotEmpty) return da == db;
+  final wa = a.replaceAll(RegExp(r'[선\s]'), ''), wb = b.replaceAll(RegExp(r'[선\s]'), '');
+  return wa.isNotEmpty && wb.isNotEmpty && (wa.contains(wb) || wb.contains(wa));
 }
 
-Future<List<(String, String)>> _todayTable(String id, String day, String ud) async {
-  final key = '$id|$day$ud';
-  final have = _tagoTt[key];
-  if (have != null) return have;
-  final rows = await _tagoItems('getSubwaySttnAcctoSchdulList', {'subwayStationId': id, 'dailyTypeCode': day, 'upDownTypeCode': ud});
-  String hhmm(Object? v) {
-    final t = '${v ?? ''}'.replaceAll(RegExp(r'\D'), '');
-    return t.length >= 4 ? t.substring(0, 4) : '';
+bool _capital(LatLng p) => p.latitude > 36.9 && p.latitude < 38.0 && p.longitude > 126.3 && p.longitude < 127.6;
+
+/// 서울 실시간 도착 → {'U': [(hhmm, 종착)], 'D': [...]} (상행·내선 = U)
+Future<Map<String, List<(String, String)>>> _seoulLive(String name, String line) async {
+  if (kDataProxy.isEmpty) return const {};
+  try {
+    final r = await http.get(Uri.parse('$kDataProxy/sw/${Uri.encodeComponent(name)}'), headers: dgHeaders).timeout(const Duration(seconds: 8));
+    if (r.statusCode != 200) return const {};
+    final j = jsonDecode(utf8.decode(r.bodyBytes));
+    final list = j is Map ? j['realtimeArrivalList'] : null;
+    if (list is! List) return const {};
+    final now = DateTime.now();
+    final out = <String, List<(String, String)>>{};
+    for (final x in list) {
+      if (x is! Map) continue;
+      final ln = _swLine['${x['subwayId']}'] ?? '';
+      if (line.isNotEmpty && ln.isNotEmpty && !_sameLine(ln, line)) continue;
+      final ud = ('${x['updnLine']}'.contains('상') || '${x['updnLine']}'.contains('내')) ? 'U' : 'D';
+      final secs = int.tryParse('${x['barvlDt']}') ?? 0;
+      final t = now.add(Duration(seconds: secs > 0 ? secs : 60));
+      final dest = '${x['bstatnNm'] ?? ''}'.replaceAll('행', '').trim();
+      out.putIfAbsent(ud, () => []).add(('${t.hour.toString().padLeft(2, '0')}${t.minute.toString().padLeft(2, '0')}', dest));
+    }
+    for (final v in out.values) {
+      v.sort((a, b) => a.$1.compareTo(b.$1));
+    }
+    return out;
+  } catch (_) {
+    return const {};
   }
-  final out = <(String, String)>[];
-  for (final r in rows) {
-    final t = hhmm(r['depTime']).isNotEmpty ? hhmm(r['depTime']) : hhmm(r['arrTime']);
-    if (t.isNotEmpty && t != '0000') out.add((t, '${r['endSubwayStationNm'] ?? ''}'.trim()));
-  }
-  out.sort((a, b) => a.$1.compareTo(b.$1));
-  debugPrint('[시간표] $id $day$ud → ${rows.length}줄 ${out.length}개');
-  _tagoTt[key] = out;
-  return out;
 }
 
-/// 이 자리 둘레 역 (가까운 순, 호선별 따로) — 가까운 4곳은 오늘 시간표까지
+/// 이 자리 둘레 역 (가까운 순, 호선별 따로) — 수도권은 가까운 4곳에 실시간 도착을 채움
 Future<List<Station>> stationsLive(LatLng p, {double km = 2}) async {
   final docs = await kkAll('category', {
     'category_group_code': 'SW8',
@@ -243,6 +227,7 @@ Future<List<Station>> stationsLive(LatLng p, {double km = 2}) async {
   final out = <Station>[];
   final day = Station.dayCode(DateTime.now());
   final jobs = <Future<void>>[];
+  final cap = _capital(p);
   for (final d in docs) {
     final name = _shortName('${d['place_name'] ?? ''}');
     final line = _lineOf(d);
@@ -250,13 +235,11 @@ Future<List<Station>> stationsLive(LatLng p, {double km = 2}) async {
     if (name.isEmpty || lat == null || lng == null || !seen.add('$name|$line')) continue;
     final i = out.length;
     out.add(Station(name: name, line: line, id: '', pos: LatLng(lat, lng), tt: const {}));
-    if (i >= 4) continue;
+    if (i >= 4 || !cap) continue;
     jobs.add(() async {
-      final id = await _findId(name, line);
-      if (id.isEmpty) return;
-      final r = await Future.wait([_todayTable(id, day, 'U'), _todayTable(id, day, 'D')]);
-      final tt = <String, List<(String, String)>>{if (r[0].isNotEmpty) '${day}U': r[0], if (r[1].isNotEmpty) '${day}D': r[1]};
-      out[i] = Station(name: name, line: line, id: id, pos: LatLng(lat, lng), tt: tt);
+      final live = await _seoulLive(name, line);
+      if (live.isEmpty) return;
+      out[i] = Station(name: name, line: line, id: 'sw', pos: LatLng(lat, lng), tt: {for (final e in live.entries) '$day${e.key}': e.value});
     }());
   }
   await Future.wait(jobs);
