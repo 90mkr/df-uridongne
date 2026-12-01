@@ -79,7 +79,7 @@ class _LottoPageState extends State<LottoPage> {
           final d = await loadDraws(fresh: true);
           if (mounted && d != null) setState(() => draws = d);
         },
-        child: ListView(padding: EdgeInsets.zero, children: [
+        child: ListView(padding: EdgeInsets.only(bottom: MediaQuery.of(context).padding.bottom + 24), children: [
           _head(inner),
           inner(Padding(
             padding: const EdgeInsets.fromLTRB(kPad, 12, kPad, 34),
