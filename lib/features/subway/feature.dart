@@ -347,7 +347,7 @@ class _NaverLink extends StatelessWidget {
             child: Container(
               height: 40,
               padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(6), border: Border.all(color: const Color(0xFFE5EEE9))),
+              // 12-01 대표님: 테두리 빼서 카드 바깥 선과 붙어 보이지 않게
               child: const Row(children: [
                 Icon(Icons.info_outline_rounded, size: 15, color: kSub),
                 SizedBox(width: 6),
