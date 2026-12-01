@@ -254,7 +254,7 @@ class _HomeCardState extends State<_HomeCard> {
                       ),
                       Container(
                         padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8), border: Border.all(color: kLine)),
+                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8)), // 12-01 대표님: 선 없이 흰색만
                         child: const Row(mainAxisSize: MainAxisSize.min, children: [
                           Text('실시간', style: TextStyle(fontSize: 12, color: Color(0xFF12A44F), fontWeight: FontWeight.w800)),
                           Icon(Icons.chevron_right_rounded, color: Color(0xFF12A44F), size: 18),

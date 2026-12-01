@@ -156,7 +156,7 @@ class _HomeCardState extends State<_HomeCard> {
                         offset: const Offset(0, -14),
                         child: Container(
                         padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8), border: Border.all(color: kLine)),
+                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8)), // 12-01 대표님: 선 없이 흰색만
                         child: const Row(mainAxisSize: MainAxisSize.min, children: [
                           Text('시간표', style: TextStyle(fontSize: 12, color: _ink, fontWeight: FontWeight.w800)),
                           Icon(Icons.chevron_right_rounded, color: _ink, size: 18),
