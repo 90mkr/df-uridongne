@@ -151,13 +151,17 @@ class _HomeCardState extends State<_HomeCard> {
                           ]),
                         ]),
                       ),
-                      Container(
+                      // 12-01 대표님: 단추를 위쪽(머리띠 높이의 약 3/5 위)으로 올려 아래 전철 그림과 안 겹치게
+                      Transform.translate(
+                        offset: const Offset(0, -14),
+                        child: Container(
                         padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
                         decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8), border: Border.all(color: kLine)),
                         child: const Row(mainAxisSize: MainAxisSize.min, children: [
                           Text('시간표', style: TextStyle(fontSize: 12, color: _ink, fontWeight: FontWeight.w800)),
                           Icon(Icons.chevron_right_rounded, color: _ink, size: 18),
                         ]),
+                      ),
                       ),
                     ]),
                   ),
