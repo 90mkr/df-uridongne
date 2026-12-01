@@ -313,7 +313,7 @@ class _BusBadge extends StatelessWidget {
             bottom: 3,
             child: Container(
               alignment: Alignment.center,
-              padding: const EdgeInsets.only(left: 3, right: 8), // 오른쪽 앞 유리 자리만큼
+              padding: const EdgeInsets.only(left: 3, right: 6), // 오른쪽 앞 유리 자리만큼
               decoration: BoxDecoration(
                 color: col,
                 borderRadius: const BorderRadius.only(topLeft: Radius.circular(6), topRight: Radius.circular(8), bottomLeft: Radius.circular(4), bottomRight: Radius.circular(4)),
@@ -328,7 +328,7 @@ class _BusBadge extends StatelessWidget {
           Positioned(
             right: 1,
             top: 1,
-            width: 6,
+            width: 3.6, // 12-01 대표님: 창문 폭 60%
             height: 11,
             child: Container(decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.92), borderRadius: const BorderRadius.only(topRight: Radius.circular(7), bottomRight: Radius.circular(1.5)))),
           ),
