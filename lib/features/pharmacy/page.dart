@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 // 지금 문 연 약국 — 상세 화면 · 지도 · 시각 고르기 · 연휴 · 약국 창 (이 폴더는 약국 담당 방만 고침)
 import 'dart:async';
 
@@ -19,12 +20,12 @@ const kOpenSoft = Color(0xFFE3F5EA); // 영업 중 알약 바탕
 const kSoonC = Color(0xFFE58A00);
 const kWarn = Color(0xFFC76A00); // 곧 마감 글자
 const kOffC = Color(0xFFA3A8B1);
-const _barOpen = Color(0xFFCDEFDB);
+const _barOpen = Color(0xFFDCEDC5); // 12-01: 같은 녹색 반복 지루함 → 노란 기 연두로 변화
 const _barSoon = Color(0xFFFFDDB0);
 const _barOff = Color(0xFFE6E8EC);
 const kCallNote = '방문 전 전화 확인을 권해요';
-const kPageBg = Color(0xFFF5FCF8);
-const _btnGrad = LinearGradient(colors: [Color(0xFF52D789), Color(0xFF1DA355)], begin: Alignment.topLeft, end: Alignment.bottomRight);
+const kPageBg = Colors.white; // 12-01 대표님: 녹색 바탕 빼고 흰색
+const _btnGrad = LinearGradient(colors: [Color(0xFF8CC152), Color(0xFF3FA45B)], begin: Alignment.topLeft, end: Alignment.bottomRight); // 연두→녹색
 
 Color stateColor(OpenState s) => !s.open ? kOffC : (s.closingSoon ? kSoonC : kOpenC);
 
@@ -146,17 +147,12 @@ class _PharmacyPageState extends State<PharmacyPage> {
               return _PharmMap(key: ValueKey('$filter-${pick?.label}'), places: list, complex: c, when: ww, controls: _controls(onMap: true));
             }
             return Stack(children: [
-              // 위쪽 옅은 파랑 물결 바탕
+              // 12-01 대표님: 위쪽 녹색 물결 대신 입체 애니메이션풍 동네 약국 그림 (오른쪽, 배경이라 살짝 옅게)
               Positioned(
                 left: 0,
                 right: 0,
                 top: 0,
-                height: 260,
-                child: Container(
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFE1FAEB), Color(0x00F5FCF8)]),
-                  ),
-                ),
+                child: IgnorePointer(child: AspectRatio(aspectRatio: 1344 / 660, child: Opacity(opacity: 0.85, child: Image.asset('assets/art/pharm_head.jpg', fit: BoxFit.cover, alignment: Alignment.centerRight, filterQuality: FilterQuality.medium)))),
               ),
               ListView(padding: const EdgeInsets.fromLTRB(kPad, 10, kPad, 30), children: [
               if (run.isNotEmpty) ...[
@@ -182,7 +178,7 @@ class _PharmacyPageState extends State<PharmacyPage> {
                     ]),
                   ),
                 ),
-                const Art('store', w: 132, h: 90),
+                SizedBox(width: math.min(MediaQuery.sizeOf(context).width * 0.38, 200), height: 96), // 그림 자리
               ]),
               const SizedBox(height: 10),
               _controls(),
@@ -597,13 +593,13 @@ class _Featured extends StatelessWidget {
         child: Ink(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: const Color(0xFFDEF5E8)),
-            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Colors.white, Color(0xFFEDFCF3)]),
+            border: Border.all(color: kCardLine),
+            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Colors.white, Color(0xFFF4F9EA)]),
             boxShadow: [BoxShadow(color: kBlue.withValues(alpha: 0.10), blurRadius: 18)],
           ),
           child: Stack(children: [
             // 오른쪽 아래 옅은 약국 그림
-            Positioned(right: -8, bottom: 30, child: Opacity(opacity: 0.18, child: const Art('store', w: 150, h: 100))),
+            
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -654,7 +650,7 @@ class _StateIcon extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: s.open ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF5CC98D), Color(0xFF1FA463)]) : null,
+        gradient: s.open ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF9ACB5C), Color(0xFF4FA856)]) : null,
         color: s.open ? null : const Color(0xFFD5D9E0),
         boxShadow: s.open ? [BoxShadow(color: kOpenC.withValues(alpha: 0.3), blurRadius: 6)] : null,
       ),

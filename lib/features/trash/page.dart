@@ -67,7 +67,7 @@ class _TrashPageState extends State<TrashPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: const Color(0xFFF7FCF9),
+        backgroundColor: Colors.white,
         body: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 720),
@@ -126,16 +126,17 @@ class _TrashPageState extends State<TrashPage> {
   Widget _header(TrashInfo? i) {
     final top = MediaQuery.of(context).padding.top;
     final w = MediaQuery.of(context).size.width.clamp(0, 720).toDouble();
-    final artW = (w * 0.5).clamp(170.0, 330.0);
-    final artH = artW * 290 / 610;
-    final h = top + (artH + 6).clamp(96.0, 170.0);
+    // 12-01 대표님: 입체 애니메이션풍 분리배출 그림 (단지 앞 수거함), 띠 조금 높게
+    final artW = (w * 0.56).clamp(190.0, 380.0);
+    final artH = artW * 630 / 834;
+    final h = top + (artH * 0.92).clamp(110.0, 260.0);
     return SizedBox(
       height: h,
       child: Stack(children: [
         // 바탕: 왼쪽 위 옅은 하늘 → 아래 화면 바탕색
         const Positioned.fill(
           child: DecoratedBox(
-            decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomCenter, colors: [Color(0xFFE9FAF0), Color(0xFFF7FCF9)])),
+            decoration: BoxDecoration(color: Colors.white),
           ),
         ),
         Positioned(
@@ -147,9 +148,9 @@ class _TrashPageState extends State<TrashPage> {
             shaderCallback: (r) => const LinearGradient(colors: [Color(0x00FFFFFF), Colors.white, Colors.white], stops: [0, 0.3, 1]).createShader(r),
             blendMode: BlendMode.dstIn,
             child: ShaderMask(
-              shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00FFFFFF), Colors.white, Colors.white, Color(0x00FFFFFF)], stops: [0, 0.18, 0.86, 1]).createShader(r),
+              shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white, Colors.white, Color(0x00FFFFFF)], stops: [0, 0.85, 1]).createShader(r),
               blendMode: BlendMode.dstIn,
-              child: artImage('assets/art/trash_head.png', fit: BoxFit.cover, alignment: Alignment.centerRight, filterQuality: FilterQuality.medium),
+              child: artImage('assets/art/trash_head.jpg', fit: BoxFit.cover, alignment: Alignment.centerRight, filterQuality: FilterQuality.medium),
             ),
           )),
         ),

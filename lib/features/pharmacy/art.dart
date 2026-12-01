@@ -81,7 +81,10 @@ class Art extends StatelessWidget {
   final double w, h;
   const Art(this.name, {super.key, required this.w, required this.h});
   @override
-  Widget build(BuildContext context) => SvgPicture.string(
+  // 12-01 대표님: 약국·밤 동네는 입체 애니메이션풍 그림으로 (나머지 작은 그림은 그대로)
+  Widget build(BuildContext context) => name == 'night'
+      ? ClipRRect(borderRadius: BorderRadius.circular(5), child: Image.asset('assets/art/pharm_night.jpg', width: w, height: h, fit: BoxFit.cover, filterQuality: FilterQuality.medium))
+      : SvgPicture.string(
         switch (name) {
           'store' => _store,
           'night' => _night,
