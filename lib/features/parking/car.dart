@@ -197,7 +197,7 @@ class CarCard extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(9),
+        borderRadius: BorderRadius.circular(kRadius),
         onTap: () => openCar(context),
         child: Ink(
           decoration: _carBox,
@@ -229,12 +229,7 @@ class CarCard extends StatelessWidget {
   }
 }
 
-final _carBox = BoxDecoration(
-  color: Colors.white,
-  borderRadius: BorderRadius.circular(9),
-  border: Border.all(color: const Color(0xFFE6F1EB)),
-  boxShadow: const [BoxShadow(color: Color(0x1418472C), blurRadius: 20)],
-);
+final _carBox = cardBox(); // 12-01 대표님: 테두리·그림자 다른 카드와 같게
 
 // 파란 단추 (찾아가기 · 여기 세웠어요)
 class _BlueBtn extends StatelessWidget {
@@ -244,19 +239,20 @@ class _BlueBtn extends StatelessWidget {
   final VoidCallback onTap;
   const _BlueBtn(this.text, {this.icon, this.iconName, required this.onTap});
   @override
+  // 12-01 대표님: 색 채운 단추 대신 「길찾기」처럼 흰 바탕·옅은 테두리·녹색 글자
   Widget build(BuildContext context) => Material(
-        color: kBlue,
-        borderRadius: BorderRadius.circular(7),
+        color: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5), side: const BorderSide(color: kCardLine)),
         child: InkWell(
-          borderRadius: BorderRadius.circular(7),
+          borderRadius: BorderRadius.circular(5),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              if (iconName != null) LineIcon(iconName!, size: 16, line: Colors.white, fill: Colors.transparent),
-              if (icon != null) Icon(icon, size: 16, color: Colors.white),
+              if (iconName != null) LineIcon(iconName!, size: 16, line: kBlue, fill: Colors.transparent),
+              if (icon != null) Icon(icon, size: 16, color: kBlue),
               const SizedBox(width: 4),
-              Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white, letterSpacing: -0.3)),
+              Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: kBlue, letterSpacing: -0.3)),
             ]),
           ),
         ),
@@ -346,7 +342,7 @@ class _CarMainCardState extends State<CarMainCard> {
             bold: '내 차',
             thin: '어디 댔지',
             sub: '세운 곳을 남겨 두면 찾아가기와 예상 요금을 알려 드려요',
-            trailing: SizedBox(width: 104, child: Btn(busy ? '확인 중' : '여기 세웠어요', primary: true, h: 40, onTap: _park)),
+            trailing: _BlueBtn(busy ? '확인 중' : '여기 세웠어요', iconName: 'car', onTap: _park),
           );
   }
 }
@@ -381,7 +377,7 @@ class _NearLotsCardState extends State<NearLotsCard> {
     if (l != null && l.isEmpty) return const SizedBox.shrink();
     final now = DateTime.now();
     return Container(
-      decoration: cardBox(r: 10),
+      decoration: cardBox(),
       padding: const EdgeInsets.fromLTRB(16, 14, 10, 8),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
