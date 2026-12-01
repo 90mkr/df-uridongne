@@ -1,5 +1,6 @@
 // 우리동네 — 시작점 (본부 방만 고침)
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'core/home_layout.dart';
 import 'features/anniv/data.dart';
@@ -15,6 +16,15 @@ Future<void> main() async {
   await loadRemote(); // 서버 설정(기능 숨기기·머리 그림) — 지난 설정 먼저, 새로 받기는 3초까지만
   await loadHomeLayout();
   loadAnnivs(); // 기념일 알림을 해마다 이어서 다시 맞춤 (기다리지 않음) // 「홈 화면 꾸미기」 설정 (이 휴대폰에 저장된 순서·끈 카드)
+  // 12-01 대표님: 휴대폰 맨 위(시계줄)·맨 아래(뒤로 단추줄)가 파랗게 나옴 → 흰 바탕 + 어두운 아이콘
+  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+    statusBarColor: Colors.white,
+    statusBarIconBrightness: Brightness.dark,
+    statusBarBrightness: Brightness.light,
+    systemNavigationBarColor: Colors.white,
+    systemNavigationBarIconBrightness: Brightness.dark,
+    systemNavigationBarDividerColor: Colors.white,
+  ));
   runApp(const DongneApp());
 }
 

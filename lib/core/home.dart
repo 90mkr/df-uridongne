@@ -545,20 +545,31 @@ class _TopBand extends StatelessWidget {
   final Widget child;
   const _TopBand({required this.c, required this.child});
   @override
-  Widget build(BuildContext context) => Stack(children: [
-        Positioned.fill(child: Opacity(opacity: 0.55, child: artImage('assets/art/hero.jpg', fit: BoxFit.cover, alignment: const Alignment(0.8, 0.6), filterQuality: FilterQuality.medium))),
-        const Positioned.fill(
-          child: DecoratedBox(
-            decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xEBFFFFFF), Color(0x99FFFFFF), Color(0x00FFFFFF)], stops: [0, 0.42, 0.75])),
+  // 12-01 대표님: 그림이 글 뒤까지 깔리니 녹색 글이 녹색 나무에 묻힘 → 그림은 오른쪽 위에 작게만,
+  // 큰 글(날씨 한마디·제목) 자리는 흰 바탕으로 비워 둠. 왼쪽·아래 끝은 흰색으로 스며들게.
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+        final w = box.maxWidth.isFinite ? box.maxWidth : 400.0;
+        final iw = (w * 0.62).clamp(200.0, 460.0);
+        final ih = iw * 0.62; // 그림(1600×762) 오른쪽 부분만 잘라 보이게
+        return Stack(children: [
+          Positioned(
+            top: 0,
+            right: 0,
+            width: iw,
+            height: ih,
+            child: ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (r) => const LinearGradient(colors: [Color(0x00000000), Color(0xFF000000)], stops: [0, 0.45]).createShader(r),
+              child: ShaderMask(
+                blendMode: BlendMode.dstIn,
+                shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF000000), Color(0x00000000)], stops: [0.5, 1]).createShader(r),
+                child: Opacity(opacity: 0.6, child: artImage('assets/art/hero.jpg', fit: BoxFit.cover, alignment: const Alignment(0.85, 0.2), filterQuality: FilterQuality.medium)),
+              ),
+            ),
           ),
-        ),
-        const Positioned.fill(
-          child: DecoratedBox(
-            decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00FFFFFF), Color(0xFFFFFFFF)], stops: [0.72, 1])),
-          ),
-        ),
-        Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [_Header(c: c, clear: true), child]))),
-      ]);
+          Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [_Header(c: c, clear: true), child]))),
+        ]);
+      });
 }
 
 // ---------------- 지금 우리 단지 (맨 위 상황 맞춤 카드) ----------------
