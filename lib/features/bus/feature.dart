@@ -286,9 +286,10 @@ const _band = Color(0xFF14804A); // 버스 카드 머리띠·테두리 진한 �
 // 노선 종류 색 (광역 빨강 · 간선 파랑 · 지선 초록 · 그 밖 파랑)
 // 12-01 대표님: 빨강·파랑은 너무 튀어서 녹색 둘레의 가까운 색으로만 변화 (간선 녹색 · 지선 청록 · 광역 올리브)
 Color _typeColor(String t) {
-  if (t.contains('광역') || t.contains('급행') || t.contains('좌석')) return const Color(0xFF7A9A2E);
-  if (t.contains('지선') || t.contains('마을')) return const Color(0xFF1E8A86);
-  return const Color(0xFF239A57);
+  // 12-01 둘째: 녹색 둘레를 더 넓게 — 파랑 쪽 청록 · 녹색 · 황토 쪽 올리브 (탁하지 않게 맑은 색)
+  if (t.contains('광역') || t.contains('급행') || t.contains('좌석')) return const Color(0xFFB08A1E);
+  if (t.contains('지선') || t.contains('마을')) return const Color(0xFF1A8AAE);
+  return const Color(0xFF22A05C);
 }
 
 // 노선 번호를 작은 버스 모양으로 (대표님 시안 12-01): 몸통 + 오른쪽 위 유리 빛 + 아래 바퀴 두 개
