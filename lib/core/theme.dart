@@ -25,8 +25,9 @@ const kPad = 20.0; // 휴대폰 화면 양옆 여백
 // 12-01 대표님: 그림자는 짧게, 깊이감은 더 — 가까이 진한 그림자 + 아주 얇은 테 그림자 (아래로 처지지 않게 1px만)
 // 12-01 대표님: 그림자는 아래쪽에 좁게, 바닥에 싹 깔리듯 (옆으로 번지지 않게 안쪽으로 좁힌 그림자 + 아주 얇은 테두리 그늘)
 final kShadow = [
-  BoxShadow(color: const Color(0xFF14291D).withValues(alpha: 0.13), blurRadius: 9, spreadRadius: -3, offset: const Offset(0, 4)),
-  BoxShadow(color: const Color(0xFF14291D).withValues(alpha: 0.04), blurRadius: 2, offset: Offset.zero),
+  // 12-01 대표님: 흰 카드도 버스·지하철처럼 아래 그림자가 보이게 조금 더 (모든 카드 같은 값)
+  BoxShadow(color: const Color(0xFF14291D).withValues(alpha: 0.17), blurRadius: 10, spreadRadius: -2, offset: const Offset(0, 4)),
+  BoxShadow(color: const Color(0xFF14291D).withValues(alpha: 0.05), blurRadius: 3, offset: Offset.zero),
 ];
 
 // 기본 카드 모양: 모든 기능 카드는 이걸 쓴다
