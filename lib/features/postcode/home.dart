@@ -112,14 +112,14 @@ class _PostHomeState extends State<PostHome> {
   // ---- 화면 (대표님 시안 11-25) ----
   // 위: 택배 사진(오른쪽 트럭·상자) — 아래 끝은 바탕색으로 서서히 녹여 경계선이 절대 안 생기게
   // 가운데: 파란 「택배 조회」 판 / 아래: 입체 아이콘 2×2 칸(칸마다 옅은 다른 빛)
-  static const _bgTop = Color(0xFFF5FCF8), _bgBottom = Color(0xFFE6F8ED);
+  static const _bgTop = Colors.white, _bgBottom = Colors.white; // 12-02 대표님: 녹색 바탕 다 걷어냄
 
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.of(context).padding.top;
     final w = MediaQuery.of(context).size.width;
     // 폰: 사진을 화면 너비에 맞춰(3:1) 트럭·상자가 제목 오른쪽에 다 보이게 / 넓은 화면: 높이 260 고정
-    final artH = w < 600 ? w / 3 + top * 0.4 : 260.0 + top; // 상태 표시줄 밑까지 사진(하늘)이 깔림 — 띠를 따로 칠하지 않음
+    final artH = w.clamp(0.0, 720.0) * 752 / 1344 + top * 0.4; // 12-02: 입체 애니메이션풍 택배 그림 // 상태 표시줄 밑까지 사진(하늘)이 깔림 — 띠를 따로 칠하지 않음
     final narrow = w < 380;
     return Scaffold(
       backgroundColor: _bgTop,
@@ -133,7 +133,7 @@ class _PostHomeState extends State<PostHome> {
             height: artH,
             child: ClipRect(
             child: Stack(fit: StackFit.expand, children: [
-              Positioned(left: 0, right: 0, top: 0, bottom: 2, child: artImage('assets/art/parcel_bg.jpg', fit: BoxFit.cover, alignment: w < 600 ? Alignment.bottomCenter : const Alignment(1, 0.3), filterQuality: FilterQuality.medium)),
+              Positioned(left: 0, right: 0, top: 0, bottom: 2, child: artImage('assets/art/post_head.jpg', fit: BoxFit.cover, alignment: Alignment.centerRight, filterQuality: FilterQuality.medium)),
               // 아래 끝을 바탕색으로 덮어 녹임 (사진 끝 줄이 남지 않게 — 페이드 효과 대신 덮개)
               DecoratedBox(
                 decoration: BoxDecoration(
@@ -154,20 +154,20 @@ class _PostHomeState extends State<PostHome> {
                   const SizedBox(width: 10),
                   const Text('택배·우편', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.7, color: kInk)),
                 ]),
-                SizedBox(height: w < 600 ? (artH * 0.84 - top - 54).clamp(24.0, 120.0) : 150),
+                SizedBox(height: (artH * 0.78 - top - 54).clamp(40.0, 260.0)),
                 _track(),
                 if (parcels.isNotEmpty) ...[const SizedBox(height: 12), _list()],
                 const SizedBox(height: 16),
                 Row(children: [
-                  Expanded(child: _tile('우편번호 찾기', zip == null ? '주소로 찾고 바로 복사' : '우리 단지 ${zip![0]}', 'envelope', const [Color(0xFFFFF7EC), Color(0xFFFDEBD6)], narrow, () => _go(ZipPage(widget.c)))),
+                  Expanded(child: _tile('우편번호 찾기', zip == null ? '주소로 찾고 바로 복사' : '우리 단지 ${zip![0]}', 'envelope', const [Colors.white, Colors.white], narrow, () => _go(ZipPage(widget.c)))),
                   const SizedBox(width: 12),
-                  Expanded(child: _tile('영문 주소', '해외직구 간편 복사', 'globe', const [Color(0xFFF3FDF7), Color(0xFFE2F8EB)], narrow, () => _go(EngPage(widget.c)))),
+                  Expanded(child: _tile('영문 주소', '해외직구 간편 복사', 'globe', const [Colors.white, Colors.white], narrow, () => _go(EngPage(widget.c)))),
                 ]),
                 const SizedBox(height: 12),
                 Row(children: [
-                  Expanded(child: _tile('우체국·택배 접수', '가까운 우체국 · 편의점', 'postbox', const [Color(0xFFF5FDF8), Color(0xFFE7F7EE)], narrow, () => _go(OfficePage(widget.c)))),
+                  Expanded(child: _tile('우체국·택배 접수', '가까운 우체국 · 편의점', 'postbox', const [Colors.white, Colors.white], narrow, () => _go(OfficePage(widget.c)))),
                   const SizedBox(width: 12),
-                  Expanded(child: _tile('저장 주소', saved > 0 ? '$saved곳 저장해 둠' : '「부모님 댁」처럼 이름 붙여', 'housestar', const [Color(0xFFF0FBF8), Color(0xFFDDF3EE)], narrow, () => _go(SavedPage(widget.c)))),
+                  Expanded(child: _tile('저장 주소', saved > 0 ? '$saved곳 저장해 둠' : '「부모님 댁」처럼 이름 붙여', 'housestar', const [Colors.white, Colors.white], narrow, () => _go(SavedPage(widget.c)))),
                 ]),
               ]),
             ),
@@ -179,27 +179,24 @@ class _PostHomeState extends State<PostHome> {
 
   // ---- 택배 조회: 파란 판 ----
   Widget _track() => Container(
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF34B068), Color(0xFF118943)]),
-          borderRadius: BorderRadius.circular(10),
-          boxShadow: const [BoxShadow(color: Color(0x2E118943), blurRadius: 18)],
-        ),
+        // 12-02 대표님: 녹색 판 걷고 흰 카드 (노란 「조회」 단추만 포인트)
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(kRadius), border: Border.all(color: kCardLine), boxShadow: kShadow),
         clipBehavior: Clip.antiAlias,
         child: Stack(children: [
           // 오른쪽 위 옅은 돋보기 (장식)
-          const Positioned(right: 14, top: 8, child: Icon(Icons.search_rounded, size: 58, color: Color(0x2EFFFFFF))),
+          
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 Image.asset('assets/icons/parcel.png', width: 36, height: 36),
                 const SizedBox(width: 10),
-                const Text('택배 조회', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.5)),
+                const Text('택배 조회', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: kInk, letterSpacing: -0.5)),
                 const Spacer(),
                 if (parcels.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(right: 4),
-                    child: Text('${parcels.where((p) => !p.done).length}건 오는 중', style: const TextStyle(fontSize: 12, color: Color(0xE6FFFFFF), fontWeight: FontWeight.w600)),
+                    child: Text('${parcels.where((p) => !p.done).length}건 오는 중', style: const TextStyle(fontSize: 12, color: kBlue, fontWeight: FontWeight.w700)),
                   ),
               ]),
               const SizedBox(height: 14),
@@ -207,7 +204,7 @@ class _PostHomeState extends State<PostHome> {
                 Expanded(
                   child: Container(
                     height: 52,
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(7)),
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(5), border: Border.all(color: kCardLine)),
                     child: Row(children: [
                       const SizedBox(width: 12),
                       const Icon(Icons.local_shipping_outlined, size: 22, color: Color(0xFF9AA7BB)),
@@ -266,7 +263,7 @@ class _PostHomeState extends State<PostHome> {
                 ),
               ]),
               const SizedBox(height: 11),
-              const Text('조회한 택배는 여기에 모이고, 배송 완료 7일 뒤 저절로 정리돼요.', style: TextStyle(fontSize: 12, color: Color(0xE6FFFFFF), height: 1.35)),
+              const Text('조회한 택배는 여기에 모이고, 배송 완료 7일 뒤 저절로 정리돼요.', style: TextStyle(fontSize: 12, color: kSub, height: 1.35)),
             ]),
           ),
         ]),
@@ -297,7 +294,7 @@ class _PostHomeState extends State<PostHome> {
               decoration: BoxDecoration(
                 gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: tint),
                 borderRadius: BorderRadius.circular(9),
-                border: Border.all(color: Colors.white),
+                border: Border.all(color: kCardLine),
               ),
               padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
               child: Stack(children: [

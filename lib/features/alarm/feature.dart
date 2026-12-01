@@ -100,7 +100,7 @@ class _AlarmPageState extends State<AlarmPage> {
     (_Alarm(19, 30, '분리수거 내놓기', []), 'al_bin'),
     (_Alarm(22, 0, '약 먹기', [1, 2, 3, 4, 5, 6, 7]), 'al_pill'),
   ];
-  static const _bg = Color(0xFFEBFAF1);
+  static const _bg = Colors.white; // 12-02 대표님: 녹색 바탕 걷어냄
 
   int _find(_Alarm p) => list.indexWhere((a) => a.label == p.label);
 
@@ -115,7 +115,7 @@ class _AlarmPageState extends State<AlarmPage> {
     final top = MediaQuery.of(context).padding.top;
     final w = MediaQuery.of(context).size.width;
     final cols = w >= 760 ? 4 : 2;
-    final artH = w.clamp(0.0, 900.0) * 1313 / 1198; // 배경 그림 높이 (너비에 맞춤)
+    final artH = w.clamp(0.0, 900.0) * 752 / 1344; // 12-02: 입체 애니메이션풍 아침 방 그림 (너비에 맞춤)
     return Scaffold(
       backgroundColor: _bg,
       floatingActionButton: Container(
@@ -150,7 +150,7 @@ class _AlarmPageState extends State<AlarmPage> {
           height: artH,
           child: ClipRect(
             child: Stack(fit: StackFit.expand, children: [
-              Positioned(left: 0, right: 0, top: 0, bottom: 2, child: artImage('assets/art/alarm_bg.jpg', fit: BoxFit.cover, alignment: Alignment.topRight, filterQuality: FilterQuality.medium)),
+              Positioned(left: 0, right: 0, top: 0, bottom: 2, child: artImage('assets/art/alarm_head.jpg', fit: BoxFit.cover, alignment: Alignment.topRight, filterQuality: FilterQuality.medium)),
               DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [_bg.withValues(alpha: 0), _bg.withValues(alpha: 0), _bg, _bg], stops: const [0, 0.55, 0.85, 1]),
@@ -164,13 +164,13 @@ class _AlarmPageState extends State<AlarmPage> {
             constraints: const BoxConstraints(maxWidth: 900),
             child: ListView(padding: EdgeInsets.fromLTRB(kPad, top + 6, kPad, 100), children: [
               Row(children: [
-                IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded, size: 26, color: Colors.white)),
+                IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded, size: 26, color: kInk)),
                 const SizedBox(width: 2),
                 Image.asset('assets/icons/bell_add.png', width: 36, height: 36),
                 const SizedBox(width: 8),
-                const Text('알람', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.7, color: Colors.white, shadows: [Shadow(color: Color(0x33124F2B), blurRadius: 6)])),
+                const Text('알람', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.7, color: kInk)),
               ]),
-              SizedBox(height: (w * 0.1).clamp(14.0, 60.0)),
+              SizedBox(height: (w.clamp(0.0, 900.0) * 752 / 1344 * 0.62).clamp(90.0, 340.0)), // 그림(시계·창)이 보이도록
               // 안내: 흰 알약 상자 (오른쪽은 배경 시계가 보이도록 여백)
               Padding(
                 padding: EdgeInsets.only(right: w < 600 ? 0 : w * 0.18),
@@ -254,7 +254,7 @@ class _AlarmPageState extends State<AlarmPage> {
             onTap: () => on ? _remove(i) : _add(p),
             child: Container(
               decoration: BoxDecoration(
-                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white, Color(0xFFF5FDF8)]),
+                color: Colors.white,
                 border: Border(bottom: BorderSide(color: on ? const Color(0xFF6BDD9B) : const Color(0xFFE3EEE8), width: 3)),
               ),
               padding: EdgeInsets.fromLTRB(narrow ? 12 : 16, 14, narrow ? 8 : 12, 14),

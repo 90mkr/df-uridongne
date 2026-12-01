@@ -15,7 +15,7 @@ import 'widgets.dart';
 import '../../core/remote.dart';
 
 const kNear = 3000.0; // 「단지 근처」 = 3km 안
-const kLottoBg = Color(0xFFF5FAF7); // 그림 머리 아래 끝과 같은 바탕색 (경계선 없게)
+const kLottoBg = Colors.white; // 12-02 대표님: 녹색 물결 머리 → 흰 바탕 + 입체 그림 // 그림 머리 아래 끝과 같은 바탕색 (경계선 없게)
 
 class LottoPage extends StatefulWidget {
   final Complex complex;
@@ -106,7 +106,7 @@ class _LottoPageState extends State<LottoPage> {
     final top = MediaQuery.of(context).padding.top;
     final full = MediaQuery.of(context).size.width;
     final narrow = full < 380;
-    final artH = top + (full < 600 ? 210.0 : 260.0);
+    final artH = top + (full < 600 ? 250.0 : 320.0);
     return Stack(children: [
       Positioned(
         left: 0,
@@ -123,7 +123,7 @@ class _LottoPageState extends State<LottoPage> {
               stops: [0, 0.45, 0.78, 1],
             ).createShader(r),
             blendMode: BlendMode.dstIn,
-            child: artImage('assets/art/lotto_head.png', fit: BoxFit.cover, alignment: Alignment.topRight, filterQuality: FilterQuality.medium),
+            child: artImage('assets/art/lotto_head3d.jpg', fit: BoxFit.cover, alignment: Alignment.centerRight, filterQuality: FilterQuality.medium),
           ),
         ),
       ),
@@ -138,7 +138,7 @@ class _LottoPageState extends State<LottoPage> {
             Text('복권', style: TextStyle(fontSize: narrow ? 20 : 22, fontWeight: FontWeight.w800, letterSpacing: -0.7, color: kInk)),
           ]),
         )),
-        SizedBox(height: full < 600 ? 26 : 44),
+        SizedBox(height: full < 600 ? 120 : 170), // 그림(복권방)이 보이도록 카드를 아래로
         inner(Padding(padding: const EdgeInsets.symmetric(horizontal: kPad), child: _result())),
       ]),
     ]);

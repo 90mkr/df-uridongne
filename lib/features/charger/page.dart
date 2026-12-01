@@ -20,7 +20,7 @@ import '../../core/remote.dart';
 const kFree = Color(0xFF1E9E5A);
 const kBusy = Color(0xFFEF7D22);
 const kOff = Color(0xFFA3A7B0);
-const _page = Color(0xFFF5FAF7);
+const _page = Colors.white; // 12-02 대표님: 녹색 바탕 걷어냄
 const _chipLine = Color(0xFFD7E7DE);
 const _yellow = Color(0xFFFFE14A);
 
@@ -181,21 +181,21 @@ class _ChargerPageState extends State<ChargerPage> {
     final full = MediaQuery.of(context).size.width;
     final w = full.clamp(0, 720).toDouble();
     final narrow = w < 380;
-    final h = top + 150.0;
+    final h = top + 236.0; // 12-02 대표님: 위가 압착 → 메인처럼 여유 있게, 그림이 보이도록
     final side = (full - w) / 2; // 넓은 화면: 글자·단추는 가운데 720 안에
     return SizedBox(
       height: h,
       child: Stack(children: [
         const Positioned.fill(
           child: DecoratedBox(
-            decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFE8F9EF), _page])),
+            decoration: BoxDecoration(color: Colors.white),
           ),
         ),
         Positioned(
           right: 0,
           top: 0,
           bottom: 0,
-          width: (full * 0.68).clamp(0.0, 760.0),
+          width: (full * 0.78).clamp(0.0, 820.0),
           child: IgnorePointer(
             child: ShaderMask(
               shaderCallback: (r) => const LinearGradient(colors: [Color(0x00FFFFFF), Color(0xCCFFFFFF), Colors.white], stops: [0, 0.38, 1]).createShader(r),
@@ -203,7 +203,7 @@ class _ChargerPageState extends State<ChargerPage> {
               child: ShaderMask(
                 shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white, Colors.white, Color(0x00FFFFFF)], stops: [0, 0.72, 1]).createShader(r),
                 blendMode: BlendMode.dstIn,
-                child: artImage('assets/art/ev_head.jpg', fit: BoxFit.cover, alignment: const Alignment(0.75, 0.15), filterQuality: FilterQuality.medium),
+                child: artImage('assets/art/ev_head.jpg', fit: BoxFit.cover, alignment: Alignment.centerRight, filterQuality: FilterQuality.medium),
               ),
             ),
           ),
@@ -233,7 +233,7 @@ class _ChargerPageState extends State<ChargerPage> {
         Positioned(
           left: side,
           right: side,
-          top: top + 62,
+          top: top + 158,
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: kPad),
@@ -251,7 +251,7 @@ class _ChargerPageState extends State<ChargerPage> {
         Positioned(
           left: side + kPad,
           right: side + kPad,
-          top: top + 110,
+          top: top + 202,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () => showMyCar(context),
@@ -520,12 +520,12 @@ class _Chip extends StatelessWidget {
           borderRadius: BorderRadius.circular(9),
           onTap: onTap,
           child: Container(
-            height: 36,
-            padding: EdgeInsets.fromLTRB(icon == null ? 18 : 12, 0, 16, 0),
+            height: 31, // 12-02 대표님: 단추 많으니 조금 작게
+            padding: EdgeInsets.fromLTRB(icon == null ? 14 : 10, 0, 13, 0),
             alignment: Alignment.center,
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              if (icon != null) ...[Icon(icon, size: 18, color: on ? Colors.white : kBlue), const SizedBox(width: 5)],
-              Text(text, style: TextStyle(fontSize: 13, fontWeight: on ? FontWeight.w800 : FontWeight.w600, color: on ? Colors.white : kInk)),
+              if (icon != null) ...[Icon(icon, size: 15, color: on ? Colors.white : kBlue), const SizedBox(width: 4)],
+              Text(text, style: TextStyle(fontSize: 12, fontWeight: on ? FontWeight.w800 : FontWeight.w600, color: on ? Colors.white : kInk)),
             ]),
           ),
         ),

@@ -107,14 +107,15 @@ class _ParkingPageState extends State<ParkingPage> {
     Widget inner(Widget w) => Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: w));
     final mapH = (mapBig ? full.height * 0.55 : full.height * 0.25).clamp(180.0, 620.0);
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: SystemUiOverlayStyle.dark, // 12-02: 흰 머리 위 — 진한 아이콘
       child: Scaffold(
         backgroundColor: _page,
         body: Stack(children: [
           // 맨 위 파란 물결 (아래 끝은 바탕색으로 녹아 경계선이 없다)
-          Positioned(left: 0, right: 0, top: 0, height: top + 190, child: const _WaveHead()),
+          Positioned(left: 0, right: 0, top: 0, height: top + (MediaQuery.of(context).size.width.clamp(0.0, 720.0) * 752 / 1344), child: const _WaveHead()),
           ListView(padding: EdgeInsets.only(top: top, bottom: 30 + MediaQuery.of(context).padding.bottom), children: [
             inner(_title()),
+            SizedBox(height: (MediaQuery.of(context).size.width.clamp(0.0, 720.0) * 752 / 1344 * 0.5).clamp(60.0, 220.0)), // 12-02: 입체 주차장 그림이 보이도록
             inner(Padding(padding: const EdgeInsets.fromLTRB(kPad, 6, kPad, 0), child: CarBar(lots: all ?? const []))),
             inner(SizedBox(
               height: 58,
@@ -291,7 +292,7 @@ class _ParkingPageState extends State<ParkingPage> {
       );
 }
 
-const _page = Color(0xFFF4FCF7); // 물결 그림 아래 끝 색에 맞춘 바탕
+const _page = Colors.white; // 12-02 대표님: 녹색 물결 걷고 흰 바탕
 const _navy = Color(0xFF144A2A); // 시안의 짙은 남색 (고른 칩·글자)
 const _tile = Color(0xFFEDFCF3);
 
@@ -307,10 +308,10 @@ class _WaveHead extends StatelessWidget {
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [Colors.white, Colors.white, Color(0x00FFFFFF)],
-              stops: [0, 0.6, 1],
+              stops: [0, 0.85, 1],
             ).createShader(r),
             blendMode: BlendMode.dstIn,
-            child: artImage('assets/art/parking_head.jpg', fit: BoxFit.cover, alignment: const Alignment(0, -0.6), filterQuality: FilterQuality.medium),
+            child: artImage('assets/art/parking_head.jpg', fit: BoxFit.cover, alignment: Alignment.centerRight, filterQuality: FilterQuality.medium),
           ),
         ]),
       );

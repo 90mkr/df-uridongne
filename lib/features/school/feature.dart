@@ -170,7 +170,7 @@ class _PageState extends State<_Page> {
           height: top + 250,
           child: ClipRect(
             child: Stack(fit: StackFit.expand, children: [
-              Positioned(left: 0, right: 0, top: 0, bottom: 2, child: artImage('assets/art/school_bg.jpg', fit: BoxFit.cover, alignment: const Alignment(0.2, -0.6), filterQuality: FilterQuality.medium)),
+              Positioned(left: 0, right: 0, top: 0, bottom: 2, child: artImage('assets/art/school_head.jpg', fit: BoxFit.cover, alignment: Alignment.centerRight, filterQuality: FilterQuality.medium) /* 12-02 대표님: 실사 사진 → 입체 애니메이션풍 학교 */),
               // 아래 끝을 바탕색으로 덮어 녹임 (사진 끝 줄이 남지 않게 — 페이드 효과 대신 덮개)
               DecoratedBox(
                 decoration: BoxDecoration(
