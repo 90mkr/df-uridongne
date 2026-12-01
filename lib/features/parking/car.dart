@@ -232,8 +232,8 @@ class CarCard extends StatelessWidget {
 final _carBox = BoxDecoration(
   color: Colors.white,
   borderRadius: BorderRadius.circular(9),
-  border: Border.all(color: const Color(0xFFE4EAF3)),
-  boxShadow: const [BoxShadow(color: Color(0x141E3A6E), blurRadius: 20)],
+  border: Border.all(color: const Color(0xFFE6F1EB)),
+  boxShadow: const [BoxShadow(color: Color(0x1418472C), blurRadius: 20)],
 );
 
 // 파란 단추 (찾아가기 · 여기 세웠어요)
@@ -422,7 +422,7 @@ class _NearLotsCardState extends State<NearLotsCard> {
                   Container(
                     padding: const EdgeInsets.fromLTRB(10, 4, 10, 4),
                     decoration: BoxDecoration(
-                      color: x.freeAt(now) ? const Color(0xFFE3F5EB) : const Color(0xFFEEF4FF),
+                      color: x.freeAt(now) ? const Color(0xFFE3F5EB) : const Color(0xFFF1FCF6),
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(x.freeAt(now) ? '지금 무료' : x.feeShort,

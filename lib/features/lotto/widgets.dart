@@ -85,10 +85,10 @@ class RankBadge extends StatelessWidget {
         gradient: gold
             ? const RadialGradient(center: Alignment(-0.3, -0.4), colors: [Color(0xFFFFF4C8), Color(0xFFFFE08A), Color(0xFFF2B935)], stops: [0, 0.6, 1])
             : null,
-        color: gold ? null : const Color(0xFFEAF1FC),
+        color: gold ? null : const Color(0xFFEDF9F2),
         border: gold ? Border.all(color: const Color(0xFFF0C24B)) : null,
       ),
-      child: Text('$n', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: gold ? const Color(0xFF7A4B00) : const Color(0xFF1E3A6E), height: 1)),
+      child: Text('$n', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: gold ? const Color(0xFF7A4B00) : const Color(0xFF18472C), height: 1)),
     );
   }
 }
@@ -101,13 +101,13 @@ class WinPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: EdgeInsets.fromLTRB(gold ? 8 : 12, 4, 12, 4),
-        decoration: BoxDecoration(color: gold ? const Color(0xFFFFF5D9) : const Color(0xFFEEF3FA), borderRadius: BorderRadius.circular(10)),
+        decoration: BoxDecoration(color: gold ? const Color(0xFFFFF5D9) : const Color(0xFFF0F8F3), borderRadius: BorderRadius.circular(10)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (gold) ...[const Trophy(size: 15), const SizedBox(width: 3)],
           Text.rich(TextSpan(children: [
             const TextSpan(text: '1등 ', style: TextStyle(fontWeight: FontWeight.w600)),
             TextSpan(text: '$wins회', style: const TextStyle(fontWeight: FontWeight.w800)),
-          ]), style: const TextStyle(fontSize: 12.5, color: Color(0xFF1B2540), height: 1.2)),
+          ]), style: const TextStyle(fontSize: 12.5, color: Color(0xFF1D3929), height: 1.2)),
         ]),
       );
 }
@@ -121,7 +121,7 @@ class ShopArt extends StatelessWidget {
         width: size + 10,
         height: size + 10,
         alignment: Alignment.center,
-        decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFF1F5FB)),
+        decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFF2F9F5)),
         child: CustomPaint(size: Size(size * 0.78, size * 0.72), painter: _ShopPainter()),
       );
 }
@@ -131,11 +131,11 @@ class _ShopPainter extends CustomPainter {
   void paint(Canvas cv, Size sz) {
     final w = sz.width, h = sz.height;
     final body = RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.08, h * 0.36, w * 0.84, h * 0.62), Radius.circular(w * 0.06));
-    cv.drawRRect(body, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF6FB2FF), Color(0xFF2F7FF0)]).createShader(body.outerRect));
+    cv.drawRRect(body, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF49F28F), Color(0xFF1BBF5F)]).createShader(body.outerRect));
     // 창과 문
-    final win = Paint()..color = const Color(0xFFDDEEFF);
+    final win = Paint()..color = const Color(0xFFE2FAEC);
     cv.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.17, h * 0.52, w * 0.3, h * 0.24), Radius.circular(w * 0.03)), win);
-    cv.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.56, h * 0.52, w * 0.26, h * 0.46), Radius.circular(w * 0.03)), Paint()..color = const Color(0xFF1F5FC4));
+    cv.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.56, h * 0.52, w * 0.26, h * 0.46), Radius.circular(w * 0.03)), Paint()..color = const Color(0xFF1E8448));
     // 차양: 주황·흰 줄무늬, 아래는 물결
     const stripes = 5;
     final sw = w / stripes;
@@ -166,8 +166,8 @@ class SoftArrow extends StatelessWidget {
         child: Container(
           width: 38,
           height: 38,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: onTap == null ? const Color(0xFFF6F8FB) : const Color(0xFFEEF3FB)),
-          child: Icon(icon, size: 24, color: onTap == null ? kLine : const Color(0xFF1E3A6E)),
+          decoration: BoxDecoration(shape: BoxShape.circle, color: onTap == null ? const Color(0xFFF7FAF8) : const Color(0xFFF0F9F4)),
+          child: Icon(icon, size: 24, color: onTap == null ? kLine : const Color(0xFF18472C)),
         ),
       );
 }
@@ -201,7 +201,7 @@ class PrizeTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const head = TextStyle(fontSize: 11, color: kSub, fontWeight: FontWeight.w500, height: 1.2);
-    const div = Color(0xFFDDE4EE);
+    const div = Color(0xFFE0EBE5);
     Widget col(String rank, String p, String w) => Container(
           constraints: const BoxConstraints(minWidth: 88),
           padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
@@ -216,7 +216,7 @@ class PrizeTable extends StatelessWidget {
     final basis = Container(
       constraints: const BoxConstraints(minWidth: 128),
       padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
-      color: const Color(0xFFE6EFFC),
+      color: const Color(0xFFE9F9F0),
       child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(mainAxisSize: MainAxisSize.min, children: [
           Text('맞히는 기준', style: head),
@@ -234,7 +234,7 @@ class PrizeTable extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(6),
       child: Container(
-        color: const Color(0xFFF3F6FA),
+        color: const Color(0xFFF4F9F6),
         child: LayoutBuilder(builder: (ctx, box) {
           if (box.maxWidth >= 4 * 88 + 128 + 4) {
             return IntrinsicHeight(

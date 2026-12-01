@@ -17,7 +17,7 @@ import 'busy.dart';
 import 'car.dart';
 import 'data.dart';
 
-const _fill = Color(0xFFE8EEFF);
+const _fill = Color(0xFFEBFCF2);
 const _freeColor = Color(0xFF1E8A50);
 
 class ParkingPage extends StatefulWidget {
@@ -129,8 +129,8 @@ class _ParkingPageState extends State<ParkingPage> {
                 height: mapH,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(9),
-                  border: Border.all(color: const Color(0xFFDDE6F3)),
-                  boxShadow: const [BoxShadow(color: Color(0x0F1E3A6E), blurRadius: 16)],
+                  border: Border.all(color: const Color(0xFFE0F0E7)),
+                  boxShadow: const [BoxShadow(color: Color(0x0F18472C), blurRadius: 16)],
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(8),
@@ -155,12 +155,12 @@ class _ParkingPageState extends State<ParkingPage> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFE4EAF3)),
-                  boxShadow: const [BoxShadow(color: Color(0x0D1E3A6E), blurRadius: 18)],
+                  border: Border.all(color: const Color(0xFFE6F1EB)),
+                  boxShadow: const [BoxShadow(color: Color(0x0D18472C), blurRadius: 18)],
                 ),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   _head(list.length),
-                  Container(height: 1, color: const Color(0xFFEEF1F6)),
+                  Container(height: 1, color: const Color(0xFFEFF5F2)),
                   ..._rows(list, now),
                 ]),
               ),
@@ -219,7 +219,7 @@ class _ParkingPageState extends State<ParkingPage> {
         padding: const EdgeInsets.only(right: 8),
         child: Material(
           color: on ? _navy : Colors.white,
-          shape: StadiumBorder(side: BorderSide(color: on ? _navy : const Color(0xFFD6E0EE))),
+          shape: StadiumBorder(side: BorderSide(color: on ? _navy : const Color(0xFFDAEAE1))),
           child: InkWell(
             customBorder: const StadiumBorder(),
             onTap: f,
@@ -291,9 +291,9 @@ class _ParkingPageState extends State<ParkingPage> {
       );
 }
 
-const _page = Color(0xFFF3F7FD); // 물결 그림 아래 끝 색에 맞춘 바탕
-const _navy = Color(0xFF173A73); // 시안의 짙은 남색 (고른 칩·글자)
-const _tile = Color(0xFFEAF1FF);
+const _page = Color(0xFFF4FCF7); // 물결 그림 아래 끝 색에 맞춘 바탕
+const _navy = Color(0xFF144A2A); // 시안의 짙은 남색 (고른 칩·글자)
+const _tile = Color(0xFFEDFCF3);
 
 // 맨 위 파란 물결 그림: 아래 40%에서 바탕색으로 서서히 녹인다
 class _WaveHead extends StatelessWidget {
@@ -351,7 +351,7 @@ class LotRow extends StatelessWidget {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(4),
-                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF3B82F6), Color(0xFF1D5FD8)]),
+                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF19D567), Color(0xFF1E944F)]),
               ),
               child: const Text('P', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white, height: 1.1)),
             ),
@@ -401,7 +401,7 @@ class _FeePill extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
-        decoration: BoxDecoration(color: free ? const Color(0xFFE3F5EA) : const Color(0xFFF1F4F9), borderRadius: BorderRadius.circular(10)),
+        decoration: BoxDecoration(color: free ? const Color(0xFFE3F5EA) : const Color(0xFFF2F8F5), borderRadius: BorderRadius.circular(10)),
         child: Text(text, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: free ? const Color(0xFF1E8A50) : const Color(0xFF3D4452), height: 1.35)),
       );
 }

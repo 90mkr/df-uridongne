@@ -12,8 +12,8 @@ import '../../core/ui.dart';
 import 'data.dart';
 import '../../core/remote.dart';
 
-const _page = Color(0xFFF4F7FB);
-const _chipLine = Color(0xFFD3DDEB);
+const _page = Color(0xFFF5FAF7);
+const _chipLine = Color(0xFFD7E7DE);
 const _rowLine = Color(0xFFEEF1F5);
 const _gold = Color(0xFFF2B01E);
 
@@ -135,7 +135,7 @@ class _GasPageState extends State<GasPage> {
         // 바탕: 위는 하늘색, 아래로 갈수록 화면 바탕색 — 사진 아래 끝이 여기에 녹아 경계선이 없다
         const Positioned.fill(
           child: DecoratedBox(
-            decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFDDEDFC), _page])),
+            decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFE2F7EB), _page])),
           ),
         ),
         if (!showMap)
@@ -388,7 +388,7 @@ class _GlassBtn extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
         color: const Color(0xE6FFFFFF),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9), side: const BorderSide(color: Color(0xFFE2E8F1))),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9), side: const BorderSide(color: Color(0xFFE4EFE9))),
         child: InkWell(
           borderRadius: BorderRadius.circular(9),
           onTap: onTap,
@@ -441,7 +441,7 @@ class _Brand extends StatelessWidget {
       width: 32,
       height: 32,
       alignment: Alignment.center,
-      decoration: BoxDecoration(color: const Color(0xFFF2F4F8), shape: BoxShape.circle, border: Border.all(color: const Color(0xFFE3E7EE))),
+      decoration: BoxDecoration(color: const Color(0xFFF3F7F5), shape: BoxShape.circle, border: Border.all(color: const Color(0xFFE3E7EE))),
       child: Text(t, style: TextStyle(fontSize: t.length > 3 ? 8.5 : (t.length > 2 ? 9.5 : 11), fontWeight: FontWeight.w800, color: const Color(0xFF4A5363), letterSpacing: -0.3)),
     );
   }

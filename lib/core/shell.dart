@@ -140,8 +140,8 @@ class _ShellState extends State<Shell> {
     return Container(
       decoration: const BoxDecoration(
         color: Colors.white,
-        border: Border(top: BorderSide(color: Color(0xFFE3E8F0))),
-        boxShadow: [BoxShadow(color: Color(0x0F1C3A6E), blurRadius: 10)],
+        border: Border(top: BorderSide(color: Color(0xFFE5EEE9))),
+        boxShadow: [BoxShadow(color: Color(0x0F17472B), blurRadius: 10)],
       ),
       child: SafeArea(
         top: false,
@@ -176,7 +176,7 @@ class _ShellState extends State<Shell> {
                           child: AnimatedContainer(
                             duration: const Duration(milliseconds: 180),
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
-                            decoration: BoxDecoration(color: tab == i ? const Color(0xFFE3EDFF) : Colors.transparent, borderRadius: BorderRadius.circular(7)),
+                            decoration: BoxDecoration(color: tab == i ? const Color(0xFFE7FBEF) : Colors.transparent, borderRadius: BorderRadius.circular(7)),
                             child: Image.asset('assets/nav/${items[i].$1}.png', width: 27, height: 27),
                           ),
                         ),
@@ -201,7 +201,7 @@ class _ShellState extends State<Shell> {
 class _Splash extends StatelessWidget {
   const _Splash();
   // 첫 화면 (대표님 11-28 새 배경): 「콕」 로고 + 생활 기능 고리 그림을 아래에, 위 빈 파랑에 앱 이름
-  static const bg = Color(0xFF0123BA);
+  static const bg = Color(0xFF097837);
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: bg,

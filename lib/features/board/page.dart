@@ -274,7 +274,7 @@ class _BenefitCard extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: Material(
-          color: const Color(0xFF1E4FD8),
+          color: const Color(0xFF1E944F),
           borderRadius: BorderRadius.circular(kRadius),
           child: InkWell(
             borderRadius: BorderRadius.circular(kRadius),
@@ -286,7 +286,7 @@ class _BenefitCard extends StatelessWidget {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('${c.area?.gu ?? '우리 동네'} 지원금·혜택', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.4)),
                     const SizedBox(height: 3),
-                    const Text('몰라서 못 받는 혜택, 우리 구 것만 모아 봤어요', style: TextStyle(fontSize: 12, color: Color(0xFFDCE6FF))),
+                    const Text('몰라서 못 받는 혜택, 우리 구 것만 모아 봤어요', style: TextStyle(fontSize: 12, color: Color(0xFFE1FAEB))),
                   ]),
                 ),
                 LineIcon(f.icon, size: 40),
@@ -489,7 +489,7 @@ class _ReadPageState extends State<_ReadPage> {
                     hintText: me == null ? '로그인하고 댓글 남기기' : '댓글을 남겨 주세요',
                     isDense: true,
                     filled: true,
-                    fillColor: const Color(0xFFF4F6FA),
+                    fillColor: const Color(0xFFF5F9F7),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
                   ),

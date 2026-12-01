@@ -67,7 +67,7 @@ class _TrashPageState extends State<TrashPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: const Color(0xFFF6F9FD),
+        backgroundColor: const Color(0xFFF7FCF9),
         body: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 720),
@@ -135,7 +135,7 @@ class _TrashPageState extends State<TrashPage> {
         // 바탕: 왼쪽 위 옅은 하늘 → 아래 화면 바탕색
         const Positioned.fill(
           child: DecoratedBox(
-            decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomCenter, colors: [Color(0xFFE6F1FD), Color(0xFFF6F9FD)])),
+            decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomCenter, colors: [Color(0xFFE9FAF0), Color(0xFFF7FCF9)])),
           ),
         ),
         Positioned(
@@ -174,7 +174,7 @@ class _TrashPageState extends State<TrashPage> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 0, 0, 4),
       child: Row(children: [
-        const TrashIcon('pin', size: 16, line: kBlue, fill: Color(0xFFD6E4FF)),
+        const TrashIcon('pin', size: 16, line: kBlue, fill: Color(0xFFDCF9E8)),
         const SizedBox(width: 4),
         // 구역 이름이 길면 「…」 대신 옆으로 밀어 끝까지 (대표님 11-28)
         Expanded(
@@ -260,7 +260,7 @@ class _TrashPageState extends State<TrashPage> {
               width: colW - 4,
               top: 6,
               bottom: 6,
-              child: DecoratedBox(decoration: BoxDecoration(color: const Color(0xFFEEF4FF), borderRadius: BorderRadius.circular(6))),
+              child: DecoratedBox(decoration: BoxDecoration(color: const Color(0xFFF1FCF6), borderRadius: BorderRadius.circular(6))),
             ),
             // 꼬리표
             Positioned(
@@ -270,7 +270,7 @@ class _TrashPageState extends State<TrashPage> {
               height: headH,
               child: Container(
                 decoration: const BoxDecoration(
-                  gradient: LinearGradient(colors: [Color(0xFF1C64F2), Color(0xFF1453D6)]),
+                  gradient: LinearGradient(colors: [Color(0xFF17B258), Color(0xFF17904A)]),
                   borderRadius: BorderRadius.only(bottomRight: Radius.circular(8)),
                 ),
                 padding: const EdgeInsets.only(left: 12),
@@ -324,7 +324,7 @@ class _TrashPageState extends State<TrashPage> {
                         width: colW,
                         child: Center(
                           child: i.daysOf(kKinds[n]).contains(d)
-                              ? TrashIcon(rowIcon[kKinds[n]]!, size: 22, line: d == today ? kBlue : _gray, fill: d == today ? const Color(0xFFD6E4FF) : Colors.white)
+                              ? TrashIcon(rowIcon[kKinds[n]]!, size: 22, line: d == today ? kBlue : _gray, fill: d == today ? const Color(0xFFDCF9E8) : Colors.white)
                               : const Text('-', style: TextStyle(color: kMute, fontSize: 13)),
                         ),
                       ),
@@ -343,9 +343,9 @@ class _TrashPageState extends State<TrashPage> {
         onTap: _edit,
         child: Container(
           padding: const EdgeInsets.fromLTRB(14, 13, 10, 13),
-          decoration: BoxDecoration(color: const Color(0xFFF0F5FF), borderRadius: BorderRadius.circular(7)),
+          decoration: BoxDecoration(color: const Color(0xFFF2FDF7), borderRadius: BorderRadius.circular(7)),
           child: Row(children: [
-            const TrashIcon('mega', size: 24, line: kBlue, fill: Color(0xFFD6E4FF)),
+            const TrashIcon('mega', size: 24, line: kBlue, fill: Color(0xFFDCF9E8)),
             const SizedBox(width: 9),
             Expanded(
               child: Text(
@@ -369,7 +369,7 @@ class _TrashPageState extends State<TrashPage> {
 
   // ── 배출 방법 카드 3장 (일반·음식물·재활용)
   static const _cardStyle = {
-    'g': ('bag', [Color(0xFFE8F1FF), Color(0xFFF5F9FF)], Color(0xFF2F80ED)),
+    'g': ('bag', [Color(0xFFEBFCF2), Color(0xFFF7FEF9)], Color(0xFF1DBA5E)),
     'f': ('food', [Color(0xFFFFF0E0), Color(0xFFFFF9F2)], Color(0xFFF08A1C)),
     'r': ('recy', [Color(0xFFE3F5EB), Color(0xFFF3FBF6)], _green),
   };
@@ -447,7 +447,7 @@ class _TrashPageState extends State<TrashPage> {
     final narrow = MediaQuery.of(context).size.width < 380;
     Widget card(String title, String sub, IconData icon, Color ink, List<Color> tint, Color disk, VoidCallback? onTap) => Expanded(
           child: Container(
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(9), boxShadow: const [BoxShadow(color: Color(0x140B2A5B), blurRadius: 14)]),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(9), boxShadow: const [BoxShadow(color: Color(0x14124F2B), blurRadius: 14)]),
             child: Material(
               color: Colors.transparent,
               child: InkWell(
@@ -490,7 +490,7 @@ class _TrashPageState extends State<TrashPage> {
     final off = z == null ? '구역을 고르면 보여요' : (z.off.isEmpty ? '없음' : z.off.replaceAll('+', ', '));
     final bulk = z == null ? '신고 후 배출' : ((z.method['b'] ?? '').isNotEmpty ? z.method['b']! : '신고 후 배출');
     return Row(children: [
-      card('수거하지 않는 날', off, Icons.event_busy_rounded, kBlue, const [Color(0xFFF4F8FF), Color(0xFFE3EEFD)], const Color(0xFFD9E7FD), null),
+      card('수거하지 않는 날', off, Icons.event_busy_rounded, kBlue, const [Color(0xFFF6FDF9), Color(0xFFE7F9EE)], const Color(0xFFDEF8E9), null),
       const SizedBox(width: 10),
       card('대형 폐기물', bulk, Icons.weekend_outlined, const Color(0xFF1F9D57), const [Color(0xFFF2FBF5), Color(0xFFDDF3E4)], const Color(0xFFCDEEDA), z == null ? null : () => _bulkSheet(z)),
     ]);

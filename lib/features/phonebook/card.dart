@@ -162,7 +162,7 @@ class _ShopCardState extends State<ShopCard> {
                       Flexible(
                         child: Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, height: 1.25, letterSpacing: -0.4)),
                       ),
-                      if (s.owned) ...[const SizedBox(width: 6), const Pill('사장님 직접 관리', color: kBlue, bg: Color(0xFFEEF3FF))],
+                      if (s.owned) ...[const SizedBox(width: 6), const Pill('사장님 직접 관리', color: kBlue, bg: Color(0xFFF1FCF6))],
                     ]),
                     const SizedBox(height: 2),
                     Text([if (s.sub.isNotEmpty) s.sub, if (cat.isNotEmpty && cat != s.sub) cat].join(' · '),
@@ -188,7 +188,7 @@ class _ShopCardState extends State<ShopCard> {
                 else if (widget.tapHint.isNotEmpty)
                   Container(
                     padding: const EdgeInsets.fromLTRB(7, 4, 8, 4),
-                    decoration: BoxDecoration(color: const Color(0xFFF3F6FB), borderRadius: BorderRadius.circular(6)),
+                    decoration: BoxDecoration(color: const Color(0xFFF4FAF7), borderRadius: BorderRadius.circular(6)),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       const Icon(Icons.place_outlined, size: 13, color: kSub),
                       const SizedBox(width: 2),
@@ -214,7 +214,7 @@ class _ShopCardState extends State<ShopCard> {
                     width: 15,
                     height: 15,
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(1.5), color: const Color(0xFF2F7BF5)),
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(1.5), color: const Color(0xFF17C861)),
                     child: const Text('P', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Colors.white, height: 1)),
                   )
                 else
@@ -278,7 +278,7 @@ class _ShopCardState extends State<ShopCard> {
                     width: 34,
                     height: 34,
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(color: const Color(0xFFF3F6FB), borderRadius: BorderRadius.circular(4)),
+                    decoration: BoxDecoration(color: const Color(0xFFF4FAF7), borderRadius: BorderRadius.circular(4)),
                     child: s.photo.startsWith('http')
                         ? ClipRRect(borderRadius: BorderRadius.circular(4), child: Image.network(s.photo, width: 34, height: 34, fit: BoxFit.cover))
                         : LineIcon(s.cats.isEmpty ? 'pin' : s.cats.first, size: 26),
@@ -316,7 +316,7 @@ class _ShopCardState extends State<ShopCard> {
   }
 
   Widget _mini(String t, IconData icon, VoidCallback? f, {bool primary = false, bool soft = false, double h = 28}) => Material(
-        color: primary ? kBlue : (soft ? const Color(0xFFEEF3FF) : Colors.white),
+        color: primary ? kBlue : (soft ? const Color(0xFFF1FCF6) : Colors.white),
         borderRadius: BorderRadius.circular(4),
         child: InkWell(
           borderRadius: BorderRadius.circular(4),
@@ -347,7 +347,7 @@ class _Thumb extends StatelessWidget {
   const _Thumb(this.s);
   @override
   Widget build(BuildContext context) {
-    final box = BoxDecoration(color: const Color(0xFFF3F6FB), borderRadius: BorderRadius.circular(6));
+    final box = BoxDecoration(color: const Color(0xFFF4FAF7), borderRadius: BorderRadius.circular(6));
     if (s.photo.startsWith('http')) {
       return ClipRRect(
         borderRadius: BorderRadius.circular(6),

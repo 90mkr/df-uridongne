@@ -23,8 +23,8 @@ const _barOpen = Color(0xFFCDEFDB);
 const _barSoon = Color(0xFFFFDDB0);
 const _barOff = Color(0xFFE6E8EC);
 const kCallNote = '방문 전 전화 확인을 권해요';
-const kPageBg = Color(0xFFF4F7FD);
-const _btnGrad = LinearGradient(colors: [Color(0xFF4A8BFF), Color(0xFF1F5FE6)], begin: Alignment.topLeft, end: Alignment.bottomRight);
+const kPageBg = Color(0xFFF5FCF8);
+const _btnGrad = LinearGradient(colors: [Color(0xFF1BEF73), Color(0xFF1DA355)], begin: Alignment.topLeft, end: Alignment.bottomRight);
 
 Color stateColor(OpenState s) => !s.open ? kOffC : (s.closingSoon ? kSoonC : kOpenC);
 
@@ -154,7 +154,7 @@ class _PharmacyPageState extends State<PharmacyPage> {
                 height: 260,
                 child: Container(
                   decoration: const BoxDecoration(
-                    gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFDCE8FF), Color(0x00F4F7FD)]),
+                    gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFE1FAEB), Color(0x00F5FCF8)]),
                   ),
                 ),
               ),
@@ -270,7 +270,7 @@ class _Chip extends StatelessWidget {
             gradient: on ? _btnGrad : null,
             color: on ? null : Colors.white,
             borderRadius: BorderRadius.circular(10),
-            border: on ? null : Border.all(color: const Color(0xFFDDE3EE)),
+            border: on ? null : Border.all(color: const Color(0xFFE0EBE5)),
             boxShadow: on ? [BoxShadow(color: kBlue.withValues(alpha: 0.25), blurRadius: 10)] : kShadow,
           ),
           child: Text(text, style: TextStyle(fontSize: 13, color: on ? Colors.white : kInk, fontWeight: on ? FontWeight.w700 : FontWeight.w500)),
@@ -290,7 +290,7 @@ class _WhenChip extends StatelessWidget {
         decoration: BoxDecoration(
           color: when.live ? Colors.white : kInk,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: when.live ? const Color(0xFFDDE3EE) : kInk),
+          border: Border.all(color: when.live ? const Color(0xFFE0EBE5) : kInk),
           boxShadow: kShadow,
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -597,8 +597,8 @@ class _Featured extends StatelessWidget {
         child: Ink(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: const Color(0xFFD9E4FA)),
-            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Colors.white, Color(0xFFEAF1FF)]),
+            border: Border.all(color: const Color(0xFFDEF5E8)),
+            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Colors.white, Color(0xFFEDFCF3)]),
             boxShadow: [BoxShadow(color: kBlue.withValues(alpha: 0.10), blurRadius: 18)],
           ),
           child: Stack(children: [
@@ -621,7 +621,7 @@ class _Featured extends StatelessWidget {
                     const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
-                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFCFDAF0))),
+                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFD4EBDE))),
                       child: Text(p.hasSunday && p.hasHoliday ? '일·공휴일 영업' : (p.hasSunday ? '일요일 영업' : '공휴일 영업'),
                           style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: kBlue)),
                     ),
@@ -727,7 +727,7 @@ class _MiniBtn extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(5),
-          border: Border.all(color: const Color(0xFFD6DEEC)),
+          border: Border.all(color: const Color(0xFFD9E9E0)),
           boxShadow: kShadow,
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -757,7 +757,7 @@ class _BigBtn extends StatelessWidget {
             gradient: call ? _btnGrad : null,
             color: call ? null : Colors.white,
             borderRadius: BorderRadius.circular(6),
-            border: call ? null : Border.all(color: const Color(0xFFCFDAF0)),
+            border: call ? null : Border.all(color: const Color(0xFFD4EBDE)),
             boxShadow: call ? [BoxShadow(color: kBlue.withValues(alpha: 0.28), blurRadius: 12)] : kShadow,
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -1023,7 +1023,7 @@ class _WhenSheetState extends State<WhenSheet> {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(4),
-                    color: hour == h ? const Color(0xFFEEF3FF) : Colors.white,
+                    color: hour == h ? const Color(0xFFF1FCF6) : Colors.white,
                     border: Border.all(color: hour == h ? kBlue : kLine),
                   ),
                   child: Text('$h시', style: TextStyle(fontSize: 12.5, color: hour == h ? kBlue : kInk, fontWeight: hour == h ? FontWeight.w700 : FontWeight.w400)),

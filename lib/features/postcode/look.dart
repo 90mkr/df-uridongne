@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme.dart';
 
-const kPostBgTop = Color(0xFFF3F7FE), kPostBgBottom = Color(0xFFE2EDFC);
-const kPostLine = Color(0xFFE1E9F5);
+const kPostBgTop = Color(0xFFF5FCF8), kPostBgBottom = Color(0xFFE6F8ED);
+const kPostLine = Color(0xFFE4F2EA);
 
 // 카드: 흰 바탕(또는 옅은 빛) · 둥근 20 · 1px 옅은 선 · 고르게 퍼지는 옅은 파랑 그림자
 BoxDecoration postBox({List<Color>? grad, double r = 20}) => BoxDecoration(
@@ -13,13 +13,13 @@ BoxDecoration postBox({List<Color>? grad, double r = 20}) => BoxDecoration(
       gradient: grad == null ? null : LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: grad),
       borderRadius: BorderRadius.circular(r),
       border: Border.all(color: kPostLine),
-      boxShadow: const [BoxShadow(color: Color(0x120B52CF), blurRadius: 18)],
+      boxShadow: const [BoxShadow(color: Color(0x12118943), blurRadius: 18)],
     );
 
 // 칸마다 옅은 빛 (첫 화면 2×2 칸과 같은 색)
 const kGlowYellow = [Color(0xFFFFFBF4), Color(0xFFFDF0E0)];
-const kGlowBlue = [Color(0xFFF7FAFF), Color(0xFFE6EFFD)];
-const kGlowViolet = [Color(0xFFFAF8FF), Color(0xFFEEEAFC)];
+const kGlowBlue = [Color(0xFFF8FEFB), Color(0xFFE9FAF0)];
+const kGlowViolet = [Color(0xFFF9FEFB), Color(0xFFEDF9F2)];
 const kGlowMint = [Color(0xFFF6FDFB), Color(0xFFE3F5F0)];
 
 Widget postArt(String name, double size) => Image.asset('assets/icons/$name.png', width: size, height: size, filterQuality: FilterQuality.medium);

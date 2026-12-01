@@ -226,7 +226,7 @@ class _PageState extends State<_Page> {
                         label: Text(searching ? '닫기' : '학교 검색'),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: kBlue,
-                          side: const BorderSide(color: Color(0xFFBFD3FB)),
+                          side: const BorderSide(color: Color(0xFFC8F2DA)),
                           shape: const StadiumBorder(),
                           backgroundColor: Colors.white,
                           minimumSize: const Size(0, 34),
@@ -309,7 +309,7 @@ class _KindBox extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Container(
-            color: const Color(0xFFEDF2FA),
+            color: const Color(0xFFEFF8F3),
             padding: const EdgeInsets.fromLTRB(16, 9, 16, 9),
             child: Text(title, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF4A5468))),
           ),
@@ -388,7 +388,7 @@ class _MineState extends State<_Mine> {
             style: OutlinedButton.styleFrom(
               foregroundColor: alarm ? Colors.white : kBlue,
               backgroundColor: alarm ? kBlue : Colors.white,
-              side: BorderSide(color: alarm ? kBlue : const Color(0xFFBFD3FB)),
+              side: BorderSide(color: alarm ? kBlue : const Color(0xFFC8F2DA)),
               shape: const StadiumBorder(),
               minimumSize: const Size(0, 34),
               padding: const EdgeInsets.fromLTRB(11, 0, 14, 0),
@@ -408,7 +408,7 @@ class _MineState extends State<_Mine> {
             for (final (d, n) in ev.take(4))
               Container(
                 padding: const EdgeInsets.fromLTRB(10, 5, 13, 5),
-                decoration: BoxDecoration(color: isOff(n) ? const Color(0x14E5484D) : const Color(0xFFEAF1FD), borderRadius: BorderRadius.circular(10)),
+                decoration: BoxDecoration(color: isOff(n) ? const Color(0x14E5484D) : const Color(0xFFEDFAF2), borderRadius: BorderRadius.circular(10)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   Icon(Icons.calendar_month_rounded, size: 14, color: isOff(n) ? const Color(0xFFD13B40) : kBlue),
                   const SizedBox(width: 5),
@@ -439,14 +439,14 @@ class _MealRow extends StatelessWidget {
     return Container(
       margin: EdgeInsets.symmetric(vertical: today ? 4 : 0),
       padding: const EdgeInsets.fromLTRB(8, 11, 8, 11),
-      decoration: today ? BoxDecoration(color: const Color(0xFFEFF4FE), borderRadius: BorderRadius.circular(7)) : null,
+      decoration: today ? BoxDecoration(color: const Color(0xFFF1FCF6), borderRadius: BorderRadius.circular(7)) : null,
       child: Row(children: [
         Container(
           width: 70,
           padding: const EdgeInsets.symmetric(vertical: 6),
           alignment: Alignment.center,
-          decoration: BoxDecoration(color: today ? kBlue : const Color(0xFFE6EEFB), borderRadius: BorderRadius.circular(8)),
-          child: Text(label, style: TextStyle(fontSize: near ? 13 : 12, fontWeight: FontWeight.w800, color: today ? Colors.white : const Color(0xFF1F3B6B), letterSpacing: -0.3)),
+          decoration: BoxDecoration(color: today ? kBlue : const Color(0xFFE9F8EF), borderRadius: BorderRadius.circular(8)),
+          child: Text(label, style: TextStyle(fontSize: near ? 13 : 12, fontWeight: FontWeight.w800, color: today ? Colors.white : const Color(0xFF18452B), letterSpacing: -0.3)),
         ),
         const SizedBox(width: 10),
         const Icon(Icons.restaurant_rounded, size: 18, color: kBlue),

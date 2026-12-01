@@ -23,7 +23,7 @@ import '../phonebook/data.dart' as pb;
 import 'data.dart';
 import 'post.dart';
 
-const kEvColor = {'축제': Color(0xFFFF7A59), '공연': Color(0xFF7B6CF0), '전시': Color(0xFF2EA36B), '동네 소식': Color(0xFF2F6BFF)};
+const kEvColor = {'축제': Color(0xFFFF7A59), '공연': Color(0xFF43DF84), '전시': Color(0xFF2EA36B), '동네 소식': Color(0xFF0FDB64)};
 
 class EventsPage extends StatefulWidget {
   final Complex c;
@@ -532,7 +532,7 @@ class _EvSheetState extends State<_EvSheet> {
             Container(
               margin: const EdgeInsets.only(top: 12),
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-              decoration: BoxDecoration(color: const Color(0xFFF4F6FA), borderRadius: BorderRadius.circular(5)),
+              decoration: BoxDecoration(color: const Color(0xFFF5F9F7), borderRadius: BorderRadius.circular(5)),
               child: Text('${e.src.isEmpty ? '공공' : e.src} 자료예요. 시간·요금은 바뀔 수 있으니 가기 전에 문의처로 확인해 주세요.', style: T.small),
             ),
           const SizedBox(height: 18),

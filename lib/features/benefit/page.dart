@@ -374,7 +374,7 @@ class _Row extends StatelessWidget {
           if (dd != null) ...[
             const SizedBox(width: 8),
             Pill(dd <= 0 ? '오늘 마감' : 'D-$dd',
-                color: dd <= 7 ? kBlue : kSub, bg: dd <= 7 ? const Color(0xFFEEF3FF) : const Color(0xFFF1F3F6)),
+                color: dd <= 7 ? kBlue : kSub, bg: dd <= 7 ? const Color(0xFFF1FCF6) : const Color(0xFFF1F3F6)),
           ],
           const SizedBox(width: 4),
           const Icon(Icons.chevron_right, size: 18, color: kMute),
@@ -458,7 +458,7 @@ class _Detail extends StatelessWidget {
                   Wrap(spacing: 5, runSpacing: 5, children: [
                     if (b.field.isNotEmpty) Pill(b.field),
                     if (b.kind.isNotEmpty) Pill(b.kind),
-                    if (b.dday != null) Pill(b.dday! <= 0 ? '오늘 마감' : '마감 D-${b.dday}', color: kBlue, bg: const Color(0xFFEEF3FF)),
+                    if (b.dday != null) Pill(b.dday! <= 0 ? '오늘 마감' : '마감 D-${b.dday}', color: kBlue, bg: const Color(0xFFF1FCF6)),
                   ]),
                   const SizedBox(height: 10),
                   Text(b.title, style: const TextStyle(fontSize: 17.5, fontWeight: FontWeight.w800, letterSpacing: -0.5, height: 1.3)),

@@ -722,7 +722,7 @@ class _PostPageState extends State<_PostPage> {
               child: Container(
                 height: 40,
                 padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: BoxDecoration(color: const Color(0xFFF3F5F9), borderRadius: BorderRadius.circular(20)),
+                decoration: BoxDecoration(color: const Color(0xFFF4F8F6), borderRadius: BorderRadius.circular(20)),
                 alignment: Alignment.centerLeft,
                 child: TextField(
                   controller: input,
@@ -942,7 +942,7 @@ class _WritePageState extends State<_WritePage> {
                       margin: const EdgeInsets.only(right: 4),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(6),
-                        color: mood == '${moodKind}_$n' ? const Color(0xFFEEF3FF) : null,
+                        color: mood == '${moodKind}_$n' ? const Color(0xFFF1FCF6) : null,
                         border: Border.all(color: mood == '${moodKind}_$n' ? kBlue : Colors.transparent),
                       ),
                       child: Center(child: Emo('${moodKind}_$n', size: 48)),

@@ -68,21 +68,21 @@ class _GuideBoxState extends State<GuideBox> {
 
   // 대표님 시안(11-25) 그림이 있는 품목 (맨 앞 8개) — 그림 바탕색에 맞춘 알약 색
   static const _art = {
-    '투명 페트병': ('pet', Color(0xFFE3EFFE), Color(0xFF1E5FC7)),
-    '플라스틱 용기': ('plastic', Color(0xFFEDE8FB), Color(0xFF5B4BB7)),
+    '투명 페트병': ('pet', Color(0xFFE7FAEF), Color(0xFF1D8649)),
+    '플라스틱 용기': ('plastic', Color(0xFFEBF8F0), Color(0xFF3B8259)),
     '비닐': ('vinyl', Color(0xFFDDF4EA), Color(0xFF1C8A5A)),
     '스티로폼': ('styro', Color(0xFFFDF3D3), Color(0xFF8A6A0C)),
     '택배 상자': ('box', Color(0xFFFDEBD9), Color(0xFFB0581A)),
-    '종이': ('paper', Color(0xFFE3EDFC), Color(0xFF1E5FC7)),
-    '우유팩·두유팩': ('milk', Color(0xFFE3EFFE), Color(0xFF1E5FC7)),
-    '유리병': ('glass', Color(0xFFECE9FB), Color(0xFF5B4BB7)),
+    '종이': ('paper', Color(0xFFE7F8EE), Color(0xFF1D8649)),
+    '우유팩·두유팩': ('milk', Color(0xFFE7FAEF), Color(0xFF1D8649)),
+    '유리병': ('glass', Color(0xFFECF8F1), Color(0xFF3B8259)),
   };
   // 그림 없는 품목: 종류별 옅은 빛 칸 + 선 아이콘
   static const _kindTint = {
-    'g': (Color(0xFFEAF1FB), Color(0xFF3F5E8C)),
+    'g': (Color(0xFFEDF8F2), Color(0xFF2F5E43)),
     'f': (Color(0xFFFFF0E0), Color(0xFFB0581A)),
     'r': (Color(0xFFE3F5EB), Color(0xFF1C8A5A)),
-    'b': (Color(0xFFF1ECFB), Color(0xFF5B4BB7)),
+    'b': (Color(0xFFEEF9F3), Color(0xFF3B8259)),
     's': (Color(0xFFFDF3D3), Color(0xFF8A6A0C)),
   };
 
@@ -106,8 +106,8 @@ class _GuideBoxState extends State<GuideBox> {
           contentPadding: const EdgeInsets.symmetric(vertical: 15),
           prefixIcon: const Padding(padding: EdgeInsets.fromLTRB(16, 0, 8, 0), child: Icon(Icons.search_rounded, size: 24, color: Color(0xFF3F4756))),
           prefixIconConstraints: const BoxConstraints(minWidth: 48),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFD5DEEA))),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFD5DEEA))),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFD8E7DE))),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFD8E7DE))),
           focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kBlue)),
         ),
       ),
@@ -140,7 +140,7 @@ class _GuideBoxState extends State<GuideBox> {
     final pillInk = art?.$3 ?? kt.$2;
     final isOpen = open.contains(g.name);
     return Container(
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFFE6EBF2)), boxShadow: const [BoxShadow(color: Color(0x0D0B2A5B), blurRadius: 10)]),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFFE8F0EB)), boxShadow: const [BoxShadow(color: Color(0x0D124F2B), blurRadius: 10)]),
       child: Material(
         color: Colors.transparent,
         child: InkWell(

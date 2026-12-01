@@ -1,27 +1,27 @@
 // 우리동네 디자인 규칙 (본부 방만 고침)
-// ─ 색: 글자·선은 거의 검정(kInk), 강조는 파랑(kBlue) 한 가지. 줄마다 반복되는 표시는 회색, 파랑은 꼭 짚을 것 하나에만.
+// ─ 색: 글자·선은 거의 검정(kInk), 강조는 녹색(kBlue, 12-01 파랑→녹색) 한 가지. 줄마다 반복되는 표시는 회색, 녹색은 꼭 짚을 것 하나에만.
 // ─ 글꼴: Pretendard. 제목은 굵은 말 + 가는 말을 섞는다 (예: 「동네」 굵게 + 「전화번호부」 가늘게).
 // ─ 카드: 흰 바탕 + 둥근 모서리 14 + 1px 옅은 회색 선 + 아주 옅은 그림자(아래로 처지지 않게 고르게).
 // ─ 화면 바탕은 아주 옅은 회색(kBg), 카드는 흰색. 테두리는 1px 넘게 쓰지 않는다.
 // ─ 아이콘: 가는 선 + 옅은 면 (icons.dart의 LineIcon). 동그라미 안에 넣지 않는다.
 import 'package:flutter/material.dart';
 
-const kBlue = Color(0xFF2563EB); // 강조 (시안 색)
+const kBlue = Color(0xFF17924F); // 강조 — 12-01 대표님: 파랑 → 네이버 같은 녹색 (이름은 그대로 kBlue)
 const kInk = Color(0xFF17181C); // 글자·선
 const kSub = Color(0xFF6B6F7A);
 const kMute = Color(0xFF9A9EA8);
 const kLine = Color(0xFFE1E6EE);
-const kSoft = Color(0xFFE8EEFF); // 아이콘 옅은 면 (파랑 계열)
+const kSoft = Color(0xFFE8F5EE); // 아이콘 옅은 면 (녹색 계열)
 const kSoftGreen = Color(0xFFE7F6EE);
 const kSoftOrange = Color(0xFFFFEFE3);
 const kSoftYellow = Color(0xFFFFF4D6);
-const kBg = Color(0xFFF1F5FB); // 아주 옅은 하늘빛 (시안 11-23)
+const kBg = Color(0xFFF4F7F5); // 화면 바탕: 거의 흰 회색 (녹색 기운 아주 조금)
 const kAppName = '니즈콕'; // 앱 이름 (11-26 요기콕 → 니즈콕, 11-28 → 우동콕, 11-30 다시 니즈콕 「필요한 걸 콕」 — 「우리동네 콕」 상표가 먼저 있고 발음도 니즈가 쉬움. 앱 고유 번호는 그대로)
 
 const kRadius = 8.0; // 12-01 대표님: 둥글기 전체 반으로
 const kPad = 20.0; // 휴대폰 화면 양옆 여백
 
-final kShadow = [BoxShadow(color: const Color(0xFF1C3A6E).withValues(alpha: 0.06), blurRadius: 16, offset: Offset.zero)];
+final kShadow = [BoxShadow(color: const Color(0xFF17472B).withValues(alpha: 0.06), blurRadius: 16, offset: Offset.zero)];
 
 // 기본 카드 모양: 모든 기능 카드는 이걸 쓴다
 BoxDecoration cardBox({double r = kRadius, Color color = Colors.white}) => BoxDecoration(

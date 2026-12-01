@@ -343,8 +343,8 @@ class _GoPageState extends State<GoPage> {
             left: 4,
             right: 4,
             child: Row(children: [
-              IconButton(onPressed: () => Navigator.maybePop(context), icon: const Icon(Icons.arrow_back_rounded, size: 25, color: Color(0xFF10213F))),
-              const Text('어디로 가세요?', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, letterSpacing: -0.7, color: Color(0xFF10213F))),
+              IconButton(onPressed: () => Navigator.maybePop(context), icon: const Icon(Icons.arrow_back_rounded, size: 25, color: Color(0xFF143723))),
+              const Text('어디로 가세요?', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, letterSpacing: -0.7, color: Color(0xFF143723))),
             ]),
           ),
           Positioned.fill(
@@ -369,8 +369,8 @@ class _GoPageState extends State<GoPage> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(9),
-          border: Border.all(color: const Color(0xFFE3EAF5)),
-          boxShadow: const [BoxShadow(color: Color(0x1A2F6FD6), blurRadius: 24)],
+          border: Border.all(color: const Color(0xFFE6F2EB)),
+          boxShadow: const [BoxShadow(color: Color(0x1A289857), blurRadius: 24)],
         ),
         child: Column(children: [
           Padding(
@@ -477,10 +477,10 @@ class _GoPageState extends State<GoPage> {
 
   Widget _guide() => LayoutBuilder(builder: (context, box) {
         final narrow = box.maxWidth < 520;
-        const ink = Color(0xFF10213F);
+        const ink = Color(0xFF143723);
         final body = TextStyle(fontSize: narrow ? 12 : 12.5, color: kInk, height: 1.4);
         return Container(
-          decoration: BoxDecoration(color: const Color(0xFFE7F2FD), borderRadius: BorderRadius.circular(9)),
+          decoration: BoxDecoration(color: const Color(0xFFEAFAF1), borderRadius: BorderRadius.circular(9)),
           clipBehavior: Clip.antiAlias,
           child: Stack(children: [
             Positioned(right: 0, bottom: 0, child: Image.asset('assets/art/go_city.png', height: narrow ? 62 : 86, opacity: const AlwaysStoppedAnimation(0.55))),
@@ -488,7 +488,7 @@ class _GoPageState extends State<GoPage> {
               padding: EdgeInsets.fromLTRB(narrow ? 6 : 10, 16, 14, 16),
               child: Row(children: [
                 Image.asset('assets/art/go_map.png', width: narrow ? 76 : 100),
-                Container(width: 1, height: 64, color: const Color(0xFFC9D8EE), margin: EdgeInsets.symmetric(horizontal: narrow ? 10 : 14)),
+                Container(width: 1, height: 64, color: const Color(0xFFCFE8D9), margin: EdgeInsets.symmetric(horizontal: narrow ? 10 : 14)),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text.rich(
@@ -604,8 +604,8 @@ class _QuickTile extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(4, 12, 4, 11),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFE3EAF5)),
-              boxShadow: const [BoxShadow(color: Color(0x142F6FD6), blurRadius: 14)],
+              border: Border.all(color: const Color(0xFFE6F2EB)),
+              boxShadow: const [BoxShadow(color: Color(0x14289857), blurRadius: 14)],
             ),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Image.asset(img, width: 46, height: 46, filterQuality: FilterQuality.medium),

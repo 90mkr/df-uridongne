@@ -134,8 +134,8 @@ class _BaseSwitchState extends State<BaseSwitch> {
                     decoration: BoxDecoration(
                       color: on ? Colors.white : Colors.transparent,
                       borderRadius: BorderRadius.circular(9),
-                      border: on && !cp ? Border.all(color: const Color(0xFFC9D8FB)) : null,
-                      boxShadow: on && !cp ? const [BoxShadow(color: Color(0x141C3A6E), blurRadius: 8)] : null,
+                      border: on && !cp ? Border.all(color: const Color(0xFFD0F4DF)) : null,
+                      boxShadow: on && !cp ? const [BoxShadow(color: Color(0x1417472B), blurRadius: 8)] : null,
                     ),
                     padding: EdgeInsets.symmetric(horizontal: cp ? 3 : 8),
                     child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -168,7 +168,7 @@ class _BaseSwitchState extends State<BaseSwitch> {
             child: Container(
             width: cp ? 112 : 260,
             padding: EdgeInsets.all(cp ? 2 : 3),
-            decoration: BoxDecoration(color: kBlue, borderRadius: BorderRadius.circular(10), boxShadow: cp ? null : const [BoxShadow(color: Color(0x332563EB), blurRadius: 14)]), // 파란 바탕 + 흰 글씨, 머리 단추는 3분의 2 크기 (대표님 11-28)
+            decoration: BoxDecoration(color: kBlue, borderRadius: BorderRadius.circular(10), boxShadow: cp ? null : const [BoxShadow(color: Color(0x331CAF59), blurRadius: 14)]), // 파란 바탕 + 흰 글씨, 머리 단추는 3분의 2 크기 (대표님 11-28)
             child: row,
           ),
           );

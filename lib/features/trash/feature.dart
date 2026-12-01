@@ -118,18 +118,18 @@ class TrashHero extends StatelessWidget {
               child: Container(
                 // 시안 11-23 (본부): 짙은 파랑 그라데이션 + 오른쪽 위 단지 그림
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1570EA), Color(0xFF0B4DBA)]),
+                  gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF19A152), Color(0xFF10793C)]),
                   borderRadius: BorderRadius.circular(10),
-                  boxShadow: [BoxShadow(color: const Color(0xFF0B4DBA).withValues(alpha: 0.18), blurRadius: 18)],
+                  boxShadow: [BoxShadow(color: const Color(0xFF10793C).withValues(alpha: 0.18), blurRadius: 18)],
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: Stack(children: [
                   // 사진은 카드 전체, 파랑 필터는 글자 쪽 왼편만 좁게 (대표님 11-24)
-                  Positioned.fill(child: ColorFiltered(colorFilter: const ColorFilter.mode(Color(0x2E06163F), BlendMode.multiply), child: artImage('assets/art/hero.jpg', fit: BoxFit.cover, alignment: const Alignment(0.6, 0), filterQuality: FilterQuality.medium))),
+                  Positioned.fill(child: ColorFiltered(colorFilter: const ColorFilter.mode(Color(0x2E0B361D), BlendMode.multiply), child: artImage('assets/art/hero.jpg', fit: BoxFit.cover, alignment: const Alignment(0.6, 0), filterQuality: FilterQuality.medium))),
                   const Positioned.fill(
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(colors: [Color(0xF20B4DBA), Color(0xC21570EA), Color(0x330A2A6E)], stops: [0, 0.46, 0.74]),
+                        gradient: LinearGradient(colors: [Color(0xF210793C), Color(0xC219A152), Color(0x33135F33)], stops: [0, 0.46, 0.74]),
                       ),
                     ),
                   ),
@@ -193,7 +193,7 @@ class _Week extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 6),
       decoration: BoxDecoration(
-        color: today ? Colors.white : const Color(0xFF0A3F99).withValues(alpha: 0.55),
+        color: today ? Colors.white : const Color(0xFF0D6231).withValues(alpha: 0.55),
         borderRadius: BorderRadius.circular(5),
         border: Border.all(color: Colors.white.withValues(alpha: today ? 1 : 0.16)),
       ),

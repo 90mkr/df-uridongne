@@ -654,7 +654,7 @@ class _TipIcon extends StatelessWidget {
     final b = _tipSvg[name];
     if (b == null) return LineIcon(name, size: 26, fill: kSoft);
     final svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="#17181c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'
-        '${b.replaceAll('fill="F"', 'fill="#E8EEFF"')}</svg>';
+        '${b.replaceAll('fill="F"', 'fill="#EBFCF2"')}</svg>';
     return SvgPicture.string(svg, width: 26, height: 26);
   }
 }

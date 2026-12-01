@@ -15,7 +15,7 @@ import 'widgets.dart';
 import '../../core/remote.dart';
 
 const kNear = 3000.0; // 「단지 근처」 = 3km 안
-const kLottoBg = Color(0xFFF4F7FB); // 그림 머리 아래 끝과 같은 바탕색 (경계선 없게)
+const kLottoBg = Color(0xFFF5FAF7); // 그림 머리 아래 끝과 같은 바탕색 (경계선 없게)
 
 class LottoPage extends StatefulWidget {
   final Complex complex;
@@ -199,7 +199,7 @@ class _LottoPageState extends State<LottoPage> {
                   ])),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                    decoration: BoxDecoration(color: const Color(0xFFEEF3FA), borderRadius: BorderRadius.circular(10)),
+                    decoration: BoxDecoration(color: const Color(0xFFF0F8F3), borderRadius: BorderRadius.circular(10)),
                     child: Text(people(d.winners(1)), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF3B4A66))),
                   ),
                 ])
@@ -248,7 +248,7 @@ class _LottoPageState extends State<LottoPage> {
                 height: 52,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(7),
-                  gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF3D8BFF), Color(0xFF1F66EE)]),
+                  gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF10EA6B), Color(0xFF19AF58)]),
                   boxShadow: [BoxShadow(color: kBlue.withValues(alpha: 0.22), blurRadius: 14, offset: const Offset(0, 4))],
                 ),
                 child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -474,8 +474,8 @@ class _LottoPageState extends State<LottoPage> {
   static BoxDecoration _card({double r = 8}) => BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(r),
-        border: Border.all(color: const Color(0xFFE6EBF2)),
-        boxShadow: const [BoxShadow(color: Color(0x0F1E3A6E), blurRadius: 18)],
+        border: Border.all(color: const Color(0xFFE8F0EB)),
+        boxShadow: const [BoxShadow(color: Color(0x0F18472C), blurRadius: 18)],
       );
 
   Widget _foot() => Text(

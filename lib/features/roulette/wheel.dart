@@ -5,7 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
-const _n = '#24539F'; // 남색 선
+const _n = '#1F693E'; // 남색 선
 
 class Food {
   final String id, name;
@@ -27,16 +27,16 @@ final kFoods = <Food>[
   Food('meat', '고기', _s('<path d="M8 30h32" /><path d="M10 36h28"/><path d="M14 24c0-6 6-9 11-8s9 5 8 10-8 6-13 4-6-3-6-6z" fill="#FFC4C4"/><path d="M19 21c3 1 6 3 8 6"/>'), subs: ['육류,고기', '삼겹살', '갈비', '곱창,막창', '오리', '소고기구이', '돼지고기구이'], words: ['고기', '갈비', '삼겹', '한우']),
   Food('gukbap', '국밥', _s('<path d="M8 22h32l-3 14a4 4 0 0 1-4 3H15a4 4 0 0 1-4-3z" fill="#FFF0C9"/><path d="M18 8c-2 3 2 5 0 9M25 7c-2 3 2 5 0 9M32 8c-2 3 2 5 0 9"/>'), subs: ['국밥', '해장국', '곰탕', '감자탕', '설렁탕', '순대국'], words: ['국밥', '해장국', '곰탕', '설렁탕']),
   Food('bread', '빵·카페', _s('<path d="M10 28c0-8 6-12 14-12s14 4 14 12z" fill="#FBD9A6"/><path d="M17 18l2 10M24 16v12M31 18l-2 10"/><path d="M8 32h32"/>'), subs: ['제과,베이커리', '파리바게뜨', '뚜레쥬르', '카페', '커피전문점', '디저트카페'], words: ['베이커리', '제과', '카페']),
-  Food('noodle', '면', _s('<path d="M8 22h32a16 16 0 0 1-32 0z" fill="#E7F0FF"/><path d="M13 22c2-4 4 2 6-2s4 2 6-2 4 2 6-2 3 2 4 2"/><path d="M30 4l-3 16M36 5l-5 15"/>'), subs: ['칼국수', '국수', '냉면', '우동', '쌀국수', '라면'], words: ['칼국수', '국수', '냉면', '면옥']),
+  Food('noodle', '면', _s('<path d="M8 22h32a16 16 0 0 1-32 0z" fill="#EBFBF2"/><path d="M13 22c2-4 4 2 6-2s4 2 6-2 4 2 6-2 3 2 4 2"/><path d="M30 4l-3 16M36 5l-5 15"/>'), subs: ['칼국수', '국수', '냉면', '우동', '쌀국수', '라면'], words: ['칼국수', '국수', '냉면', '면옥']),
   Food('jokbal', '족발·보쌈', _s('<path d="M12 30c-2-8 4-16 12-16s14 8 12 16z" fill="#F7D2B6"/><path d="M8 34h32"/><path d="M18 22c2 2 4 3 6 3"/>'), subs: ['족발,보쌈'], words: ['족발', '보쌈']),
-  Food('sashimi', '회', _s('<path d="M8 24c6-8 18-10 26-4l6-5v18l-6-5c-8 6-20 4-26-4z" fill="#D9ECFF"/><circle cx="15" cy="23" r="1.5" fill="$_n"/>'), subs: ['회', '해물,생선', '참치회', '게,대게', '조개', '횟집'], words: ['횟집', '수산', '회센터']),
+  Food('sashimi', '회', _s('<path d="M8 24c6-8 18-10 26-4l6-5v18l-6-5c-8 6-20 4-26-4z" fill="#DFF9EA"/><circle cx="15" cy="23" r="1.5" fill="$_n"/>'), subs: ['회', '해물,생선', '참치회', '게,대게', '조개', '횟집'], words: ['횟집', '수산', '회센터']),
   Food('western', '양식', _s('<ellipse cx="24" cy="30" rx="15" ry="7" fill="#FFF1D6"/><path d="M17 28c3-4 11-4 14 0" /><path d="M30 6v14M27 6v6a3 3 0 0 0 6 0V6"/>'), subs: ['양식', '이탈리안', '스테이크,립', '패밀리레스토랑', '멕시칸,브라질'], words: ['파스타', '스테이크', '비스트로']),
   Food('burger', '버거', _s('<path d="M10 22c0-7 6-11 14-11s14 4 14 11z" fill="#FFD9A0"/><rect x="9" y="25" width="30" height="5" rx="2.5" fill="#B9E2B0"/><path d="M10 33h28a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4z" fill="#FFD9A0"/>'), subs: ['햄버거', '맘스터치', '롯데리아', '버거킹', '맥도날드', '패스트푸드'], words: ['버거']),
   Food('asian', '아시아', _s('<path d="M8 22h32a16 16 0 0 1-32 0z" fill="#E3F6E0"/><path d="M18 14c4-4 8-4 12 0" /><path d="M24 10v6"/>'), subs: ['아시아음식', '베트남음식', '태국음식', '인도음식'], words: ['쌀국수', '포', '타이']),
 ];
 
 const kDefaultFoods = ['kor', 'chi', 'jpn', 'snack', 'chicken', 'pizza', 'meat', 'gukbap'];
-const _pastel = [Color(0xFFFFE4E1), Color(0xFFE3EEFF), Color(0xFFFFF3D1), Color(0xFFE5F6EC), Color(0xFFF1E6FF), Color(0xFFFFE9D6), Color(0xFFDDF3F8), Color(0xFFFCE4F1)];
+const _pastel = [Color(0xFFFFE4E1), Color(0xFFE7FBEF), Color(0xFFFFF3D1), Color(0xFFE5F6EC), Color(0xFFEAFBF1), Color(0xFFFFE9D6), Color(0xFFE1F4E9), Color(0xFFFCE4F1)];
 
 Food foodById(String id) => kFoods.firstWhere((f) => f.id == id, orElse: () => kFoods.first);
 
@@ -79,7 +79,7 @@ class Wheel extends StatelessWidget {
                             if (labels) ...[
                               SizedBox(height: size * 0.012),
                               Text(foods[i].name,
-                                  style: TextStyle(fontSize: (size * 0.052).clamp(9.0, 15.0), fontWeight: FontWeight.w800, color: const Color(0xFF24324A), letterSpacing: -0.3, height: 1.1)),
+                                  style: TextStyle(fontSize: (size * 0.052).clamp(9.0, 15.0), fontWeight: FontWeight.w800, color: const Color(0xFF264332), letterSpacing: -0.3, height: 1.1)),
                             ],
                           ]),
                         ),
@@ -91,7 +91,7 @@ class Wheel extends StatelessWidget {
                   child: Container(
                     width: size * 0.16,
                     height: size * 0.16,
-                    decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, border: Border.all(color: const Color(0xFF24539F), width: 1.6), boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 6)]),
+                    decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, border: Border.all(color: const Color(0xFF1F693E), width: 1.6), boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 6)]),
                     child: Center(child: Container(width: size * 0.05, height: size * 0.05, decoration: const BoxDecoration(color: Color(0xFFFF7A59), shape: BoxShape.circle))),
                   ),
                 ),
@@ -119,7 +119,7 @@ class _Pie extends CustomPainter {
       c.drawArc(rect, -math.pi / 2 + seg * i, seg, true, Paint()..color = _pastel[i % _pastel.length]);
     }
     final line = Paint()
-      ..color = const Color(0x2224539F)
+      ..color = const Color(0x221F693E)
       ..strokeWidth = 1;
     for (var i = 0; i < n; i++) {
       final a = -math.pi / 2 + seg * i;
@@ -132,7 +132,7 @@ class _Pie extends CustomPainter {
     c.drawCircle(o, r - 0.5, Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1
-      ..color = const Color(0x5524539F));
+      ..color = const Color(0x551F693E));
   }
 
   @override
@@ -152,7 +152,7 @@ class _Pin extends CustomPainter {
     c.drawPath(p, Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.4
-      ..color = const Color(0xFF24539F));
+      ..color = const Color(0xFF1F693E));
   }
 
   @override

@@ -45,9 +45,9 @@ class MixTitle extends StatelessWidget {
 // 카드 틀: 기능이 단지 홈에 붙이는 카드는 모두 이 틀 안에 내용만 넣는다
 // 아이콘 이름에 맞는 그림(assets/art)이 있으면 오른쪽 위에 깔고 바탕을 그 그림 색으로 옅게 물들인다 (시안 11-23)
 const _art = <String, (String, Color)>{
-  'bus': ('assets/art/bus.png', Color(0xFFD6E9FD)),
+  'bus': ('assets/art/bus.png', Color(0xFFDCF7E7)),
   'pharm': ('assets/art/pharm.png', Color(0xFFDDF5F1)),
-  'deals': ('assets/art/deals.png', Color(0xFFE6F1FD)),
+  'deals': ('assets/art/deals.png', Color(0xFFE9FAF0)),
 };
 
 class HomeCardBox extends StatelessWidget {
@@ -283,7 +283,7 @@ class ChoiceChipBox extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(4),
-            color: on ? const Color(0xFFEEF3FF) : Colors.white,
+            color: on ? const Color(0xFFF1FCF6) : Colors.white,
             border: Border.all(color: on ? kBlue : kLine),
           ),
           child: Text(text, style: TextStyle(fontSize: 13, color: on ? kBlue : kInk, fontWeight: FontWeight.w500)),

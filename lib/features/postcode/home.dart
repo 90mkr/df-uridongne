@@ -112,7 +112,7 @@ class _PostHomeState extends State<PostHome> {
   // ---- 화면 (대표님 시안 11-25) ----
   // 위: 택배 사진(오른쪽 트럭·상자) — 아래 끝은 바탕색으로 서서히 녹여 경계선이 절대 안 생기게
   // 가운데: 파란 「택배 조회」 판 / 아래: 입체 아이콘 2×2 칸(칸마다 옅은 다른 빛)
-  static const _bgTop = Color(0xFFF3F7FE), _bgBottom = Color(0xFFE2EDFC);
+  static const _bgTop = Color(0xFFF5FCF8), _bgBottom = Color(0xFFE6F8ED);
 
   @override
   Widget build(BuildContext context) {
@@ -161,11 +161,11 @@ class _PostHomeState extends State<PostHome> {
                 Row(children: [
                   Expanded(child: _tile('우편번호 찾기', zip == null ? '주소로 찾고 바로 복사' : '우리 단지 ${zip![0]}', 'envelope', const [Color(0xFFFFF7EC), Color(0xFFFDEBD6)], narrow, () => _go(ZipPage(widget.c)))),
                   const SizedBox(width: 12),
-                  Expanded(child: _tile('영문 주소', '해외직구 간편 복사', 'globe', const [Color(0xFFF1F6FF), Color(0xFFDDE9FD)], narrow, () => _go(EngPage(widget.c)))),
+                  Expanded(child: _tile('영문 주소', '해외직구 간편 복사', 'globe', const [Color(0xFFF3FDF7), Color(0xFFE2F8EB)], narrow, () => _go(EngPage(widget.c)))),
                 ]),
                 const SizedBox(height: 12),
                 Row(children: [
-                  Expanded(child: _tile('우체국·택배 접수', '가까운 우체국 · 편의점', 'postbox', const [Color(0xFFF6F3FF), Color(0xFFE8E3FB)], narrow, () => _go(OfficePage(widget.c)))),
+                  Expanded(child: _tile('우체국·택배 접수', '가까운 우체국 · 편의점', 'postbox', const [Color(0xFFF5FDF8), Color(0xFFE7F7EE)], narrow, () => _go(OfficePage(widget.c)))),
                   const SizedBox(width: 12),
                   Expanded(child: _tile('저장 주소', saved > 0 ? '$saved곳 저장해 둠' : '「부모님 댁」처럼 이름 붙여', 'housestar', const [Color(0xFFF0FBF8), Color(0xFFDDF3EE)], narrow, () => _go(SavedPage(widget.c)))),
                 ]),
@@ -180,9 +180,9 @@ class _PostHomeState extends State<PostHome> {
   // ---- 택배 조회: 파란 판 ----
   Widget _track() => Container(
         decoration: BoxDecoration(
-          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2C7BEF), Color(0xFF0B52CF)]),
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1BBB5E), Color(0xFF118943)]),
           borderRadius: BorderRadius.circular(10),
-          boxShadow: const [BoxShadow(color: Color(0x2E0B52CF), blurRadius: 18)],
+          boxShadow: const [BoxShadow(color: Color(0x2E118943), blurRadius: 18)],
         ),
         clipBehavior: Clip.antiAlias,
         child: Stack(children: [
@@ -227,7 +227,7 @@ class _PostHomeState extends State<PostHome> {
                           ),
                         ),
                       ),
-                      Container(width: 1, height: 24, color: const Color(0xFFE3E8F0)),
+                      Container(width: 1, height: 24, color: const Color(0xFFE5EEE9)),
                       InkWell(
                         onTap: _paste,
                         borderRadius: BorderRadius.circular(5),
@@ -285,7 +285,7 @@ class _PostHomeState extends State<PostHome> {
   Widget _tile(String t, String sub, String icon, List<Color> tint, bool narrow, VoidCallback onTap) => Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(9),
-          boxShadow: const [BoxShadow(color: Color(0x140B2A5B), blurRadius: 14)],
+          boxShadow: const [BoxShadow(color: Color(0x14124F2B), blurRadius: 14)],
         ),
         child: Material(
           color: Colors.transparent,
@@ -324,7 +324,7 @@ class _PostHomeState extends State<PostHome> {
                   child: Container(
                     width: 28,
                     height: 28,
-                    decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Color(0x1A0B2A5B), blurRadius: 6)]),
+                    decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Color(0x1A124F2B), blurRadius: 6)]),
                     child: const Icon(Icons.chevron_right_rounded, size: 20, color: kInk),
                   ),
                 ),

@@ -20,8 +20,8 @@ import '../../core/remote.dart';
 const kFree = Color(0xFF1E9E5A);
 const kBusy = Color(0xFFEF7D22);
 const kOff = Color(0xFFA3A7B0);
-const _page = Color(0xFFF4F7FB);
-const _chipLine = Color(0xFFD3DDEB);
+const _page = Color(0xFFF5FAF7);
+const _chipLine = Color(0xFFD7E7DE);
 const _yellow = Color(0xFFFFE14A);
 
 enum Mode { all, fast, free }
@@ -188,7 +188,7 @@ class _ChargerPageState extends State<ChargerPage> {
       child: Stack(children: [
         const Positioned.fill(
           child: DecoratedBox(
-            decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFE4F0FD), _page])),
+            decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFE8F9EF), _page])),
           ),
         ),
         Positioned(
@@ -377,11 +377,11 @@ class _ChargerPageState extends State<ChargerPage> {
     final w = MediaQuery.of(context).size.width.clamp(0, 720).toDouble();
     final narrow = w < 380;
     return Container(
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(9), boxShadow: const [BoxShadow(color: Color(0x1A1F4FA0), blurRadius: 18)]),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(9), boxShadow: const [BoxShadow(color: Color(0x1A1B693C), blurRadius: 18)]),
       clipBehavior: Clip.antiAlias,
       child: Stack(children: [
         const Positioned.fill(
-          child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF1659C9), Color(0xFF2479E0)]))),
+          child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF188646), Color(0xFF219E55)]))),
         ),
         Positioned(
           right: 0,
@@ -490,7 +490,7 @@ class _GlassBtn extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
         color: const Color(0xE6FFFFFF),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9), side: const BorderSide(color: Color(0xFFE2E8F1))),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9), side: const BorderSide(color: Color(0xFFE4EFE9))),
         child: InkWell(
           borderRadius: BorderRadius.circular(9),
           onTap: onTap,
@@ -541,7 +541,7 @@ class _GlassTag extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.fromLTRB(10, 4, 11, 4),
         decoration: BoxDecoration(
-          color: line ? const Color(0x22FFFFFF) : const Color(0x55102A5C),
+          color: line ? const Color(0x22FFFFFF) : const Color(0x5516502E),
           borderRadius: BorderRadius.circular(7),
           border: line ? Border.all(color: const Color(0x99FFFFFF)) : null,
         ),
@@ -624,7 +624,7 @@ class _Thumb extends StatelessWidget {
               child: const Icon(Icons.bolt_rounded, size: 15, color: Color(0xFF3BE07F)),
             ),
             const SizedBox(height: 5),
-            Container(width: 5, height: 5, decoration: const BoxDecoration(color: Color(0xFF7FC7E8), shape: BoxShape.circle)),
+            Container(width: 5, height: 5, decoration: const BoxDecoration(color: Color(0xFF5BD78E), shape: BoxShape.circle)),
           ]),
         ),
       );
@@ -639,7 +639,7 @@ class _IPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.fromLTRB(9, 5, 12, 5),
-        decoration: BoxDecoration(color: blue ? const Color(0xFFEAF1FF) : const Color(0xFFEFF2F6), borderRadius: BorderRadius.circular(7)),
+        decoration: BoxDecoration(color: blue ? const Color(0xFFEDFCF3) : const Color(0xFFEFF2F6), borderRadius: BorderRadius.circular(7)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(icon, size: 14, color: blue ? kBlue : const Color(0xFF5C6270)),
           const SizedBox(width: 4),
@@ -696,7 +696,7 @@ class _StationCard extends StatelessWidget {
             color: Colors.white,
             borderRadius: BorderRadius.circular(8),
             border: Border.all(color: home ? const Color(0xFFBFE6CF) : const Color(0xFFE3E7EE)),
-            boxShadow: const [BoxShadow(color: Color(0x0F1A2B4C), blurRadius: 14)],
+            boxShadow: const [BoxShadow(color: Color(0x0F1D432D), blurRadius: 14)],
           ),
           padding: const EdgeInsets.fromLTRB(12, 13, 13, 13),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -878,7 +878,7 @@ class _TimerCard extends StatelessWidget {
           Positioned.fill(child: artImage('assets/art/ev_night.jpg', fit: BoxFit.cover, alignment: const Alignment(0.8, 0), filterQuality: FilterQuality.medium)),
           const Positioned.fill(
             child: DecoratedBox(
-              decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xE60A1E44), Color(0x990A1E44), Color(0x000A1E44)], stops: [0, 0.55, 1])),
+              decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xE60F3B21), Color(0x990F3B21), Color(0x000F3B21)], stops: [0, 0.55, 1])),
             ),
           ),
           Padding(

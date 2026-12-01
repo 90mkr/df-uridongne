@@ -300,7 +300,7 @@ class _IconPin extends StatelessWidget {
         curve: Curves.easeOutBack,
         alignment: Alignment.bottomCenter,
         child: Container(
-          decoration: BoxDecoration(boxShadow: [BoxShadow(color: (on ? kBlue : const Color(0xFF1C3A6E)).withValues(alpha: on ? 0.22 : 0.10), blurRadius: 12, spreadRadius: -4)]),
+          decoration: BoxDecoration(boxShadow: [BoxShadow(color: (on ? kBlue : const Color(0xFF17472B)).withValues(alpha: on ? 0.22 : 0.10), blurRadius: 12, spreadRadius: -4)]),
           child: Image.asset('assets/icons/$file.png', width: 46, height: 46, filterQuality: FilterQuality.medium),
         ),
       );
@@ -318,7 +318,7 @@ class _IconPin extends StatelessWidget {
             color: on ? kBlue : Colors.white,
             borderRadius: BorderRadius.circular(on ? 13 : 11),
             border: Border.all(color: on ? kBlue : const Color(0xFFD5DCE8)),
-            boxShadow: [BoxShadow(color: (on ? kBlue : const Color(0xFF1C3A6E)).withValues(alpha: on ? 0.35 : 0.16), blurRadius: on ? 14 : 8)],
+            boxShadow: [BoxShadow(color: (on ? kBlue : const Color(0xFF17472B)).withValues(alpha: on ? 0.35 : 0.16), blurRadius: on ? 14 : 8)],
           ),
           child: Container(
             width: on ? 32 : 28,

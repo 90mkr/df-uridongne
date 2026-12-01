@@ -100,7 +100,7 @@ class _AlarmPageState extends State<AlarmPage> {
     (_Alarm(19, 30, '분리수거 내놓기', []), 'al_bin'),
     (_Alarm(22, 0, '약 먹기', [1, 2, 3, 4, 5, 6, 7]), 'al_pill'),
   ];
-  static const _bg = Color(0xFFE8F1FD);
+  static const _bg = Color(0xFFEBFAF1);
 
   int _find(_Alarm p) => list.indexWhere((a) => a.label == p.label);
 
@@ -119,7 +119,7 @@ class _AlarmPageState extends State<AlarmPage> {
     return Scaffold(
       backgroundColor: _bg,
       floatingActionButton: Container(
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), boxShadow: const [BoxShadow(color: Color(0x400B52CF), blurRadius: 16)]),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), boxShadow: const [BoxShadow(color: Color(0x40118943), blurRadius: 16)]),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
@@ -129,7 +129,7 @@ class _AlarmPageState extends State<AlarmPage> {
               height: 56,
               padding: const EdgeInsets.fromLTRB(20, 0, 26, 0),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2C7BEF), Color(0xFF0B4FC9)]),
+                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1BBB5E), Color(0xFF108541)]),
                 borderRadius: BorderRadius.circular(28),
               ),
               child: const Row(mainAxisSize: MainAxisSize.min, children: [
@@ -168,7 +168,7 @@ class _AlarmPageState extends State<AlarmPage> {
                 const SizedBox(width: 2),
                 Image.asset('assets/icons/bell_add.png', width: 36, height: 36),
                 const SizedBox(width: 8),
-                const Text('알람', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.7, color: Colors.white, shadows: [Shadow(color: Color(0x330B2A5B), blurRadius: 6)])),
+                const Text('알람', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.7, color: Colors.white, shadows: [Shadow(color: Color(0x33124F2B), blurRadius: 6)])),
               ]),
               SizedBox(height: (w * 0.1).clamp(14.0, 60.0)),
               // 안내: 흰 알약 상자 (오른쪽은 배경 시계가 보이도록 여백)
@@ -176,7 +176,7 @@ class _AlarmPageState extends State<AlarmPage> {
                 padding: EdgeInsets.only(right: w < 600 ? 0 : w * 0.18),
                 child: Container(
                   padding: const EdgeInsets.fromLTRB(14, 12, 18, 12),
-                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.94), borderRadius: BorderRadius.circular(11), boxShadow: const [BoxShadow(color: Color(0x1A0B2A5B), blurRadius: 14)]),
+                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.94), borderRadius: BorderRadius.circular(11), boxShadow: const [BoxShadow(color: Color(0x1A124F2B), blurRadius: 14)]),
                   child: const Row(children: [
                     LineIcon('alarm', size: 34),
                     SizedBox(width: 12),
@@ -209,7 +209,7 @@ class _AlarmPageState extends State<AlarmPage> {
                 const SizedBox(height: 12),
                 for (var i = 0; i < list.length; i++) ...[
                   Container(
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(9), border: Border.all(color: const Color(0xFFE3EAF5)), boxShadow: const [BoxShadow(color: Color(0x120B2A5B), blurRadius: 12)]),
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(9), border: Border.all(color: const Color(0xFFE6F2EB)), boxShadow: const [BoxShadow(color: Color(0x12124F2B), blurRadius: 12)]),
                     padding: const EdgeInsets.fromLTRB(16, 12, 6, 12),
                     child: Row(children: [
                       const Icon(Icons.alarm_rounded, size: 26, color: kBlue),
@@ -245,7 +245,7 @@ class _AlarmPageState extends State<AlarmPage> {
     final on = i >= 0;
     final narrow = MediaQuery.of(context).size.width < 380;
     return Container(
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(9), boxShadow: [BoxShadow(color: on ? const Color(0x262C7BEF) : const Color(0x140B2A5B), blurRadius: 14)]),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(9), boxShadow: [BoxShadow(color: on ? const Color(0x261BBB5E) : const Color(0x14124F2B), blurRadius: 14)]),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(9),
         child: Material(
@@ -254,8 +254,8 @@ class _AlarmPageState extends State<AlarmPage> {
             onTap: () => on ? _remove(i) : _add(p),
             child: Container(
               decoration: BoxDecoration(
-                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white, Color(0xFFF3F8FF)]),
-                border: Border(bottom: BorderSide(color: on ? const Color(0xFF7DB6F7) : const Color(0xFFE1E7F0), width: 3)),
+                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white, Color(0xFFF5FDF8)]),
+                border: Border(bottom: BorderSide(color: on ? const Color(0xFF5AE996) : const Color(0xFFE3EEE8), width: 3)),
               ),
               padding: EdgeInsets.fromLTRB(narrow ? 12 : 16, 14, narrow ? 8 : 12, 14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -268,7 +268,7 @@ class _AlarmPageState extends State<AlarmPage> {
                     child: Switch(
                       value: on,
                       thumbColor: const WidgetStatePropertyAll(Colors.white),
-                      activeTrackColor: const Color(0xFF2C7BEF),
+                      activeTrackColor: const Color(0xFF1BBB5E),
                       inactiveTrackColor: const Color(0xFFC9D2DE),
                       trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
                       onChanged: (v) => v ? _add(p) : _remove(i),

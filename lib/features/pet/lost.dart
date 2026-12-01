@@ -143,15 +143,15 @@ class _Card extends StatelessWidget {
             width: 104,
             height: 116,
             child: x.img.isEmpty
-                ? const ColoredBox(color: Color(0xFFF1F4F8), child: Center(child: LineIcon('pet', size: 40)))
-                : Image.network(x.img, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFFF1F4F8))),
+                ? const ColoredBox(color: Color(0xFFF2F7F4), child: Center(child: LineIcon('pet', size: 40)))
+                : Image.network(x.img, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFFF2F7F4))),
           ),
           Expanded(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  Pill(x.lost ? '실종' : '보호 중', color: x.lost ? const Color(0xFFE5484D) : kBlue, bg: x.lost ? const Color(0xFFFDEEF0) : const Color(0xFFEAF2FF)),
+                  Pill(x.lost ? '실종' : '보호 중', color: x.lost ? const Color(0xFFE5484D) : kBlue, bg: x.lost ? const Color(0xFFFDEEF0) : const Color(0xFFEDFCF3)),
                   const SizedBox(width: 6),
                   Text(x.date, style: T.tiny),
                 ]),

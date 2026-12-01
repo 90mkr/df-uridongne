@@ -224,9 +224,9 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
               IconButton(
                 tooltip: fav ? '즐겨찾기 풀기' : '즐겨찾기',
                 onPressed: _toggleFav,
-                icon: Icon(fav ? Icons.star_rounded : Icons.star_outline_rounded, size: 26, color: fav ? const Color(0xFFFFD84D) : Colors.white),
+                icon: Icon(fav ? Icons.star_rounded : Icons.star_outline_rounded, size: 26, color: fav ? const Color(0xFFF5B400) : kInk),
               ),
-              IconButton(tooltip: '공유', onPressed: _share, icon: const Icon(Icons.share_outlined, size: 23, color: Colors.white)),
+              IconButton(tooltip: '공유', onPressed: _share, icon: const Icon(Icons.share_outlined, size: 23, color: kInk)),
               const SizedBox(width: 4),
             ],
           ),
@@ -500,7 +500,7 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
               onTap: onTap,
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 12),
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(7), border: Border.all(color: on ? const Color(0xFFBFD3FB) : kLine), boxShadow: kShadow),
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(7), border: Border.all(color: on ? const Color(0xFFC8F2DA) : kLine), boxShadow: kShadow),
                 child: Column(children: [
                   Icon(ic, size: 24, color: kBlue),
                   const SizedBox(height: 5),

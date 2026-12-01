@@ -368,7 +368,7 @@ class _BusPageState extends State<BusPage> {
           label: const Text('새로고침'),
           style: OutlinedButton.styleFrom(
             foregroundColor: kBlue,
-            side: const BorderSide(color: Color(0xFFBFD3FB)),
+            side: const BorderSide(color: Color(0xFFC8F2DA)),
             shape: const StadiumBorder(),
             minimumSize: const Size(0, 34),
             padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -409,7 +409,7 @@ class _BusPageState extends State<BusPage> {
 
   Widget _notice() => Container(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-        decoration: BoxDecoration(color: const Color(0xFFE9F0FB), borderRadius: BorderRadius.circular(7)),
+        decoration: BoxDecoration(color: const Color(0xFFECF8F1), borderRadius: BorderRadius.circular(7)),
         child: const Row(children: [
           Icon(Icons.info_outline_rounded, size: 24, color: kBlue),
           SizedBox(width: 10),
@@ -536,7 +536,7 @@ class _BusPageState extends State<BusPage> {
               decoration: const BoxDecoration(
                 color: kBg,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(10)),
-                boxShadow: [BoxShadow(color: Color(0x1A0B2A5B), blurRadius: 14)],
+                boxShadow: [BoxShadow(color: Color(0x1A124F2B), blurRadius: 14)],
               ),
               child: Column(children: [
                 const SizedBox(height: 8),
@@ -671,7 +671,7 @@ class _BusPageState extends State<BusPage> {
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.symmetric(vertical: 14),
         alignment: Alignment.center,
-        decoration: BoxDecoration(color: const Color(0xFFF5F7FA), borderRadius: BorderRadius.circular(6)),
+        decoration: BoxDecoration(color: const Color(0xFFF6F9F7), borderRadius: BorderRadius.circular(6)),
         child: Text(t, style: const TextStyle(fontSize: 12.5, color: kSub, fontWeight: FontWeight.w600)),
       );
 
@@ -746,7 +746,7 @@ class _ArrCard extends StatelessWidget {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFFE6EBF3))),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFFE8F1EC))),
         child: Row(children: [
           Column(mainAxisSize: MainAxisSize.min, children: [
             Container(
@@ -763,9 +763,9 @@ class _ArrCard extends StatelessWidget {
           const SizedBox(width: 10),
           Container(
             padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
-            decoration: BoxDecoration(color: const Color(0xFFEEF4FF), borderRadius: BorderRadius.circular(7)),
+            decoration: BoxDecoration(color: const Color(0xFFF1FCF6), borderRadius: BorderRadius.circular(7)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.directions_bus_rounded, size: 15, color: Color(0xFF5B78B0)),
+              const Icon(Icons.directions_bus_rounded, size: 15, color: Color(0xFF45815E)),
               const SizedBox(width: 5),
               Text(soon ? '곧 도착' : '$mins분', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, letterSpacing: -0.5, color: kBlue)),
             ]),
@@ -793,12 +793,12 @@ class _Track extends StatelessWidget {
               left: 0,
               right: 0,
               top: 18,
-              child: Container(height: 6, decoration: BoxDecoration(color: const Color(0xFFDCE7FB), borderRadius: BorderRadius.circular(3))),
+              child: Container(height: 6, decoration: BoxDecoration(color: const Color(0xFFE1F6EA), borderRadius: BorderRadius.circular(3))),
             ),
             Positioned(
               left: 0,
               top: 18,
-              child: Container(width: (w * p).clamp(8.0, w), height: 6, decoration: BoxDecoration(color: const Color(0xFF7FA8F5), borderRadius: BorderRadius.circular(3))),
+              child: Container(width: (w * p).clamp(8.0, w), height: 6, decoration: BoxDecoration(color: const Color(0xFF5CE796), borderRadius: BorderRadius.circular(3))),
             ),
             Positioned(left: x, top: 0, child: const Icon(Icons.directions_bus_filled_rounded, size: 18, color: kBlue)),
             Positioned(left: 0, right: 0, top: 26, child: Text(label, textAlign: TextAlign.center, style: T.tiny)),

@@ -5,9 +5,9 @@ import '../../core/icons.dart';
 import '../../core/theme.dart';
 import '../../core/remote.dart';
 
-const kBusBlue2 = Color(0xFF1D4ED8);
-const kBusTint = Color(0xFFEEF3FF);
-const kBusGrad = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3B82F6), kBusBlue2]);
+const kBusBlue2 = Color(0xFF1E944F);
+const kBusTint = Color(0xFFF1FCF6);
+const kBusGrad = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF19D567), kBusBlue2]);
 
 /// 그림 머리 (하늘빛 바탕 + 오른쪽 정류장 그림). 뒤로 가기 · 아이콘 · 제목 · 오른쪽 버튼
 class BusHeader extends StatelessWidget {
@@ -23,15 +23,15 @@ class BusHeader extends StatelessWidget {
     return Container(
       height: top + (art ? (trailing != null ? 128 : 92) : 64),
       decoration: const BoxDecoration(
-        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white, Color(0xFFEAF2FD)]),
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white, Color(0xFFEDFAF2)]),
       ),
       child: Stack(children: [
-        // 홈 카드와 같은 사진 머리띠 (대표님 사진 11-24) — 글자 쪽만 파랑 필터
-        if (art) Positioned.fill(child: IgnorePointer(child: artImage('assets/art/bus_bg.jpg', fit: BoxFit.cover, alignment: const Alignment(0.7, 0.1)))),
+        // 홈 카드와 같은 그림을 아주 옅게 (대표님 12-01) — 글자 쪽은 하얗게 풀고 글자는 진하게
+        if (art) Positioned.fill(child: IgnorePointer(child: Opacity(opacity: 0.5, child: artImage('assets/art/bus_bg.jpg', fit: BoxFit.cover, alignment: const Alignment(1, 0.35))))),
         if (art)
           const Positioned.fill(
             child: IgnorePointer(
-              child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xF20A5FE0), Color(0xCC1570EA), Color(0x2E1570EA)], stops: [0, 0.45, 0.8]))),
+              child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xF2FFFFFF), Color(0xB3FFFFFF), Color(0x00FFFFFF)], stops: [0, 0.45, 0.8]))),
             ),
           ),
         Positioned(
@@ -39,11 +39,11 @@ class BusHeader extends StatelessWidget {
           right: 0,
           top: top + 6,
           child: Row(children: [
-            IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: Icon(Icons.arrow_back_rounded, size: 24, color: art ? Colors.white : kInk)),
+            IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: Icon(Icons.arrow_back_rounded, size: 24, color: kInk)),
             const LineIcon('bus', size: 30),
             const SizedBox(width: 8),
             Flexible(
-              child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.6, color: art ? Colors.white : kInk)),
+              child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.6, color: kInk)),
             ),
             const Spacer(),
             ...actions,
@@ -68,18 +68,18 @@ class BusPillBtn extends StatelessWidget {
   @override
   Widget build(BuildContext context) => glass
       ? Material(
-          color: const Color(0x33FFFFFF),
+          color: const Color(0xF2FFFFFF),
           borderRadius: BorderRadius.circular(9),
           child: InkWell(
             borderRadius: BorderRadius.circular(9),
             onTap: onTap,
             child: Container(
               padding: const EdgeInsets.fromLTRB(11, 6, 14, 6),
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(9), border: Border.all(color: const Color(0xB3FFFFFF))),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(9), border: Border.all(color: kLine)),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(icon, size: 16, color: Colors.white),
+                Icon(icon, size: 16, color: kBlue),
                 const SizedBox(width: 6),
-                Text(text, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Colors.white)),
+                Text(text, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk)),
               ]),
             ),
           ),

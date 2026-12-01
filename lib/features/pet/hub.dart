@@ -219,9 +219,9 @@ class PetTodayCard extends StatelessWidget {
       decoration: light
           ? cardBox(r: 10)
           : BoxDecoration(
-              gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1570EA), Color(0xFF0B4DBA)]),
+              gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF19A152), Color(0xFF10793C)]),
               borderRadius: BorderRadius.circular(10),
-              boxShadow: [BoxShadow(color: const Color(0xFF0B4DBA).withValues(alpha: 0.16), blurRadius: 18)],
+              boxShadow: [BoxShadow(color: const Color(0xFF10793C).withValues(alpha: 0.16), blurRadius: 18)],
             ),
       clipBehavior: Clip.antiAlias,
       child: Stack(children: [
@@ -279,14 +279,14 @@ class PetTodayCard extends StatelessWidget {
     final cards = <_HeroStat>[
       _HeroStat(Icons.directions_walk_rounded, '산책', j == null ? '-' : kWalkShort[j.level], best == null ? '' : _bestShort(best), const Color(0xFFE8F8EE), j == null || j.level == 0 ? const Color(0xFF16A34A) : (j.level >= 2 ? const Color(0xFFE5484D) : const Color(0xFFD97706)), onWalk),
       _HeroStat(Icons.thermostat_rounded, '체감', f == null ? '-' : '${f.round()}℃', t == null ? '' : '기온 ${t.round()}℃', const Color(0xFFFDEEF0), const Color(0xFFE5484D), onWalk),
-      _HeroStat(Icons.air_rounded, '미세먼지', dust.isEmpty ? '-' : dust, '', const Color(0xFFE9F2FF), dustLv >= 3 ? const Color(0xFFE5484D) : kBlue, onWalk),
-      _HeroStat(Icons.medical_services_outlined, '우리 아이', kidVal, kidSub, const Color(0xFFF1EEFD), const Color(0xFF6D4AE0), onKids),
+      _HeroStat(Icons.air_rounded, '미세먼지', dust.isEmpty ? '-' : dust, '', const Color(0xFFECFCF3), dustLv >= 3 ? const Color(0xFFE5484D) : kBlue, onWalk),
+      _HeroStat(Icons.medical_services_outlined, '우리 아이', kidVal, kidSub, const Color(0xFFF0FBF5), const Color(0xFF2CBA67), onKids),
     ];
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0187FD), Color(0xFF1A9DFE)]),
+        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0DAD4F), Color(0xFF0FC55A)]),
         borderRadius: BorderRadius.circular(10),
-        boxShadow: [BoxShadow(color: const Color(0xFF0B4DBA).withValues(alpha: 0.14), blurRadius: 18)],
+        boxShadow: [BoxShadow(color: const Color(0xFF10793C).withValues(alpha: 0.14), blurRadius: 18)],
       ),
       clipBehavior: Clip.antiAlias,
       child: Stack(children: [
@@ -371,7 +371,7 @@ class _Stat extends StatelessWidget {
         borderRadius: BorderRadius.circular(6),
         child: Ink(
           padding: const EdgeInsets.fromLTRB(10, 9, 8, 9),
-          decoration: BoxDecoration(color: light ? const Color(0xFFF3F6FC) : Colors.white.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(6)),
+          decoration: BoxDecoration(color: light ? const Color(0xFFF4FBF7) : Colors.white.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(6)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(label, maxLines: 1, style: TextStyle(fontSize: 10.5, color: light ? kSub : const Color(0xCCFFFFFF), fontWeight: FontWeight.w600)),
             const SizedBox(height: 3),

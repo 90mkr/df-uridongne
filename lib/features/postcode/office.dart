@@ -124,7 +124,7 @@ class _OfficePageState extends State<OfficePage> {
             ]),
           ),
           const SizedBox(width: 8),
-          Pill(open ? '영업 중' : '문 닫음', color: open ? kInk : kMute, bg: open ? const Color(0xFFEDF2FA) : const Color(0xFFF3F4F6)),
+          Pill(open ? '영업 중' : '문 닫음', color: open ? kInk : kMute, bg: open ? const Color(0xFFEFF8F3) : const Color(0xFFF3F4F6)),
         ]),
       ),
     );

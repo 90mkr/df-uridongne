@@ -195,7 +195,7 @@ class _ShopListPageState extends State<ShopListPage> {
         child: Container(
           height: 34,
           padding: const EdgeInsets.fromLTRB(9, 0, 12, 0),
-          decoration: BoxDecoration(color: const Color(0xFFEEF3FF), borderRadius: BorderRadius.circular(9), border: Border.all(color: const Color(0xFFCADAFD))),
+          decoration: BoxDecoration(color: const Color(0xFFF1FCF6), borderRadius: BorderRadius.circular(9), border: Border.all(color: const Color(0xFFD2F5E1))),
           child: const Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(Icons.map_outlined, size: 17, color: kBlue),
             SizedBox(width: 4),
@@ -245,7 +245,7 @@ class _ShopListPageState extends State<ShopListPage> {
   }
 
   Widget _chip(String t, bool on, VoidCallback f, {bool dot = false, bool light = false}) {
-    final bg = on ? (light ? const Color(0xFFEEF3FF) : kInk) : Colors.white;
+    final bg = on ? (light ? const Color(0xFFF1FCF6) : kInk) : Colors.white;
     final fg = on ? (light ? kBlue : Colors.white) : kSub;
     return Padding(
       padding: const EdgeInsets.only(right: 6),
@@ -255,10 +255,10 @@ class _ShopListPageState extends State<ShopListPage> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 13),
           alignment: Alignment.center,
-          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(8), border: Border.all(color: on ? (light ? const Color(0xFFC9D8FF) : kInk) : kLine)),
+          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(8), border: Border.all(color: on ? (light ? const Color(0xFFD1F7E1) : kInk) : kLine)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             if (dot) ...[
-              Container(width: 6, height: 6, decoration: BoxDecoration(shape: BoxShape.circle, color: on ? const Color(0xFF7FB0FF) : kBlue)),
+              Container(width: 6, height: 6, decoration: BoxDecoration(shape: BoxShape.circle, color: on ? const Color(0xFF5FF49D) : kBlue)),
               const SizedBox(width: 5),
             ],
             Text(t, style: TextStyle(fontSize: 12.5, fontWeight: on ? FontWeight.w600 : FontWeight.w500, color: fg)),

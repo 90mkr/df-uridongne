@@ -18,7 +18,7 @@ import '../features/board/noti.dart';
 // 칸이 좁아 이름은 짧게 (낱말 중간에서 줄 바뀜 없게)
 const _short = {'weather': '날씨·미세먼지', 'board': '단지 이야기', 'events': '행사·축제', 'trash': '분리수거', 'pharmacy': '문 연 약국', 'postcode': '택배·우편', 'deals': '최근 거래', 'bus': '단지 앞 버스', 'roulette': '오늘 뭐 먹지?', 'school': '학교 급식', 'parking': '주차 어디?', 'mycar': '내 차 어디?', 'toilet': '화장실'};
 
-const _glow = [Color(0xFFFFE7B8), Color(0xFFCFE2FF), Color(0xFFE6DDFF), Color(0xFFFFD9DF), Color(0xFFD5F3DE), Color(0xFFFFE2CC)];
+const _glow = [Color(0xFFFFE7B8), Color(0xFFD6F8E4), Color(0xFFE2FAEC), Color(0xFFFFD9DF), Color(0xFFD5F3DE), Color(0xFFFFE2CC)];
 
 class ToolsTab extends StatelessWidget {
   const ToolsTab({super.key});
@@ -30,7 +30,7 @@ class ToolsTab extends StatelessWidget {
     if (ti > 0) list.insert(0, list.removeAt(ti));
     final top = MediaQuery.of(context).padding.top;
     return Scaffold(
-      backgroundColor: const Color(0xFFF1F5FE),
+      backgroundColor: const Color(0xFFF3FCF7),
       body: Stack(children: [
         // 대표님 배경(11-25): 오른쪽 위 반짝이 아이콘 + 물결, 아래로 바탕색에 녹아듦
         Positioned(
@@ -44,7 +44,7 @@ class ToolsTab extends StatelessWidget {
               // 아래 끝을 바탕색으로 덮어 녹임 (사진 끝 줄이 남지 않게 — 페이드 효과 대신 덮개)
               DecoratedBox(
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [const Color(0xFFF1F5FE).withValues(alpha: 0), const Color(0xFFF1F5FE).withValues(alpha: 0), const Color(0xFFF1F5FE), const Color(0xFFF1F5FE)], stops: const [0, 0.7, 1, 1]),
+                  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [const Color(0xFFF3FCF7).withValues(alpha: 0), const Color(0xFFF3FCF7).withValues(alpha: 0), const Color(0xFFF3FCF7), const Color(0xFFF3FCF7)], stops: const [0, 0.7, 1, 1]),
                 ),
               ),
             ]),
@@ -92,8 +92,8 @@ class ToolsTab extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: Colors.white,
                               borderRadius: BorderRadius.circular(9),
-                              border: Border.all(color: const Color(0xFFE6ECF5)),
-                              boxShadow: const [BoxShadow(color: Color(0x141C3A6E), blurRadius: 10)],
+                              border: Border.all(color: const Color(0xFFE8F3ED)),
+                              boxShadow: const [BoxShadow(color: Color(0x1417472B), blurRadius: 10)],
                             ),
                             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                               Stack(alignment: Alignment.center, children: [
@@ -165,8 +165,8 @@ class _AppSettings extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(9),
-              border: Border.all(color: const Color(0xFFE6ECF5)),
-              boxShadow: const [BoxShadow(color: Color(0x141C3A6E), blurRadius: 10)],
+              border: Border.all(color: const Color(0xFFE8F3ED)),
+              boxShadow: const [BoxShadow(color: Color(0x1417472B), blurRadius: 10)],
             ),
             child: const Row(children: [
               Expanded(
@@ -198,9 +198,9 @@ class _AppSettings extends StatelessWidget {
                 onTap: it.$3,
                 child: Ink(
                   height: 74,
-                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFFE6ECF5))),
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFFE8F3ED))),
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Icon(it.$1, size: 24, color: it.$3 == null ? kMute : const Color(0xFF24539F)),
+                    Icon(it.$1, size: 24, color: it.$3 == null ? kMute : const Color(0xFF1F693E)),
                     const SizedBox(height: 6),
                     Text(it.$2, maxLines: 1, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: -0.4)),
                   ]),

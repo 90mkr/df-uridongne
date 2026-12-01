@@ -168,7 +168,7 @@ class _FeedbackSheetState extends State<_FeedbackSheet> {
         child: Container(
           height: 48,
           decoration: BoxDecoration(
-            color: on ? const Color(0xFFEEF3FF) : Colors.white,
+            color: on ? const Color(0xFFF1FCF6) : Colors.white,
             borderRadius: BorderRadius.circular(6),
             border: Border.all(color: on ? kBlue : kLine),
           ),
@@ -227,8 +227,8 @@ class FeedbackBanner extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(9),
-                gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3B82F6), Color(0xFF2563EB)]),
-                boxShadow: const [BoxShadow(color: Color(0x332563EB), blurRadius: 16)],
+                gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF19D567), Color(0xFF1CAF59)]),
+                boxShadow: const [BoxShadow(color: Color(0x331CAF59), blurRadius: 16)],
               ),
               child: Row(children: [
                 Expanded(

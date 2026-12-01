@@ -16,7 +16,7 @@ import 'data.dart';
 import 'lines_page.dart';
 import '../../core/remote.dart';
 
-const _ink = Color(0xFF5B4BD6);
+const _ink = Color(0xFF32AB64);
 
 class SubwayFeature extends Feature {
   @override
@@ -163,17 +163,17 @@ class _HomeCardState extends State<_HomeCard> {
                       // 노선 띠: 동그라미 번호 + 노선 이름
                       Container(
                         padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
-                        decoration: BoxDecoration(color: const Color(0xFFEEF2FF), borderRadius: BorderRadius.circular(6)),
+                        decoration: BoxDecoration(color: const Color(0xFFF1FCF6), borderRadius: BorderRadius.circular(6)),
                         child: Row(children: [
                           Container(
                             width: 22,
                             height: 22,
                             alignment: Alignment.center,
-                            decoration: const BoxDecoration(color: Color(0xFF2F6BFF), shape: BoxShape.circle),
+                            decoration: const BoxDecoration(color: Color(0xFF0FDB64), shape: BoxShape.circle),
                             child: Text(RegExp(r'\d').firstMatch(s.line)?.group(0) ?? 'M', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white)),
                           ),
                           const SizedBox(width: 8),
-                          Text(s.line, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Color(0xFF2F4FC8))),
+                          Text(s.line, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Color(0xFF298A52))),
                           const Spacer(),
                           Text('${s.name}역', style: const TextStyle(fontSize: 12, color: kSub)),
                         ]),
@@ -269,7 +269,7 @@ class StationPeanut extends StatelessWidget {
           Container(
             height: 42,
             padding: const EdgeInsets.fromLTRB(5, 0, 14, 0),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(21), border: Border.all(color: col), boxShadow: const [BoxShadow(color: Color(0x1A0B2A5B), blurRadius: 8)]),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(21), border: Border.all(color: col), boxShadow: const [BoxShadow(color: Color(0x1A124F2B), blurRadius: 8)]),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Container(
                 padding: const EdgeInsets.fromLTRB(9, 3, 9, 3),
@@ -311,7 +311,7 @@ class _Dir extends StatelessWidget {
         Container(
           constraints: const BoxConstraints(minWidth: 74),
           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-          decoration: BoxDecoration(color: const Color(0x146A5AE0), borderRadius: BorderRadius.circular(4)),
+          decoration: BoxDecoration(color: const Color(0x1432C670), borderRadius: BorderRadius.circular(4)),
           child: Text(s.towards(ud, now), maxLines: 1, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: _ink, letterSpacing: -0.3, height: 1.2)),
         ),
         const SizedBox(width: 10),
@@ -344,7 +344,7 @@ class _NaverLink extends StatelessWidget {
             child: Container(
               height: 40,
               padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(6), border: Border.all(color: const Color(0xFFE3E8F0))),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(6), border: Border.all(color: const Color(0xFFE5EEE9))),
               child: const Row(children: [
                 Icon(Icons.info_outline_rounded, size: 15, color: kSub),
                 SizedBox(width: 6),
@@ -371,19 +371,21 @@ class _Page extends StatelessWidget {
         SizedBox(
           height: top + 120,
           child: Stack(children: [
-            Positioned.fill(child: artImage('assets/art/subway_bg.jpg', fit: BoxFit.cover, alignment: const Alignment(0.7, 0.1))),
+            // 홈 카드와 같은 그림을 아주 옅게 (대표님 12-01)
+            const Positioned.fill(child: ColoredBox(color: Colors.white)),
+            Positioned.fill(child: Opacity(opacity: 0.5, child: artImage('assets/art/subway_bg.jpg', fit: BoxFit.cover, alignment: const Alignment(1, 0.35)))),
             const Positioned.fill(
-              child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xF26A55DC), Color(0xC27E6BE7), Color(0x2E7E6BE7)], stops: [0, 0.45, 0.8]))),
+              child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xF2FFFFFF), Color(0xB3FFFFFF), Color(0x00FFFFFF)], stops: [0, 0.45, 0.8]))),
             ),
             Positioned(
               left: 0,
               right: 0,
               top: top + 6,
               child: Row(children: [
-                IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded, size: 24, color: Colors.white)),
+                IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded, size: 24, color: kInk)),
                 const LineIcon('subway', size: 30),
                 const SizedBox(width: 8),
-                const Text('가까운 역 지하철', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.6, color: Colors.white)),
+                const Text('가까운 역 지하철', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.6, color: kInk)),
               ]),
             ),
             // 아래 줄: 안내 글 + 「노선도」 단추 (대표님 11-28: 위 오른쪽은 그림과 겹쳐 안 보임 → 그림 아래쪽, 살짝 색 넣어 또렷하게)
@@ -393,23 +395,21 @@ class _Page extends StatelessWidget {
               bottom: 12,
               child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
                 const Expanded(
-                  child: Text('시간표 기준이에요.\n실제 열차는 몇 분 늦어질 수 있어요.', maxLines: 2, style: TextStyle(fontSize: 12, height: 1.35, color: Color(0xF2FFFFFF))),
+                  child: Text('시간표 기준이에요.\n실제 열차는 몇 분 늦어질 수 있어요.', maxLines: 2, style: TextStyle(fontSize: 12, height: 1.35, color: kSub)),
                 ),
                 const SizedBox(width: 10),
                 Material(
-                  color: const Color(0xF5FFFFFF),
-                  shape: const StadiumBorder(),
-                  elevation: 3,
-                  shadowColor: const Color(0x662A1C7A),
+                  color: Colors.white,
+                  shape: const StadiumBorder(side: BorderSide(color: kLine)),
                   child: InkWell(
                     customBorder: const StadiumBorder(),
                     onTap: () => pushNearby(context, 'subway', c, (b) => LinesPage(c: b)),
                     child: const Padding(
                       padding: EdgeInsets.fromLTRB(12, 8, 16, 8),
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(Icons.route_rounded, size: 17, color: Color(0xFF5B45D0)),
+                        Icon(Icons.route_rounded, size: 17, color: kBlue),
                         SizedBox(width: 5),
-                        Text('노선도 보기', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: -0.3, color: Color(0xFF4A35C2))),
+                        Text('노선도 보기', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: -0.3, color: kBlue)),
                       ]),
                     ),
                   ),
@@ -435,18 +435,18 @@ class _Page extends StatelessWidget {
                     const SizedBox(height: 14),
                     for (final s in l) ...[
                       Container(
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(9), border: Border.all(color: const Color(0xFFE6EBF3)), boxShadow: const [BoxShadow(color: Color(0x101C3A6E), blurRadius: 10)]),
+                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(9), border: Border.all(color: const Color(0xFFE8F1EC)), boxShadow: const [BoxShadow(color: Color(0x1017472B), blurRadius: 10)]),
                         padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                           Container(
                             padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
-                            decoration: BoxDecoration(color: const Color(0xFFEEF2FF), borderRadius: BorderRadius.circular(6)),
+                            decoration: BoxDecoration(color: const Color(0xFFF1FCF6), borderRadius: BorderRadius.circular(6)),
                             child: Row(children: [
                               Container(
                                 width: 22,
                                 height: 22,
                                 alignment: Alignment.center,
-                                decoration: const BoxDecoration(color: Color(0xFF2F6BFF), shape: BoxShape.circle),
+                                decoration: const BoxDecoration(color: Color(0xFF0FDB64), shape: BoxShape.circle),
                                 child: Text(RegExp(r'\d').firstMatch(s.line)?.group(0) ?? 'M', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white)),
                               ),
                               const SizedBox(width: 8),
@@ -454,7 +454,7 @@ class _Page extends StatelessWidget {
                                 child: Text.rich(
                                   TextSpan(children: [
                                     TextSpan(text: '${s.name}역 ', style: const TextStyle(fontWeight: FontWeight.w800, color: kInk)),
-                                    TextSpan(text: s.line, style: const TextStyle(fontWeight: FontWeight.w600, color: Color(0xFF2F4FC8), fontSize: 12.5)),
+                                    TextSpan(text: s.line, style: const TextStyle(fontWeight: FontWeight.w600, color: Color(0xFF298A52), fontSize: 12.5)),
                                   ]),
                                   style: const TextStyle(fontSize: 15, letterSpacing: -0.4),
                                 ),
@@ -479,7 +479,7 @@ class _Page extends StatelessWidget {
                                   Container(
                                     constraints: const BoxConstraints(minWidth: 84),
                                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                                    decoration: BoxDecoration(color: const Color(0x146A5AE0), borderRadius: BorderRadius.circular(6)),
+                                    decoration: BoxDecoration(color: const Color(0x1432C670), borderRadius: BorderRadius.circular(6)),
                                     child: Text(s.towards(ud, now), maxLines: 1, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: _ink)),
                                   ),
                                   const SizedBox(width: 8),
@@ -488,7 +488,7 @@ class _Page extends StatelessWidget {
                                       for (final (i, d) in s.next(ud, now, n: 3).indexed)
                                         Container(
                                           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                                          decoration: BoxDecoration(color: i == 0 ? const Color(0xFFEEF4FF) : const Color(0xFFF4F6FA), borderRadius: BorderRadius.circular(6)),
+                                          decoration: BoxDecoration(color: i == 0 ? const Color(0xFFF1FCF6) : const Color(0xFFF5F9F7), borderRadius: BorderRadius.circular(6)),
                                           child: Text('${d.clock} · ${d.minsText}', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: i == 0 ? kBlue : kInk)),
                                         ),
                                       if (s.next(ud, now).isEmpty) const Text('오늘 열차 끝', style: T.small),

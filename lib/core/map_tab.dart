@@ -24,15 +24,15 @@ Widget _chipView(_Chip ch, bool sel, VoidCallback onTap) => GestureDetector(
         decoration: BoxDecoration(
           color: sel ? kBlue : Colors.white,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: sel ? kBlue : const Color(0xFFDCE3EE)),
-          boxShadow: [BoxShadow(color: (sel ? kBlue : const Color(0xFF1C3A6E)).withValues(alpha: sel ? 0.3 : 0.1), blurRadius: 6)],
+          border: Border.all(color: sel ? kBlue : const Color(0xFFDFEBE4)),
+          boxShadow: [BoxShadow(color: (sel ? kBlue : const Color(0xFF17472B)).withValues(alpha: sel ? 0.3 : 0.1), blurRadius: 6)],
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Container(
             width: 24,
             height: 24,
             alignment: Alignment.center,
-            decoration: BoxDecoration(color: sel ? Colors.white : const Color(0xFFF1F5FB), shape: BoxShape.circle),
+            decoration: BoxDecoration(color: sel ? Colors.white : const Color(0xFFF2F9F5), shape: BoxShape.circle),
             child: LineIcon(ch.icon, size: 18),
           ),
           const SizedBox(width: 4),

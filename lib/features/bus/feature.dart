@@ -256,8 +256,8 @@ class _HomeCardState extends State<_HomeCard> {
                         padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
                         decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8), border: Border.all(color: kLine)),
                         child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                          Text('실시간', style: TextStyle(fontSize: 12, color: Color(0xFF0A6CF0), fontWeight: FontWeight.w800)),
-                          Icon(Icons.chevron_right_rounded, color: Color(0xFF0A6CF0), size: 18),
+                          Text('실시간', style: TextStyle(fontSize: 12, color: Color(0xFF12A44F), fontWeight: FontWeight.w800)),
+                          Icon(Icons.chevron_right_rounded, color: Color(0xFF12A44F), size: 18),
                         ]),
                       ),
                     ]),
@@ -314,9 +314,9 @@ class _Row extends StatelessWidget {
         // 도착 시간: 옅은 파랑 알약 + 버스 아이콘
         Container(
           padding: const EdgeInsets.fromLTRB(10, 5, 12, 5),
-          decoration: BoxDecoration(color: const Color(0xFFEEF4FF), borderRadius: BorderRadius.circular(7)),
+          decoration: BoxDecoration(color: const Color(0xFFF1FCF6), borderRadius: BorderRadius.circular(7)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.directions_bus_rounded, size: 15, color: Color(0xFF5B78B0)),
+            const Icon(Icons.directions_bus_rounded, size: 15, color: Color(0xFF45815E)),
             const SizedBox(width: 6),
             Text(a.minsText, style: TextStyle(fontSize: hot ? 17 : 15.5, fontWeight: FontWeight.w800, letterSpacing: -0.4, color: hot ? kBlue : kInk)),
           ]),
@@ -354,9 +354,9 @@ class _FavRow extends StatelessWidget {
         const SizedBox(width: 8),
         Container(
           padding: const EdgeInsets.fromLTRB(10, 5, 12, 5),
-          decoration: BoxDecoration(color: const Color(0xFFEEF4FF), borderRadius: BorderRadius.circular(7)),
+          decoration: BoxDecoration(color: const Color(0xFFF1FCF6), borderRadius: BorderRadius.circular(7)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.directions_bus_rounded, size: 15, color: Color(0xFF5B78B0)),
+            const Icon(Icons.directions_bus_rounded, size: 15, color: Color(0xFF45815E)),
             const SizedBox(width: 6),
             Text(a == null ? '–' : a!.minsText, style: TextStyle(fontSize: hot ? 17 : 15.5, fontWeight: FontWeight.w800, letterSpacing: -0.4, color: hot && a != null ? kBlue : kInk)),
           ]),

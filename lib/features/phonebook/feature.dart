@@ -192,7 +192,7 @@ class _PhonebookPageState extends State<PhonebookPage> {
         Container(
           height: 150 + MediaQuery.of(context).padding.top,
           padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top),
-          decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFF2F7FF), Color(0xFFDCE9FF)])),
+          decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFF4FDF8), Color(0xFFE1FAEB)])),
           child: Stack(children: [
             const Positioned(right: 0, bottom: 20, child: CustomPaint(size: Size(230, 90), painter: _Skyline())),
             const Positioned(right: 22, bottom: 34, child: LineIcon('book', size: 92)),
@@ -227,7 +227,7 @@ class _PhonebookPageState extends State<PhonebookPage> {
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFFB9CEF3)),
+                      border: Border.all(color: const Color(0xFFC2EAD3)),
                       boxShadow: [BoxShadow(color: kBlue.withValues(alpha: 0.10), blurRadius: 14)],
                     ),
                     child: const Row(children: [
@@ -256,7 +256,7 @@ class _PhonebookPageState extends State<PhonebookPage> {
                     SizedBox(
                       width: w,
                       child: Material(
-                        color: const Color(0xFFF3F7FD),
+                        color: const Color(0xFFF4FCF7),
                         borderRadius: BorderRadius.circular(8),
                         child: InkWell(
                           borderRadius: BorderRadius.circular(8),
@@ -309,9 +309,9 @@ class _PhonebookPageState extends State<PhonebookPage> {
                         width: 184,
                         child: Stack(fit: StackFit.expand, children: [
                           if (k.thumb.isNotEmpty)
-                            Image.network(k.thumb, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: const Color(0xFFF3F6FB), alignment: Alignment.center, child: LineIcon(s.cats.first, size: 40)))
+                            Image.network(k.thumb, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: const Color(0xFFF4FAF7), alignment: Alignment.center, child: LineIcon(s.cats.first, size: 40)))
                           else
-                            Container(color: const Color(0xFFF3F6FB), alignment: Alignment.center, child: LineIcon(s.cats.isEmpty ? 'food' : s.cats.first, size: 40)),
+                            Container(color: const Color(0xFFF4FAF7), alignment: Alignment.center, child: LineIcon(s.cats.isEmpty ? 'food' : s.cats.first, size: 40)),
                           // 아래 어둡게 + 채널 이름
                           const DecoratedBox(
                             decoration: BoxDecoration(
@@ -380,13 +380,13 @@ class _Skyline extends CustomPainter {
   const _Skyline();
   @override
   void paint(Canvas c, Size s) {
-    final p = Paint()..color = const Color(0x1A3D7BF0);
+    final p = Paint()..color = const Color(0x1A1ECC66);
     final w = s.width, h = s.height;
     final bs = [(0.0, 0.55, 0.16), (0.14, 0.8, 0.14), (0.3, 0.45, 0.12), (0.44, 0.95, 0.16), (0.62, 0.6, 0.12), (0.76, 0.75, 0.13), (0.9, 0.5, 0.1)];
     for (final (x, ht, bw) in bs) {
       c.drawRRect(RRect.fromRectAndCorners(Rect.fromLTWH(x * w, h * (1 - ht), bw * w, h * ht), topLeft: const Radius.circular(2), topRight: const Radius.circular(2)), p);
     }
-    final win = Paint()..color = const Color(0x263D7BF0);
+    final win = Paint()..color = const Color(0x261ECC66);
     for (final (x, ht, bw) in bs) {
       for (var yy = h * (1 - ht) + 8; yy < h - 8; yy += 12) {
         for (var xx = x * w + 5; xx < (x + bw) * w - 6; xx += 9) {

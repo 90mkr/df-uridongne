@@ -1472,7 +1472,7 @@ class _RoutePanel extends StatelessWidget {
                             alignment: Alignment.centerLeft,
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                              decoration: BoxDecoration(color: const Color(0xFFEEF3FF), borderRadius: BorderRadius.circular(4)),
+                              decoration: BoxDecoration(color: const Color(0xFFF1FCF6), borderRadius: BorderRadius.circular(4)),
                               child: Row(mainAxisSize: MainAxisSize.min, children: [
                                 const Icon(Icons.sync_alt_rounded, size: 14, color: kBlue),
                                 const SizedBox(width: 6),
@@ -1635,7 +1635,7 @@ class _RegionChip extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(right: 6),
         child: Material(
-          color: const Color(0xFFF1F4F9),
+          color: const Color(0xFFF2F8F5),
           shape: const StadiumBorder(side: BorderSide(color: Color(0xFFDDE2EA))),
           child: InkWell(
             customBorder: const StadiumBorder(),

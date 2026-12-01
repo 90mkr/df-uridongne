@@ -144,7 +144,7 @@ class _AnnivPageState extends State<AnnivPage> {
     if (mounted) setState(() {});
   }
 
-  static const _bgTop = Color(0xFFF3F7FE), _bgBottom = Color(0xFFE2EDFC);
+  static const _bgTop = Color(0xFFF5FCF8), _bgBottom = Color(0xFFE6F8ED);
 
   // 대표님 시안(11-25): 위 달력·선물 그림(아래 끝은 바탕에 녹임) · 종류별 옅은 빛 칸 · 가장 가까운 날은 파란 테두리 + 「D-DAY」 알약
   @override
@@ -157,7 +157,7 @@ class _AnnivPageState extends State<AnnivPage> {
     return Scaffold(
       backgroundColor: _bgTop,
       floatingActionButton: Container(
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), boxShadow: const [BoxShadow(color: Color(0x400B52CF), blurRadius: 16)]),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), boxShadow: const [BoxShadow(color: Color(0x40118943), blurRadius: 16)]),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
@@ -167,7 +167,7 @@ class _AnnivPageState extends State<AnnivPage> {
               height: 56,
               padding: const EdgeInsets.fromLTRB(20, 0, 26, 0),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2C7BEF), Color(0xFF0B4FC9)]),
+                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1BBB5E), Color(0xFF108541)]),
                 borderRadius: BorderRadius.circular(28),
               ),
               child: const Row(mainAxisSize: MainAxisSize.min, children: [
@@ -218,7 +218,7 @@ class _AnnivPageState extends State<AnnivPage> {
                 if (up.isEmpty)
                   Container(
                     padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 20),
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), boxShadow: const [BoxShadow(color: Color(0x140B2A5B), blurRadius: 14)]),
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), boxShadow: const [BoxShadow(color: Color(0x14124F2B), blurRadius: 14)]),
                     child: const Column(children: [
                       LineIcon('anniv', size: 56),
                       SizedBox(height: 12),
@@ -235,7 +235,7 @@ class _AnnivPageState extends State<AnnivPage> {
                 const SizedBox(height: 4),
                 Container(
                   padding: const EdgeInsets.fromLTRB(12, 12, 16, 12),
-                  decoration: BoxDecoration(color: const Color(0xFFE3ECFA), borderRadius: BorderRadius.circular(9)),
+                  decoration: BoxDecoration(color: const Color(0xFFE6F7ED), borderRadius: BorderRadius.circular(9)),
                   child: Row(children: [
                     Container(
                       width: 34,
@@ -266,7 +266,7 @@ class _AnnivPageState extends State<AnnivPage> {
 
 // 종류별 그림·빛 (대표님 시안에서 오려 낸 그림)
 const _kindLook = {
-  '기타': ('star', [Color(0xFFF4F8FF), Color(0xFFE6EFFD)], Color(0xFFDCE8FD), Color(0xFF1E5FC7)),
+  '기타': ('star', [Color(0xFFF6FDF9), Color(0xFFE9FAF0)], Color(0xFFE1F8EB), Color(0xFF1D8649)),
   '생일': ('cake', [Color(0xFFFFF7F8), Color(0xFFFDE9EC)], Color(0xFFFCDDE2), Color(0xFFC6283E)),
   '제사': ('bowl', [Color(0xFFF4FBF7), Color(0xFFE2F4EA)], Color(0xFFD6EFE1), Color(0xFF1C8A5A)),
   '기념일': ('rings', [Color(0xFFFFFBF2), Color(0xFFFDF1DC)], Color(0xFFFCE7C4), Color(0xFFB0581A)),
@@ -288,7 +288,7 @@ class _Item extends StatelessWidget {
     final hot = first; // 가장 가까운 날
     final dd = ddayText(n);
     return Container(
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(11), boxShadow: [BoxShadow(color: hot ? const Color(0x260B52CF) : const Color(0x120B2A5B), blurRadius: 16)]),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(11), boxShadow: [BoxShadow(color: hot ? const Color(0x26118943) : const Color(0x12124F2B), blurRadius: 16)]),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -298,7 +298,7 @@ class _Item extends StatelessWidget {
             decoration: BoxDecoration(
               gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: look.$2),
               borderRadius: BorderRadius.circular(11),
-              border: Border.all(color: hot ? const Color(0xFF8DB6F5) : Colors.white),
+              border: Border.all(color: hot ? const Color(0xFF70E9A2) : Colors.white),
             ),
             padding: EdgeInsets.fromLTRB(12, 12, narrow ? 10 : 14, 12),
             child: Row(children: [
@@ -327,7 +327,7 @@ class _Item extends StatelessWidget {
                 Container(
                   padding: EdgeInsets.symmetric(horizontal: narrow ? 12 : 16, vertical: 8),
                   decoration: BoxDecoration(
-                    gradient: hot ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2C7BEF), Color(0xFF0B52CF)]) : null,
+                    gradient: hot ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1BBB5E), Color(0xFF118943)]) : null,
                     color: hot ? null : look.$3,
                     borderRadius: BorderRadius.circular(11),
                   ),

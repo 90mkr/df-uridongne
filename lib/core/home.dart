@@ -163,7 +163,7 @@ class _HomeTabState extends State<HomeTab> {
                         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 11),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFFCAD7EE)),
+                          border: Border.all(color: const Color(0xFFCFE9DA)),
                           boxShadow: kShadow,
                         ),
                         child: const Row(mainAxisSize: MainAxisSize.min, children: [
@@ -422,7 +422,7 @@ class _IconTile extends StatelessWidget {
                     ? Container(
                         width: w * 0.5,
                         height: w * 0.5,
-                        decoration: BoxDecoration(color: const Color(0xFFF1F5FE), borderRadius: BorderRadius.circular(w * 0.25)),
+                        decoration: BoxDecoration(color: const Color(0xFFF3FCF7), borderRadius: BorderRadius.circular(w * 0.25)),
                         child: const Icon(Icons.grid_view_rounded, color: kBlue, size: 22),
                       )
                     : LineIcon(icon, size: w * 0.56),
@@ -581,26 +581,26 @@ class _TodayHeroState extends State<TodayHero> {
               width: 26,
               height: 26,
               alignment: Alignment.center,
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(4)),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(4), border: Border.all(color: kLine)),
               child: LineIcon(b.icon, size: 20),
             ),
             const SizedBox(width: 7),
-            Flexible(child: Text(b.kicker, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Color(0xE6FFFFFF), fontWeight: FontWeight.w600))),
+            Flexible(child: Text(b.kicker, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: kBlue, fontWeight: FontWeight.w700))),
             const SizedBox(width: 60), // 오른쪽 위 점 자리
           ]),
           const Spacer(),
           Text.rich(
             TextSpan(children: [
               TextSpan(text: b.bold),
-              if (b.hot.isNotEmpty) TextSpan(text: b.hot, style: const TextStyle(color: Color(0xFFFFD84D))),
+              if (b.hot.isNotEmpty) TextSpan(text: b.hot, style: const TextStyle(color: kBlue)),
               TextSpan(text: b.rest),
             ]),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.7, height: 1.25, shadows: [Shadow(color: Color(0x33000000), blurRadius: 6)]),
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: kInk, letterSpacing: -0.7, height: 1.25),
           ),
           const SizedBox(height: 4),
-          Text(b.sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: Color(0xE6FFFFFF))),
+          Text(b.sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: kSub)),
           const SizedBox(height: 4),
         ]),
       ),
@@ -614,18 +614,19 @@ class _TodayHeroState extends State<TodayHero> {
     return Container(
       height: 168,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1570EA), Color(0xFF0B4DBA)]),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(10),
-        boxShadow: [BoxShadow(color: const Color(0xFF0B4DBA).withValues(alpha: 0.18), blurRadius: 18)],
+        border: Border.all(color: kLine),
+        boxShadow: kShadow,
       ),
       clipBehavior: Clip.antiAlias,
       child: Stack(children: [
-        // 사진은 카드 전체, 파랑 필터는 글자 쪽 왼편만 좁게 (대표님 11-24)
-        Positioned.fill(child: ColorFiltered(colorFilter: const ColorFilter.mode(Color(0x2E06163F), BlendMode.multiply), child: artImage('assets/art/hero.jpg', fit: BoxFit.cover, alignment: const Alignment(0.6, 0), filterQuality: FilterQuality.medium))),
+        // 12-01 대표님 그림: 밝은 아파트·공원 그림을 그대로, 글자 쪽(왼편)만 하얗게 풀고 글자는 진하게
+        Positioned.fill(child: artImage('assets/art/hero.jpg', fit: BoxFit.cover, alignment: const Alignment(0.8, 0.4), filterQuality: FilterQuality.medium)),
         const Positioned.fill(
           child: DecoratedBox(
             decoration: BoxDecoration(
-              gradient: LinearGradient(colors: [Color(0xF20B4DBA), Color(0xC21570EA), Color(0x330A2A6E)], stops: [0, 0.46, 0.74]),
+              gradient: LinearGradient(colors: [Color(0xEBFFFFFF), Color(0xA6FFFFFF), Color(0x00FFFFFF)], stops: [0, 0.42, 0.72]),
             ),
           ),
         ),
@@ -633,10 +634,10 @@ class _TodayHeroState extends State<TodayHero> {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('지금 우리 단지 · $greet', style: const TextStyle(fontSize: 12, color: Color(0xD9FFFFFF))),
+              Text('지금 우리 단지 · $greet', style: const TextStyle(fontSize: 12, color: kSub)),
               const SizedBox(height: 6),
               Text(loading ? '오늘 소식을 모으고 있어요' : '오늘도 좋은 하루 보내세요',
-                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.6)),
+                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: kInk, letterSpacing: -0.6)),
             ]),
           )
         else
@@ -667,7 +668,7 @@ class _TodayHeroState extends State<TodayHero> {
                   margin: const EdgeInsets.only(right: 5),
                   width: i == page ? 16 : 6,
                   height: 6,
-                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: i == page ? 1 : 0.45), borderRadius: BorderRadius.circular(3)),
+                  decoration: BoxDecoration(color: i == page ? kBlue : const Color(0x33000000), borderRadius: BorderRadius.circular(3)),
                 ),
             ]),
           ),

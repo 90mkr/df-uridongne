@@ -226,7 +226,7 @@ class _ComplexPickPageState extends State<ComplexPickPage> {
                               Text([if (d != null && d < 20000) distText(d), c.addr].join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis, style: T.small),
                             ]),
                           ),
-                          if (complex.value?.id == c.id) const Pill('지금 단지', color: kBlue, bg: Color(0xFFEEF3FF)),
+                          if (complex.value?.id == c.id) const Pill('지금 단지', color: kBlue, bg: Color(0xFFF1FCF6)),
                         ]),
                       ),
                     );

@@ -5,7 +5,7 @@ import '../../core/theme.dart';
 import 'api.dart';
 
 const _head = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="#17181c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">';
-const _dropFill = '#DCE8FF';
+const _dropFill = '#E1FAEB';
 const _drop = '<path d="M24 34c-3 4-3 6 0 7 3-1 3-3 0-7z" fill="$_dropFill"/>';
 
 // 하늘 모양 아이콘 — 대표님이 고른 입체 날씨 그림 세트 (assets/art/wx_*.png, 11-26)

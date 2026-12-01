@@ -322,7 +322,7 @@ class PetGuideArticle extends StatelessWidget {
         const SizedBox(height: 10),
         Wrap(spacing: 6, runSpacing: 6, children: [
           Pill(item.kind == '공통' ? '강아지·고양이' : item.kind),
-          if (reviewed) const Pill('수의사 감수', color: kBlue, bg: Color(0xFFEEF3FF)),
+          if (reviewed) const Pill('수의사 감수', color: kBlue, bg: Color(0xFFF1FCF6)),
         ]),
         const SizedBox(height: 18),
         for (final b in item.body) ...[_block(context, b), const SizedBox(height: 14)],

@@ -181,7 +181,7 @@ Future<void> _editNick(BuildContext context) async {
 // 가입 축하 창
 Future<void> showWelcome(BuildContext context, {bool mail = false}) => showDialog(
       context: context,
-      barrierColor: const Color(0x55101828),
+      barrierColor: const Color(0x55112419),
       builder: (ctx) => Dialog(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
@@ -193,7 +193,7 @@ Future<void> showWelcome(BuildContext context, {bool mail = false}) => showDialo
             Container(
               width: 64,
               height: 64,
-              decoration: const BoxDecoration(color: Color(0xFFE8F0FF), shape: BoxShape.circle),
+              decoration: const BoxDecoration(color: Color(0xFFEBFCF2), shape: BoxShape.circle),
               child: const Icon(Icons.check_rounded, size: 38, color: kBlue),
             ),
             const SizedBox(height: 16),
