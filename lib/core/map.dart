@@ -258,13 +258,13 @@ class _PlainCard extends StatelessWidget {
   final VoidCallback close;
   const _PlainCard(this.p, this.close);
   @override
-  Widget build(BuildContext context) => Material(
+  Widget build(BuildContext context) => shadowWrap(Material(
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(kRadius),
           onTap: p.onTap == null ? null : () => p.onTap!(context),
           child: Ink(
-            decoration: cardBox(),
+            decoration: cardBox(shadow: false),
             padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
             child: Row(children: [
               Expanded(
@@ -280,7 +280,7 @@ class _PlainCard extends StatelessWidget {
             ]),
           ),
         ),
-      );
+      ));
 }
 
 // 기능 아이콘 점 (아기자기하게: 흰 둥근 칸 + 색 아이콘 + 꼭지)

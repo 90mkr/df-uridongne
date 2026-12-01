@@ -115,14 +115,14 @@ class _PetFuneralPageState extends State<PetFuneralPage> {
         // 온라인 추모관 칸은 뺌 (대표님 11-30) — 나중에 서버 promo.json 에 memorial 주소가 오면 그때만 보임
         if (memorial?['url'] != null) ...[
           const SizedBox(height: 18),
-          Material(
+          shadowWrap(Material(
             color: Colors.white,
             borderRadius: BorderRadius.circular(kRadius),
             child: InkWell(
               borderRadius: BorderRadius.circular(kRadius),
               onTap: () => openUrl('${memorial!['url']}'),
               child: Ink(
-                decoration: cardBox(),
+                decoration: cardBox(shadow: false),
                 padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
                 child: Row(children: [
                   const LineIcon('flower', size: 40),
@@ -132,7 +132,7 @@ class _PetFuneralPageState extends State<PetFuneralPage> {
                 ]),
               ),
             ),
-          ),
+          )),
         ],
       ]),
     );

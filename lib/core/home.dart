@@ -731,14 +731,14 @@ class ToolTile extends StatelessWidget {
   final Feature f;
   const ToolTile({super.key, required this.f});
   @override
-  Widget build(BuildContext context) => Material(
+  Widget build(BuildContext context) => shadowWrap(Material(
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(7),
           onTap: () => openFeature(context, f),
           child: Ink(
             padding: const EdgeInsets.symmetric(vertical: 13),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(7), border: Border.all(color: kCardLine), boxShadow: kShadow),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(7), border: Border.all(color: kCardLine)),
             child: Column(children: [
               LineIcon(f.icon, size: 34),
               const SizedBox(height: 6),
@@ -746,5 +746,5 @@ class ToolTile extends StatelessWidget {
             ]),
           ),
         ),
-      );
+      ));
 }

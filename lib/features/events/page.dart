@@ -388,13 +388,13 @@ class _EvCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
-    return Material(
+    return shadowWrap(Material(
       color: Colors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(kRadius),
         onTap: onTap,
         child: Ink(
-          decoration: cardBox(),
+          decoration: cardBox(shadow: false),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(kRadius),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -421,7 +421,7 @@ class _EvCard extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 }
 

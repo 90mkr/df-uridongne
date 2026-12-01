@@ -158,7 +158,7 @@ class _GoBarState extends State<GoBar> {
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
       // 대표님 11-26: 많이 쓸 기능인데 묻혀 보임 → 파란 테두리·조금 더 크게·오른쪽 「길찾기」 파란 단추로 눌러 보이게
-      Material(
+      shadowWrap(Material(
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(7),
         child: InkWell(
@@ -197,7 +197,7 @@ class _GoBarState extends State<GoBar> {
             ]),
           ),
         ),
-      ),
+      )),
       if (favs.isNotEmpty) ...[
         const SizedBox(height: 8),
         SizedBox(

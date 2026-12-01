@@ -305,18 +305,18 @@ class _PetTalkStripState extends State<PetTalkStrip> {
         ),
       ]),
       const SizedBox(height: 10),
-      Material(
+      shadowWrap(Material(
         color: Colors.white,
         borderRadius: BorderRadius.circular(kRadius),
         child: InkWell(
           borderRadius: BorderRadius.circular(kRadius),
           onTap: _open,
           child: Ink(
-            decoration: cardBox(),
+            decoration: cardBox(shadow: false),
             child: me == null || l.isEmpty ? _Invite(loggedIn: me != null, room: room, onTap: _open) : Column(children: [for (var i = 0; i < l.length; i++) _TalkRow(p: l[i], last: i == l.length - 1, compact: true)]),
           ),
         ),
-      ),
+      )),
     ]);
   }
 }

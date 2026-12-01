@@ -645,13 +645,13 @@ class _PickCard extends StatelessWidget {
   Widget build(BuildContext context) => Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 520),
-          child: Material(
+          child: shadowWrap(Material(
             color: Colors.transparent,
             child: InkWell(
               borderRadius: BorderRadius.circular(kRadius),
               onTap: onOpen,
               child: Ink(
-                decoration: cardBox(),
+                decoration: cardBox(shadow: false),
                 padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
                 child: Row(children: [
                   Expanded(
@@ -670,7 +670,7 @@ class _PickCard extends StatelessWidget {
                 ]),
               ),
             ),
-          ),
+          )),
         ),
       );
 }

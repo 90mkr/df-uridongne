@@ -194,7 +194,7 @@ class CarCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final now = DateTime.now();
     final end = car.freeEnds();
-    return Material(
+    return shadowWrap(Material(
       color: Colors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(kRadius),
@@ -225,11 +225,11 @@ class CarCard extends StatelessWidget {
           ]),
         ),
       ),
-    );
+    ));
   }
 }
 
-final _carBox = cardBox(); // 12-01 대표님: 테두리·그림자 다른 카드와 같게
+final _carBox = cardBox(shadow: false); // 그림자는 바깥 shadowWrap 이 깔아 줌 · 12-01 대표님: 테두리·그림자 다른 카드와 같게
 
 // 파란 단추 (찾아가기 · 여기 세웠어요)
 class _BlueBtn extends StatelessWidget {

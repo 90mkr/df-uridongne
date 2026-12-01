@@ -454,14 +454,14 @@ class _EmergencyRow extends StatelessWidget {
         : x == null
             ? '24시·응급 병원을 가까운 순으로 찾아 드려요'
             : '${nearNight != null ? '24시·야간' : '가장 가까운 병원'}: ${x.$1.name} · ${distText(x.$2)}';
-    return Material(
+    return shadowWrap(Material(
       color: Colors.white,
       borderRadius: BorderRadius.circular(kRadius),
       child: InkWell(
         borderRadius: BorderRadius.circular(kRadius),
         onTap: onTap,
         child: Ink(
-          decoration: cardBox(),
+          decoration: cardBox(shadow: false),
           padding: const EdgeInsets.fromLTRB(16, 13, 12, 13),
           child: Row(children: [
             Image.asset('assets/art/pet_call.png', width: 40, height: 40, filterQuality: FilterQuality.medium),
@@ -477,7 +477,7 @@ class _EmergencyRow extends StatelessWidget {
           ]),
         ),
       ),
-    );
+    ));
   }
 }
 
@@ -489,14 +489,14 @@ class _Promo extends StatelessWidget {
   Widget build(BuildContext context) {
     final img = '${p['img'] ?? ''}';
     final tag = '${p['tag'] ?? ''}';
-    return Material(
+    return shadowWrap(Material(
       color: Colors.white,
       borderRadius: BorderRadius.circular(kRadius),
       child: InkWell(
         borderRadius: BorderRadius.circular(kRadius),
         onTap: () => openUrl('${p['url'] ?? ''}'),
         child: Ink(
-          decoration: cardBox(),
+          decoration: cardBox(shadow: false),
           padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
           child: Row(children: [
             Expanded(
@@ -513,7 +513,7 @@ class _Promo extends StatelessWidget {
           ]),
         ),
       ),
-    );
+    ));
   }
 }
 

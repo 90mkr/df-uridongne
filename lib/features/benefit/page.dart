@@ -181,14 +181,14 @@ class _BenefitPageState extends State<BenefitPage> {
   // 「나에게 맞는 것만」 줄
   Widget _meBar() {
     if (!me.isSet) {
-      return Material(
+      return shadowWrap(Material(
         color: Colors.white,
         borderRadius: BorderRadius.circular(kRadius),
         child: InkWell(
           borderRadius: BorderRadius.circular(kRadius),
           onTap: _pickMe,
           child: Ink(
-            decoration: cardBox(),
+            decoration: cardBox(shadow: false),
             padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
             child: Row(children: [
               const LineIcon('me', size: 30),
@@ -204,7 +204,7 @@ class _BenefitPageState extends State<BenefitPage> {
             ]),
           ),
         ),
-      );
+      ));
     }
     return Container(
       decoration: cardBox(),

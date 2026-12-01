@@ -246,7 +246,7 @@ class _PickCard extends StatelessWidget {
   final VoidCallback onTap;
   const _PickCard({required this.item, required this.catName, required this.icon, required this.reviewed, required this.onTap});
   @override
-  Widget build(BuildContext context) => Material(
+  Widget build(BuildContext context) => shadowWrap(Material(
         color: Colors.white,
         borderRadius: BorderRadius.circular(kRadius),
         child: InkWell(
@@ -254,7 +254,7 @@ class _PickCard extends StatelessWidget {
           onTap: onTap,
           child: Ink(
             width: 196,
-            decoration: cardBox(),
+            decoration: cardBox(shadow: false),
             padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
@@ -268,7 +268,7 @@ class _PickCard extends StatelessWidget {
             ]),
           ),
         ),
-      );
+      ));
 }
 
 class _Row extends StatelessWidget {

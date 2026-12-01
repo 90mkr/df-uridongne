@@ -22,21 +22,23 @@ const kAppName = '니즈콕'; // 앱 이름 (11-26 요기콕 → 니즈콕, 11-2
 const kRadius = 7.0; // 12-01 대표님: 둥글기 전체 반으로 → 「어디로 가세요?」 칸 기준 7로 통일 (안쪽 단추는 5)
 const kPad = 20.0; // 휴대폰 화면 양옆 여백
 
-// 12-01 대표님: 그림자는 짧게, 깊이감은 더 — 가까이 진한 그림자 + 아주 얇은 테 그림자 (아래로 처지지 않게 1px만)
-// 12-01 대표님: 그림자는 아래쪽에 좁게, 바닥에 싹 깔리듯 (옆으로 번지지 않게 안쪽으로 좁힌 그림자 + 아주 얇은 테두리 그늘)
+// 12-01 대표님: 그림자는 앞에서 빛이 비치듯 사방에 고르게·옅게 (아래로 두껍게 처지지 않게, 오프셋 없음)
 final kShadow = [
-  // 12-01 대표님: 흰 카드도 버스·지하철처럼 아래 그림자가 보이게 조금 더 (모든 카드 같은 값)
-  BoxShadow(color: const Color(0xFF14291D).withValues(alpha: 0.17), blurRadius: 10, spreadRadius: -2, offset: const Offset(0, 4)),
-  BoxShadow(color: const Color(0xFF14291D).withValues(alpha: 0.05), blurRadius: 3, offset: Offset.zero),
+  BoxShadow(color: const Color(0xFF14291D).withValues(alpha: 0.08), blurRadius: 8, offset: Offset.zero),
+  BoxShadow(color: const Color(0xFF14291D).withValues(alpha: 0.04), blurRadius: 2, offset: Offset.zero),
 ];
 
 // 기본 카드 모양: 모든 기능 카드는 이걸 쓴다
-BoxDecoration cardBox({double r = kRadius, Color color = Colors.white}) => BoxDecoration(
+BoxDecoration cardBox({double r = kRadius, Color color = Colors.white, bool shadow = true}) => BoxDecoration(
       color: color,
       borderRadius: BorderRadius.circular(r),
       border: Border.all(color: kCardLine, width: 1),
-      boxShadow: kShadow,
+      boxShadow: shadow ? kShadow : null,
     );
+
+/// Ink(누르는 물결 카드)는 그림자가 잘려 안 보임 → 바깥에 그림자만 따로 깔아 줌 (12-01 「노선도만 그림자 있음」)
+Widget shadowWrap(Widget child, {double r = kRadius}) =>
+    DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(r), boxShadow: kShadow), child: child);
 
 // 글자 크기 (작고 촘촘하게, 크기 차이로 위계)
 class T {

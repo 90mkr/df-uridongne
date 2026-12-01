@@ -322,13 +322,13 @@ class MainRowCard extends StatelessWidget {
   const MainRowCard({super.key, required this.icon, required this.bold, required this.thin, this.sub = '', this.trailing, this.onTap, this.subLines = 2});
 
   @override
-  Widget build(BuildContext context) => Material(
+  Widget build(BuildContext context) => shadowWrap(Material(
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(kRadius),
           onTap: onTap,
           child: Ink(
-            decoration: cardBox(),
+            decoration: cardBox(shadow: false),
             padding: const EdgeInsets.fromLTRB(14, 13, 12, 13),
             child: Row(children: [
               LineIcon(icon, size: 34),
@@ -343,7 +343,7 @@ class MainRowCard extends StatelessWidget {
             ]),
           ),
         ),
-      );
+      ));
 }
 
 // 오른쪽 큰 값 (예: 「1,598원」 + 「휘발유」)

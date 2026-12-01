@@ -116,18 +116,17 @@ class _HomeCardState extends State<_HomeCard> with SingleTickerProviderStateMixi
           label: '오늘 뭐 먹지 룰렛 열기',
           child: SizedBox(
           width: double.infinity,
-          child: Material(
+          child: shadowWrap(Material(
           color: Colors.transparent,
           child: InkWell(
-            borderRadius: BorderRadius.circular(kRadius + 2),
+            borderRadius: BorderRadius.circular(kRadius),
             onTap: () => openRoulette(context, widget.c),
             child: Ink(
               height: 118,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(kRadius + 2),
+                borderRadius: BorderRadius.circular(kRadius),
                 gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFFF4EC), Color(0xFFFFFFFF)]),
-                border: Border.all(color: const Color(0xFFF6DFCF)),
-                boxShadow: kShadow,
+                border: Border.all(color: kCardLine), // 12-01: 다른 카드와 같은 선
               ),
               padding: EdgeInsets.fromLTRB(18, 16, ws * 0.78, 14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -150,7 +149,7 @@ class _HomeCardState extends State<_HomeCard> with SingleTickerProviderStateMixi
               ]),
             ),
           ),
-        ),
+        )),
           ),
         ),
         // 원판: 오른쪽 위로 카드 밖 ⅓
