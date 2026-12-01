@@ -170,7 +170,17 @@ Future<List<SubLine>> _withKric(String region, List<SubLine> lines) async {
       if (pts.length < 2) continue;
       // 2호선처럼 도는 노선: 끝역과 첫역이 가까우면 이어 고리로
       if (pts.length > 20 && const Distance().as(LengthUnit.Meter, pts.first, pts.last) < 2500) pts.add(pts.first);
-      paths.add(pts);
+      // 12-01 (본부, 대표님 화면): 중간 역이 우리 목록에 없으면 먼 역끼리 곧게 이어져 화면 가득 사선이 그어짐
+      //   → 이웃 역 사이가 12km 넘게 벌어지면 선을 끊어서 그린다
+      var seg = <LatLng>[pts.first];
+      for (var k = 1; k < pts.length; k++) {
+        if (const Distance().as(LengthUnit.Meter, pts[k - 1], pts[k]) > 12000) {
+          if (seg.length >= 2) paths.add(seg);
+          seg = <LatLng>[];
+        }
+        seg.add(pts[k]);
+      }
+      if (seg.length >= 2) paths.add(seg);
     }
     out.add(paths.isEmpty ? l : SubLine(l.name, l.color, paths, l.stations));
   }
