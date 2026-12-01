@@ -23,7 +23,7 @@ Widget _chipView(_Chip ch, bool sel, VoidCallback onTap) => GestureDetector(
         padding: const EdgeInsets.fromLTRB(4, 0, 10, 0),
         decoration: BoxDecoration(
           color: sel ? kBlue : Colors.white,
-          borderRadius: BorderRadius.circular(19),
+          borderRadius: BorderRadius.circular(10),
           border: Border.all(color: sel ? kBlue : const Color(0xFFDCE3EE)),
           boxShadow: [BoxShadow(color: (sel ? kBlue : const Color(0xFF1C3A6E)).withValues(alpha: sel ? 0.3 : 0.1), blurRadius: 6)],
         ),

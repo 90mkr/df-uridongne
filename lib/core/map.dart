@@ -145,7 +145,7 @@ class _DongneMapState extends State<DongneMap> {
                   Container(
                     constraints: const BoxConstraints(maxWidth: 170),
                     padding: const EdgeInsets.fromLTRB(7, 5, 11, 5),
-                    decoration: BoxDecoration(color: kBlue, borderRadius: BorderRadius.circular(14), boxShadow: [BoxShadow(color: kBlue.withValues(alpha: 0.35), blurRadius: 12)]),
+                    decoration: BoxDecoration(color: kBlue, borderRadius: BorderRadius.circular(7), boxShadow: [BoxShadow(color: kBlue.withValues(alpha: 0.35), blurRadius: 12)]),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       Flexible(child: Text(c.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.white, height: 1.2))),
                     ]),
@@ -323,7 +323,7 @@ class _IconPin extends StatelessWidget {
           child: Container(
             width: on ? 32 : 28,
             height: on ? 32 : 28,
-            decoration: BoxDecoration(color: on ? Colors.white : Colors.transparent, borderRadius: BorderRadius.circular(9)),
+            decoration: BoxDecoration(color: on ? Colors.white : Colors.transparent, borderRadius: BorderRadius.circular(4)),
             alignment: Alignment.center,
             child: LineIcon(icon, size: on ? 26 : 24),
           ),
@@ -345,7 +345,7 @@ class _Badge extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(6, 4, 9, 4),
           decoration: BoxDecoration(
             color: on ? kBlue : Colors.white,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(10),
             border: Border.all(color: on ? kBlue : const Color(0xFFCDD3DD)),
             boxShadow: kShadow,
           ),

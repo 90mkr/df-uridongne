@@ -56,7 +56,7 @@ void openRoulette(BuildContext context, Complex c) => showModalBottomSheet(
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(11))),
       builder: (_) => DraggableScrollableSheet(
         expand: false,
         initialChildSize: 0.9,
@@ -144,7 +144,7 @@ class _HomeCardState extends State<_HomeCard> with SingleTickerProviderStateMixi
                 const Spacer(),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(color: const Color(0xFFFF7A59), borderRadius: BorderRadius.circular(20)),
+                  decoration: BoxDecoration(color: const Color(0xFFFF7A59), borderRadius: BorderRadius.circular(10)),
                   child: const Text('룰렛 돌리기 →', style: TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w800, letterSpacing: -0.2)),
                 ),
               ]),
@@ -391,7 +391,7 @@ class _ShopRow extends StatelessWidget {
                   const SizedBox(width: 6),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                    decoration: BoxDecoration(color: const Color(0xFFFFEFE8), borderRadius: BorderRadius.circular(10)),
+                    decoration: BoxDecoration(color: const Color(0xFFFFEFE8), borderRadius: BorderRadius.circular(5)),
                     child: const Text('콕플', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFFE8613C))),
                   ),
                 ],

@@ -33,7 +33,7 @@ Future<void> notify(String title, String body) async {
     builder: (c) => AlertDialog(
       backgroundColor: Colors.white,
       surfaceTintColor: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       title: Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
       content: Text(body, style: const TextStyle(fontSize: 13.5, height: 1.45, color: kSub)),
       actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('확인', style: TextStyle(fontWeight: FontWeight.w700)))],

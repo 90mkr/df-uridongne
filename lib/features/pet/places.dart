@@ -239,7 +239,7 @@ class _Hero extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(9),
           border: Border.all(color: kLine),
           boxShadow: [BoxShadow(color: kBlue.withValues(alpha: 0.08), blurRadius: 18)],
         ),

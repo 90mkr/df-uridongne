@@ -72,7 +72,7 @@ class _ShopCardState extends State<ShopCard> {
     await showModalBottomSheet(
       context: context,
       backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(10))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, set) => SafeArea(
           child: Padding(
@@ -182,13 +182,13 @@ class _ShopCardState extends State<ShopCard> {
                 if (widget.onClose != null)
                   InkWell(
                     onTap: widget.onClose,
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(7),
                     child: const Padding(padding: EdgeInsets.all(2), child: Icon(Icons.close_rounded, size: 20, color: kMute)),
                   )
                 else if (widget.tapHint.isNotEmpty)
                   Container(
                     padding: const EdgeInsets.fromLTRB(7, 4, 8, 4),
-                    decoration: BoxDecoration(color: const Color(0xFFF3F6FB), borderRadius: BorderRadius.circular(12)),
+                    decoration: BoxDecoration(color: const Color(0xFFF3F6FB), borderRadius: BorderRadius.circular(6)),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       const Icon(Icons.place_outlined, size: 13, color: kSub),
                       const SizedBox(width: 2),
@@ -214,7 +214,7 @@ class _ShopCardState extends State<ShopCard> {
                     width: 15,
                     height: 15,
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(3), color: const Color(0xFF2F7BF5)),
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(1.5), color: const Color(0xFF2F7BF5)),
                     child: const Text('P', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Colors.white, height: 1)),
                   )
                 else
@@ -257,7 +257,7 @@ class _ShopCardState extends State<ShopCard> {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(7),
         border: Border.all(color: widget.selected ? kBlue : kLine, width: 1),
         boxShadow: widget.selected ? [BoxShadow(color: kBlue.withValues(alpha: 0.18), blurRadius: 14)] : kShadow,
       ),
@@ -265,7 +265,7 @@ class _ShopCardState extends State<ShopCard> {
         color: Colors.transparent,
         child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.start, children: [
           InkWell(
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(7)),
             onTap: widget.onTap,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(9, 8, 8, 0),
@@ -278,9 +278,9 @@ class _ShopCardState extends State<ShopCard> {
                     width: 34,
                     height: 34,
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(color: const Color(0xFFF3F6FB), borderRadius: BorderRadius.circular(9)),
+                    decoration: BoxDecoration(color: const Color(0xFFF3F6FB), borderRadius: BorderRadius.circular(4)),
                     child: s.photo.startsWith('http')
-                        ? ClipRRect(borderRadius: BorderRadius.circular(9), child: Image.network(s.photo, width: 34, height: 34, fit: BoxFit.cover))
+                        ? ClipRRect(borderRadius: BorderRadius.circular(4), child: Image.network(s.photo, width: 34, height: 34, fit: BoxFit.cover))
                         : LineIcon(s.cats.isEmpty ? 'pin' : s.cats.first, size: 26),
                   ),
                   const SizedBox(width: 6),
@@ -317,14 +317,14 @@ class _ShopCardState extends State<ShopCard> {
 
   Widget _mini(String t, IconData icon, VoidCallback? f, {bool primary = false, bool soft = false, double h = 28}) => Material(
         color: primary ? kBlue : (soft ? const Color(0xFFEEF3FF) : Colors.white),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(4),
         child: InkWell(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(4),
           onTap: f,
           child: Container(
             height: h,
             alignment: Alignment.center,
-            decoration: primary || soft ? null : BoxDecoration(borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFFD5D9E0))),
+            decoration: primary || soft ? null : BoxDecoration(borderRadius: BorderRadius.circular(4), border: Border.all(color: const Color(0xFFD5D9E0))),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Icon(icon, size: h > 30 ? 15 : 13, color: primary ? Colors.white : (soft ? kBlue : kInk)),
               if (t.isNotEmpty) ...[
@@ -347,10 +347,10 @@ class _Thumb extends StatelessWidget {
   const _Thumb(this.s);
   @override
   Widget build(BuildContext context) {
-    final box = BoxDecoration(color: const Color(0xFFF3F6FB), borderRadius: BorderRadius.circular(12));
+    final box = BoxDecoration(color: const Color(0xFFF3F6FB), borderRadius: BorderRadius.circular(6));
     if (s.photo.startsWith('http')) {
       return ClipRRect(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(6),
         child: Image.network(s.photo, width: 64, height: 64, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _icon(box)),
       );
     }

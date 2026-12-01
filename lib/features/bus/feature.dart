@@ -205,9 +205,9 @@ class _HomeCardState extends State<_HomeCard> {
     // 대표님 시안(11-24): 진한 파랑 머리띠 + 오른쪽 정류장·버스 그림 + 흰 「실시간」 단추, 흰 판이 둥글게 겹쳐 올라옴
     // 모서리까지 깔끔하게 잘리도록: 그림자 상자 > 둥글게 자르기 > 흰 바탕 > 누르기
     return Container(
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: [BoxShadow(color: const Color(0xFF0A74F4).withValues(alpha: 0.16), blurRadius: 16)]),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), boxShadow: [BoxShadow(color: const Color(0xFF0A74F4).withValues(alpha: 0.16), blurRadius: 16)]),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(10),
         child: Material(
           color: Colors.white,
           child: InkWell(
@@ -227,7 +227,7 @@ class _HomeCardState extends State<_HomeCard> {
                         width: 44,
                         height: 44,
                         alignment: Alignment.center,
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(13)),
+                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(6)),
                         child: const LineIcon('bus', size: 32),
                       ),
                       const SizedBox(width: 11),
@@ -255,7 +255,7 @@ class _HomeCardState extends State<_HomeCard> {
                       ),
                       Container(
                         padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8)),
                         child: const Row(mainAxisSize: MainAxisSize.min, children: [
                           Text('실시간', style: TextStyle(fontSize: 12, color: Color(0xFF0A6CF0), fontWeight: FontWeight.w800)),
                           Icon(Icons.chevron_right_rounded, color: Color(0xFF0A6CF0), size: 18),
@@ -268,7 +268,7 @@ class _HomeCardState extends State<_HomeCard> {
               Padding(
                 padding: const EdgeInsets.only(top: 90),
                 child: Container(
-                  decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+                  decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(9))),
                   padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
                   child: body,
                 ),
@@ -305,7 +305,7 @@ class _Row extends StatelessWidget {
         Container(
           constraints: const BoxConstraints(minWidth: 64),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-          decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [col.withValues(alpha: 0.85), col]), borderRadius: BorderRadius.circular(14)),
+          decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [col.withValues(alpha: 0.85), col]), borderRadius: BorderRadius.circular(7)),
           child: Text(a.routeNo, maxLines: 1, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.3, height: 1.2)),
         ),
         const SizedBox(width: 12),
@@ -315,7 +315,7 @@ class _Row extends StatelessWidget {
         // 도착 시간: 옅은 파랑 알약 + 버스 아이콘
         Container(
           padding: const EdgeInsets.fromLTRB(10, 5, 12, 5),
-          decoration: BoxDecoration(color: const Color(0xFFEEF4FF), borderRadius: BorderRadius.circular(14)),
+          decoration: BoxDecoration(color: const Color(0xFFEEF4FF), borderRadius: BorderRadius.circular(7)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             const Icon(Icons.directions_bus_rounded, size: 15, color: Color(0xFF5B78B0)),
             const SizedBox(width: 6),
@@ -344,7 +344,7 @@ class _FavRow extends StatelessWidget {
         Container(
           constraints: const BoxConstraints(minWidth: 64),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-          decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [col.withValues(alpha: 0.85), col]), borderRadius: BorderRadius.circular(14)),
+          decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [col.withValues(alpha: 0.85), col]), borderRadius: BorderRadius.circular(7)),
           child: Text(no, maxLines: 1, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.3, height: 1.2)),
         ),
         const SizedBox(width: 12),
@@ -355,7 +355,7 @@ class _FavRow extends StatelessWidget {
         const SizedBox(width: 8),
         Container(
           padding: const EdgeInsets.fromLTRB(10, 5, 12, 5),
-          decoration: BoxDecoration(color: const Color(0xFFEEF4FF), borderRadius: BorderRadius.circular(14)),
+          decoration: BoxDecoration(color: const Color(0xFFEEF4FF), borderRadius: BorderRadius.circular(7)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             const Icon(Icons.directions_bus_rounded, size: 15, color: Color(0xFF5B78B0)),
             const SizedBox(width: 6),
@@ -373,7 +373,7 @@ class _Ghost extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
         height: 46,
         child: Row(children: [
-          Container(width: 58, height: 26, decoration: BoxDecoration(color: kBg, borderRadius: BorderRadius.circular(8))),
+          Container(width: 58, height: 26, decoration: BoxDecoration(color: kBg, borderRadius: BorderRadius.circular(4))),
           const SizedBox(width: 10),
           Expanded(child: Container(height: 10, margin: const EdgeInsets.only(right: 60), decoration: BoxDecoration(color: kBg, borderRadius: BorderRadius.circular(5)))),
           Container(width: 40, height: 16, decoration: BoxDecoration(color: kBg, borderRadius: BorderRadius.circular(5))),

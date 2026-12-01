@@ -197,7 +197,7 @@ class CarCard extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(9),
         onTap: () => openCar(context),
         child: Ink(
           decoration: _carBox,
@@ -231,7 +231,7 @@ class CarCard extends StatelessWidget {
 
 final _carBox = BoxDecoration(
   color: Colors.white,
-  borderRadius: BorderRadius.circular(18),
+  borderRadius: BorderRadius.circular(9),
   border: Border.all(color: const Color(0xFFE4EAF3)),
   boxShadow: const [BoxShadow(color: Color(0x141E3A6E), blurRadius: 20)],
 );
@@ -246,9 +246,9 @@ class _BlueBtn extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
         color: kBlue,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(7),
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(7),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
@@ -381,7 +381,7 @@ class _NearLotsCardState extends State<NearLotsCard> {
     if (l != null && l.isEmpty) return const SizedBox.shrink();
     final now = DateTime.now();
     return Container(
-      decoration: cardBox(r: 20),
+      decoration: cardBox(r: 10),
       padding: const EdgeInsets.fromLTRB(16, 14, 10, 8),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
@@ -423,7 +423,7 @@ class _NearLotsCardState extends State<NearLotsCard> {
                     padding: const EdgeInsets.fromLTRB(10, 4, 10, 4),
                     decoration: BoxDecoration(
                       color: x.freeAt(now) ? const Color(0xFFE3F5EB) : const Color(0xFFEEF4FF),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(x.freeAt(now) ? '지금 무료' : x.feeShort,
                         style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: x.freeAt(now) ? const Color(0xFF1C8A5A) : kBlue)),
@@ -475,7 +475,7 @@ Future<void> parkHere(BuildContext context, List<Lot> lots) async {
           Padding(
             padding: const EdgeInsets.only(bottom: 14),
             child: InkWell(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(5),
               onTap: () async {
                 final b = await takeCarPhoto();
                 if (b != null) set(() => shot = b);
@@ -484,7 +484,7 @@ Future<void> parkHere(BuildContext context, List<Lot> lots) async {
                 width: 50,
                 height: 50,
                 clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: kLine), color: Colors.white),
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(5), border: Border.all(color: kLine), color: Colors.white),
                 child: shot != null ? Image.memory(shot!, fit: BoxFit.cover) : const Icon(Icons.photo_camera_outlined, size: 22, color: kSub),
               ),
             ),
@@ -529,7 +529,7 @@ Future<void> openCar(BuildContext context) => showSheet(context, (ctx) {
         const SizedBox(height: 10),
         Container(
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(color: kBg, borderRadius: BorderRadius.circular(10)),
+          decoration: BoxDecoration(color: kBg, borderRadius: BorderRadius.circular(5)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             _kv('주차장', c.lot?.name ?? '목록에 없는 곳'),
             if (c.memo.isNotEmpty) _kv('층·구역', c.memo),
@@ -546,7 +546,7 @@ Future<void> openCar(BuildContext context) => showSheet(context, (ctx) {
               context: ctx,
               builder: (d) => GestureDetector(onTap: () => Navigator.pop(d), child: InteractiveViewer(child: Image.memory(ph, fit: BoxFit.contain))),
             ),
-            child: ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.memory(ph, height: 170, width: double.infinity, fit: BoxFit.cover)),
+            child: ClipRRect(borderRadius: BorderRadius.circular(5), child: Image.memory(ph, height: 170, width: double.infinity, fit: BoxFit.cover)),
           ),
         ],
         const SizedBox(height: 6),

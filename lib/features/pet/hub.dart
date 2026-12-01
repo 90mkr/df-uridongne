@@ -123,7 +123,7 @@ class _PetHubState extends State<PetHub> {
                   SizedBox(
                     width: w,
                     child: InkWell(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(6),
                       onTap: () => _go(t.$4()),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
@@ -217,10 +217,10 @@ class PetTodayCard extends StatelessWidget {
     if (!light) return _hero(context, now, j, best, cats, f, t, dust, kidVal, kidSub);
     return Container(
       decoration: light
-          ? cardBox(r: 20)
+          ? cardBox(r: 10)
           : BoxDecoration(
               gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1570EA), Color(0xFF0B4DBA)]),
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(10),
               boxShadow: [BoxShadow(color: const Color(0xFF0B4DBA).withValues(alpha: 0.16), blurRadius: 18)],
             ),
       clipBehavior: Clip.antiAlias,
@@ -285,7 +285,7 @@ class PetTodayCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0187FD), Color(0xFF1A9DFE)]),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(10),
         boxShadow: [BoxShadow(color: const Color(0xFF0B4DBA).withValues(alpha: 0.14), blurRadius: 18)],
       ),
       clipBehavior: Clip.antiAlias,
@@ -330,7 +330,7 @@ class PetTodayCard extends StatelessWidget {
                     const SizedBox(height: 10),
                     Container(
                       padding: const EdgeInsets.fromLTRB(10, 5, 14, 5),
-                      decoration: BoxDecoration(border: Border.all(color: const Color(0xCCFFFFFF)), borderRadius: BorderRadius.circular(20), color: const Color(0x1AFFFFFF)),
+                      decoration: BoxDecoration(border: Border.all(color: const Color(0xCCFFFFFF)), borderRadius: BorderRadius.circular(10), color: const Color(0x1AFFFFFF)),
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
                         const Icon(Icons.schedule_rounded, size: 13, color: Colors.white),
                         const SizedBox(width: 5),
@@ -368,10 +368,10 @@ class _Stat extends StatelessWidget {
   @override
   Widget build(BuildContext context) => InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(6),
         child: Ink(
           padding: const EdgeInsets.fromLTRB(10, 9, 8, 9),
-          decoration: BoxDecoration(color: light ? const Color(0xFFF3F6FC) : Colors.white.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(color: light ? const Color(0xFFF3F6FC) : Colors.white.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(6)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(label, maxLines: 1, style: TextStyle(fontSize: 10.5, color: light ? kSub : const Color(0xCCFFFFFF), fontWeight: FontWeight.w600)),
             const SizedBox(height: 3),
@@ -398,10 +398,10 @@ class _HeroStat extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
         color: bg,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(7),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(7),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(8, 9, 6, 9),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -515,7 +515,7 @@ class _Promo extends StatelessWidget {
             ),
             if (img.isNotEmpty) ...[
               const SizedBox(width: 10),
-              ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.network(img, width: 64, height: 64, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox.shrink())),
+              ClipRRect(borderRadius: BorderRadius.circular(5), child: Image.network(img, width: 64, height: 64, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox.shrink())),
             ],
           ]),
         ),
@@ -536,7 +536,7 @@ class _HomeToggleState extends State<_HomeToggle> {
   Widget build(BuildContext context) {
     final on = !isHidden('m:pet');
     return InkWell(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(6),
       onTap: () => _set(!on),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(6, 2, 0, 2),

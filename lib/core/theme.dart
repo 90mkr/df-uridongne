@@ -18,7 +18,7 @@ const kSoftYellow = Color(0xFFFFF4D6);
 const kBg = Color(0xFFF1F5FB); // 아주 옅은 하늘빛 (시안 11-23)
 const kAppName = '니즈콕'; // 앱 이름 (11-26 요기콕 → 니즈콕, 11-28 → 우동콕, 11-30 다시 니즈콕 「필요한 걸 콕」 — 「우리동네 콕」 상표가 먼저 있고 발음도 니즈가 쉬움. 앱 고유 번호는 그대로)
 
-const kRadius = 16.0;
+const kRadius = 8.0; // 12-01 대표님: 둥글기 전체 반으로
 const kPad = 20.0; // 휴대폰 화면 양옆 여백
 
 final kShadow = [BoxShadow(color: const Color(0xFF1C3A6E).withValues(alpha: 0.06), blurRadius: 16, offset: Offset.zero)];

@@ -299,7 +299,7 @@ class _PetTalkStripState extends State<PetTalkStrip> {
       Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
         Expanded(child: MixTitle(room, '멍냥 소통방', size: 15)),
         InkWell(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(4),
           onTap: _open,
           child: const Padding(padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2), child: Text('전체 보기', style: TextStyle(fontSize: 12.5, color: kSub, fontWeight: FontWeight.w600))),
         ),
@@ -381,7 +381,7 @@ class _TalkRow extends StatelessWidget {
         ),
         if (p.photoCount > 0) ...[
           const SizedBox(width: 8),
-          ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.memory(p.thumb(0), width: compact ? 44 : 52, height: compact ? 44 : 52, fit: BoxFit.cover, gaplessPlayback: true)),
+          ClipRRect(borderRadius: BorderRadius.circular(4), child: Image.memory(p.thumb(0), width: compact ? 44 : 52, height: compact ? 44 : 52, fit: BoxFit.cover, gaplessPlayback: true)),
         ],
         if (p.comments > 0) ...[
           const SizedBox(width: 8),
@@ -473,11 +473,11 @@ class _PetTalkPageState extends State<PetTalkPage> {
                 ),
                 const SizedBox(height: 6),
                 InkWell(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(8),
                   onTap: _write,
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                    decoration: BoxDecoration(color: kBlue, borderRadius: BorderRadius.circular(16)),
+                    decoration: BoxDecoration(color: kBlue, borderRadius: BorderRadius.circular(8)),
                     child: const Row(mainAxisSize: MainAxisSize.min, children: [
                       Icon(Icons.edit_rounded, size: 14, color: Colors.white),
                       SizedBox(width: 5),
@@ -540,11 +540,11 @@ class _PetTalkPageState extends State<PetTalkPage> {
           bottom: 18 + MediaQuery.of(context).viewPadding.bottom,
           child: Material(
             color: kBlue,
-            borderRadius: BorderRadius.circular(26),
+            borderRadius: BorderRadius.circular(13),
             elevation: 2,
             shadowColor: Colors.black26,
             child: InkWell(
-              borderRadius: BorderRadius.circular(26),
+              borderRadius: BorderRadius.circular(13),
               onTap: _write,
               child: const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 18, vertical: 12),
@@ -569,7 +569,7 @@ class _Chip extends StatelessWidget {
   const _Chip(this.text, {required this.on, required this.onTap});
   @override
   Widget build(BuildContext context) => InkWell(
-        borderRadius: BorderRadius.circular(17),
+        borderRadius: BorderRadius.circular(8),
         onTap: onTap,
         child: Container(
           height: 34,
@@ -688,7 +688,7 @@ class _PostPageState extends State<_PostPage> {
             if (p.text.isNotEmpty) Text(p.text, style: const TextStyle(fontSize: 14, height: 1.55)),
             for (var i = 0; i < p.photoCount; i++) ...[
               const SizedBox(height: 12),
-              ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.memory(p.photo(i), fit: BoxFit.cover, gaplessPlayback: true)),
+              ClipRRect(borderRadius: BorderRadius.circular(6), child: Image.memory(p.photo(i), fit: BoxFit.cover, gaplessPlayback: true)),
             ],
             const SizedBox(height: 22),
             Container(height: 1, color: kLine),
@@ -713,7 +713,7 @@ class _PostPageState extends State<_PostPage> {
           padding: EdgeInsets.fromLTRB(10, 8, 10, 8 + MediaQuery.of(context).viewPadding.bottom),
           child: Row(children: [
             InkWell(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(10),
               onTap: () => setState(() => picker = !picker),
               child: Padding(padding: const EdgeInsets.all(2), child: Opacity(opacity: picker ? 1 : 0.9, child: Emo(picker ? 'd_wow' : 'c_wow', size: 36))),
             ),
@@ -814,7 +814,7 @@ class _StickerPickerState extends State<_StickerPicker> {
                 for (final n in kEmoNames)
                   Tooltip(
                     message: kEmoLabel[n] ?? '',
-                    child: InkWell(borderRadius: BorderRadius.circular(10), onTap: () => widget.onPick('${kind}_$n'), child: Padding(padding: const EdgeInsets.all(2), child: Emo('${kind}_$n', size: 44))),
+                    child: InkWell(borderRadius: BorderRadius.circular(5), onTap: () => widget.onPick('${kind}_$n'), child: Padding(padding: const EdgeInsets.all(2), child: Emo('${kind}_$n', size: 44))),
                   ),
               ],
             ),
@@ -916,7 +916,7 @@ class _WritePageState extends State<_WritePage> {
         const SizedBox(height: 14),
         // 지금 기분 고르기 — 글 목록에 이 캐릭터가 얼굴로 나옴 (콕플 후기처럼)
         Container(
-          decoration: cardBox(r: 12),
+          decoration: cardBox(r: 6),
           padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
@@ -935,13 +935,13 @@ class _WritePageState extends State<_WritePage> {
               child: ListView(scrollDirection: Axis.horizontal, children: [
                 for (final n in kEmoNames)
                   InkWell(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(6),
                     onTap: () => setState(() => mood = '${moodKind}_$n'),
                     child: Container(
                       width: 60,
                       margin: const EdgeInsets.only(right: 4),
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(6),
                         color: mood == '${moodKind}_$n' ? const Color(0xFFEEF3FF) : null,
                         border: Border.all(color: mood == '${moodKind}_$n' ? kBlue : Colors.transparent),
                       ),
@@ -958,7 +958,7 @@ class _WritePageState extends State<_WritePage> {
         ]),
         const SizedBox(height: 14),
         Container(
-          decoration: cardBox(r: 12),
+          decoration: cardBox(r: 6),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
           child: TextField(
             controller: title,
@@ -969,7 +969,7 @@ class _WritePageState extends State<_WritePage> {
         ),
         const SizedBox(height: 10),
         Container(
-          decoration: cardBox(r: 12),
+          decoration: cardBox(r: 6),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
           child: TextField(
             controller: body,
@@ -984,7 +984,7 @@ class _WritePageState extends State<_WritePage> {
         Row(children: [
           for (var i = 0; i < pics.length; i++) ...[
             Stack(children: [
-              ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.memory(pics[i].thumb, width: 78, height: 78, fit: BoxFit.cover)),
+              ClipRRect(borderRadius: BorderRadius.circular(5), child: Image.memory(pics[i].thumb, width: 78, height: 78, fit: BoxFit.cover)),
               Positioned(
                 right: 2,
                 top: 2,
@@ -995,12 +995,12 @@ class _WritePageState extends State<_WritePage> {
           ],
           if (pics.length < 3)
             InkWell(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(5),
               onTap: _pick,
               child: Container(
                 width: 78,
                 height: 78,
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: kLine), color: Colors.white),
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(5), border: Border.all(color: kLine), color: Colors.white),
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                   const Icon(Icons.add_photo_alternate_outlined, color: kSub, size: 22),
                   const SizedBox(height: 2),

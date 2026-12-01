@@ -15,7 +15,7 @@ void _copy(BuildContext context, String text, String what) {
 
 Widget _smallCopy(VoidCallback f, [String t = '복사']) => InkWell(
       onTap: f,
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(3),
       child: Padding(padding: const EdgeInsets.fromLTRB(8, 2, 2, 2), child: Text(t, style: const TextStyle(fontSize: 12, color: kSub, fontWeight: FontWeight.w600))),
     );
 
@@ -169,7 +169,7 @@ class _ZipPageState extends State<ZipPage> {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFF1E4D0))),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(6), border: Border.all(color: const Color(0xFFF1E4D0))),
             child: Text(v.fullKo, style: const TextStyle(fontSize: 13, height: 1.4)),
           ),
           const SizedBox(height: 10),
@@ -238,7 +238,7 @@ mixin _ClipCatch<W extends StatefulWidget> on State<W>, WidgetsBindingObserver {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(8))),
       builder: (_) => _NameSheet(a: a),
     );
     _asking = false;
@@ -284,7 +284,7 @@ class _NameSheetState extends State<_NameSheet> {
                 borderRadius: BorderRadius.circular(8),
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
-                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), border: Border.all(color: kLine)),
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(4), border: Border.all(color: kLine)),
                   child: Text(t, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
                 ),
               ),

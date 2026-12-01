@@ -113,13 +113,13 @@ class TrashHero extends StatelessWidget {
               }
             }
             return InkWell(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(8),
               onTap: f == null ? null : () => openFeature(context, f!),
               child: Container(
                 // 시안 11-23 (본부): 짙은 파랑 그라데이션 + 오른쪽 위 단지 그림
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1570EA), Color(0xFF0B4DBA)]),
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(10),
                   boxShadow: [BoxShadow(color: const Color(0xFF0B4DBA).withValues(alpha: 0.18), blurRadius: 18)],
                 ),
                 clipBehavior: Clip.antiAlias,
@@ -194,7 +194,7 @@ class _Week extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 6),
       decoration: BoxDecoration(
         color: today ? Colors.white : const Color(0xFF0A3F99).withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(5),
         border: Border.all(color: Colors.white.withValues(alpha: today ? 1 : 0.16)),
       ),
       child: Column(children: [

@@ -167,7 +167,7 @@ class _LottoPageState extends State<LottoPage> {
           Expanded(
             child: InkWell(
               onTap: _pickRound,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(4),
               child: Column(children: [
                 Text.rich(TextSpan(children: [
                   TextSpan(text: '${d.no}회', style: const TextStyle(fontWeight: FontWeight.w800)),
@@ -199,7 +199,7 @@ class _LottoPageState extends State<LottoPage> {
                   ])),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                    decoration: BoxDecoration(color: const Color(0xFFEEF3FA), borderRadius: BorderRadius.circular(20)),
+                    decoration: BoxDecoration(color: const Color(0xFFEEF3FA), borderRadius: BorderRadius.circular(10)),
                     child: Text(people(d.winners(1)), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF3B4A66))),
                   ),
                 ])
@@ -243,11 +243,11 @@ class _LottoPageState extends State<LottoPage> {
             color: Colors.transparent,
             child: InkWell(
               onTap: _scan,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(7),
               child: Ink(
                 height: 52,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(7),
                   gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF3D8BFF), Color(0xFF1F66EE)]),
                   boxShadow: [BoxShadow(color: kBlue.withValues(alpha: 0.22), blurRadius: 14, offset: const Offset(0, 4))],
                 ),
@@ -266,10 +266,10 @@ class _LottoPageState extends State<LottoPage> {
             color: Colors.transparent,
             child: InkWell(
               onTap: () => _openCheck(),
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(7),
               child: Ink(
                 height: 52,
-                decoration: _card(r: 14),
+                decoration: _card(r: 7),
                 child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                   Icon(Icons.format_list_bulleted_rounded, size: 21, color: kBlue),
                   SizedBox(width: 8),
@@ -351,7 +351,7 @@ class _LottoPageState extends State<LottoPage> {
             GestureDetector(
               onTap: () => _bigMap(near),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(6),
                 child: SizedBox(
                   height: 190,
                   child: Stack(children: [
@@ -363,7 +363,7 @@ class _LottoPageState extends State<LottoPage> {
                       bottom: 10,
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                        decoration: _card(r: 20),
+                        decoration: _card(r: 10),
                         child: const Row(mainAxisSize: MainAxisSize.min, children: [
                           Icon(Icons.map_outlined, size: 16, color: kBlue),
                           SizedBox(width: 5),
@@ -404,12 +404,12 @@ class _LottoPageState extends State<LottoPage> {
 
   Widget _sortPill(String t, bool on, VoidCallback onTap) => InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(10),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           decoration: BoxDecoration(
             color: on ? kBlue : Colors.white,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(10),
             border: Border.all(color: on ? kBlue : kLine),
           ),
           child: Text(t, style: TextStyle(fontSize: 12.5, fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: on ? Colors.white : kInk)),
@@ -471,7 +471,7 @@ class _LottoPageState extends State<LottoPage> {
       );
 
   // 시안 카드: 흰 바탕 · 둥근 16 · 아주 옅은 선 · 고르게 퍼진 옅은 그림자
-  static BoxDecoration _card({double r = 16}) => BoxDecoration(
+  static BoxDecoration _card({double r = 8}) => BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(r),
         border: Border.all(color: const Color(0xFFE6EBF2)),
@@ -507,7 +507,7 @@ Future<void> showStore(BuildContext context, Store s, Complex c) => showSheet(
             Container(
               width: double.infinity,
               padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-              decoration: BoxDecoration(color: const Color(0xFFFFFAEB), borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFF6E7B8))),
+              decoration: BoxDecoration(color: const Color(0xFFFFFAEB), borderRadius: BorderRadius.circular(5), border: Border.all(color: const Color(0xFFF6E7B8))),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text.rich(TextSpan(children: [
                   const TextSpan(text: '로또 1등 ', style: TextStyle(fontWeight: FontWeight.w300)),

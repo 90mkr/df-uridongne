@@ -86,12 +86,12 @@ class ToolsTab extends StatelessWidget {
                       child: Material(
                         color: Colors.transparent,
                         child: InkWell(
-                          borderRadius: BorderRadius.circular(18),
+                          borderRadius: BorderRadius.circular(9),
                           onTap: () => openFeature(context, f),
                           child: Ink(
                             decoration: BoxDecoration(
                               color: Colors.white,
-                              borderRadius: BorderRadius.circular(18),
+                              borderRadius: BorderRadius.circular(9),
                               border: Border.all(color: const Color(0xFFE6ECF5)),
                               boxShadow: const [BoxShadow(color: Color(0x141C3A6E), blurRadius: 10)],
                             ),
@@ -117,7 +117,7 @@ class ToolsTab extends StatelessWidget {
                                 Container(
                                   margin: const EdgeInsets.only(top: 3),
                                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
-                                  decoration: BoxDecoration(color: const Color(0xFFEFF2F6), borderRadius: BorderRadius.circular(10)),
+                                  decoration: BoxDecoration(color: const Color(0xFFEFF2F6), borderRadius: BorderRadius.circular(5)),
                                   child: const Text('준비 중', style: TextStyle(fontSize: 9.5, color: kSub)),
                                 ),
                             ]),
@@ -157,14 +157,14 @@ class _AppSettings extends StatelessWidget {
       // 사용 방법 띠
       Material(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(9),
         child: InkWell(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(9),
           onTap: () => openGuide(context),
           child: Ink(
             padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(9),
               border: Border.all(color: const Color(0xFFE6ECF5)),
               boxShadow: const [BoxShadow(color: Color(0x141C3A6E), blurRadius: 10)],
             ),
@@ -192,13 +192,13 @@ class _AppSettings extends StatelessWidget {
           Expanded(
             child: Material(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(8),
               child: InkWell(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(8),
                 onTap: it.$3,
                 child: Ink(
                   height: 74,
-                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFE6ECF5))),
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFFE6ECF5))),
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                     Icon(it.$1, size: 24, color: it.$3 == null ? kMute : const Color(0xFF24539F)),
                     const SizedBox(height: 6),

@@ -69,13 +69,13 @@ class BusPillBtn extends StatelessWidget {
   Widget build(BuildContext context) => glass
       ? Material(
           color: const Color(0x33FFFFFF),
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(9),
           child: InkWell(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(9),
             onTap: onTap,
             child: Container(
               padding: const EdgeInsets.fromLTRB(11, 6, 14, 6),
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xB3FFFFFF))),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(9), border: Border.all(color: const Color(0xB3FFFFFF))),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(icon, size: 16, color: Colors.white),
                 const SizedBox(width: 6),
@@ -86,13 +86,13 @@ class BusPillBtn extends StatelessWidget {
         )
       : Material(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(11),
         child: InkWell(
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(11),
           onTap: onTap,
           child: Container(
             padding: const EdgeInsets.fromLTRB(12, 8, 14, 8),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(22), border: Border.all(color: kLine), boxShadow: kShadow),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(11), border: Border.all(color: kLine), boxShadow: kShadow),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Icon(icon, size: 18, color: iconColor),
               const SizedBox(width: 6),
@@ -109,7 +109,7 @@ class RouteBadge extends StatelessWidget {
   final bool vertical; // 세로(노선 화면) / 가로(도착 카드)
   final double width;
   final BorderRadius radius;
-  const RouteBadge({super.key, required this.no, required this.type, this.vertical = false, this.width = 140, this.radius = const BorderRadius.all(Radius.circular(12))});
+  const RouteBadge({super.key, required this.no, required this.type, this.vertical = false, this.width = 140, this.radius = const BorderRadius.all(Radius.circular(6))});
 
   @override
   Widget build(BuildContext context) {
@@ -120,7 +120,7 @@ class RouteBadge extends StatelessWidget {
         style: TextStyle(fontSize: vertical ? (big ? 34 : 26) : (big ? 26 : 20), fontWeight: FontWeight.w800, letterSpacing: -1, color: Colors.white, height: 1.05));
     final pill = Container(
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 2),
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white.withValues(alpha: 0.85))),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.white.withValues(alpha: 0.85))),
       child: Text(type, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.white, height: 1.3)),
     );
     return Container(

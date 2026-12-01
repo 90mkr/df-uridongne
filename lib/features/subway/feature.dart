@@ -98,9 +98,9 @@ class _HomeCardState extends State<_HomeCard> {
     // 대표님 시안(11-24): 보라 머리띠 + 오른쪽 전철 그림 + 흰 「시간표」 단추, 흰 판이 둥글게 겹침, 아래 안내는 옅은 상자
     // 모서리까지 깔끔하게 잘리도록: 그림자 상자 > 둥글게 자르기 > 흰 바탕 > 누르기
     return Container(
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: [BoxShadow(color: const Color(0xFF6A5AE0).withValues(alpha: 0.16), blurRadius: 16)]),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), boxShadow: [BoxShadow(color: const Color(0xFF6A5AE0).withValues(alpha: 0.16), blurRadius: 16)]),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(10),
         child: Material(
           color: Colors.white,
           child: InkWell(
@@ -120,7 +120,7 @@ class _HomeCardState extends State<_HomeCard> {
                         width: 44,
                         height: 44,
                         alignment: Alignment.center,
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(13)),
+                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(6)),
                         child: const LineIcon('subway', size: 32),
                       ),
                       const SizedBox(width: 11),
@@ -144,7 +144,7 @@ class _HomeCardState extends State<_HomeCard> {
                       ),
                       Container(
                         padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8)),
                         child: const Row(mainAxisSize: MainAxisSize.min, children: [
                           Text('시간표', style: TextStyle(fontSize: 12, color: _ink, fontWeight: FontWeight.w800)),
                           Icon(Icons.chevron_right_rounded, color: _ink, size: 18),
@@ -157,14 +157,14 @@ class _HomeCardState extends State<_HomeCard> {
               Padding(
                 padding: const EdgeInsets.only(top: 90),
                 child: Container(
-                  decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+                  decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(9))),
                   padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     if (s != null)
                       // 노선 띠: 동그라미 번호 + 노선 이름
                       Container(
                         padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
-                        decoration: BoxDecoration(color: const Color(0xFFEEF2FF), borderRadius: BorderRadius.circular(12)),
+                        decoration: BoxDecoration(color: const Color(0xFFEEF2FF), borderRadius: BorderRadius.circular(6)),
                         child: Row(children: [
                           Container(
                             width: 22,
@@ -274,7 +274,7 @@ class StationPeanut extends StatelessWidget {
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Container(
                 padding: const EdgeInsets.fromLTRB(9, 3, 9, 3),
-                decoration: BoxDecoration(color: col, borderRadius: BorderRadius.circular(14)),
+                decoration: BoxDecoration(color: col, borderRadius: BorderRadius.circular(7)),
                 child: Text(lineShort(s.line), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Colors.white)),
               ),
               const SizedBox(width: 7),
@@ -312,7 +312,7 @@ class _Dir extends StatelessWidget {
         Container(
           constraints: const BoxConstraints(minWidth: 74),
           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-          decoration: BoxDecoration(color: const Color(0x146A5AE0), borderRadius: BorderRadius.circular(7)),
+          decoration: BoxDecoration(color: const Color(0x146A5AE0), borderRadius: BorderRadius.circular(4)),
           child: Text(s.towards(ud, now), maxLines: 1, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: _ink, letterSpacing: -0.3, height: 1.2)),
         ),
         const SizedBox(width: 10),
@@ -338,14 +338,14 @@ class _NaverLink extends StatelessWidget {
         padding: const EdgeInsets.only(top: 6),
         child: Material(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(6),
           child: InkWell(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(6),
             onTap: () => openNaverStation(s),
             child: Container(
               height: 40,
               padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFE3E8F0))),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(6), border: Border.all(color: const Color(0xFFE3E8F0))),
               child: const Row(children: [
                 Icon(Icons.info_outline_rounded, size: 15, color: kSub),
                 SizedBox(width: 6),
@@ -436,12 +436,12 @@ class _Page extends StatelessWidget {
                     const SizedBox(height: 14),
                     for (final s in l) ...[
                       Container(
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFE6EBF3)), boxShadow: const [BoxShadow(color: Color(0x101C3A6E), blurRadius: 10)]),
+                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(9), border: Border.all(color: const Color(0xFFE6EBF3)), boxShadow: const [BoxShadow(color: Color(0x101C3A6E), blurRadius: 10)]),
                         padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                           Container(
                             padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
-                            decoration: BoxDecoration(color: const Color(0xFFEEF2FF), borderRadius: BorderRadius.circular(12)),
+                            decoration: BoxDecoration(color: const Color(0xFFEEF2FF), borderRadius: BorderRadius.circular(6)),
                             child: Row(children: [
                               Container(
                                 width: 22,
@@ -480,7 +480,7 @@ class _Page extends StatelessWidget {
                                   Container(
                                     constraints: const BoxConstraints(minWidth: 84),
                                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                                    decoration: BoxDecoration(color: const Color(0x146A5AE0), borderRadius: BorderRadius.circular(12)),
+                                    decoration: BoxDecoration(color: const Color(0x146A5AE0), borderRadius: BorderRadius.circular(6)),
                                     child: Text(s.towards(ud, now), maxLines: 1, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: _ink)),
                                   ),
                                   const SizedBox(width: 8),
@@ -489,7 +489,7 @@ class _Page extends StatelessWidget {
                                       for (final (i, d) in s.next(ud, now, n: 3).indexed)
                                         Container(
                                           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                                          decoration: BoxDecoration(color: i == 0 ? const Color(0xFFEEF4FF) : const Color(0xFFF4F6FA), borderRadius: BorderRadius.circular(12)),
+                                          decoration: BoxDecoration(color: i == 0 ? const Color(0xFFEEF4FF) : const Color(0xFFF4F6FA), borderRadius: BorderRadius.circular(6)),
                                           child: Text('${d.clock} · ${d.minsText}', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: i == 0 ? kBlue : kInk)),
                                         ),
                                       if (s.next(ud, now).isEmpty) const Text('오늘 열차 끝', style: T.small),

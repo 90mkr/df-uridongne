@@ -377,7 +377,7 @@ class _ChargerPageState extends State<ChargerPage> {
     final w = MediaQuery.of(context).size.width.clamp(0, 720).toDouble();
     final narrow = w < 380;
     return Container(
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), boxShadow: const [BoxShadow(color: Color(0x1A1F4FA0), blurRadius: 18)]),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(9), boxShadow: const [BoxShadow(color: Color(0x1A1F4FA0), blurRadius: 18)]),
       clipBehavior: Clip.antiAlias,
       child: Stack(children: [
         const Positioned.fill(
@@ -469,7 +469,7 @@ class _ChargerPageState extends State<ChargerPage> {
           top: 12,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-            decoration: cardBox(r: 9),
+            decoration: cardBox(r: 4),
             child: const _Legend(small: true),
           ),
         ),
@@ -490,9 +490,9 @@ class _GlassBtn extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
         color: const Color(0xE6FFFFFF),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: Color(0xFFE2E8F1))),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9), side: const BorderSide(color: Color(0xFFE2E8F1))),
         child: InkWell(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(9),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(10, 7, 12, 7),
@@ -515,9 +515,9 @@ class _Chip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
         color: on ? kBlue : Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: on ? kBlue : _chipLine)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9), side: BorderSide(color: on ? kBlue : _chipLine)),
         child: InkWell(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(9),
           onTap: onTap,
           child: Container(
             height: 36,
@@ -542,7 +542,7 @@ class _GlassTag extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(10, 4, 11, 4),
         decoration: BoxDecoration(
           color: line ? const Color(0x22FFFFFF) : const Color(0x55102A5C),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(7),
           border: line ? Border.all(color: const Color(0x99FFFFFF)) : null,
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -566,7 +566,7 @@ class _Bubble extends StatelessWidget {
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-          decoration: BoxDecoration(color: col, borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white), boxShadow: kShadow),
+          decoration: BoxDecoration(color: col, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.white), boxShadow: kShadow),
           child: Text('빈곳 $free/${list.length} · ${fast ? '급속' : '완속'}',
               maxLines: 1, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, height: 1.1, color: Colors.white)),
         ),
@@ -602,7 +602,7 @@ class _Thumb extends StatelessWidget {
         width: 58,
         height: 64,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(6),
           gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFEAF8F1), Color(0xFFCDEEDD)]),
         ),
         alignment: Alignment.bottomCenter,
@@ -613,13 +613,13 @@ class _Thumb extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(4, 5, 4, 0),
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(3),
             boxShadow: const [BoxShadow(color: Color(0x2A0E4A33), blurRadius: 6)],
           ),
           child: Column(children: [
             Container(
               height: fast ? 24 : 20,
-              decoration: BoxDecoration(color: const Color(0xFF123A2E), borderRadius: BorderRadius.circular(3)),
+              decoration: BoxDecoration(color: const Color(0xFF123A2E), borderRadius: BorderRadius.circular(1.5)),
               alignment: Alignment.center,
               child: const Icon(Icons.bolt_rounded, size: 15, color: Color(0xFF3BE07F)),
             ),
@@ -639,7 +639,7 @@ class _IPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.fromLTRB(9, 5, 12, 5),
-        decoration: BoxDecoration(color: blue ? const Color(0xFFEAF1FF) : const Color(0xFFEFF2F6), borderRadius: BorderRadius.circular(14)),
+        decoration: BoxDecoration(color: blue ? const Color(0xFFEAF1FF) : const Color(0xFFEFF2F6), borderRadius: BorderRadius.circular(7)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(icon, size: 14, color: blue ? kBlue : const Color(0xFF5C6270)),
           const SizedBox(width: 4),
@@ -659,7 +659,7 @@ class _StatePill extends StatelessWidget {
     final ic = col == kFree ? Icons.check_circle_rounded : (col == kBusy ? Icons.schedule_rounded : Icons.build_circle_outlined);
     return Container(
       padding: const EdgeInsets.fromLTRB(7, 4, 10, 4),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(14)),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(7)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         Icon(ic, size: 15, color: col),
         const SizedBox(width: 4),
@@ -689,12 +689,12 @@ class _StationCard extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(8),
         onTap: onTap,
         child: Ink(
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(color: home ? const Color(0xFFBFE6CF) : const Color(0xFFE3E7EE)),
             boxShadow: const [BoxShadow(color: Color(0x0F1A2B4C), blurRadius: 14)],
           ),
@@ -775,9 +775,9 @@ class _LineBtn extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
         color: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: kBlue)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9), side: const BorderSide(color: kBlue)),
         child: InkWell(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(9),
           onTap: onTap,
           child: Container(
             height: 34,
@@ -832,7 +832,7 @@ class Dot extends StatelessWidget {
         width: size,
         height: size,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(3),
+          borderRadius: BorderRadius.circular(1.5),
           color: switch (u) { Use.free => kFree, Use.busy => kBusy, Use.off => const Color(0xFFEDEEF1), Use.unknown => Colors.white },
           border: u == Use.unknown || u == Use.off ? Border.all(color: const Color(0xFFCDD0D6)) : null,
         ),
@@ -872,7 +872,7 @@ class _TimerCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         height: 96,
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(18)),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(9)),
         clipBehavior: Clip.antiAlias,
         child: Stack(children: [
           Positioned.fill(child: artImage('assets/art/ev_night.jpg', fit: BoxFit.cover, alignment: const Alignment(0.8, 0), filterQuality: FilterQuality.medium)),
@@ -909,7 +909,7 @@ class _WatchBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.fromLTRB(14, 9, 6, 9),
-        decoration: cardBox(r: 12),
+        decoration: cardBox(r: 6),
         child: Row(children: [
           const Icon(Icons.notifications_active_outlined, size: 18, color: kBusy),
           const SizedBox(width: 8),
@@ -940,11 +940,11 @@ class _MyCarState extends State<_MyCar> {
         const Text('고른 단자에 맞는 충전기만 보여 드려요. 여러 개 골라도 돼요.', style: T.small),
         const SizedBox(height: 12),
         InkWell(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(5),
           onTap: () => setState(() => sel = {'combo', 'ac'}),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(color: const Color(0xFFF6F7F9), borderRadius: BorderRadius.circular(10)),
+            decoration: BoxDecoration(color: const Color(0xFFF6F7F9), borderRadius: BorderRadius.circular(5)),
             child: const Row(children: [
               Expanded(child: Text('잘 모르겠어요 → 요즘 전기차 대부분 (DC콤보 + AC완속)', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600))),
               Icon(Icons.chevron_right_rounded, size: 18, color: kMute),
@@ -1096,7 +1096,7 @@ class _StationSheetState extends State<_StationSheet> {
       ]),
       const SizedBox(height: 6),
       Container(
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: kLine)),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(5), border: Border.all(color: kLine)),
         child: Column(children: [
           for (var i = 0; i < all.length; i++) _chargerRow(all[i], i == 0),
         ]),

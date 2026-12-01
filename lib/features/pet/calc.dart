@@ -220,7 +220,7 @@ class _PetCalcPageState extends State<PetCalcPage> {
           child: Container(
             height: 40,
             padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(border: Border.all(color: kLine), borderRadius: BorderRadius.circular(10)),
+            decoration: BoxDecoration(border: Border.all(color: kLine), borderRadius: BorderRadius.circular(5)),
             child: Row(children: [
               Expanded(
                 child: TextField(

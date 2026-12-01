@@ -101,7 +101,7 @@ class WinPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: EdgeInsets.fromLTRB(gold ? 8 : 12, 4, 12, 4),
-        decoration: BoxDecoration(color: gold ? const Color(0xFFFFF5D9) : const Color(0xFFEEF3FA), borderRadius: BorderRadius.circular(20)),
+        decoration: BoxDecoration(color: gold ? const Color(0xFFFFF5D9) : const Color(0xFFEEF3FA), borderRadius: BorderRadius.circular(10)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (gold) ...[const Trophy(size: 15), const SizedBox(width: 3)],
           Text.rich(TextSpan(children: [
@@ -232,7 +232,7 @@ class PrizeTable extends StatelessWidget {
       for (var r = 2; r <= 5; r++) col('$r등', draw.prize(r) > 0 ? won(draw.prize(r)) : '-', draw.winners(r) > 0 ? people(draw.winners(r)) : ''),
     ];
     return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(6),
       child: Container(
         color: const Color(0xFFF3F6FA),
         child: LayoutBuilder(builder: (ctx, box) {
@@ -317,7 +317,7 @@ class RankTag extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-        decoration: BoxDecoration(color: hit ? kBlue : const Color(0xFFF1F3F6), borderRadius: BorderRadius.circular(20)),
+        decoration: BoxDecoration(color: hit ? kBlue : const Color(0xFFF1F3F6), borderRadius: BorderRadius.circular(10)),
         child: Text(rankText(rank), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: hit ? Colors.white : kMute, height: 1.2)),
       ),
       if (hit && prize > 0) ...[const SizedBox(height: 2), Text(won(prize), style: const TextStyle(fontSize: 10, color: kSub))],
@@ -372,12 +372,12 @@ class StoreLine extends StatelessWidget {
           else if (s.tel.isNotEmpty)
             InkWell(
               onTap: () => callTel(s.tel),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(5),
               child: Container(
                 width: 40,
                 height: 40,
                 alignment: Alignment.center,
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: kLine)),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(5), border: Border.all(color: kLine)),
                 child: const Icon(Icons.call_outlined, size: 19, color: kBlue),
               ),
             ),

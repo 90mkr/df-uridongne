@@ -170,7 +170,7 @@ class _Tile extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(6),
         child: SizedBox(
           width: 190,
           child: Stack(fit: StackFit.expand, children: [
@@ -186,7 +186,7 @@ class _Tile extends StatelessWidget {
                 top: 8,
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                  decoration: BoxDecoration(color: kEvColor[e.kind] ?? kBlue, borderRadius: BorderRadius.circular(20)),
+                  decoration: BoxDecoration(color: kEvColor[e.kind] ?? kBlue, borderRadius: BorderRadius.circular(10)),
                   child: const Text('진행 중', style: TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w800)),
                 ),
               ),

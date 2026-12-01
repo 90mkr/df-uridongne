@@ -298,14 +298,14 @@ class _Chip extends StatelessWidget {
   const _Chip(this.text, {required this.on, required this.onTap});
   @override
   Widget build(BuildContext context) => InkWell(
-        borderRadius: BorderRadius.circular(17),
+        borderRadius: BorderRadius.circular(8),
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 13),
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: on ? kInk : Colors.white,
-            borderRadius: BorderRadius.circular(17),
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(color: on ? kInk : kLine),
           ),
           child: Text(text, style: TextStyle(fontSize: 12, fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: on ? Colors.white : kInk)),
@@ -321,7 +321,7 @@ class _SearchChip extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         width: 118,
         padding: const EdgeInsets.only(left: 10, right: 6),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(17), border: Border.all(color: kLine)),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8), border: Border.all(color: kLine)),
         child: Row(children: [
           const Icon(Icons.search, size: 16, color: kMute),
           const SizedBox(width: 4),

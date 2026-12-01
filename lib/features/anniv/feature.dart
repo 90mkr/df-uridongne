@@ -124,7 +124,7 @@ class _AnnivPageState extends State<AnnivPage> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(10))),
       builder: (_) => _Form(a: a),
     );
     if (r == null) return;
@@ -157,7 +157,7 @@ class _AnnivPageState extends State<AnnivPage> {
     return Scaffold(
       backgroundColor: _bgTop,
       floatingActionButton: Container(
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(28), boxShadow: const [BoxShadow(color: Color(0x400B52CF), blurRadius: 16)]),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), boxShadow: const [BoxShadow(color: Color(0x400B52CF), blurRadius: 16)]),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
@@ -218,7 +218,7 @@ class _AnnivPageState extends State<AnnivPage> {
                 if (up.isEmpty)
                   Container(
                     padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 20),
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: const [BoxShadow(color: Color(0x140B2A5B), blurRadius: 14)]),
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), boxShadow: const [BoxShadow(color: Color(0x140B2A5B), blurRadius: 14)]),
                     child: const Column(children: [
                       LineIcon('anniv', size: 56),
                       SizedBox(height: 12),
@@ -235,7 +235,7 @@ class _AnnivPageState extends State<AnnivPage> {
                 const SizedBox(height: 4),
                 Container(
                   padding: const EdgeInsets.fromLTRB(12, 12, 16, 12),
-                  decoration: BoxDecoration(color: const Color(0xFFE3ECFA), borderRadius: BorderRadius.circular(18)),
+                  decoration: BoxDecoration(color: const Color(0xFFE3ECFA), borderRadius: BorderRadius.circular(9)),
                   child: Row(children: [
                     Container(
                       width: 34,
@@ -288,22 +288,22 @@ class _Item extends StatelessWidget {
     final hot = first; // 가장 가까운 날
     final dd = ddayText(n);
     return Container(
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(22), boxShadow: [BoxShadow(color: hot ? const Color(0x260B52CF) : const Color(0x120B2A5B), blurRadius: 16)]),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(11), boxShadow: [BoxShadow(color: hot ? const Color(0x260B52CF) : const Color(0x120B2A5B), blurRadius: 16)]),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(11),
           onTap: onTap,
           child: Ink(
             decoration: BoxDecoration(
               gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: look.$2),
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(11),
               border: Border.all(color: hot ? const Color(0xFF8DB6F5) : Colors.white),
             ),
             padding: EdgeInsets.fromLTRB(12, 12, narrow ? 10 : 14, 12),
             child: Row(children: [
               ClipRRect(
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(9),
                 child: artImage('assets/art/an_${look.$1}.png', width: narrow ? 52 : 60, height: narrow ? 52 : 60, fit: BoxFit.cover, filterQuality: FilterQuality.medium),
               ),
               SizedBox(width: narrow ? 10 : 14),
@@ -311,7 +311,7 @@ class _Item extends StatelessWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                   Container(
                     padding: const EdgeInsets.fromLTRB(9, 2, 9, 3),
-                    decoration: BoxDecoration(color: look.$3, borderRadius: BorderRadius.circular(12)),
+                    decoration: BoxDecoration(color: look.$3, borderRadius: BorderRadius.circular(6)),
                     child: Text(a.kind, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: look.$4)),
                   ),
                   const SizedBox(height: 4),
@@ -329,7 +329,7 @@ class _Item extends StatelessWidget {
                   decoration: BoxDecoration(
                     gradient: hot ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2C7BEF), Color(0xFF0B52CF)]) : null,
                     color: hot ? null : look.$3,
-                    borderRadius: BorderRadius.circular(22),
+                    borderRadius: BorderRadius.circular(11),
                   ),
                   child: Text(dd, style: TextStyle(fontSize: narrow ? 16 : 19, fontWeight: FontWeight.w800, color: hot ? Colors.white : kInk, letterSpacing: -0.3)),
                 ),
@@ -454,7 +454,7 @@ class _Drop extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         height: 40,
         padding: const EdgeInsets.only(left: 10, right: 4),
-        decoration: BoxDecoration(border: Border.all(color: kLine), borderRadius: BorderRadius.circular(10), color: Colors.white),
+        decoration: BoxDecoration(border: Border.all(color: kLine), borderRadius: BorderRadius.circular(5), color: Colors.white),
         child: DropdownButtonHideUnderline(
           child: DropdownButton<int>(
             value: value,

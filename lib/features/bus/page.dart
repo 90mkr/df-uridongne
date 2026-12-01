@@ -269,14 +269,14 @@ class _BusPageState extends State<BusPage> {
             final s = stops[i], on = i == sel;
             final fg = on ? Colors.white : kInk;
             return InkWell(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(7),
               onTap: () => _pick(i),
               child: Container(
                 width: 168,
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 decoration: on
-                    ? BoxDecoration(gradient: kBusGrad, borderRadius: BorderRadius.circular(14), boxShadow: kShadow)
-                    : BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: kLine), boxShadow: kShadow),
+                    ? BoxDecoration(gradient: kBusGrad, borderRadius: BorderRadius.circular(7), boxShadow: kShadow)
+                    : BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(7), border: Border.all(color: kLine), boxShadow: kShadow),
                 child: Row(children: [
                   Icon(Icons.directions_bus_outlined, size: 22, color: on ? Colors.white : kSub),
                   const SizedBox(width: 8),
@@ -300,7 +300,7 @@ class _BusPageState extends State<BusPage> {
       );
 
   Widget _stopCard(Stop s) => Container(
-        decoration: cardBox(r: 16),
+        decoration: cardBox(r: 8),
         padding: const EdgeInsets.fromLTRB(18, 16, 10, 16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -399,7 +399,7 @@ class _BusPageState extends State<BusPage> {
 
   Widget _note(String t, String sub) => Container(
         padding: const EdgeInsets.fromLTRB(16, 18, 16, 20),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: kLine)),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(7), border: Border.all(color: kLine)),
         child: Column(children: [
           Text(t, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
@@ -409,7 +409,7 @@ class _BusPageState extends State<BusPage> {
 
   Widget _notice() => Container(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-        decoration: BoxDecoration(color: const Color(0xFFE9F0FB), borderRadius: BorderRadius.circular(14)),
+        decoration: BoxDecoration(color: const Color(0xFFE9F0FB), borderRadius: BorderRadius.circular(7)),
         child: const Row(children: [
           Icon(Icons.info_outline_rounded, size: 24, color: kBlue),
           SizedBox(width: 10),
@@ -433,10 +433,10 @@ class _BusPageState extends State<BusPage> {
     const v = TextStyle(fontSize: 12.5, color: kInk, height: 1.35);
     const b = TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, letterSpacing: -0.2);
     return InkWell(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(8),
       onTap: () => openRoute(context, s, a),
       child: Container(
-        decoration: cardBox(r: 16),
+        decoration: cardBox(r: 8),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 10, 12),
@@ -444,7 +444,7 @@ class _BusPageState extends State<BusPage> {
               Container(
                 width: 34,
                 height: 24,
-                decoration: BoxDecoration(gradient: kBusGrad, borderRadius: BorderRadius.circular(7)),
+                decoration: BoxDecoration(gradient: kBusGrad, borderRadius: BorderRadius.circular(4)),
                 child: const Icon(Icons.route_outlined, size: 17, color: Colors.white),
               ),
               const SizedBox(width: 10),
@@ -535,7 +535,7 @@ class _BusPageState extends State<BusPage> {
             child: Container(
               decoration: const BoxDecoration(
                 color: kBg,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(10)),
                 boxShadow: [BoxShadow(color: Color(0x1A0B2A5B), blurRadius: 14)],
               ),
               child: Column(children: [
@@ -563,7 +563,7 @@ class _BusPageState extends State<BusPage> {
         Row(children: [
           if (picked != null)
             InkWell(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(8),
               onTap: () => _pickOnMap(null),
               child: const Padding(
                 padding: EdgeInsets.fromLTRB(2, 6, 8, 6),
@@ -631,7 +631,7 @@ class _BusPageState extends State<BusPage> {
       ]);
     }
     return Container(
-      decoration: cardBox(r: 16),
+      decoration: cardBox(r: 8),
       padding: const EdgeInsets.fromLTRB(16, 13, 6, 6),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -671,7 +671,7 @@ class _BusPageState extends State<BusPage> {
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.symmetric(vertical: 14),
         alignment: Alignment.center,
-        decoration: BoxDecoration(color: const Color(0xFFF5F7FA), borderRadius: BorderRadius.circular(12)),
+        decoration: BoxDecoration(color: const Color(0xFFF5F7FA), borderRadius: BorderRadius.circular(6)),
         child: Text(t, style: const TextStyle(fontSize: 12.5, color: kSub, fontWeight: FontWeight.w600)),
       );
 
@@ -681,7 +681,7 @@ class _BusPageState extends State<BusPage> {
     final col = busTypeColor(a.type);
     final fav = favs.contains('${s.city}/${a.routeId}');
     return InkWell(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(5),
       onTap: () => openRoute(context, s, a),
       child: SizedBox(
         height: 48,
@@ -689,7 +689,7 @@ class _BusPageState extends State<BusPage> {
           Container(
             constraints: const BoxConstraints(minWidth: 58),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(color: col, borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: col, borderRadius: BorderRadius.circular(6)),
             child: Text(a.routeNo, maxLines: 1, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.3, height: 1.2)),
           ),
           const SizedBox(width: 10),
@@ -742,17 +742,17 @@ class _ArrCard extends StatelessWidget {
     // 홈 카드와 같은 모양 (대표님 11-24): 왼쪽 작은 노선 알약 · 가운데 막대 · 오른쪽 도착 시간 알약
     final col = busTypeColor(a.type);
     return InkWell(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(8),
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFE6EBF3))),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFFE6EBF3))),
         child: Row(children: [
           Column(mainAxisSize: MainAxisSize.min, children: [
             Container(
               constraints: const BoxConstraints(minWidth: 64),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-              decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [col.withValues(alpha: 0.85), col]), borderRadius: BorderRadius.circular(14)),
+              decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [col.withValues(alpha: 0.85), col]), borderRadius: BorderRadius.circular(7)),
               child: Text(a.routeNo, maxLines: 1, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.3, height: 1.2)),
             ),
             const SizedBox(height: 3),
@@ -763,7 +763,7 @@ class _ArrCard extends StatelessWidget {
           const SizedBox(width: 10),
           Container(
             padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
-            decoration: BoxDecoration(color: const Color(0xFFEEF4FF), borderRadius: BorderRadius.circular(14)),
+            decoration: BoxDecoration(color: const Color(0xFFEEF4FF), borderRadius: BorderRadius.circular(7)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               const Icon(Icons.directions_bus_rounded, size: 15, color: Color(0xFF5B78B0)),
               const SizedBox(width: 5),

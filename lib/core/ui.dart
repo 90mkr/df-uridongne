@@ -132,7 +132,7 @@ class Pill extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(20)),
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10)),
         child: Text(text, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: color, height: 1.2)),
       );
 }
@@ -150,13 +150,13 @@ class Btn extends StatelessWidget {
     final fg = primary ? Colors.white : kInk;
     return Material(
       color: primary ? kBlue : Colors.white,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(5),
       child: InkWell(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(5),
         onTap: onTap,
         child: Container(
           height: h,
-          decoration: primary ? null : BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFD5D9E0))),
+          decoration: primary ? null : BoxDecoration(borderRadius: BorderRadius.circular(5), border: Border.all(color: const Color(0xFFD5D9E0))),
           alignment: Alignment.center,
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             if (icon != null) ...[
@@ -264,9 +264,9 @@ InputDecoration inputDeco(String hint) => InputDecoration(
       filled: true,
       fillColor: Colors.white,
       contentPadding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: kLine)),
-      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: kLine)),
-      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: kBlue)),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(5), borderSide: const BorderSide(color: kLine)),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(5), borderSide: const BorderSide(color: kLine)),
+      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(5), borderSide: const BorderSide(color: kBlue)),
     );
 
 // 고르기 칩 (네모에 가까운 둥근 칸)
@@ -277,12 +277,12 @@ class ChoiceChipBox extends StatelessWidget {
   const ChoiceChipBox(this.text, {super.key, required this.on, required this.onTap});
   @override
   Widget build(BuildContext context) => InkWell(
-        borderRadius: BorderRadius.circular(9),
+        borderRadius: BorderRadius.circular(4),
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(9),
+            borderRadius: BorderRadius.circular(4),
             color: on ? const Color(0xFFEEF3FF) : Colors.white,
             border: Border.all(color: on ? kBlue : kLine),
           ),
@@ -299,7 +299,7 @@ Future<T?> showSheet<T>(BuildContext context, Widget Function(BuildContext) buil
       barrierColor: Colors.black.withValues(alpha: 0.12),
       builder: (ctx) => Container(
         constraints: BoxConstraints(maxWidth: 720, maxHeight: MediaQuery.of(ctx).size.height * 0.85),
-        decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+        decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(9))),
         child: SafeArea(
           top: false,
           child: Column(mainAxisSize: MainAxisSize.min, children: [

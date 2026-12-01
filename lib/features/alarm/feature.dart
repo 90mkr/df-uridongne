@@ -79,7 +79,7 @@ class _AlarmPageState extends State<AlarmPage> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(10))),
       builder: (_) => _Form(preset: preset),
     );
     if (r == null || !mounted) return;
@@ -119,7 +119,7 @@ class _AlarmPageState extends State<AlarmPage> {
     return Scaffold(
       backgroundColor: _bg,
       floatingActionButton: Container(
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(28), boxShadow: const [BoxShadow(color: Color(0x400B52CF), blurRadius: 16)]),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), boxShadow: const [BoxShadow(color: Color(0x400B52CF), blurRadius: 16)]),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
@@ -176,7 +176,7 @@ class _AlarmPageState extends State<AlarmPage> {
                 padding: EdgeInsets.only(right: w < 600 ? 0 : w * 0.18),
                 child: Container(
                   padding: const EdgeInsets.fromLTRB(14, 12, 18, 12),
-                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.94), borderRadius: BorderRadius.circular(22), boxShadow: const [BoxShadow(color: Color(0x1A0B2A5B), blurRadius: 14)]),
+                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.94), borderRadius: BorderRadius.circular(11), boxShadow: const [BoxShadow(color: Color(0x1A0B2A5B), blurRadius: 14)]),
                   child: const Row(children: [
                     LineIcon('alarm', size: 34),
                     SizedBox(width: 12),
@@ -209,7 +209,7 @@ class _AlarmPageState extends State<AlarmPage> {
                 const SizedBox(height: 12),
                 for (var i = 0; i < list.length; i++) ...[
                   Container(
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFE3EAF5)), boxShadow: const [BoxShadow(color: Color(0x120B2A5B), blurRadius: 12)]),
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(9), border: Border.all(color: const Color(0xFFE3EAF5)), boxShadow: const [BoxShadow(color: Color(0x120B2A5B), blurRadius: 12)]),
                     padding: const EdgeInsets.fromLTRB(16, 12, 6, 12),
                     child: Row(children: [
                       const Icon(Icons.alarm_rounded, size: 26, color: kBlue),
@@ -245,9 +245,9 @@ class _AlarmPageState extends State<AlarmPage> {
     final on = i >= 0;
     final narrow = MediaQuery.of(context).size.width < 380;
     return Container(
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), boxShadow: [BoxShadow(color: on ? const Color(0x262C7BEF) : const Color(0x140B2A5B), blurRadius: 14)]),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(9), boxShadow: [BoxShadow(color: on ? const Color(0x262C7BEF) : const Color(0x140B2A5B), blurRadius: 14)]),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(9),
         child: Material(
           color: Colors.white,
           child: InkWell(
@@ -314,7 +314,7 @@ class _FormState extends State<_Form> {
         const MixTitle('알람', '넣기', size: 17),
         const SizedBox(height: 12),
         InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(6),
           onTap: () async {
             final r = await showTimePicker(context: context, initialTime: t);
             if (r != null) setState(() => t = r);
@@ -322,7 +322,7 @@ class _FormState extends State<_Form> {
           child: Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(vertical: 14),
-            decoration: BoxDecoration(border: Border.all(color: kLine), borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(border: Border.all(color: kLine), borderRadius: BorderRadius.circular(6)),
             alignment: Alignment.center,
             child: Text(a.time, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -0.8, color: kBlue)),
           ),

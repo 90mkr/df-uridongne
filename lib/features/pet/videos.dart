@@ -142,7 +142,7 @@ class _PetVideoStripState extends State<PetVideoStrip> {
           Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
             const Expanded(child: MixTitle('주제별', '추천 영상', size: 15)),
             InkWell(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(4),
               onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PetVideoPage(complex: widget.complex, start: g.id))),
               child: const Padding(padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2), child: Text('전체 보기', style: TextStyle(fontSize: 12.5, color: kSub, fontWeight: FontWeight.w600))),
             ),
@@ -181,13 +181,13 @@ class _GenreChip extends StatelessWidget {
   const _GenreChip(this.text, {required this.on, required this.onTap});
   @override
   Widget build(BuildContext context) => InkWell(
-        borderRadius: BorderRadius.circular(17),
+        borderRadius: BorderRadius.circular(8),
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(17),
+            borderRadius: BorderRadius.circular(8),
             color: on ? kInk : Colors.white,
             border: Border.all(color: on ? kInk : kLine),
           ),
@@ -224,7 +224,7 @@ class _Thumb extends StatelessWidget {
                 top: 6,
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                  decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.55), borderRadius: BorderRadius.circular(5)),
+                  decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.55), borderRadius: BorderRadius.circular(2)),
                   child: const Text('쇼츠', style: TextStyle(fontSize: 10, color: Colors.white, fontWeight: FontWeight.w600)),
                 ),
               ),
@@ -242,7 +242,7 @@ class _VideoCard extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
         width: width,
         child: InkWell(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(5),
           onTap: () => playVideo(x),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             _Thumb(x: x),
@@ -330,7 +330,7 @@ class _PetVideoPageState extends State<PetVideoPage> {
                   kidIdx = (kidIdx + 1) % ks.length;
                   gid = null;
                 }),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(4),
                 child: const Padding(padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4), child: Text('다른 아이', style: TextStyle(fontSize: 12, color: kBlue, fontWeight: FontWeight.w600))),
               ),
           ]),

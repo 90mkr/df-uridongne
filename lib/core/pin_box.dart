@@ -33,7 +33,7 @@ class PinBox extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(5, 0, 8, 0),
           decoration: BoxDecoration(
             color: on ? kBlue : Colors.white,
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(4),
             border: Border.all(color: on ? kBlue : const Color(0xFFC9D1DE)),
             boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 5)],
           ),
@@ -42,7 +42,7 @@ class PinBox extends StatelessWidget {
               width: 20,
               height: 20,
               alignment: Alignment.center,
-              decoration: on ? BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(5)) : null,
+              decoration: on ? BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(2)) : null,
               child: LineIcon(icon, size: 18),
             ),
             const SizedBox(width: 4),

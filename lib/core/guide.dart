@@ -118,7 +118,7 @@ class _IntroPageState extends State<IntroPage> {
                       margin: const EdgeInsets.symmetric(horizontal: 3),
                       width: k == i ? 20 : 7,
                       height: 7,
-                      decoration: BoxDecoration(color: k == i ? kBlue : const Color(0xFFD6DCE6), borderRadius: BorderRadius.circular(4)),
+                      decoration: BoxDecoration(color: k == i ? kBlue : const Color(0xFFD6DCE6), borderRadius: BorderRadius.circular(2)),
                     ),
                 ]),
                 const SizedBox(height: 16),
@@ -210,9 +210,9 @@ class GuidePage extends StatelessWidget {
                 const SizedBox(height: 12),
                 Material(
                   color: Colors.white.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(10),
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(10),
                     onTap: () => Navigator.push(context, MaterialPageRoute(fullscreenDialog: true, builder: (_) => const IntroPage())),
                     child: const Padding(
                       padding: EdgeInsets.symmetric(horizontal: 14, vertical: 7),
@@ -273,10 +273,10 @@ class _StepCard extends StatelessWidget {
                 const SizedBox(height: 10),
                 InkWell(
                   onTap: s.onGo,
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(9),
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                    decoration: BoxDecoration(border: Border.all(color: const Color(0xFFC9D8FB)), borderRadius: BorderRadius.circular(18)),
+                    decoration: BoxDecoration(border: Border.all(color: const Color(0xFFC9D8FB)), borderRadius: BorderRadius.circular(9)),
                     child: Text('${s.go} ›', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kBlue)),
                   ),
                 ),
@@ -321,7 +321,7 @@ class _Phone extends StatelessWidget {
 
 Widget _bar(double w, {double h = 7, Color c = const Color(0xFFDCE2EC)}) => Container(width: w, height: h, decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(h / 2)));
 
-BoxDecoration _box({Color c = Colors.white}) => BoxDecoration(color: c, borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFE3E8F0)));
+BoxDecoration _box({Color c = Colors.white}) => BoxDecoration(color: c, borderRadius: BorderRadius.circular(6), border: Border.all(color: const Color(0xFFE3E8F0)));
 
 Widget _top(String t) => Container(
       height: 46,
@@ -398,7 +398,7 @@ class _PickMock extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 decoration: BoxDecoration(
                   color: k ? const Color(0xFFEEF3FF) : Colors.white,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(5),
                   border: Border.all(color: k ? kBlue : const Color(0xFFE3E8F0)),
                 ),
                 child: Row(children: [
@@ -428,7 +428,7 @@ class _PressMock extends StatelessWidget {
           top: 118,
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 6),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), boxShadow: const [BoxShadow(color: Color(0x331C3A6E), blurRadius: 12)]),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(6), boxShadow: const [BoxShadow(color: Color(0x331C3A6E), blurRadius: 12)]),
             child: Column(children: [
               for (final (ic, t) in [(Icons.south_rounded, '아이콘으로 내리기'), (Icons.north_rounded, '크게 보기로 올리기'), (Icons.close_rounded, '홈에서 빼기')])
                 Padding(
@@ -494,7 +494,7 @@ class _HereMock extends StatelessWidget {
           child: Center(
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-              decoration: BoxDecoration(color: const Color(0xFF1C2130), borderRadius: BorderRadius.circular(16)),
+              decoration: BoxDecoration(color: const Color(0xFF1C2130), borderRadius: BorderRadius.circular(8)),
               child: const Text.rich(
                 TextSpan(children: [
                   TextSpan(text: '우리 단지 기준  |  ', style: TextStyle(color: Color(0xFFB8C0D0))),
@@ -549,7 +549,7 @@ class _NotiMock extends StatelessWidget {
                       height: 15,
                       padding: const EdgeInsets.all(2),
                       alignment: on ? Alignment.centerRight : Alignment.centerLeft,
-                      decoration: BoxDecoration(color: on ? kBlue : const Color(0xFFD6DCE6), borderRadius: BorderRadius.circular(8)),
+                      decoration: BoxDecoration(color: on ? kBlue : const Color(0xFFD6DCE6), borderRadius: BorderRadius.circular(4)),
                       child: const SizedBox(width: 11, height: 11, child: DecoratedBox(decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle))),
                     ),
                   ]),
@@ -572,7 +572,7 @@ class _ShortcutMock extends StatelessWidget {
             child: Container(
               width: 120,
               padding: const EdgeInsets.symmetric(vertical: 6),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), boxShadow: const [BoxShadow(color: Color(0x331C3A6E), blurRadius: 10)]),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(6), boxShadow: const [BoxShadow(color: Color(0x331C3A6E), blurRadius: 10)]),
               child: const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 child: Row(children: [
@@ -590,7 +590,7 @@ class _ShortcutMock extends StatelessWidget {
               Container(
                 width: 44,
                 height: 44,
-                decoration: BoxDecoration(color: const Color(0xFF015DFD), borderRadius: BorderRadius.circular(12)),
+                decoration: BoxDecoration(color: const Color(0xFF015DFD), borderRadius: BorderRadius.circular(6)),
                 alignment: Alignment.center,
                 child: const Text('콕', style: TextStyle(fontSize: 18, color: Colors.white, fontWeight: FontWeight.w800)),
               ),

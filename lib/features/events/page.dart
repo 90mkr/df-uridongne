@@ -151,10 +151,10 @@ class _EventsPageState extends State<EventsPage> {
               child: Center(
                 child: Material(
                   color: kInk,
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: BorderRadius.circular(12),
                   elevation: 3,
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(24),
+                    borderRadius: BorderRadius.circular(12),
                     onTap: () => setState(() => listView = !listView),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
@@ -275,14 +275,14 @@ class _Mark extends StatelessWidget {
         height: h,
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(5),
           border: Border.all(color: const Color(0xFFDDE1E8)),
           boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 6)],
         ),
         child: Row(children: [
           Padding(
             padding: const EdgeInsets.all(4),
-            child: ClipRRect(borderRadius: BorderRadius.circular(7), child: SizedBox(width: 48, height: 48, child: _markPic(e, pic))),
+            child: ClipRRect(borderRadius: BorderRadius.circular(4), child: SizedBox(width: 48, height: 48, child: _markPic(e, pic))),
           ),
           Expanded(
             child: Padding(
@@ -342,9 +342,9 @@ class _Bunch extends StatelessWidget {
             child: Container(
               width: 58,
               height: 58,
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 6)]),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(6), boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 6)]),
               padding: const EdgeInsets.all(3),
-              child: ClipRRect(borderRadius: BorderRadius.circular(9), child: _markPic(first, pic)),
+              child: ClipRRect(borderRadius: BorderRadius.circular(4), child: _markPic(first, pic)),
             ),
           ),
           Positioned(
@@ -432,7 +432,7 @@ class _Tag extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(color: col, borderRadius: BorderRadius.circular(20)),
+        decoration: BoxDecoration(color: col, borderRadius: BorderRadius.circular(10)),
         child: Text(t, style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w800)),
       );
 }
@@ -443,7 +443,7 @@ Future<void> showEvent(BuildContext context, Ev e, Complex c) => showModalBottom
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(11))),
       clipBehavior: Clip.antiAlias,
       builder: (_) => DraggableScrollableSheet(
         expand: false,
@@ -505,7 +505,7 @@ class _EvSheetState extends State<_EvSheet> {
             right: 12,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-              decoration: BoxDecoration(color: const Color(0x99000000), borderRadius: BorderRadius.circular(12)),
+              decoration: BoxDecoration(color: const Color(0x99000000), borderRadius: BorderRadius.circular(6)),
               child: Text('${photo + 1}/$nPhotos', style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700)),
             ),
           ),
@@ -532,7 +532,7 @@ class _EvSheetState extends State<_EvSheet> {
             Container(
               margin: const EdgeInsets.only(top: 12),
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-              decoration: BoxDecoration(color: const Color(0xFFF4F6FA), borderRadius: BorderRadius.circular(10)),
+              decoration: BoxDecoration(color: const Color(0xFFF4F6FA), borderRadius: BorderRadius.circular(5)),
               child: Text('${e.src.isEmpty ? '공공' : e.src} 자료예요. 시간·요금은 바뀔 수 있으니 가기 전에 문의처로 확인해 주세요.', style: T.small),
             ),
           const SizedBox(height: 18),
@@ -571,7 +571,7 @@ class _EvSheetState extends State<_EvSheet> {
                   padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
                   child: Row(children: [
                     ClipRRect(
-                      borderRadius: BorderRadius.circular(9),
+                      borderRadius: BorderRadius.circular(4),
                       child: s.kok!.thumb.isNotEmpty
                           ? Image.network(s.kok!.thumb, width: 64, height: 42, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox(width: 64, height: 42))
                           : const SizedBox(width: 64, height: 42, child: Center(child: LineIcon('food', size: 26))),

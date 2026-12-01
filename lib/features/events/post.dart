@@ -144,12 +144,12 @@ class _PostPageState extends State<_PostPage> {
   Widget _label(String t) => Padding(padding: const EdgeInsets.only(top: 18, bottom: 8), child: Text(t, style: T.title));
 
   Widget _pickBox({required String text, required VoidCallback onTap, IconData icon = Icons.event_rounded, bool set = true}) => InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(6),
         onTap: onTap,
         child: Container(
           height: 48,
           padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFDDE1E8))),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(6), border: Border.all(color: const Color(0xFFDDE1E8))),
           child: Row(children: [
             Icon(icon, size: 18, color: set ? kInk : kSub),
             const SizedBox(width: 8),
@@ -176,7 +176,7 @@ class _PostPageState extends State<_PostPage> {
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: Stack(children: [
-                    ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.memory(photos[i].thumb, width: 92, height: 92, fit: BoxFit.cover)),
+                    ClipRRect(borderRadius: BorderRadius.circular(6), child: Image.memory(photos[i].thumb, width: 92, height: 92, fit: BoxFit.cover)),
                     Positioned(
                       right: 4,
                       top: 4,
@@ -193,12 +193,12 @@ class _PostPageState extends State<_PostPage> {
                 ),
               if (photos.length < 3)
                 InkWell(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(6),
                   onTap: _addPhoto,
                   child: Container(
                     width: 92,
                     height: 92,
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFDDE1E8))),
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(6), border: Border.all(color: const Color(0xFFDDE1E8))),
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                       const Icon(Icons.add_photo_alternate_outlined, color: kSub),
                       const SizedBox(height: 4),

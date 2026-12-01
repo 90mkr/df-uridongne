@@ -276,7 +276,7 @@ class _GasPageState extends State<GasPage> {
                       const SizedBox(height: 3),
                       Container(
                         padding: const EdgeInsets.fromLTRB(8, 2, 9, 2),
-                        decoration: BoxDecoration(color: const Color(0xFF19A463), borderRadius: BorderRadius.circular(10)),
+                        decoration: BoxDecoration(color: const Color(0xFF19A463), borderRadius: BorderRadius.circular(5)),
                         child: Text('▼ $gap원 저렴', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Colors.white)),
                       ),
                     ],
@@ -370,7 +370,7 @@ class _GasPageState extends State<GasPage> {
             : Center(
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                  decoration: cardBox(r: 20),
+                  decoration: cardBox(r: 10),
                   child: Text(list.isEmpty ? '이 반경엔 파는 곳이 없어요' : '가격을 누르면 주유소가 나와요 · ${list.length}곳', style: T.small),
                 ),
               ),
@@ -388,9 +388,9 @@ class _GlassBtn extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
         color: const Color(0xE6FFFFFF),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: Color(0xFFE2E8F1))),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9), side: const BorderSide(color: Color(0xFFE2E8F1))),
         child: InkWell(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(9),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(10, 7, 12, 7),
@@ -413,9 +413,9 @@ class _Chip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
         color: on ? kBlue : Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: on ? kBlue : _chipLine)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9), side: BorderSide(color: on ? kBlue : _chipLine)),
         child: InkWell(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(9),
           onTap: onTap,
           child: Container(
             height: small ? 30 : 36,
@@ -492,7 +492,7 @@ class _TopCard extends StatelessWidget {
           child: Row(children: [
             Stack(clipBehavior: Clip.none, children: [
               ClipRRect(
-                borderRadius: BorderRadius.circular(9),
+                borderRadius: BorderRadius.circular(4),
                 child: artImage('assets/art/gas_thumb.jpg', width: 62, height: 44, fit: BoxFit.cover, filterQuality: FilterQuality.medium),
               ),
               Positioned(
@@ -562,7 +562,7 @@ class _Row extends StatelessWidget {
                   const SizedBox(width: 5),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-                    decoration: BoxDecoration(color: const Color(0xFFF0F2F6), borderRadius: BorderRadius.circular(8)),
+                    decoration: BoxDecoration(color: const Color(0xFFF0F2F6), borderRadius: BorderRadius.circular(4)),
                     child: const Text('셀프', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: Color(0xFF5A6475))),
                   ),
                 ],
@@ -602,7 +602,7 @@ class _Bubble extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
           decoration: BoxDecoration(
             color: bg,
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(4),
             border: Border.all(color: on ? kInk : (best ? kBlue : const Color(0xFFCFD3DA)), width: 1),
             boxShadow: kShadow,
           ),

@@ -228,7 +228,7 @@ class _TrashPageState extends State<TrashPage> {
     const rowH = 58.0, headH = 46.0;
     const rowIcon = {'g': 'bin', 'f': 'f', 'r': 'r'};
     return Container(
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: kLine), boxShadow: kShadow),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8), border: Border.all(color: kLine), boxShadow: kShadow),
       clipBehavior: Clip.antiAlias,
       child: LayoutBuilder(builder: (ctx, box) {
         // 이름 밑 시간 글(「저녁 6시 ~ 새벽 0시」)이 「…」로 잘리지 않게 왼쪽 칸을 글 길이만큼 넓힘 (대표님 11-28)
@@ -260,7 +260,7 @@ class _TrashPageState extends State<TrashPage> {
               width: colW - 4,
               top: 6,
               bottom: 6,
-              child: DecoratedBox(decoration: BoxDecoration(color: const Color(0xFFEEF4FF), borderRadius: BorderRadius.circular(12))),
+              child: DecoratedBox(decoration: BoxDecoration(color: const Color(0xFFEEF4FF), borderRadius: BorderRadius.circular(6))),
             ),
             // 꼬리표
             Positioned(
@@ -271,7 +271,7 @@ class _TrashPageState extends State<TrashPage> {
               child: Container(
                 decoration: const BoxDecoration(
                   gradient: LinearGradient(colors: [Color(0xFF1C64F2), Color(0xFF1453D6)]),
-                  borderRadius: BorderRadius.only(bottomRight: Radius.circular(16)),
+                  borderRadius: BorderRadius.only(bottomRight: Radius.circular(8)),
                 ),
                 padding: const EdgeInsets.only(left: 12),
                 alignment: Alignment.centerLeft,
@@ -339,11 +339,11 @@ class _TrashPageState extends State<TrashPage> {
 
   // ── 관리사무소 요일 알려 주기 띠
   Widget _aptBar(TrashInfo i) => InkWell(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(7),
         onTap: _edit,
         child: Container(
           padding: const EdgeInsets.fromLTRB(14, 13, 10, 13),
-          decoration: BoxDecoration(color: const Color(0xFFF0F5FF), borderRadius: BorderRadius.circular(14)),
+          decoration: BoxDecoration(color: const Color(0xFFF0F5FF), borderRadius: BorderRadius.circular(7)),
           child: Row(children: [
             const TrashIcon('mega', size: 24, line: kBlue, fill: Color(0xFFD6E4FF)),
             const SizedBox(width: 9),
@@ -389,13 +389,13 @@ class _TrashPageState extends State<TrashPage> {
   Widget _methodCard(Zone z, String k) {
     final st = _cardStyle[k]!;
     return InkWell(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(8),
       onTap: () => _methodSheet(z, k),
       child: Container(
         padding: const EdgeInsets.fromLTRB(12, 12, 10, 10),
         decoration: BoxDecoration(
           gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: st.$2),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(8),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Center(child: SizedBox(height: 62, child: Image.memory(trashArt[st.$1]!, fit: BoxFit.contain, gaplessPlayback: true))),
@@ -447,17 +447,17 @@ class _TrashPageState extends State<TrashPage> {
     final narrow = MediaQuery.of(context).size.width < 380;
     Widget card(String title, String sub, IconData icon, Color ink, List<Color> tint, Color disk, VoidCallback? onTap) => Expanded(
           child: Container(
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), boxShadow: const [BoxShadow(color: Color(0x140B2A5B), blurRadius: 14)]),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(9), boxShadow: const [BoxShadow(color: Color(0x140B2A5B), blurRadius: 14)]),
             child: Material(
               color: Colors.transparent,
               child: InkWell(
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(9),
                 onTap: onTap,
                 child: Ink(
                   height: narrow ? 92 : 100,
                   decoration: BoxDecoration(
                     gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: tint),
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: BorderRadius.circular(9),
                     border: Border.all(color: Colors.white),
                   ),
                   padding: EdgeInsets.fromLTRB(narrow ? 10 : 12, 10, 6, 10),

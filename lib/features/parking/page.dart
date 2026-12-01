@@ -128,12 +128,12 @@ class _ParkingPageState extends State<ParkingPage> {
                 duration: const Duration(milliseconds: 220),
                 height: mapH,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(9),
                   border: Border.all(color: const Color(0xFFDDE6F3)),
                   boxShadow: const [BoxShadow(color: Color(0x0F1E3A6E), blurRadius: 16)],
                 ),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(17),
+                  borderRadius: BorderRadius.circular(8),
                   child: all == null
                       ? Container(color: kBg)
                       : DongneMap(
@@ -154,7 +154,7 @@ class _ParkingPageState extends State<ParkingPage> {
               child: Container(
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: const Color(0xFFE4EAF3)),
                   boxShadow: const [BoxShadow(color: Color(0x0D1E3A6E), blurRadius: 18)],
                 ),
@@ -199,7 +199,7 @@ class _ParkingPageState extends State<ParkingPage> {
           const SizedBox(width: 8),
           Text(all == null ? '' : '$n곳 · ', style: const TextStyle(fontSize: 13, color: kSub)),
           InkWell(
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(3),
             onTap: () => setState(() => km = const {1: 2, 2: 3, 3: 5, 5: 1}[km]!),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
@@ -234,7 +234,7 @@ class _ParkingPageState extends State<ParkingPage> {
 
   Widget _sort(String t, bool on, VoidCallback f) => InkWell(
         onTap: f,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(3),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           child: Text(t, style: TextStyle(fontSize: 13, fontWeight: on ? FontWeight.w700 : FontWeight.w400, color: on ? kInk : kMute)),
@@ -271,7 +271,7 @@ class _ParkingPageState extends State<ParkingPage> {
         padding: const EdgeInsets.fromLTRB(kPad, 16, kPad, 0),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           InkWell(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(5),
             onTap: () => openParkingReport(context, widget.complex),
             child: const Padding(
               padding: EdgeInsets.symmetric(vertical: 6),
@@ -350,7 +350,7 @@ class LotRow extends StatelessWidget {
               height: 26,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(7),
+                borderRadius: BorderRadius.circular(4),
                 gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF3B82F6), Color(0xFF1D5FD8)]),
               ),
               child: const Text('P', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white, height: 1.1)),
@@ -365,7 +365,7 @@ class LotRow extends StatelessWidget {
                   const SizedBox(width: 6),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(color: const Color(0xFFF1F3F7), borderRadius: BorderRadius.circular(20)),
+                    decoration: BoxDecoration(color: const Color(0xFFF1F3F7), borderRadius: BorderRadius.circular(10)),
                     child: Text(l.label, style: const TextStyle(fontSize: 10.5, color: kSub, height: 1.3)),
                   ),
                 ],
@@ -401,7 +401,7 @@ class _FeePill extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
-        decoration: BoxDecoration(color: free ? const Color(0xFFE3F5EA) : const Color(0xFFF1F4F9), borderRadius: BorderRadius.circular(20)),
+        decoration: BoxDecoration(color: free ? const Color(0xFFE3F5EA) : const Color(0xFFF1F4F9), borderRadius: BorderRadius.circular(10)),
         child: Text(text, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: free ? const Color(0xFF1E8A50) : const Color(0xFF3D4452), height: 1.35)),
       );
 }
@@ -462,7 +462,7 @@ Future<void> showLot(BuildContext context, Lot l, LatLng from) => showSheet(cont
                   margin: const EdgeInsets.only(right: 6),
                   padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
                   constraints: const BoxConstraints(minWidth: 84),
-                  decoration: BoxDecoration(color: kBg, borderRadius: BorderRadius.circular(10)),
+                  decoration: BoxDecoration(color: kBg, borderRadius: BorderRadius.circular(5)),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(f.$1, style: const TextStyle(fontSize: 10.5, color: kSub)),
                     const SizedBox(height: 1),

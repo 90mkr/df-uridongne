@@ -135,7 +135,7 @@ class _ComplexPickPageState extends State<ComplexPickPage> {
             Container(
               height: 42,
               margin: const EdgeInsets.only(bottom: 12),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: kLine)),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(5), border: Border.all(color: kLine)),
               clipBehavior: Clip.antiAlias,
               child: Row(children: [
                 for (final (i, t) in [(false, '아파트·오피스텔'), (true, '주택·빌라 (단지 아님)')].indexed) ...[
@@ -158,11 +158,11 @@ class _ComplexPickPageState extends State<ComplexPickPage> {
             const SizedBox(height: 10),
             Row(children: [
               InkWell(
-                borderRadius: BorderRadius.circular(9),
+                borderRadius: BorderRadius.circular(4),
                 onTap: _near,
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(9), border: Border.all(color: kLine), color: Colors.white),
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(4), border: Border.all(color: kLine), color: Colors.white),
                   child: const Row(mainAxisSize: MainAxisSize.min, children: [
                     LineIcon('loc', size: 17),
                     SizedBox(width: 5),
@@ -362,7 +362,7 @@ class _ComplexPickPageState extends State<ComplexPickPage> {
       builder: (_) => const Center(
         child: Material(
           color: Colors.white,
-          borderRadius: BorderRadius.all(Radius.circular(16)),
+          borderRadius: BorderRadius.all(Radius.circular(8)),
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: 26, vertical: 22),
             child: Column(mainAxisSize: MainAxisSize.min, children: [

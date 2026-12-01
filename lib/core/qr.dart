@@ -68,7 +68,7 @@ class _QrPageState extends State<_QrPage> {
             colorFilter: ColorFilter.mode(Colors.black.withValues(alpha: 0.45), BlendMode.srcOut),
             child: Stack(alignment: Alignment.center, children: [
               Container(decoration: const BoxDecoration(color: Colors.transparent, backgroundBlendMode: BlendMode.dstOut)),
-              Container(width: box, height: box, decoration: BoxDecoration(color: Colors.black, borderRadius: BorderRadius.circular(16))),
+              Container(width: box, height: box, decoration: BoxDecoration(color: Colors.black, borderRadius: BorderRadius.circular(8))),
             ]),
           ),
         ),
@@ -76,7 +76,7 @@ class _QrPageState extends State<_QrPage> {
           child: Container(
             width: box,
             height: box,
-            decoration: BoxDecoration(border: Border.all(color: Colors.white, width: 1), borderRadius: BorderRadius.circular(16)),
+            decoration: BoxDecoration(border: Border.all(color: Colors.white, width: 1), borderRadius: BorderRadius.circular(8)),
           ),
         ),
         const Positioned(

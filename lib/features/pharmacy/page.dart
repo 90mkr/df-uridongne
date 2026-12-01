@@ -260,7 +260,7 @@ class _Chip extends StatelessWidget {
   const _Chip(this.text, {required this.on, required this.onTap, this.onMap = false});
   @override
   Widget build(BuildContext context) => InkWell(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(10),
         onTap: onTap,
         child: Container(
           height: 38,
@@ -269,7 +269,7 @@ class _Chip extends StatelessWidget {
           decoration: BoxDecoration(
             gradient: on ? _btnGrad : null,
             color: on ? null : Colors.white,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(10),
             border: on ? null : Border.all(color: const Color(0xFFDDE3EE)),
             boxShadow: on ? [BoxShadow(color: kBlue.withValues(alpha: 0.25), blurRadius: 10)] : kShadow,
           ),
@@ -289,13 +289,13 @@ class _WhenChip extends StatelessWidget {
         height: 38,
         decoration: BoxDecoration(
           color: when.live ? Colors.white : kInk,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(10),
           border: Border.all(color: when.live ? const Color(0xFFDDE3EE) : kInk),
           boxShadow: kShadow,
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           InkWell(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(10),
             onTap: onTap,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(13, 0, 9, 0),
@@ -592,11 +592,11 @@ class _Featured extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(8),
         onTap: () => showPlace(context, p, complex, when: when),
         child: Ink(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(color: const Color(0xFFD9E4FA)),
             gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Colors.white, Color(0xFFEAF1FF)]),
             boxShadow: [BoxShadow(color: kBlue.withValues(alpha: 0.10), blurRadius: 18)],
@@ -621,7 +621,7 @@ class _Featured extends StatelessWidget {
                     const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
-                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFCFDAF0))),
+                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFCFDAF0))),
                       child: Text(p.hasSunday && p.hasHoliday ? '일·공휴일 영업' : (p.hasSunday ? '일요일 영업' : '공휴일 영업'),
                           style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: kBlue)),
                     ),
@@ -718,7 +718,7 @@ class _MiniBtn extends StatelessWidget {
   Widget build(BuildContext context) {
     final call = text.startsWith('전화');
     return InkWell(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(5),
       onTap: onTap,
       child: Container(
         height: 34,
@@ -726,7 +726,7 @@ class _MiniBtn extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(5),
           border: Border.all(color: const Color(0xFFD6DEEC)),
           boxShadow: kShadow,
         ),
@@ -748,7 +748,7 @@ class _BigBtn extends StatelessWidget {
   const _BigBtn({required this.call, required this.onTap, this.h = 46});
   @override
   Widget build(BuildContext context) => InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(6),
         onTap: onTap,
         child: Container(
           height: h,
@@ -756,7 +756,7 @@ class _BigBtn extends StatelessWidget {
           decoration: BoxDecoration(
             gradient: call ? _btnGrad : null,
             color: call ? null : Colors.white,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(6),
             border: call ? null : Border.all(color: const Color(0xFFCFDAF0)),
             boxShadow: call ? [BoxShadow(color: kBlue.withValues(alpha: 0.28), blurRadius: 12)] : kShadow,
           ),
@@ -819,7 +819,7 @@ class _PharmMapState extends State<_PharmMap> {
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                  decoration: BoxDecoration(color: kInk, borderRadius: BorderRadius.circular(14)),
+                  decoration: BoxDecoration(color: kInk, borderRadius: BorderRadius.circular(7)),
                   child: Text(c.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.white)),
                 ),
                 const SizedBox(height: 2),
@@ -839,7 +839,7 @@ class _PharmMapState extends State<_PharmMap> {
                       Container(
                         margin: const EdgeInsets.only(bottom: 2),
                         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                        decoration: cardBox(r: 9),
+                        decoration: cardBox(r: 4),
                         child: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
                       ),
                     _Pin(color: stateColor(p.stateBy(w)), on: p.id == sel),
@@ -860,7 +860,7 @@ class _PharmMapState extends State<_PharmMap> {
             : Center(
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                  decoration: cardBox(r: 20),
+                  decoration: cardBox(r: 10),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     const _Dot(kOpenC),
                     const Text(' 영업 중  ', style: T.tiny),
@@ -1017,12 +1017,12 @@ class _WhenSheetState extends State<WhenSheet> {
           children: [
             for (var h = 0; h < 24; h++)
               InkWell(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(4),
                 onTap: () => setState(() => hour = h),
                 child: Container(
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(4),
                     color: hour == h ? const Color(0xFFEEF3FF) : Colors.white,
                     border: Border.all(color: hour == h ? kBlue : kLine),
                   ),
@@ -1079,7 +1079,7 @@ class _PlaceSheet extends StatelessWidget {
         const SizedBox(height: 14),
         if (!p.isEr) ...[
           Container(
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: kLine)),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(5), border: Border.all(color: kLine)),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             child: Column(children: [
               for (var i = 0; i < 8; i++)
@@ -1184,7 +1184,7 @@ class _StoreSheet extends StatelessWidget {
                 : list.isEmpty
                     ? const Text('이 동네 편의점 자료가 아직 없어요.', style: T.small)
                     : Container(
-                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: kLine)),
+                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(5), border: Border.all(color: kLine)),
                         child: Column(children: [
                           for (var i = 0; i < list.length; i++)
                             _SimpleRow(
@@ -1219,7 +1219,7 @@ class _KidsSheet extends StatelessWidget {
       child: list.isEmpty
           ? const Text('5km 안에 밤·휴일 진료 소아과 정보가 없어요. 아이가 많이 아프면 가까운 응급실로 가 주세요.', style: T.small)
           : Container(
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: kLine)),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(5), border: Border.all(color: kLine)),
               child: Column(children: [
                 for (var i = 0; i < list.length; i++) PlaceRow(place: list[i], complex: complex, when: when, line: i < list.length - 1),
               ]),
@@ -1245,7 +1245,7 @@ class _ErSheet extends StatelessWidget {
                 : list.isEmpty
                     ? const Text('응급실 자료를 모으고 있어요.', style: T.small)
                     : Container(
-                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: kLine)),
+                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(5), border: Border.all(color: kLine)),
                         child: Column(children: [
                           for (var i = 0; i < list.length; i++)
                             _SimpleRow(

@@ -195,7 +195,7 @@ class _PetGuidePageState extends State<PetGuidePage> {
         padding: const EdgeInsets.symmetric(horizontal: kPad),
         child: Container(
           height: 42,
-          decoration: cardBox(r: 10),
+          decoration: cardBox(r: 5),
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Row(children: [
             const LineIcon('search', size: 20),
@@ -359,7 +359,7 @@ class PetGuideArticle extends StatelessWidget {
     switch ('${b['t']}') {
       case 'check':
         return Container(
-          decoration: cardBox(r: 12),
+          decoration: cardBox(r: 6),
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
           child: Column(children: [
             for (final x in _list(b['x']))
@@ -381,7 +381,7 @@ class PetGuideArticle extends StatelessWidget {
         ]);
       case 'warn':
         return Container(
-          decoration: cardBox(r: 12),
+          decoration: cardBox(r: 6),
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Row(children: [
@@ -405,7 +405,7 @@ class PetGuideArticle extends StatelessWidget {
         );
       case 'tip':
         return Container(
-          decoration: BoxDecoration(color: const Color(0xFFF4F6F9), borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(color: const Color(0xFFF4F6F9), borderRadius: BorderRadius.circular(6)),
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('요령', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: kBlue)),

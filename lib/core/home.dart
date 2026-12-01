@@ -155,14 +155,14 @@ class _HomeTabState extends State<HomeTab> {
                   // 홈 편집: 또렷한 흰 단추 (대표님 11-24 — 글자만 있으니 약함)
                   child: Material(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(24),
+                    borderRadius: BorderRadius.circular(12),
                     child: InkWell(
-                      borderRadius: BorderRadius.circular(24),
+                      borderRadius: BorderRadius.circular(12),
                       onTap: () => setState(() => editing = true),
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 11),
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(24),
+                          borderRadius: BorderRadius.circular(12),
                           border: Border.all(color: const Color(0xFFCAD7EE)),
                           boxShadow: kShadow,
                         ),
@@ -195,7 +195,7 @@ class _HomeTabState extends State<HomeTab> {
     await showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(10))),
       builder: (ctx) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(kPad, 18, kPad, 12),
@@ -252,7 +252,7 @@ class _HomeTabState extends State<HomeTab> {
             v.insert(b, v.removeAt(a));
             isBigGroup ? save(v, small) : save(big, v);
           },
-          proxyDecorator: (child, _, __) => Material(color: Colors.transparent, elevation: 8, shadowColor: const Color(0x33000000), borderRadius: BorderRadius.circular(14), child: child),
+          proxyDecorator: (child, _, __) => Material(color: Colors.transparent, elevation: 8, shadowColor: const Color(0x33000000), borderRadius: BorderRadius.circular(7), child: child),
           itemBuilder: (_, i) {
             final b = list[i];
             final canMove = isBigGroup || canBeBig(b.id);
@@ -339,7 +339,7 @@ class _MenuRow extends StatelessWidget {
   const _MenuRow({required this.icon, required this.text, required this.sub, required this.onTap});
   @override
   Widget build(BuildContext context) => InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(6),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
@@ -367,7 +367,7 @@ class _IconRow extends StatelessWidget {
     return LayoutBuilder(builder: (context, box) {
       final w = (box.maxWidth / 4.5).clamp(64.0, 96.0);
       return Container(
-        decoration: cardBox(r: 20),
+        decoration: cardBox(r: 10),
         padding: const EdgeInsets.fromLTRB(0, 14, 0, 12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Padding(
@@ -409,7 +409,7 @@ class _IconTile extends StatelessWidget {
   const _IconTile({required this.w, required this.icon, required this.label, required this.onTap, required this.onHold});
   @override
   Widget build(BuildContext context) => InkWell(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(7),
         onTap: onTap,
         onLongPress: onHold,
         child: SizedBox(
@@ -581,7 +581,7 @@ class _TodayHeroState extends State<TodayHero> {
               width: 26,
               height: 26,
               alignment: Alignment.center,
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8)),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(4)),
               child: LineIcon(b.icon, size: 20),
             ),
             const SizedBox(width: 7),
@@ -615,7 +615,7 @@ class _TodayHeroState extends State<TodayHero> {
       height: 168,
       decoration: BoxDecoration(
         gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1570EA), Color(0xFF0B4DBA)]),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(10),
         boxShadow: [BoxShadow(color: const Color(0xFF0B4DBA).withValues(alpha: 0.18), blurRadius: 18)],
       ),
       clipBehavior: Clip.antiAlias,
@@ -686,11 +686,11 @@ class ToolTile extends StatelessWidget {
   Widget build(BuildContext context) => Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(7),
           onTap: () => openFeature(context, f),
           child: Ink(
             padding: const EdgeInsets.symmetric(vertical: 13),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: kLine), boxShadow: kShadow),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(7), border: Border.all(color: kLine), boxShadow: kShadow),
             child: Column(children: [
               LineIcon(f.icon, size: 34),
               const SizedBox(height: 6),

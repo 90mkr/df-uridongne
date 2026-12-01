@@ -248,9 +248,9 @@ class _PageState extends State<_Page> {
                           fillColor: Colors.white,
                           prefixIcon: const Icon(Icons.search_rounded, size: 20, color: kSub),
                           contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kLine)),
-                          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kLine)),
-                          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kBlue)),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: kLine)),
+                          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: kLine)),
+                          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: kBlue)),
                         ),
                       ),
                     ],
@@ -358,7 +358,7 @@ class _MineState extends State<_Mine> {
       if (m != null) days.add((d, m));
     }
     return Container(
-      decoration: cardBox(r: 18),
+      decoration: cardBox(r: 9),
       padding: const EdgeInsets.fromLTRB(14, 16, 14, 8),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
@@ -408,7 +408,7 @@ class _MineState extends State<_Mine> {
             for (final (d, n) in ev.take(4))
               Container(
                 padding: const EdgeInsets.fromLTRB(10, 5, 13, 5),
-                decoration: BoxDecoration(color: isOff(n) ? const Color(0x14E5484D) : const Color(0xFFEAF1FD), borderRadius: BorderRadius.circular(20)),
+                decoration: BoxDecoration(color: isOff(n) ? const Color(0x14E5484D) : const Color(0xFFEAF1FD), borderRadius: BorderRadius.circular(10)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   Icon(Icons.calendar_month_rounded, size: 14, color: isOff(n) ? const Color(0xFFD13B40) : kBlue),
                   const SizedBox(width: 5),
@@ -439,13 +439,13 @@ class _MealRow extends StatelessWidget {
     return Container(
       margin: EdgeInsets.symmetric(vertical: today ? 4 : 0),
       padding: const EdgeInsets.fromLTRB(8, 11, 8, 11),
-      decoration: today ? BoxDecoration(color: const Color(0xFFEFF4FE), borderRadius: BorderRadius.circular(14)) : null,
+      decoration: today ? BoxDecoration(color: const Color(0xFFEFF4FE), borderRadius: BorderRadius.circular(7)) : null,
       child: Row(children: [
         Container(
           width: 70,
           padding: const EdgeInsets.symmetric(vertical: 6),
           alignment: Alignment.center,
-          decoration: BoxDecoration(color: today ? kBlue : const Color(0xFFE6EEFB), borderRadius: BorderRadius.circular(16)),
+          decoration: BoxDecoration(color: today ? kBlue : const Color(0xFFE6EEFB), borderRadius: BorderRadius.circular(8)),
           child: Text(label, style: TextStyle(fontSize: near ? 13 : 12, fontWeight: FontWeight.w800, color: today ? Colors.white : const Color(0xFF1F3B6B), letterSpacing: -0.3)),
         ),
         const SizedBox(width: 10),

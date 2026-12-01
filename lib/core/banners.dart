@@ -61,7 +61,7 @@ class _HomeBannersState extends State<HomeBanners> {
       AspectRatio(
         aspectRatio: 3, // 대표님 배너 그림 2172×724
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(5),
           child: PageView.builder(
             controller: pc,
             scrollDirection: Axis.vertical, // 위아래로 넘어감 (대표님 11-24)
@@ -89,7 +89,7 @@ class _HomeBannersState extends State<HomeBanners> {
                 margin: const EdgeInsets.symmetric(horizontal: 3),
                 width: i == page ? 14 : 5,
                 height: 5,
-                decoration: BoxDecoration(color: i == page ? const Color(0xFF8A94A6) : const Color(0xFFD3D9E3), borderRadius: BorderRadius.circular(3)),
+                decoration: BoxDecoration(color: i == page ? const Color(0xFF8A94A6) : const Color(0xFFD3D9E3), borderRadius: BorderRadius.circular(1.5)),
               ),
           ]),
         ),

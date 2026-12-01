@@ -139,7 +139,7 @@ class _Seg extends StatelessWidget {
           ),
         );
     return Container(
-      decoration: BoxDecoration(border: Border.all(color: kLine), borderRadius: BorderRadius.circular(10)),
+      decoration: BoxDecoration(border: Border.all(color: kLine), borderRadius: BorderRadius.circular(5)),
       clipBehavior: Clip.antiAlias,
       child: Row(children: [one('우리 동네', '10km', !far, false), Container(width: 1, height: 40, color: kLine), one('주말 나들이', '60km', far, true)]),
     );
@@ -164,7 +164,7 @@ class _TripRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: kLine))),
           child: Row(children: [
-            ClipRRect(borderRadius: BorderRadius.circular(10), child: _thumb(t.img, 76, 58)),
+            ClipRRect(borderRadius: BorderRadius.circular(5), child: _thumb(t.img, 76, 58)),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -185,7 +185,7 @@ Future<void> showTrip(BuildContext context, Trip t, double m) => showSheet(conte
         padding: const EdgeInsets.fromLTRB(kPad, 14, kPad, 18),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (t.img.isNotEmpty) ...[
-            ClipRRect(borderRadius: BorderRadius.circular(12), child: _thumb(t.img, double.infinity, 170)),
+            ClipRRect(borderRadius: BorderRadius.circular(6), child: _thumb(t.img, double.infinity, 170)),
             const SizedBox(height: 12),
           ],
           Text(t.kindName, style: const TextStyle(fontSize: 12, color: kBlue, fontWeight: FontWeight.w700)),

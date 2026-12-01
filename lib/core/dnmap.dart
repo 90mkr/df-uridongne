@@ -135,7 +135,7 @@ class _AptTag extends StatelessWidget {
           const SizedBox(height: 2),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(color: kBlue, borderRadius: BorderRadius.circular(13), border: Border.all(color: Colors.white, width: 1)),
+            decoration: BoxDecoration(color: kBlue, borderRadius: BorderRadius.circular(6), border: Border.all(color: Colors.white, width: 1)),
             child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.white, height: 1.2)),
           ),
           CustomPaint(size: const Size(10, 6), painter: _Tri()),

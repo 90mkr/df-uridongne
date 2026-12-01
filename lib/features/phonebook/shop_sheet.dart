@@ -83,11 +83,11 @@ class ShopSheet extends StatelessWidget {
   }
 
   Widget _kok(Kok k) => InkWell(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(5),
         onTap: () => openUrl(kKokpleWeb),
         child: Container(
           padding: const EdgeInsets.fromLTRB(13, 11, 10, 11),
-          decoration: BoxDecoration(color: const Color(0xFFFFF6F0), borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFFFE2D0))),
+          decoration: BoxDecoration(color: const Color(0xFFFFF6F0), borderRadius: BorderRadius.circular(5), border: Border.all(color: const Color(0xFFFFE2D0))),
           child: Row(children: [
             const LineIcon('kokple', size: 24, line: Color(0xFFE8540F), fill: Color(0xFFFFD9C2)),
             const SizedBox(width: 9),
@@ -205,7 +205,7 @@ class _RecBoxState extends State<RecBox> {
     final n = r?.n ?? 0;
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: kLine)),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(6), border: Border.all(color: kLine)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Text.rich(TextSpan(children: [
@@ -215,11 +215,11 @@ class _RecBoxState extends State<RecBox> {
           const Spacer(),
           if (!editing)
             InkWell(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(8),
               onTap: _start,
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
-                decoration: BoxDecoration(color: r?.mine == true ? Colors.white : kBlue, borderRadius: BorderRadius.circular(16), border: Border.all(color: r?.mine == true ? kLine : kBlue)),
+                decoration: BoxDecoration(color: r?.mine == true ? Colors.white : kBlue, borderRadius: BorderRadius.circular(8), border: Border.all(color: r?.mine == true ? kLine : kBlue)),
                 child: Text(r?.mine == true ? '내 추천 고치기' : '추천하기', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: r?.mine == true ? kSub : Colors.white)),
               ),
             ),

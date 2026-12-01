@@ -422,7 +422,7 @@ class _LinesPageState extends State<LinesPage> {
     final r = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(10))),
       builder: (ctx) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(kPad, 18, kPad, 12),
@@ -431,7 +431,7 @@ class _LinesPageState extends State<LinesPage> {
             const SizedBox(height: 10),
             for (final e in kRegionNames.entries)
               InkWell(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(5),
                 onTap: () => Navigator.pop(ctx, e.key),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 4),
@@ -1243,7 +1243,7 @@ class _StationCard extends StatelessWidget {
                   Container(
                     margin: const EdgeInsets.only(right: 4),
                     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
-                    decoration: BoxDecoration(color: x.color, borderRadius: BorderRadius.circular(10)),
+                    decoration: BoxDecoration(color: x.color, borderRadius: BorderRadius.circular(5)),
                     child: Text(x.name, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Colors.white)),
                   ),
               ]),
@@ -1382,7 +1382,7 @@ class _RoutePanel extends StatelessWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(10))),
       builder: (_) => _StationSearch(title: isFrom ? '출발역' : '도착역', names: names, nearby: nearby),
     );
     if (n != null) onPick(isFrom, n);
@@ -1393,7 +1393,7 @@ class _RoutePanel extends StatelessWidget {
     final r = route;
     Widget field(String label, String? v, bool isFrom) => Expanded(
           child: InkWell(
-            borderRadius: BorderRadius.circular(15),
+            borderRadius: BorderRadius.circular(8),
             onTap: () => _search(context, isFrom),
             child: Container(
               height: 48,
@@ -1401,7 +1401,7 @@ class _RoutePanel extends StatelessWidget {
               // 대표님 11-28: 바깥 구분선보다 약해 보였음 → 테두리·둥글기를 살림 (중요한 기능)
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(15),
+                borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: v == null ? const Color(0xFFAEB9C8) : kBlue),
                 boxShadow: const [BoxShadow(color: Color(0x12000000), blurRadius: 8)],
               ),
@@ -1444,7 +1444,7 @@ class _RoutePanel extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(8),
               border: Border.all(color: const Color(0xFFDDE2EA)),
               boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 12)],
             ),
@@ -1472,7 +1472,7 @@ class _RoutePanel extends StatelessWidget {
                             alignment: Alignment.centerLeft,
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                              decoration: BoxDecoration(color: const Color(0xFFEEF3FF), borderRadius: BorderRadius.circular(9)),
+                              decoration: BoxDecoration(color: const Color(0xFFEEF3FF), borderRadius: BorderRadius.circular(4)),
                               child: Row(mainAxisSize: MainAxisSize.min, children: [
                                 const Icon(Icons.sync_alt_rounded, size: 14, color: kBlue),
                                 const SizedBox(width: 6),
@@ -1484,7 +1484,7 @@ class _RoutePanel extends StatelessWidget {
                       // 구간: 왼쪽 호선 색 막대 + 작은 호선 이름 + 굵은 「어디 → 어디」
                       IntrinsicHeight(
                         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                          Container(width: 5, decoration: BoxDecoration(color: r.legs[i].line.color, borderRadius: BorderRadius.circular(3))),
+                          Container(width: 5, decoration: BoxDecoration(color: r.legs[i].line.color, borderRadius: BorderRadius.circular(1.5))),
                           const SizedBox(width: 11),
                           Expanded(
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
@@ -1548,9 +1548,9 @@ class _StationSearchState extends State<_StationSearch> {
                 decoration: InputDecoration(
                   hintText: '${widget.title} 이름',
                   prefixIcon: const Icon(Icons.search_rounded, color: kBlue),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: Color(0xFFAEB9C8))),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: Color(0xFFAEB9C8))),
-                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: kBlue)),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFAEB9C8))),
+                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFAEB9C8))),
+                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: kBlue)),
                 ),
               ),
             ),
@@ -1595,9 +1595,9 @@ class _Btn extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
         color: strong ? kBlue : Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10), side: BorderSide(color: strong ? kBlue : const Color(0xFFDDE2EA))),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5), side: BorderSide(color: strong ? kBlue : const Color(0xFFDDE2EA))),
         child: InkWell(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(5),
           onTap: onTap,
           child: SizedBox(
             height: 42,
@@ -1701,7 +1701,7 @@ class _NamedDot extends StatelessWidget {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-            decoration: BoxDecoration(color: const Color(0xE6FFFFFF), borderRadius: BorderRadius.circular(4)),
+            decoration: BoxDecoration(color: const Color(0xE6FFFFFF), borderRadius: BorderRadius.circular(2)),
             child: Text(name, maxLines: 1, softWrap: false, overflow: TextOverflow.visible, style: TextStyle(fontFamily: 'Pretendard', fontSize: 11.5, fontWeight: strong ? FontWeight.w800 : FontWeight.w700, color: kInk, height: 1.2, letterSpacing: -0.3)),
           ),
           const SizedBox(height: 2),
@@ -1728,7 +1728,7 @@ class _StationTag extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
             decoration: BoxDecoration(
               color: _deep,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(8),
               border: Border.all(color: Colors.white, width: 1),
               boxShadow: [BoxShadow(color: _deep.withValues(alpha: 0.45), blurRadius: 12)],
             ),
@@ -1805,10 +1805,10 @@ class _LineHomeWidgetState extends State<LineHomeWidget> {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(10),
         onTap: _open,
         child: Container(
-          decoration: cardBox(r: 20),
+          decoration: cardBox(r: 10),
           padding: const EdgeInsets.fromLTRB(kPad, 16, kPad - 4, 16),
           child: Row(children: [
             const LineIcon('subway', size: 40),

@@ -50,7 +50,7 @@ class _OfficePageState extends State<OfficePage> {
           margin: const EdgeInsets.symmetric(horizontal: kPad),
           decoration: postBox(),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(19),
+            borderRadius: BorderRadius.circular(10),
             child: all == null
                 ? Container(color: Colors.white)
                 : DongneMap(
@@ -96,11 +96,11 @@ class _OfficePageState extends State<OfficePage> {
         padding: const EdgeInsets.only(right: 6),
         child: InkWell(
           onTap: f,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(9),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 15),
             alignment: Alignment.center,
-            decoration: BoxDecoration(color: on ? kBlue : Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: on ? kBlue : kPostLine)),
+            decoration: BoxDecoration(color: on ? kBlue : Colors.white, borderRadius: BorderRadius.circular(9), border: Border.all(color: on ? kBlue : kPostLine)),
             child: Text(t, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: on ? Colors.white : kInk)),
           ),
         ),
@@ -156,7 +156,7 @@ void showPlace(BuildContext context, PostPlace p, Complex c) {
   showModalBottomSheet(
     context: context,
     backgroundColor: Colors.white,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(8))),
     builder: (ctx) => Padding(
       padding: const EdgeInsets.fromLTRB(kPad, 18, kPad, 20),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [

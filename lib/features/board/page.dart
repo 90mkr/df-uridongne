@@ -103,7 +103,7 @@ class _BoardPageState extends State<BoardPage> {
               for (final (t, label) in [(false, '우리 단지'), (true, '우리 동네 · $townName')]) ...[
                 if (t) const SizedBox(width: 8),
                 InkWell(
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(10),
                   onTap: () {
                     if (town == t) return;
                     setState(() {
@@ -116,7 +116,7 @@ class _BoardPageState extends State<BoardPage> {
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                     decoration: BoxDecoration(
                       color: town == t ? kInk : Colors.white,
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(10),
                       border: Border.all(color: town == t ? kInk : kLine),
                     ),
                     child: Text(label, style: TextStyle(fontSize: 13, fontWeight: town == t ? FontWeight.w800 : FontWeight.w500, color: town == t ? Colors.white : kInk)),
@@ -130,7 +130,7 @@ class _BoardPageState extends State<BoardPage> {
           padding: const EdgeInsets.fromLTRB(kPad, 4, kPad, 10),
           child: Container(
             height: 40,
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: kLine)),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(5), border: Border.all(color: kLine)),
             clipBehavior: Clip.antiAlias,
             child: Row(children: [
               for (final (i, t) in [('', '전체'), ...kBoardCats].indexed) ...[
@@ -316,7 +316,7 @@ class _Row extends StatelessWidget {
             if (p.cat == 'share' && p.done) ...[
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                decoration: BoxDecoration(color: const Color(0xFFEFF1F4), borderRadius: BorderRadius.circular(10)),
+                decoration: BoxDecoration(color: const Color(0xFFEFF1F4), borderRadius: BorderRadius.circular(5)),
                 child: const Text('완료', style: TextStyle(fontSize: 10.5, color: kSub, fontWeight: FontWeight.w700)),
               ),
               const SizedBox(width: 6),
@@ -380,7 +380,7 @@ class _ReadPageState extends State<_ReadPage> {
     final r = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(9))),
       builder: (ctx) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           if (p.mine && p.cat == 'share') ListTile(title: Text(p.done ? '나눔 다시 열기' : '나눔 완료로 표시'), onTap: () => Navigator.pop(ctx, 'done')),
@@ -432,7 +432,7 @@ class _ReadPageState extends State<_ReadPage> {
             for (var i = 0; i < n; i++)
               Padding(
                 padding: const EdgeInsets.only(top: 14),
-                child: ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.memory(p.photo(i), fit: BoxFit.fitWidth, width: double.infinity)),
+                child: ClipRRect(borderRadius: BorderRadius.circular(5), child: Image.memory(p.photo(i), fit: BoxFit.fitWidth, width: double.infinity)),
               ),
             const SizedBox(height: 24),
             Text('댓글 ${cms?.length ?? p.comments}', style: T.title),
@@ -491,7 +491,7 @@ class _ReadPageState extends State<_ReadPage> {
                     filled: true,
                     fillColor: const Color(0xFFF4F6FA),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide.none),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
                   ),
                 ),
               ),
@@ -597,7 +597,7 @@ class _WritePageState extends State<_WritePage> {
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: Stack(children: [
-                    ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.memory(photos[i].thumb, width: 84, height: 84, fit: BoxFit.cover)),
+                    ClipRRect(borderRadius: BorderRadius.circular(5), child: Image.memory(photos[i].thumb, width: 84, height: 84, fit: BoxFit.cover)),
                     Positioned(
                       right: 3,
                       top: 3,
@@ -611,11 +611,11 @@ class _WritePageState extends State<_WritePage> {
               if (photos.length < 3)
                 InkWell(
                   onTap: _add,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(5),
                   child: Container(
                     width: 84,
                     height: 84,
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFDDE1E8))),
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(5), border: Border.all(color: const Color(0xFFDDE1E8))),
                     child: const Icon(Icons.add_photo_alternate_outlined, color: kSub),
                   ),
                 ),

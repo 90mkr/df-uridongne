@@ -582,7 +582,7 @@ class _Hero extends StatelessWidget {
           if (onPick != null)
             InkWell(
               onTap: onPick,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(4),
               child: const Padding(padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2), child: Text('기준 바꾸기', style: TextStyle(fontSize: 11.5, color: kBlue, fontWeight: FontWeight.w600))),
             ),
         ]),
@@ -703,7 +703,7 @@ class _Hours extends StatelessWidget {
                           height: barMax * (4 - j.level) / 4,
                           decoration: BoxDecoration(
                             color: inBest(h.t) ? kBlue : (j.level >= 3 ? const Color(0xFFE6EAF0) : const Color(0xFFC9D0DB)),
-                            borderRadius: BorderRadius.circular(3),
+                            borderRadius: BorderRadius.circular(1.5),
                           ),
                         ),
                       ),

@@ -75,7 +75,7 @@ class _PostHomeState extends State<PostHome> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(8))),
       builder: (_) => _CarrierSheet(no: n),
     );
     if (r == null || !mounted) return;
@@ -181,7 +181,7 @@ class _PostHomeState extends State<PostHome> {
   Widget _track() => Container(
         decoration: BoxDecoration(
           gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2C7BEF), Color(0xFF0B52CF)]),
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(10),
           boxShadow: const [BoxShadow(color: Color(0x2E0B52CF), blurRadius: 18)],
         ),
         clipBehavior: Clip.antiAlias,
@@ -207,7 +207,7 @@ class _PostHomeState extends State<PostHome> {
                 Expanded(
                   child: Container(
                     height: 52,
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(7)),
                     child: Row(children: [
                       const SizedBox(width: 12),
                       const Icon(Icons.local_shipping_outlined, size: 22, color: Color(0xFF9AA7BB)),
@@ -230,7 +230,7 @@ class _PostHomeState extends State<PostHome> {
                       Container(width: 1, height: 24, color: const Color(0xFFE3E8F0)),
                       InkWell(
                         onTap: _paste,
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(5),
                         child: const Padding(
                           padding: EdgeInsets.fromLTRB(10, 8, 12, 8),
                           child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -248,13 +248,13 @@ class _PostHomeState extends State<PostHome> {
                   color: Colors.transparent,
                   child: InkWell(
                     onTap: _add,
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(7),
                     child: Ink(
                       height: 52,
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFDB4D), Color(0xFFFFC21A)]),
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(7),
                       ),
                       child: const Row(mainAxisSize: MainAxisSize.min, children: [
                         Icon(Icons.search_rounded, size: 20, color: kInk),
@@ -274,7 +274,7 @@ class _PostHomeState extends State<PostHome> {
 
   // 조회한 택배 목록 (흰 칸)
   Widget _list() => Container(
-        decoration: cardBox(r: 18),
+        decoration: cardBox(r: 9),
         padding: const EdgeInsets.fromLTRB(16, 4, 12, 4),
         child: Column(children: [
           for (final (i, p) in parcels.indexed) _ParcelRow(p: p, first: i == 0, onDone: () => _toggleDone(p), onRemove: () => _remove(p)),
@@ -284,19 +284,19 @@ class _PostHomeState extends State<PostHome> {
   // 2×2 칸: 옅은 빛 그라데이션 + 흰 테두리 + 입체 아이콘 · 제목 · 설명 · 오른쪽 아래 흰 동그라미 화살표
   Widget _tile(String t, String sub, String icon, List<Color> tint, bool narrow, VoidCallback onTap) => Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(9),
           boxShadow: const [BoxShadow(color: Color(0x140B2A5B), blurRadius: 14)],
         ),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(9),
             onTap: onTap,
             child: Ink(
               height: narrow ? 122 : 132,
               decoration: BoxDecoration(
                 gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: tint),
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(9),
                 border: Border.all(color: Colors.white),
               ),
               padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
@@ -376,7 +376,7 @@ class _ParcelRow extends StatelessWidget {
 
   Widget _link(String t, VoidCallback f, {bool on = false}) => InkWell(
         onTap: f,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(3),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(8, 3, 2, 3),
           child: Text(on ? '완료 취소' : t, style: const TextStyle(fontSize: 11.5, color: kSub, fontWeight: FontWeight.w600)),
@@ -457,12 +457,12 @@ class _CarrierSheetState extends State<_CarrierSheet> {
 
   Widget _chip(String t, bool on, VoidCallback f) => InkWell(
         onTap: f,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(4),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
           decoration: BoxDecoration(
             color: on ? kInk : Colors.white,
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(4),
             border: Border.all(color: on ? kInk : kLine),
           ),
           child: Text(t, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: on ? Colors.white : kInk)),

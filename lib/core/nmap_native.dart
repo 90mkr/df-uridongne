@@ -128,7 +128,7 @@ class _NMapState extends State<_NMap> {
         Container(
           height: 25,
           padding: const EdgeInsets.fromLTRB(5, 0, 8, 0),
-          decoration: BoxDecoration(color: sel ? kBlue : Colors.white, borderRadius: BorderRadius.circular(13), border: Border.all(color: sel ? kBlue : const Color(0xFFCDD3DD))),
+          decoration: BoxDecoration(color: sel ? kBlue : Colors.white, borderRadius: BorderRadius.circular(6), border: Border.all(color: sel ? kBlue : const Color(0xFFCDD3DD))),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             if (icon.isNotEmpty && !sel) ...[LineIcon(icon, size: 15), const SizedBox(width: 3)],
             Text(t, maxLines: 1, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, height: 1.1, color: sel ? Colors.white : kInk)),

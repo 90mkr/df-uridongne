@@ -271,7 +271,7 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
     final line = [for (final r in list) if (r.pos != null) r.pos!];
     final selBus = buses.where((b) => b.vehicleNo == sel).firstOrNull;
     return Container(
-      decoration: cardBox(r: 16),
+      decoration: cardBox(r: 8),
       clipBehavior: Clip.antiAlias,
       child: Stack(children: [
         // 네이버 지도 (대표님 11-28: 노선 상세만 옛날 지도로 나옴 → 버스 화면과 같은 네이버 지도)
@@ -310,7 +310,7 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
               child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.end, children: [
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
-                  decoration: BoxDecoration(gradient: kBusGrad, borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white)),
+                  decoration: BoxDecoration(gradient: kBusGrad, borderRadius: BorderRadius.circular(7), border: Border.all(color: Colors.white)),
                   child: Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white)),
                 ),
                 const SizedBox(height: 3),
@@ -332,7 +332,7 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
                     height: 32,
                     decoration: BoxDecoration(
                       gradient: kBusGrad,
-                      borderRadius: BorderRadius.circular(9),
+                      borderRadius: BorderRadius.circular(4),
                       border: Border.all(color: sel == b.vehicleNo ? kInk : Colors.white, width: 1.5),
                     ),
                     child: const Icon(Icons.directions_bus_rounded, size: 20, color: Colors.white),
@@ -349,7 +349,7 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
                 child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.start, children: [
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: kLine)),
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(5), border: Border.all(color: kLine)),
                     child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(_busText(selBus), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, letterSpacing: -0.3, color: kInk)),
                       const SizedBox(height: 1),
@@ -367,7 +367,7 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
           top: 10,
           child: Container(
             padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: kLine), boxShadow: kShadow),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: kLine), boxShadow: kShadow),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               const Icon(Icons.sync_rounded, size: 16, color: kBlue),
               const SizedBox(width: 5),
@@ -393,7 +393,7 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
           bottom: 24,
           child: Column(children: [
             Container(
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: kLine), boxShadow: kShadow),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(5), border: Border.all(color: kLine), boxShadow: kShadow),
               child: Column(children: [
                 _sq(Icons.add_rounded, () => _zoom(1)),
                 Container(width: 22, height: 1, color: kLine),
@@ -402,7 +402,7 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
             ),
             const SizedBox(height: 8),
             Container(
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: kLine), boxShadow: kShadow),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(5), border: Border.all(color: kLine), boxShadow: kShadow),
               child: _sq(Icons.my_location_rounded, _fitMine),
             ),
           ]),
@@ -413,7 +413,7 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
 
   Widget _sq(IconData ic, VoidCallback onTap) => InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(5),
         child: SizedBox(width: 38, height: 38, child: Icon(ic, size: 21, color: kInk)),
       );
 
@@ -423,7 +423,7 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
     final f = _first;
     final chip = Container(
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
-      decoration: BoxDecoration(color: kBusTint, borderRadius: BorderRadius.circular(20)),
+      decoration: BoxDecoration(color: kBusTint, borderRadius: BorderRadius.circular(10)),
       child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.center, children: [
         Flexible(child: Text('${s.name}까지', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: kSub))),
         const SizedBox(width: 6),
@@ -459,11 +459,11 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
     final col = busTypeColor(i?.type ?? a.type);
     final pill = Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [col.withValues(alpha: 0.85), col]), borderRadius: BorderRadius.circular(14)),
+      decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [col.withValues(alpha: 0.85), col]), borderRadius: BorderRadius.circular(7)),
       child: Text(a.routeNo, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.3, height: 1.2)),
     );
     return Container(
-      decoration: cardBox(r: 16),
+      decoration: cardBox(r: 8),
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
@@ -494,13 +494,13 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
     Widget btn(IconData ic, String t, bool on, VoidCallback onTap) => Expanded(
           child: Material(
             color: on ? kBusTint : Colors.white,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(7),
             child: InkWell(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(7),
               onTap: onTap,
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 12),
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: on ? const Color(0xFFBFD3FB) : kLine), boxShadow: kShadow),
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(7), border: Border.all(color: on ? const Color(0xFFBFD3FB) : kLine), boxShadow: kShadow),
                 child: Column(children: [
                   Icon(ic, size: 24, color: kBlue),
                   const SizedBox(height: 5),
@@ -535,14 +535,14 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
           if (k > 0) const SizedBox(width: 4),
           Expanded(
             child: InkWell(
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
               onTap: () => setState(() => tab = k),
               child: Container(
                 height: 44,
                 decoration: BoxDecoration(
                   gradient: tab == k ? kBusGrad : null,
                   color: tab == k ? null : Colors.white,
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
                   border: tab == k ? null : Border.all(color: kLine),
                 ),
                 child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -564,7 +564,7 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
         padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: const BorderRadius.vertical(bottom: Radius.circular(14)),
+          borderRadius: const BorderRadius.vertical(bottom: Radius.circular(7)),
           border: Border.all(color: kLine),
           boxShadow: kShadow,
         ),
@@ -614,7 +614,7 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
                 child: Container(
                   width: 22,
                   height: 22,
-                  decoration: BoxDecoration(gradient: kBusGrad, borderRadius: BorderRadius.circular(6), border: Border.all(color: Colors.white)),
+                  decoration: BoxDecoration(gradient: kBusGrad, borderRadius: BorderRadius.circular(3), border: Border.all(color: Colors.white)),
                   child: const Icon(Icons.directions_bus_rounded, size: 14, color: Colors.white),
                 ),
               )
@@ -637,9 +637,9 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
         Expanded(
           child: Material(
             color: here ? kBusTint : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(5),
             child: InkWell(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(5),
               onTap: () => _goto(r.pos),
               child: Container(
                 padding: const EdgeInsets.fromLTRB(12, 0, 4, 0),
@@ -687,7 +687,7 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
     return Column(children: [
       for (var k = 0; k < l.length; k++)
         InkWell(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(5),
           onTap: () => _goto(_posOf(l[k]), bus: l[k].vehicleNo),
           child: Container(
             padding: const EdgeInsets.fromLTRB(8, 11, 4, 11),
@@ -696,7 +696,7 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
               Container(
                 width: 30,
                 height: 30,
-                decoration: BoxDecoration(gradient: kBusGrad, borderRadius: BorderRadius.circular(8)),
+                decoration: BoxDecoration(gradient: kBusGrad, borderRadius: BorderRadius.circular(4)),
                 child: const Icon(Icons.directions_bus_rounded, size: 18, color: Colors.white),
               ),
               const SizedBox(width: 10),

@@ -137,7 +137,7 @@ class _HeadChipState extends State<_HeadChip> {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(8),
         onTap: widget.onTap,
         child: Container(
           height: 32,

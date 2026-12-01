@@ -106,9 +106,9 @@ class _GuideBoxState extends State<GuideBox> {
           contentPadding: const EdgeInsets.symmetric(vertical: 15),
           prefixIcon: const Padding(padding: EdgeInsets.fromLTRB(16, 0, 8, 0), child: Icon(Icons.search_rounded, size: 24, color: Color(0xFF3F4756))),
           prefixIconConstraints: const BoxConstraints(minWidth: 48),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(28), borderSide: const BorderSide(color: Color(0xFFD5DEEA))),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(28), borderSide: const BorderSide(color: Color(0xFFD5DEEA))),
-          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(28), borderSide: const BorderSide(color: kBlue)),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFD5DEEA))),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFD5DEEA))),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kBlue)),
         ),
       ),
       const SizedBox(height: 14),
@@ -122,7 +122,7 @@ class _GuideBoxState extends State<GuideBox> {
         Container(
           margin: const EdgeInsets.only(top: 14),
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-          decoration: BoxDecoration(color: const Color(0xFFE9F4EF), borderRadius: BorderRadius.circular(24)),
+          decoration: BoxDecoration(color: const Color(0xFFE9F4EF), borderRadius: BorderRadius.circular(12)),
           child: Row(children: [
             const Icon(Icons.info_outline_rounded, size: 19, color: Color(0xFF1C8A5A)),
             const SizedBox(width: 8),
@@ -140,17 +140,17 @@ class _GuideBoxState extends State<GuideBox> {
     final pillInk = art?.$3 ?? kt.$2;
     final isOpen = open.contains(g.name);
     return Container(
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFE6EBF2)), boxShadow: const [BoxShadow(color: Color(0x0D0B2A5B), blurRadius: 10)]),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFFE6EBF2)), boxShadow: const [BoxShadow(color: Color(0x0D0B2A5B), blurRadius: 10)]),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(8),
           onTap: () => setState(() => isOpen ? open.remove(g.name) : open.add(g.name)),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(10, 10, 6, 10),
             child: Row(children: [
               ClipRRect(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(6),
                 child: SizedBox(
                   width: 68,
                   height: 58,
@@ -166,7 +166,7 @@ class _GuideBoxState extends State<GuideBox> {
                     Text(g.name, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, letterSpacing: -0.5, color: kInk)),
                     Container(
                       padding: const EdgeInsets.fromLTRB(10, 3, 10, 3),
-                      decoration: BoxDecoration(color: pillBg, borderRadius: BorderRadius.circular(20)),
+                      decoration: BoxDecoration(color: pillBg, borderRadius: BorderRadius.circular(10)),
                       child: Text(g.where, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: pillInk)),
                     ),
                   ]),

@@ -186,7 +186,7 @@ Future<void> showWelcome(BuildContext context, {bool mail = false}) => showDialo
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
         insetPadding: const EdgeInsets.symmetric(horizontal: 36),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -266,9 +266,9 @@ class _LoginState extends State<_Login> {
           const SizedBox(height: 16),
           Material(
             color: const Color(0xFFFEE500),
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(5),
             child: InkWell(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(5),
               onTap: busy ? null : () => run(signInKakao),
               child: const SizedBox(height: 46, child: Center(child: Text('카카오로 계속하기', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFF191919))))),
             ),
@@ -283,7 +283,7 @@ class _LoginState extends State<_Login> {
             Container(
               margin: const EdgeInsets.only(bottom: 10),
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-              decoration: BoxDecoration(color: const Color(0xFFFFF1F1), borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFF5C2C2))),
+              decoration: BoxDecoration(color: const Color(0xFFFFF1F1), borderRadius: BorderRadius.circular(5), border: Border.all(color: const Color(0xFFF5C2C2))),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const Icon(Icons.error_outline_rounded, size: 18, color: Color(0xFFE5484D)),
                 const SizedBox(width: 7),

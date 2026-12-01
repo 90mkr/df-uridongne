@@ -190,12 +190,12 @@ class _ShopListPageState extends State<ShopListPage> {
 
   // 「지도로 보기」 단추 → 하단 지도 탭
   Widget _mapBtn() => InkWell(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(9),
         onTap: () => _toMap(),
         child: Container(
           height: 34,
           padding: const EdgeInsets.fromLTRB(9, 0, 12, 0),
-          decoration: BoxDecoration(color: const Color(0xFFEEF3FF), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFCADAFD))),
+          decoration: BoxDecoration(color: const Color(0xFFEEF3FF), borderRadius: BorderRadius.circular(9), border: Border.all(color: const Color(0xFFCADAFD))),
           child: const Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(Icons.map_outlined, size: 17, color: kBlue),
             SizedBox(width: 4),
@@ -250,12 +250,12 @@ class _ShopListPageState extends State<ShopListPage> {
     return Padding(
       padding: const EdgeInsets.only(right: 6),
       child: InkWell(
-        borderRadius: BorderRadius.circular(17),
+        borderRadius: BorderRadius.circular(8),
         onTap: f,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 13),
           alignment: Alignment.center,
-          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(17), border: Border.all(color: on ? (light ? const Color(0xFFC9D8FF) : kInk) : kLine)),
+          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(8), border: Border.all(color: on ? (light ? const Color(0xFFC9D8FF) : kInk) : kLine)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             if (dot) ...[
               Container(width: 6, height: 6, decoration: BoxDecoration(shape: BoxShape.circle, color: on ? const Color(0xFF7FB0FF) : kBlue)),

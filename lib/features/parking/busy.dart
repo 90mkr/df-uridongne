@@ -101,7 +101,7 @@ class _BusyBoxState extends State<BusyBox> {
     final many = l.where((b) => b.kind == 'many').length, full = l.length - many;
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-      decoration: BoxDecoration(color: kBg, borderRadius: BorderRadius.circular(10)),
+      decoration: BoxDecoration(color: kBg, borderRadius: BorderRadius.circular(5)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           const Text('이웃 제보', style: T.title),

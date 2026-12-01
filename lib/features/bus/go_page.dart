@@ -71,7 +71,7 @@ Future<void> openTransit(BuildContext context, Complex c, GoPlace to, {bool from
               if (i > 0) const SizedBox(width: 10),
               Expanded(
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(6),
                   onTap: () {
                     if (keep) prefSet(_appKey, a.$1);
                     Navigator.pop(ctx);
@@ -79,7 +79,7 @@ Future<void> openTransit(BuildContext context, Complex c, GoPlace to, {bool from
                   },
                   child: Container(
                     height: 64,
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: kLine)),
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(6), border: Border.all(color: kLine)),
                     child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                       Container(width: 10, height: 10, decoration: BoxDecoration(color: a.$3, shape: BoxShape.circle)),
                       const SizedBox(width: 8),
@@ -160,16 +160,16 @@ class _GoBarState extends State<GoBar> {
       // 대표님 11-26: 많이 쓸 기능인데 묻혀 보임 → 파란 테두리·조금 더 크게·오른쪽 「길찾기」 파란 단추로 눌러 보이게
       Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(7),
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(7),
           onTap: _open,
           child: Ink(
             height: 54,
             padding: const EdgeInsets.fromLTRB(16, 0, 7, 0),
             decoration: BoxDecoration(
               color: Colors.white, // 바탕은 흰색 그대로 (그림자가 안으로 비쳐 푸르게 보이지 않게)
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(7),
               border: Border.all(color: kBlue.withValues(alpha: 0.55)),
               boxShadow: [BoxShadow(color: kBlue.withValues(alpha: 0.14), blurRadius: 16)],
             ),
@@ -186,7 +186,7 @@ class _GoBarState extends State<GoBar> {
                 height: 40,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 alignment: Alignment.center,
-                decoration: BoxDecoration(color: kBlue, borderRadius: BorderRadius.circular(10)),
+                decoration: BoxDecoration(color: kBlue, borderRadius: BorderRadius.circular(5)),
                 child: const Row(mainAxisSize: MainAxisSize.min, children: [
                   Text('길찾기', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.3)),
                   SizedBox(width: 2),
@@ -219,12 +219,12 @@ class _Chip extends StatelessWidget {
   const _Chip(this.t, {required this.onTap});
   @override
   Widget build(BuildContext context) => InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(8),
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 13),
           alignment: Alignment.center,
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: kLine)),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8), border: Border.all(color: kLine)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             const Icon(Icons.star_rounded, size: 14, color: Color(0xFFF5B400)),
             const SizedBox(width: 4),
@@ -368,7 +368,7 @@ class _GoPageState extends State<GoPage> {
   Widget _routeCard() => Container(
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(9),
           border: Border.all(color: const Color(0xFFE3EAF5)),
           boxShadow: const [BoxShadow(color: Color(0x1A2F6FD6), blurRadius: 24)],
         ),
@@ -480,7 +480,7 @@ class _GoPageState extends State<GoPage> {
         const ink = Color(0xFF10213F);
         final body = TextStyle(fontSize: narrow ? 12 : 12.5, color: kInk, height: 1.4);
         return Container(
-          decoration: BoxDecoration(color: const Color(0xFFE7F2FD), borderRadius: BorderRadius.circular(18)),
+          decoration: BoxDecoration(color: const Color(0xFFE7F2FD), borderRadius: BorderRadius.circular(9)),
           clipBehavior: Clip.antiAlias,
           child: Stack(children: [
             Positioned(right: 0, bottom: 0, child: Image.asset('assets/art/go_city.png', height: narrow ? 62 : 86, opacity: const AlwaysStoppedAnimation(0.55))),
@@ -572,7 +572,7 @@ class _MiniBtn extends StatelessWidget {
   const _MiniBtn(this.t, {required this.onTap, this.primary = true});
   @override
   Widget build(BuildContext context) => InkWell(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(4),
         onTap: onTap,
         child: Container(
           height: 32,
@@ -580,7 +580,7 @@ class _MiniBtn extends StatelessWidget {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: primary ? kBlue : Colors.white,
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(4),
             border: Border.all(color: primary ? kBlue : kLine),
           ),
           child: Text(t, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: primary ? Colors.white : kInk)),
@@ -596,14 +596,14 @@ class _QuickTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(8),
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(8),
           onTap: onTap,
           child: Container(
             padding: const EdgeInsets.fromLTRB(4, 12, 4, 11),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(8),
               border: Border.all(color: const Color(0xFFE3EAF5)),
               boxShadow: const [BoxShadow(color: Color(0x142F6FD6), blurRadius: 14)],
             ),

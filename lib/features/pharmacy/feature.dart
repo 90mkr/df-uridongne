@@ -83,7 +83,7 @@ class _CallMini extends StatelessWidget {
         button: true,
         label: label,
         child: InkWell(
-          borderRadius: BorderRadius.circular(9),
+          borderRadius: BorderRadius.circular(4),
           onTap: () => callTel(tel),
           child: Container(
             width: big ? 46 : 34,

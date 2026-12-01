@@ -96,7 +96,7 @@ Future<void> openFeedback(BuildContext context, {String area = ''}) => showModal
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(10))),
       builder: (_) => _FeedbackSheet(area: area),
     );
 
@@ -163,13 +163,13 @@ class _FeedbackSheetState extends State<_FeedbackSheet> {
     final on = kind == id;
     return Expanded(
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(6),
         onTap: () => setState(() => kind = id),
         child: Container(
           height: 48,
           decoration: BoxDecoration(
             color: on ? const Color(0xFFEEF3FF) : Colors.white,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(6),
             border: Border.all(color: on ? kBlue : kLine),
           ),
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -221,12 +221,12 @@ class FeedbackBanner extends StatelessWidget {
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(9),
             onTap: () => openFeedback(context, area: area),
             child: Ink(
               padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(9),
                 gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3B82F6), Color(0xFF2563EB)]),
                 boxShadow: const [BoxShadow(color: Color(0x332563EB), blurRadius: 16)],
               ),
@@ -246,7 +246,7 @@ class FeedbackBanner extends StatelessWidget {
                 ),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
                   child: const Text('의견 보내기', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: kBlue)),
                 ),
               ]),
