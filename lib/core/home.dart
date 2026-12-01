@@ -755,17 +755,21 @@ class _TodayHeroState extends State<TodayHero> {
           Positioned(
             right: bare ? kPad : 16,
             top: 20,
-            child: Row(children: [
-              for (var i = 0; i < items.length; i++)
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  margin: const EdgeInsets.only(right: 5),
-                  width: i == page ? 16 : 6,
-                  height: 6,
-                  // 12-01 대표님: 그림 위 점은 흰색
-                  decoration: BoxDecoration(color: bare ? (i == page ? Colors.white : const Color(0x99FFFFFF)) : (i == page ? kBlue : const Color(0x33000000)), borderRadius: BorderRadius.circular(3), boxShadow: bare ? const [BoxShadow(color: Color(0x33000000), blurRadius: 3)] : null),
-                ),
-            ]),
+            // 12-02 대표님: 그림 아래 밝은 곳에서 흰 점이 안 보임 → 반투명 어두운 알약 위에 흰 점
+            child: Container(
+              padding: bare ? const EdgeInsets.fromLTRB(8, 5, 3, 5) : EdgeInsets.zero,
+              decoration: bare ? BoxDecoration(color: const Color(0x59000000), borderRadius: BorderRadius.circular(10)) : null,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                for (var i = 0; i < items.length; i++)
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    margin: const EdgeInsets.only(right: 5),
+                    width: i == page ? 16 : 6,
+                    height: 6,
+                    decoration: BoxDecoration(color: bare ? (i == page ? Colors.white : const Color(0x8CFFFFFF)) : (i == page ? kBlue : const Color(0x33000000)), borderRadius: BorderRadius.circular(3)),
+                  ),
+              ]),
+            ),
           ),
       ]),
     );
