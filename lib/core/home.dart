@@ -1,5 +1,6 @@
 // 우리 단지 홈 (본부 방만 고침): 등록된 기능들의 카드를 자리(slot) 순서대로 모아 그린다.
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -516,11 +517,17 @@ class _Header extends StatelessWidget {
         ),
         // 날씨 자리에 「우리 집 | 현재 위치」 (대표님 11-28: 날씨는 덜 중요 — 생활 도구·지금 우리 단지 카드에서 봄)
         if (c != null) Padding(padding: const EdgeInsets.only(left: 8), child: BaseSwitch(home: c!, compact: true)),
-        IconButton(
-          tooltip: '알림',
-          // 「준비하고 있어요」 대신 알림 설정으로 바로 (대표님 11-28)
-          onPressed: c == null ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => BoardNotiPage(c: c!))),
-          icon: const LineIcon('bell', size: 23, fill: Colors.transparent),
+        // 12-02 대표님: 가는 선 종은 무엇인지 몰라서 안 눌림 → 입체 종 + 가끔 「따르릉」 흔들림
+        Padding(
+          padding: const EdgeInsets.only(left: 4),
+          child: Tooltip(
+            message: '알림 설정',
+            child: InkResponse(
+              radius: 24,
+              onTap: c == null ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => BoardNotiPage(c: c!))),
+              child: const Padding(padding: EdgeInsets.all(6), child: _RingBell(size: 32)),
+            ),
+          ),
         ),
       ]),
       ]),
@@ -799,4 +806,37 @@ class ToolTile extends StatelessWidget {
           ),
         ),
       ));
+}
+
+
+// 입체 종: 5초마다 한 번씩 「따르릉」 좌우로 떨림 (나머지 시간은 가만히)
+class _RingBell extends StatefulWidget {
+  final double size;
+  const _RingBell({required this.size});
+  @override
+  State<_RingBell> createState() => _RingBellState();
+}
+
+class _RingBellState extends State<_RingBell> with SingleTickerProviderStateMixin {
+  late final AnimationController a = AnimationController(vsync: this, duration: const Duration(milliseconds: 5000))..repeat();
+  @override
+  void dispose() {
+    a.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: a,
+        builder: (_, child) {
+          final t = a.value * 5000; // ms
+          var ang = 0.0;
+          if (t < 900) {
+            final k = t / 900; // 0→1 동안 점점 잦아드는 떨림
+            ang = math.sin(k * math.pi * 9) * 0.38 * (1 - k);
+          }
+          return Transform.rotate(angle: ang, alignment: const Alignment(0, -0.85), child: child);
+        },
+        child: Image.asset('assets/art/tip_bell.png', width: widget.size, height: widget.size, filterQuality: FilterQuality.medium),
+      );
 }
