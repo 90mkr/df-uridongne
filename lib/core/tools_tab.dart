@@ -1,6 +1,7 @@
 // 생활 도구 탭 (본부 방만 고침): 등록된 모든 기능을 칸으로
 // 대표님 시안(11-24) 참고: 위 하늘색 띠 + 그림, 흰 칸 안 아이콘 뒤에 옅은 색 빛, 한 줄에 4개
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../features/registry.dart';
 import 'feature.dart';
@@ -30,35 +31,18 @@ class ToolsTab extends StatelessWidget {
     if (ti > 0) list.insert(0, list.removeAt(ti));
     final top = MediaQuery.of(context).padding.top;
     return Scaffold(
-      backgroundColor: const Color(0xFFF3FCF7),
+      backgroundColor: Colors.white,
       body: Stack(children: [
-        // 대표님 배경(11-25): 오른쪽 위 반짝이 아이콘 + 물결, 아래로 바탕색에 녹아듦
-        Positioned(
-          left: 0,
-          right: 0,
-          top: 0,
-          height: top + 300,
-          child: ClipRect(
-            child: Stack(fit: StackFit.expand, children: [
-              Positioned(left: 0, right: 0, top: 0, bottom: 2, child: artImage('assets/art/tools_bg.jpg', fit: BoxFit.cover, alignment: Alignment.topRight, filterQuality: FilterQuality.medium)),
-              // 아래 끝을 바탕색으로 덮어 녹임 (사진 끝 줄이 남지 않게 — 페이드 효과 대신 덮개)
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [const Color(0xFFF3FCF7).withValues(alpha: 0), const Color(0xFFF3FCF7).withValues(alpha: 0), const Color(0xFFF3FCF7), const Color(0xFFF3FCF7)], stops: const [0, 0.7, 1, 1]),
-                ),
-              ),
-            ]),
-            ),
-        ),
+        // 12-01 대표님: 위 배경 그림 빼기 (유치함) — 흰 바탕에 제목·아이콘만
         ListView(padding: EdgeInsets.zero, children: [
         SizedBox(
-          height: 94 + top, // 제목과 칸 사이 반으로 (대표님 11-28)
+          height: 76 + top, // 제목과 칸 사이 반으로 (대표님 11-28) · 12-01 배경 뺀 만큼 줄임
           child: Padding(
             padding: EdgeInsets.only(top: top),
             child: Stack(children: [
             Positioned(
               left: kPad,
-              top: 34,
+              top: 22,
               child: Row(children: [
                 Image.asset('assets/nav/grid.png', width: 34, height: 34),
                 const SizedBox(width: 10),
@@ -146,30 +130,26 @@ class _AppSettings extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = complex.value;
     final items = <(IconData, String, VoidCallback?)>[
-      (Icons.dashboard_customize_outlined, '홈 꾸미기', c == null ? null : () => openHomeEditFor(context, c)),
-      (Icons.apartment_rounded, '우리 단지', () => pickComplex(context)),
-      (Icons.notifications_none_rounded, '알림 설정', c == null ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => BoardNotiPage(c: c)))),
-      (Icons.menu_book_outlined, '사용 방법', () => openGuide(context)),
+      (_flatHome, '홈 꾸미기', c == null ? null : () => openHomeEditFor(context, c)),
+      (_flatApt, '우리 단지', () => pickComplex(context)),
+      (_flatBell, '알림 설정', c == null ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => BoardNotiPage(c: c)))),
+      (_flatGuide, '사용 방법', () => openGuide(context)),
     ];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const MixTitle('앱', '설정', size: 17),
       const SizedBox(height: 10),
       // 사용 방법 띠
-      Material(
+      shadowWrap(Material(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(9),
+        borderRadius: BorderRadius.circular(kRadius),
         child: InkWell(
-          borderRadius: BorderRadius.circular(9),
+          borderRadius: BorderRadius.circular(kRadius),
           onTap: () => openGuide(context),
           child: Ink(
             padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(9),
-              border: Border.all(color: const Color(0xFFE8F3ED)),
-              boxShadow: const [BoxShadow(color: Color(0x1417472B), blurRadius: 10)],
-            ),
-            child: const Row(children: [
-              Expanded(
+            decoration: cardBox(shadow: false),
+            child: Row(children: [
+              const Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text.rich(TextSpan(children: [
                     TextSpan(text: '처음이세요? ', style: TextStyle(fontWeight: FontWeight.w300)),
@@ -179,12 +159,13 @@ class _AppSettings extends StatelessWidget {
                   Text('단지 고르기부터 홈 꾸미기까지, 그림으로 쉽게', style: TextStyle(fontSize: 12, color: kSub)),
                 ]),
               ),
-              LineIcon('book', size: 40),
+              SvgPicture.string(_flatGuide, width: 40, height: 40), // 12-01 대표님: 사용 방법은 입체 말고 평면
+              const SizedBox(width: 4),
               Icon(Icons.chevron_right_rounded, color: kMute),
             ]),
           ),
         ),
-      ),
+      )),
       const SizedBox(height: 9),
       Row(children: [
         for (final (k, it) in items.indexed) ...[
@@ -192,15 +173,15 @@ class _AppSettings extends StatelessWidget {
           Expanded(
             child: Material(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(kRadius),
               child: InkWell(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(kRadius),
                 onTap: it.$3,
                 child: Ink(
-                  height: 74,
-                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFFE8F3ED))),
+                  height: 78,
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(kRadius), border: Border.all(color: const Color(0xFFDCE6E0))),
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Icon(it.$1, size: 24, color: it.$3 == null ? kMute : const Color(0xFF1F693E)),
+                    Opacity(opacity: it.$3 == null ? 0.4 : 1, child: SvgPicture.string(it.$1, width: 30, height: 30)),
                     const SizedBox(height: 6),
                     Text(it.$2, maxLines: 1, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: -0.4)),
                   ]),
@@ -213,3 +194,22 @@ class _AppSettings extends StatelessWidget {
     ]);
   }
 }
+
+
+// 12-01 대표님: 앱 설정 칸 아이콘은 입체 말고 평면 — 가는 선 + 옅은 민트 면, 너무 꾸미지 않게
+const _st = 'fill="none" stroke="#1F7A4A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"';
+const _flatHome = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">'
+    '<rect x="8" y="8" width="13" height="13" rx="3" fill="#DDF3E6"/><rect x="27" y="8" width="13" height="13" rx="3" fill="#DDF3E6"/><rect x="8" y="27" width="13" height="13" rx="3" fill="#DDF3E6"/>'
+    '<rect x="8" y="8" width="13" height="13" rx="3" $_st/><rect x="27" y="8" width="13" height="13" rx="3" $_st/><rect x="8" y="27" width="13" height="13" rx="3" $_st/>'
+    '<path d="M33.5 28v12M27.5 34h12" $_st/></svg>';
+const _flatApt = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">'
+    '<rect x="10" y="9" width="17" height="31" rx="2.5" fill="#DDF3E6"/><rect x="27" y="19" width="12" height="21" rx="2.5" fill="#DDF3E6"/>'
+    '<rect x="10" y="9" width="17" height="31" rx="2.5" $_st/><path d="M27 19h9.5a2.5 2.5 0 0 1 2.5 2.5V40H27" $_st/>'
+    '<path d="M15 15h7M15 21h7M15 27h7M32 25h3M32 31h3M7 40h35" $_st/></svg>';
+const _flatBell = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">'
+    '<path d="M14 32V22a10 10 0 0 1 20 0v10l3 4H11z" fill="#DDF3E6"/>'
+    '<path d="M14 32V22a10 10 0 0 1 20 0v10l3 4H11z" $_st/><path d="M20 39.5a4.2 4.2 0 0 0 8 0M24 8.5v3.5" $_st/></svg>';
+const _flatGuide = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">'
+    '<path d="M7 12c6-2 11-1.5 17 2v25c-6-3.5-11-4-17-2z" fill="#DDF3E6"/><path d="M41 12c-6-2-11-1.5-17 2v25c6-3.5 11-4 17-2z" fill="#F2FAF5"/>'
+    '<path d="M7 12c6-2 11-1.5 17 2v25c-6-3.5-11-4-17-2zM41 12c-6-2-11-1.5-17 2v25c6-3.5 11-4 17-2z" $_st/>'
+    '<path d="M29 20c3-1 5-1 8 0M29 26c3-1 5-1 8 0" $_st/></svg>';
