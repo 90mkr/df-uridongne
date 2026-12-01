@@ -207,7 +207,7 @@ class _Splash extends StatelessWidget {
         backgroundColor: bg,
         body: LayoutBuilder(builder: (ctx, box) {
           // 그림은 잘리지 않게: 가로를 꽉 채우되 화면 높이를 넘으면 높이에 맞춤, 아래쪽에 붙임
-          const ratio = 1672 / 941;
+          const ratio = 1910 / 1080; // 12-01 새 첫 화면 그림 (힉스필드 입체 동네 섬)
           final w = box.maxWidth * ratio <= box.maxHeight ? box.maxWidth : box.maxHeight / ratio;
           return Stack(children: [
             Positioned(
@@ -215,7 +215,15 @@ class _Splash extends StatelessWidget {
               bottom: 0,
               width: w,
               height: w * ratio,
-              child: artImage('assets/art/splash_bg.png', width: w, height: w * ratio, fit: BoxFit.fill),
+              child: artImage('assets/art/splash_bg.jpg', width: w, height: w * ratio, fit: BoxFit.fill),
+            ),
+            // 그림 위 끝이 바탕색과 이음매 없이 녹아들게
+            Positioned(
+              left: 0,
+              right: 0,
+              top: box.maxHeight - w * ratio - 1,
+              height: w * ratio * 0.18,
+              child: const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [bg, Color(0x00027A4E)]))),
             ),
             Positioned(
               left: 0,
