@@ -59,7 +59,7 @@ class _HomeBannersState extends State<HomeBanners> {
     if (items.isEmpty) return const SizedBox.shrink();
     return Column(children: [
       AspectRatio(
-        aspectRatio: 3, // 대표님 배너 그림 2172×724
+        aspectRatio: 1600 / 356, // 12-01 대표님: 높이 ⅔ 로 낮춤 (그림 1600×356)
         child: ClipRRect(
           borderRadius: BorderRadius.circular(5),
           child: PageView.builder(
