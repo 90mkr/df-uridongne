@@ -16,6 +16,7 @@ import 'data.dart';
 import 'lines_page.dart';
 import '../../core/remote.dart';
 
+const _band = Color(0xFF20698A); // 지하철 카드 머리띠·테두리: 녹색에서 파랑 쪽 청록 (대표님 12-01 시안 색)
 const _ink = Color(0xFF32AB64);
 
 class SubwayFeature extends Feature {
@@ -98,7 +99,8 @@ class _HomeCardState extends State<_HomeCard> {
     // 대표님 시안(11-24): 보라 머리띠 + 오른쪽 전철 그림 + 흰 「시간표」 단추, 흰 판이 둥글게 겹침, 아래 안내는 옅은 상자
     // 모서리까지 깔끔하게 잘리도록: 그림자 상자 > 둥글게 자르기 > 흰 바탕 > 누르기
     return Container(
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: kLine), boxShadow: kShadow),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), boxShadow: kShadow),
+      foregroundDecoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: _band)), // 머리띠 색 테두리
       child: ClipRRect(
         borderRadius: BorderRadius.circular(10),
         child: Material(
@@ -107,45 +109,32 @@ class _HomeCardState extends State<_HomeCard> {
             onTap: () => openFeature(context, widget.f),
             child: Stack(children: [
               Container(
-                height: 104,
-                decoration: const BoxDecoration(color: Colors.white),
+                height: 78, // 12-01 대표님: 버스와 같게 — 그림 빼고 청록 머리띠 + 흰 글자, 위아래 여백 반
+                decoration: const BoxDecoration(color: _band),
                 child: Stack(children: [
-                  // 대표님 사진(11-24) 깔고, 글자 쪽(왼쪽)만 색 필터
-                  // 12-01 대표님: 전철이 「시간표」 단추와 겹치지 않게 — 그림 높이를 머리띠(흰 판 위 90)에 맞춰 오른쪽 바닥에 붙임
-                  Positioned(
-                    right: 0,
-                    top: 0,
-                    bottom: 14,
-                    child: ShaderMask(
-                      shaderCallback: (r) => const LinearGradient(colors: [Color(0x00000000), Color(0xFF000000)], stops: [0, 0.35]).createShader(r),
-                      blendMode: BlendMode.dstIn,
-                      child: Opacity(opacity: 0.55, child: artImage('assets/art/subway_bg.jpg', fit: BoxFit.fitHeight, alignment: Alignment.bottomRight, filterQuality: FilterQuality.medium)),
-                    ),
-                  ),
-                  const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xF2FFFFFF), Color(0x99FFFFFF), Color(0x00FFFFFF)], stops: [0, 0.42, 0.78])))),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 0, 12, 16),
+                    padding: const EdgeInsets.fromLTRB(14, 0, 12, 10),
                     child: Row(children: [
                       Container(
                         width: 44,
                         height: 44,
                         alignment: Alignment.center,
-                        child: const LineIcon('subway', size: 32),
+                        child: Image.asset('assets/icons/w/subway.png', width: 30, height: 30, filterQuality: FilterQuality.medium),
                       ),
                       const SizedBox(width: 11),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-                          const Text('가까운 역 지하철', style: TextStyle(fontSize: 18, color: kInk, fontWeight: FontWeight.w800, letterSpacing: -0.5, height: 1.2)),
+                          const Text('가까운 역 지하철', style: TextStyle(fontSize: 18, color: Colors.white, fontWeight: FontWeight.w800, letterSpacing: -0.5, height: 1.2)),
                           const SizedBox(height: 2),
                           Row(children: [
-                            const Icon(Icons.place_rounded, size: 13, color: kSub),
+                            const Icon(Icons.place_rounded, size: 13, color: Color(0xD9FFFFFF)),
                             const SizedBox(width: 2),
                             Flexible(
                               child: Text(
                                 s == null ? '역을 찾고 있어요' : '${s.name}역 · ${s.line} · ${distText(meters(widget.c.pos, s.pos))}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 12, color: kSub, height: 1.3),
+                                style: const TextStyle(fontSize: 12, color: Color(0xD9FFFFFF), height: 1.3),
                               ),
                             ),
                           ]),
@@ -153,13 +142,13 @@ class _HomeCardState extends State<_HomeCard> {
                       ),
                       // 12-01 대표님: 단추를 위쪽(머리띠 높이의 약 3/5 위)으로 올려 아래 전철 그림과 안 겹치게
                       Transform.translate(
-                        offset: const Offset(0, -14),
+                        offset: Offset.zero, // 그림이 빠져 가운데로
                         child: Container(
                         padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
                         decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8)), // 12-01 대표님: 선 없이 흰색만
                         child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                          Text('시간표', style: TextStyle(fontSize: 12, color: _ink, fontWeight: FontWeight.w800)),
-                          Icon(Icons.chevron_right_rounded, color: _ink, size: 18),
+                          Text('시간표', style: TextStyle(fontSize: 12, color: _band, fontWeight: FontWeight.w800)),
+                          Icon(Icons.chevron_right_rounded, color: _band, size: 18),
                         ]),
                       ),
                       ),
@@ -168,7 +157,7 @@ class _HomeCardState extends State<_HomeCard> {
                 ]),
               ),
               Padding(
-                padding: const EdgeInsets.only(top: 90),
+                padding: const EdgeInsets.only(top: 68),
                 child: Container(
                   decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(9))),
                   padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
