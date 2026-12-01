@@ -7,7 +7,8 @@ import sys
 
 what = set(sys.argv[1:]) or {"web", "android"}
 APP = "니즈콕"  # 앱 이름 (대표님 11-30 우동콕 → 니즈콕 「필요한 걸 콕」)
-BLUE = "#0123BA"  # 새 아이콘·첫 화면 바탕 (대표님 11-28 니즈콕 「콕」 아이콘)
+BLUE = "#027A4E"  # 아이콘·첫 화면 바탕 — 12-01 대표님: 파랑 → 첫 화면 그림과 같은 녹색 (이름은 그대로)
+BAR = "#FFFFFF"  # 웹 설치판 위·아래 띠(theme_color) — 12-01 대표님: 파란 띠 거슬림 → 흰색 (앱 머리·아래 메뉴와 이어지게)
 
 if "web" in what and os.path.isdir("web"):
     os.makedirs("web/icons", exist_ok=True)
@@ -19,6 +20,9 @@ if "web" in what and os.path.isdir("web"):
         s = open(p, encoding="utf-8").read()
         s = re.sub(r"<title>[^<]*</title>", f"<title>{APP}</title>", s)
         s = re.sub(r'(apple-mobile-web-app-title" content=")[^"]*', lambda m: m.group(1) + APP, s)
+        s = re.sub(r'(<meta name="theme-color" content=")[^"]*', lambda m: m.group(1) + BAR, s)
+        if 'name="theme-color"' not in s:
+            s = s.replace("</head>", f'  <meta name="theme-color" content="{BAR}">\n</head>', 1)
         if "dongne-boot" not in s:
             s = s.replace("</head>", f'  <style id="dongne-boot">html,body{{background:{BLUE};}}</style>\n</head>', 1)
         open(p, "w", encoding="utf-8").write(s)
@@ -28,7 +32,7 @@ if "web" in what and os.path.isdir("web"):
         s = re.sub(r'"name":\s*"[^"]*"', f'"name": "{APP}"', s)
         s = re.sub(r'"short_name":\s*"[^"]*"', f'"short_name": "{APP}"', s)
         s = re.sub(r'"background_color":\s*"[^"]*"', f'"background_color": "{BLUE}"', s)
-        s = re.sub(r'"theme_color":\s*"[^"]*"', f'"theme_color": "{BLUE}"', s)
+        s = re.sub(r'"theme_color":\s*"[^"]*"', f'"theme_color": "{BAR}"', s)
         open(p, "w", encoding="utf-8").write(s)
 
 if "android" in what and os.path.isdir("android"):
