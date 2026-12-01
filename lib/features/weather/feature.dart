@@ -240,7 +240,7 @@ class _WeatherPageState extends State<_WeatherPage> {
                 top: 0,
                 left: 0,
                 right: 0,
-                child: IgnorePointer(child: AspectRatio(aspectRatio: 1080 / 1182, child: artImage('assets/art/wx_bg.jpg', fit: BoxFit.cover, alignment: Alignment.topCenter))),
+                child: IgnorePointer(child: AspectRatio(aspectRatio: 1344 / 690, child: Opacity(opacity: 0.6, child: artImage('assets/art/wx_bg.jpg', fit: BoxFit.cover, alignment: Alignment.topCenter)))), // 12-01: 파란 하늘 대신 입체 애니메이션풍 구름·단지 (배경이라 옅게)
               ),
               RefreshIndicator(
               onRefresh: () => _load(force: true),

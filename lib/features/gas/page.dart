@@ -158,7 +158,7 @@ class _GasPageState extends State<GasPage> {
                     stops: [0, 0.5, 0.8, 1],
                   ).createShader(r),
                   blendMode: BlendMode.dstIn,
-                  child: artImage('assets/art/gas_head.jpg', fit: BoxFit.cover, alignment: const Alignment(0.55, -0.2), filterQuality: FilterQuality.medium),
+                  child: artImage('assets/art/gas_head.jpg', fit: BoxFit.cover, alignment: Alignment.centerRight, filterQuality: FilterQuality.medium),
                 ),
               ),
             ),
@@ -482,8 +482,8 @@ class _TopCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = s.price(fuel)!;
     return Material(
-      color: const Color(0xFFFFFAEB),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(kRadius), side: const BorderSide(color: Color(0xFFF5E2A8))),
+      color: Colors.white, // 12-01 대표님: 아이보리 바탕 굳이 필요 없음 → 흰 카드 (1위 표시는 금색 번호로 충분)
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(kRadius), side: const BorderSide(color: kCardLine)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -491,10 +491,8 @@ class _TopCard extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(10, 10, 12, 10),
           child: Row(children: [
             Stack(clipBehavior: Clip.none, children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: artImage('assets/art/gas_thumb.jpg', width: 62, height: 44, fit: BoxFit.cover, filterQuality: FilterQuality.medium),
-              ),
+              // 12-01 대표님: 배경 사진 조각 대신 입체 주유기 하나만
+              SizedBox(width: 62, height: 44, child: Center(child: Image.asset('assets/art/gas_pump.png', width: 46, height: 46, filterQuality: FilterQuality.medium))),
               Positioned(
                 left: -5,
                 top: -5,

@@ -284,12 +284,14 @@ class PetTodayCard extends StatelessWidget {
     ];
     return Container(
       // 12-01 대표님: 녹색 면적이 넓어 강함 → 따뜻한 아이보리 바탕, 녹색은 강조 낱말·값에만
+      // 12-01 대표님 셋째: 아이보리는 아님 → 아이보리 섞은 노란 기 연두 (센 녹색 X, 화사하게)
+      // 테두리는 그림 위에 그려 모서리 둥근 선이 그림에 가려 사라지지 않게
       decoration: BoxDecoration(
-        color: const Color(0xFFF6F1E6),
+        color: const Color(0xFFD4E5B8),
         borderRadius: BorderRadius.circular(kRadius),
-        border: Border.all(color: const Color(0xFFDCD3C0)),
         boxShadow: kShadow,
       ),
+      foregroundDecoration: BoxDecoration(borderRadius: BorderRadius.circular(kRadius), border: Border.all(color: const Color(0xFFBCD39A))),
       clipBehavior: Clip.antiAlias,
       child: Stack(children: [
         // 12-01 대표님 새 바탕 그림 (녹색 물결 + 강아지·고양이) — 카드 전체에 깔고 위쪽 기준으로 맞춤
@@ -306,7 +308,7 @@ class PetTodayCard extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('${head ?? '오늘의 반려 생활'} · ${now.month}월 ${now.day}일 ${_wd[now.weekday - 1]}요일',
-                        maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Color(0xFF8A7F6A), fontWeight: FontWeight.w500)),
+                        maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Color(0xFF5D7045), fontWeight: FontWeight.w500)),
                     const SizedBox(height: 8),
                     FittedBox(
                       fit: BoxFit.scaleDown,
@@ -325,7 +327,7 @@ class PetTodayCard extends StatelessWidget {
                     const SizedBox(height: 10),
                     Container(
                       padding: const EdgeInsets.fromLTRB(10, 5, 14, 5),
-                      decoration: BoxDecoration(border: Border.all(color: const Color(0xFFDCD3C0)), borderRadius: BorderRadius.circular(14), color: const Color(0xB3FFFFFF)),
+                      decoration: BoxDecoration(border: Border.all(color: const Color(0xFFB4CC90)), borderRadius: BorderRadius.circular(14), color: const Color(0xCCFFFFFF)),
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
                         const Icon(Icons.schedule_rounded, size: 13, color: kBlue),
                         const SizedBox(width: 5),
@@ -393,7 +395,7 @@ class _HeroStat extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
         color: Colors.white, // 12-01: 칸마다 다른 옅은 색 빼고 흰 칸 (값 색만 남김)
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5), side: const BorderSide(color: Color(0xFFE6DFCF))),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5), side: const BorderSide(color: Color(0xFFDDE8CB))),
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(5),
