@@ -87,7 +87,7 @@ class _HomeCardState extends State<_HomeCard> {
       body = const SizedBox(height: 70, child: Center(child: Text('시간표를 준비하고 있어요', style: T.small)));
     } else {
       body = s.prev.isNotEmpty || s.next2.isNotEmpty
-          ? Padding(padding: const EdgeInsets.only(top: 4), child: StationPeanut(s: s, now: now))
+          ? Padding(padding: const EdgeInsets.only(top: 10), child: StationPeanut(s: s, now: now))
           : Column(children: [
               for (var i = 0; i < s.dirs.length; i++) ...[
                 if (i > 0) const Divider(height: 1, thickness: 1, color: kLine),
@@ -98,7 +98,7 @@ class _HomeCardState extends State<_HomeCard> {
     // 12-01 대표님 1안: 버스와 같은 틀 — 연한 머리 + 입체 전철이 카드 위로 톡, 진한 머리띠 걷음
     return TransitCard(
       icon: 'subway',
-      tint: const Color(0xFFEFF7FA),
+      tint: const Color(0xFFF3F7F9),
       bold: '가까운 역',
       thin: '지하철',
       sub: s == null ? '역을 찾고 있어요' : '${s.name}역 · ${s.line} · ${distText(meters(widget.c.pos, s.pos))}',
@@ -109,8 +109,9 @@ class _HomeCardState extends State<_HomeCard> {
                     if (s != null)
                       // 노선 띠: 동그라미 번호 + 노선 이름
                       Container(
-                        padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
-                        decoration: BoxDecoration(color: lineColor(s.line).withValues(alpha: 0.1), borderRadius: BorderRadius.circular(5)), // 12-01: 호선 색 옅은 바탕
+                        padding: const EdgeInsets.fromLTRB(2, 4, 2, 9),
+                        // 12-01 대표님: 머리·노선 띠·역 띠가 색으로 층층이 겹쳐 혼잡 → 노선 띠는 바탕 없이 흰색 + 아래 옅은 줄만
+                        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFE8EDEA)))),
                         child: Row(children: [
                           Container(
                             width: 22,
@@ -120,7 +121,7 @@ class _HomeCardState extends State<_HomeCard> {
                             child: Text(RegExp(r'\d').firstMatch(s.line)?.group(0) ?? 'M', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white)),
                           ),
                           const SizedBox(width: 8),
-                          Text(s.line, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Color.lerp(lineColor(s.line), Colors.black, 0.3))),
+                          Text(s.line, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: kInk)),
                           const Spacer(),
                           Text('${s.name}역', style: const TextStyle(fontSize: 12, color: kSub)),
                         ]),
