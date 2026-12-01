@@ -183,14 +183,15 @@ class _GoBarState extends State<GoBar> {
                 ]),
               ),
               Container(
-                height: 40,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                height: 38,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
                 alignment: Alignment.center,
-                decoration: BoxDecoration(color: kBlue, borderRadius: BorderRadius.circular(5)),
+                // 12-01 대표님: 꽉 찬 녹색은 너무 튐 → 약국 전화 단추처럼 흰 바탕 + 옅은 테두리 (칸 전체가 눌리니 단추는 표시만)
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(5), border: Border.all(color: kCardLine)),
                 child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                  Text('길찾기', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.3)),
+                  Text('길찾기', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: kBlue, letterSpacing: -0.3)),
                   SizedBox(width: 2),
-                  Icon(Icons.chevron_right_rounded, size: 18, color: Colors.white),
+                  Icon(Icons.chevron_right_rounded, size: 18, color: kBlue),
                 ]),
               ),
             ]),
