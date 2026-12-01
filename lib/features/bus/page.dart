@@ -30,7 +30,7 @@ class _BusPageState extends State<BusPage> {
   Set<String> pins = {};
   var sel = 0;
   var loading = true;
-  var mapView = true; // 대표님 11-25: 지도 + 아래 창이 첫 화면 (목록은 단추로)
+  var mapView = false; // 대표님 12-01: 버스 카드 누르면 정류장 목록(도착 정보)이 먼저, 지도는 「지도로 보기」로 (11-25엔 지도가 먼저였음)
   // 지도 화면: 아래 창에 보일 정류장들의 도착 정보 (정류장마다 따로 30초 새로 고침)
   List<Stop> pair = []; // 가까운 정류장 2곳 (양방향)
   Stop? picked; // 지도에서 누른 정류장
