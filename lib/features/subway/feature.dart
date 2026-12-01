@@ -111,7 +111,17 @@ class _HomeCardState extends State<_HomeCard> {
                 decoration: const BoxDecoration(color: Colors.white),
                 child: Stack(children: [
                   // 대표님 사진(11-24) 깔고, 글자 쪽(왼쪽)만 색 필터
-                  Positioned.fill(child: Opacity(opacity: 0.42, child: artImage('assets/art/subway_bg.jpg', fit: BoxFit.cover, alignment: const Alignment(1, 0.35), filterQuality: FilterQuality.medium))),
+                  // 12-01 대표님: 전철이 「시간표」 단추와 겹치지 않게 — 그림 높이를 머리띠(흰 판 위 90)에 맞춰 오른쪽 바닥에 붙임
+                  Positioned(
+                    right: 0,
+                    top: 0,
+                    bottom: 14,
+                    child: ShaderMask(
+                      shaderCallback: (r) => const LinearGradient(colors: [Color(0x00000000), Color(0xFF000000)], stops: [0, 0.35]).createShader(r),
+                      blendMode: BlendMode.dstIn,
+                      child: Opacity(opacity: 0.55, child: artImage('assets/art/subway_bg.jpg', fit: BoxFit.fitHeight, alignment: Alignment.bottomRight, filterQuality: FilterQuality.medium)),
+                    ),
+                  ),
                   const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xF2FFFFFF), Color(0x99FFFFFF), Color(0x00FFFFFF)], stops: [0, 0.42, 0.78])))),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(14, 0, 12, 16),
@@ -373,7 +383,7 @@ class _Page extends StatelessWidget {
           child: Stack(children: [
             // 홈 카드와 같은 그림을 아주 옅게 (대표님 12-01)
             const Positioned.fill(child: ColoredBox(color: Colors.white)),
-            Positioned.fill(child: Opacity(opacity: 0.5, child: artImage('assets/art/subway_bg.jpg', fit: BoxFit.cover, alignment: const Alignment(1, 0.35)))),
+            Positioned.fill(child: Opacity(opacity: 0.5, child: artImage('assets/art/subway_bg.jpg', fit: BoxFit.cover, alignment: Alignment.bottomRight))),
             const Positioned.fill(
               child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xF2FFFFFF), Color(0xB3FFFFFF), Color(0x00FFFFFF)], stops: [0, 0.45, 0.8]))),
             ),
