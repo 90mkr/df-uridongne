@@ -63,10 +63,9 @@ class _HomeTabState extends State<HomeTab> {
       builder: (context, c, _) => Scaffold(
         backgroundColor: kBg,
         body: SafeArea(
-          child: Column(children: [
-            _Header(c: c),
-            Expanded(child: c == null ? _empty(context) : _body(context, c)),
-          ]),
+          child: c == null
+              ? Column(children: [_Header(c: c), Expanded(child: _empty(context))])
+              : _body(context, c),
         ),
       ),
     );
@@ -101,7 +100,10 @@ class _HomeTabState extends State<HomeTab> {
     final tc = baseFor(c, 'weather');
     // 홈 칸들: 기본 순서 → 사용자가 「홈 편집」에서 바꾼 순서·끈 칸 적용
     final base = defaultBlocks(context, c, today: () => TodayHero(key: ValueKey('today${tc.id}$gen'), c: tc), card: card);
-    if (editing) return _editor(context, base);
+    // 12-01 대표님: 「지금 우리 단지」는 상자 없이 맨 위 고정 (홈 편집에서 빼고 옮기지 않음)
+    final top = TodayHero(key: ValueKey('today${tc.id}$gen'), c: tc, bare: true);
+    base.removeWhere((b) => b.id == 'today');
+    if (editing) return Column(children: [_Header(c: c), Expanded(child: _editor(context, base))]);
     final all = arrange(base);
     // 11-26 홈 두 단계: 위 큰 카드(크게 보기) · 아래 아이콘 한 줄
     final blocks = all.where((b) => isBig(b.id)).toList();
@@ -139,14 +141,22 @@ class _HomeTabState extends State<HomeTab> {
         behavior: ScrollConfiguration.of(context).copyWith(dragDevices: {PointerDeviceKind.touch, PointerDeviceKind.mouse, PointerDeviceKind.trackpad, PointerDeviceKind.stylus}),
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
+            constraints: const BoxConstraints(maxWidth: double.infinity),
             child: ListView(
               key: ValueKey('home$gen'),
               // 카드를 화면 밖으로 나가도 버리지 않음 — 위로 올릴 때 다시 만들며 높이가 0→커져 제자리처럼 걸리던 것 (대표님 11-28)
               cacheExtent: 100000,
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(kPad, 14, kPad, 28),
+              padding: const EdgeInsets.only(bottom: 28),
               children: [
+                _TopBand(c: c, child: top),
+                Center(
+                  child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 720),
+                  child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: kPad),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                const SizedBox(height: 6),
                 ...kids,
                 const SizedBox(height: 14),
                 const HomeBanners(), // 맨 아래 배너 (디자인필 · 콕플)
@@ -179,6 +189,10 @@ class _HomeTabState extends State<HomeTab> {
                 ),
                 const SizedBox(height: 14),
                 const Text('정보는 공공데이터·카카오 장소 정보를 바탕으로 해요. 방문 전 전화로 한 번 확인해 주세요.', style: T.tiny),
+                  ]),
+                ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -468,11 +482,12 @@ class _EditBar extends StatelessWidget {
 
 class _Header extends StatelessWidget {
   final Complex? c;
-  const _Header({required this.c});
+  final bool clear; // 그림 띠 위: 바탕 없음
+  const _Header({required this.c, this.clear = false});
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: kBg,
+      color: clear ? Colors.transparent : kBg,
       padding: const EdgeInsets.fromLTRB(kPad, 12, 12, 4),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
       Row(children: [
@@ -523,10 +538,34 @@ class _Header extends StatelessWidget {
   }
 }
 
+// 맨 위 그림 띠 (12-01 대표님): 단지 이름·집/현위치 줄과 「지금 우리 단지」를 상자 없이 한 바탕으로.
+// 그림은 화면 양 끝까지, 왼쪽(글자 쪽)은 하얗게 풀고 아래는 흰 바탕에 이음매 없이 녹아듦.
+class _TopBand extends StatelessWidget {
+  final Complex c;
+  final Widget child;
+  const _TopBand({required this.c, required this.child});
+  @override
+  Widget build(BuildContext context) => Stack(children: [
+        Positioned.fill(child: Opacity(opacity: 0.55, child: artImage('assets/art/hero.jpg', fit: BoxFit.cover, alignment: const Alignment(0.8, 0.6), filterQuality: FilterQuality.medium))),
+        const Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xEBFFFFFF), Color(0x99FFFFFF), Color(0x00FFFFFF)], stops: [0, 0.42, 0.75])),
+          ),
+        ),
+        const Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00FFFFFF), Color(0xFFFFFFFF)], stops: [0.72, 1])),
+          ),
+        ),
+        Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [_Header(c: c, clear: true), child]))),
+      ]);
+}
+
 // ---------------- 지금 우리 단지 (맨 위 상황 맞춤 카드) ----------------
 class TodayHero extends StatefulWidget {
   final Complex c;
-  const TodayHero({super.key, required this.c});
+  final bool bare; // 12-01: 상자·그림 없이 글만 (그림은 위 _TopBand 가 깔아 줌)
+  const TodayHero({super.key, required this.c, this.bare = false});
   @override
   State<TodayHero> createState() => _TodayHeroState();
 }
@@ -611,16 +650,20 @@ class _TodayHeroState extends State<TodayHero> {
   Widget build(BuildContext context) {
     final h = DateTime.now().hour;
     final greet = h < 6 ? '늦은 밤이에요' : h < 11 ? '좋은 아침이에요' : h < 17 ? '좋은 오후예요' : '편안한 저녁이에요';
+    final bare = widget.bare;
     return Container(
-      height: 168,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: kLine),
-        boxShadow: kShadow,
-      ),
-      clipBehavior: Clip.antiAlias,
+      height: bare ? 150 : 168,
+      decoration: bare
+          ? null
+          : BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: kLine),
+              boxShadow: kShadow,
+            ),
+      clipBehavior: bare ? Clip.none : Clip.antiAlias,
       child: Stack(children: [
+        if (!bare) ...[
         // 12-01 대표님 그림: 밝은 아파트·공원 그림을 그대로, 글자 쪽(왼편)만 하얗게 풀고 글자는 진하게
         Positioned.fill(child: Opacity(opacity: 0.55, child: artImage('assets/art/hero.jpg', fit: BoxFit.cover, alignment: const Alignment(0.8, 0.4), filterQuality: FilterQuality.medium))), // 12-01 더 옅게, 파란 하늘 뺌
         const Positioned.fill(
@@ -630,6 +673,7 @@ class _TodayHeroState extends State<TodayHero> {
             ),
           ),
         ),
+        ],
         if (loading || items.isEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
@@ -659,7 +703,7 @@ class _TodayHeroState extends State<TodayHero> {
           ),
         if (items.length > 1)
           Positioned(
-            right: 16,
+            right: bare ? kPad : 16,
             top: 20,
             child: Row(children: [
               for (var i = 0; i < items.length; i++)
