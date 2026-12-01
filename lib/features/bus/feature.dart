@@ -283,10 +283,55 @@ class _HomeCardState extends State<_HomeCard> {
 }
 
 // 노선 종류 색 (광역 빨강 · 간선 파랑 · 지선 초록 · 그 밖 파랑)
+// 12-01 대표님: 빨강·파랑은 너무 튀어서 녹색 둘레의 가까운 색으로만 변화 (간선 녹색 · 지선 청록 · 광역 올리브)
 Color _typeColor(String t) {
-  if (t.contains('광역') || t.contains('급행') || t.contains('좌석')) return const Color(0xFFE5484D);
-  if (t.contains('지선') || t.contains('마을')) return const Color(0xFF2EA36B);
-  return kBlue;
+  if (t.contains('광역') || t.contains('급행') || t.contains('좌석')) return const Color(0xFF7A9A2E);
+  if (t.contains('지선') || t.contains('마을')) return const Color(0xFF1E8A86);
+  return const Color(0xFF239A57);
+}
+
+// 노선 번호를 작은 버스 모양으로 (대표님 시안 12-01): 몸통 + 오른쪽 위 유리 빛 + 아래 바퀴 두 개
+class _BusBadge extends StatelessWidget {
+  final String no;
+  final Color col;
+  const _BusBadge(this.no, this.col);
+  @override
+  Widget build(BuildContext context) {
+    final wheel = Color.lerp(col, Colors.black, 0.35)!;
+    return SizedBox(
+      width: 72,
+      height: 34,
+      child: Stack(clipBehavior: Clip.none, children: [
+        Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          bottom: 5,
+          child: Container(
+            alignment: Alignment.center,
+            padding: const EdgeInsets.only(right: 6),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color.lerp(col, Colors.white, 0.12)!, col]),
+              borderRadius: const BorderRadius.only(topLeft: Radius.circular(7), topRight: Radius.circular(10), bottomLeft: Radius.circular(5), bottomRight: Radius.circular(5)),
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(no, maxLines: 1, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.3, height: 1.1)),
+            ),
+          ),
+        ),
+        // 앞 유리 빛
+        Positioned(
+          right: 3,
+          top: 3,
+          child: Container(width: 6, height: 11, decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.45), borderRadius: BorderRadius.circular(2))),
+        ),
+        // 바퀴
+        Positioned(left: 12, bottom: 1, child: Container(width: 10, height: 8, decoration: BoxDecoration(color: wheel, borderRadius: const BorderRadius.vertical(bottom: Radius.circular(5))))),
+        Positioned(right: 12, bottom: 1, child: Container(width: 10, height: 8, decoration: BoxDecoration(color: wheel, borderRadius: const BorderRadius.vertical(bottom: Radius.circular(5))))),
+      ]),
+    );
+  }
 }
 
 class _Row extends StatelessWidget {
@@ -300,21 +345,16 @@ class _Row extends StatelessWidget {
     return SizedBox(
       height: 52,
       child: Row(children: [
-        // 노선 번호: 종류 색으로 꽉 찬 알약 + 흰 글자
-        Container(
-          constraints: const BoxConstraints(minWidth: 64),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-          decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [col.withValues(alpha: 0.85), col]), borderRadius: BorderRadius.circular(7)),
-          child: Text(a.routeNo, maxLines: 1, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.3, height: 1.2)),
-        ),
+        // 노선 번호: 종류 색 작은 버스 모양 + 흰 글자
+        _BusBadge(a.routeNo, col),
         const SizedBox(width: 12),
         Expanded(
           child: Text(n == null ? a.leftText : '${a.leftText} · 다음 ${n.minsText}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: Color(0xFF4A5468))),
         ),
-        // 도착 시간: 옅은 파랑 알약 + 버스 아이콘
+        // 도착 시간: 옅은 녹색 알약 + 버스 아이콘
         Container(
           padding: const EdgeInsets.fromLTRB(10, 5, 12, 5),
-          decoration: BoxDecoration(color: const Color(0xFFF1FCF6), borderRadius: BorderRadius.circular(7)),
+          decoration: BoxDecoration(color: const Color(0xFFEAF6EF), borderRadius: BorderRadius.circular(7)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             const Icon(Icons.directions_bus_rounded, size: 15, color: Color(0xFF45815E)),
             const SizedBox(width: 6),
@@ -340,12 +380,7 @@ class _FavRow extends StatelessWidget {
     return SizedBox(
       height: 52,
       child: Row(children: [
-        Container(
-          constraints: const BoxConstraints(minWidth: 64),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-          decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [col.withValues(alpha: 0.85), col]), borderRadius: BorderRadius.circular(7)),
-          child: Text(no, maxLines: 1, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.3, height: 1.2)),
-        ),
+        _BusBadge(no, col),
         const SizedBox(width: 12),
         Expanded(
           child: Text(a == null ? '${stop.name} · 지금 오는 버스 정보가 없어요' : '${stop.name} · ${a!.leftText}',
@@ -354,7 +389,7 @@ class _FavRow extends StatelessWidget {
         const SizedBox(width: 8),
         Container(
           padding: const EdgeInsets.fromLTRB(10, 5, 12, 5),
-          decoration: BoxDecoration(color: const Color(0xFFF1FCF6), borderRadius: BorderRadius.circular(7)),
+          decoration: BoxDecoration(color: const Color(0xFFEAF6EF), borderRadius: BorderRadius.circular(7)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             const Icon(Icons.directions_bus_rounded, size: 15, color: Color(0xFF45815E)),
             const SizedBox(width: 6),
