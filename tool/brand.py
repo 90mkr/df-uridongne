@@ -8,7 +8,7 @@ import sys
 what = set(sys.argv[1:]) or {"web", "android"}
 APP = "니즈콕"  # 앱 이름 (대표님 11-30 우동콕 → 니즈콕 「필요한 걸 콕」)
 BLUE = "#027A4E"  # 아이콘·첫 화면 바탕 — 12-01 대표님: 파랑 → 첫 화면 그림과 같은 녹색 (이름은 그대로)
-BAR = "#FFFFFF"  # 웹 설치판 위·아래 띠(theme_color) — 12-01 대표님: 파란 띠 거슬림 → 흰색 (앱 머리·아래 메뉴와 이어지게)
+BAR = "#027A4E"  # 웹 설치판 위·아래 띠(theme_color) — 12-01 대표님: 첫 화면(인트로) 녹색과 같게, 파란 띠 없이
 
 if "web" in what and os.path.isdir("web"):
     os.makedirs("web/icons", exist_ok=True)
