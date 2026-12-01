@@ -201,7 +201,7 @@ class _ShellState extends State<Shell> {
 class _Splash extends StatelessWidget {
   const _Splash();
   // 첫 화면 (대표님 11-28 새 배경): 「콕」 로고 + 생활 기능 고리 그림을 아래에, 위 빈 파랑에 앱 이름
-  static const bg = Color(0xFF097837);
+  static const bg = Color(0xFF027A4E); // 12-01 대표님 새 녹색 첫 화면 그림 위쪽 색
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: bg,
