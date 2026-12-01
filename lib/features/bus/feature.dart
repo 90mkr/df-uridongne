@@ -202,10 +202,12 @@ class _HomeCardState extends State<_HomeCard> {
         ],
       ]);
     }
+    // 12-01 대표님: 그림 빼고 진한 녹색 머리띠 + 흰 글자, 머리띠 색이 바깥 테두리로 타고 내려옴
     // 대표님 시안(11-24): 진한 파랑 머리띠 + 오른쪽 정류장·버스 그림 + 흰 「실시간」 단추, 흰 판이 둥글게 겹쳐 올라옴
     // 모서리까지 깔끔하게 잘리도록: 그림자 상자 > 둥글게 자르기 > 흰 바탕 > 누르기
     return Container(
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: kLine), boxShadow: kShadow),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), boxShadow: kShadow),
+      foregroundDecoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: _band)), // 테두리를 위에 그려 흰 판에 가려지지 않게
       child: ClipRRect(
         borderRadius: BorderRadius.circular(10),
         child: Material(
@@ -215,11 +217,8 @@ class _HomeCardState extends State<_HomeCard> {
             child: Stack(children: [
               Container(
                 height: 104,
-                decoration: const BoxDecoration(color: Colors.white),
+                decoration: const BoxDecoration(color: _band),
                 child: Stack(children: [
-                  // 대표님 사진(11-24) 깔고, 글자 쪽(왼쪽)만 색 필터
-                  Positioned.fill(child: Opacity(opacity: 0.42, child: artImage('assets/art/bus_bg.jpg', fit: BoxFit.cover, alignment: const Alignment(1, 0.35), filterQuality: FilterQuality.medium))),
-                  const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xF2FFFFFF), Color(0x99FFFFFF), Color(0x00FFFFFF)], stops: [0, 0.42, 0.78])))),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(14, 0, 12, 16),
                     child: Row(children: [
@@ -232,10 +231,10 @@ class _HomeCardState extends State<_HomeCard> {
                       const SizedBox(width: 11),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-                          const Text('단지 앞 버스', style: TextStyle(fontSize: 18, color: kInk, fontWeight: FontWeight.w800, letterSpacing: -0.5, height: 1.2)),
+                          const Text('단지 앞 버스', style: TextStyle(fontSize: 18, color: Colors.white, fontWeight: FontWeight.w800, letterSpacing: -0.5, height: 1.2)),
                           const SizedBox(height: 2),
                           Row(children: [
-                            Icon(favRows.isNotEmpty ? Icons.star_rounded : Icons.place_rounded, size: 13, color: kSub),
+                            Icon(favRows.isNotEmpty ? Icons.star_rounded : Icons.place_rounded, size: 13, color: Color(0xD9FFFFFF)),
                             const SizedBox(width: 2),
                             Flexible(
                               child: Text(
@@ -246,7 +245,7 @@ class _HomeCardState extends State<_HomeCard> {
                                         : '${c.isHere ? '지금 위치 · ' : ''}${s.name} · ${distText(meters(c.pos, s.pos))}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 12, color: kSub, height: 1.3),
+                                style: const TextStyle(fontSize: 12, color: Color(0xD9FFFFFF), height: 1.3),
                               ),
                             ),
                           ]),
@@ -256,8 +255,8 @@ class _HomeCardState extends State<_HomeCard> {
                         padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
                         decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8)), // 12-01 대표님: 선 없이 흰색만
                         child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                          Text('실시간', style: TextStyle(fontSize: 12, color: Color(0xFF12A44F), fontWeight: FontWeight.w800)),
-                          Icon(Icons.chevron_right_rounded, color: Color(0xFF12A44F), size: 18),
+                          Text('실시간', style: TextStyle(fontSize: 12, color: _band, fontWeight: FontWeight.w800)),
+                          Icon(Icons.chevron_right_rounded, color: _band, size: 18),
                         ]),
                       ),
                     ]),
@@ -281,6 +280,8 @@ class _HomeCardState extends State<_HomeCard> {
 
   Widget _msg(String t) => SizedBox(height: 120, child: Center(child: Text(t, style: T.small)));
 }
+
+const _band = Color(0xFF14804A); // 버스 카드 머리띠·테두리 진한 녹색
 
 // 노선 종류 색 (광역 빨강 · 간선 파랑 · 지선 초록 · 그 밖 파랑)
 // 12-01 대표님: 빨강·파랑은 너무 튀어서 녹색 둘레의 가까운 색으로만 변화 (간선 녹색 · 지선 청록 · 광역 올리브)
