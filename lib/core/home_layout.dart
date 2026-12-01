@@ -4,6 +4,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import '../features/bus/go_page.dart' show GoBar;
 import '../features/registry.dart';
 import 'data.dart';
 import 'here.dart';
@@ -71,7 +72,7 @@ bool isBig(String id) {
   if (!canBeBig(id)) return false;
   final u = _size[id];
   if (u != null) return u == 'big';
-  return id == 'today' || kHomeBig.contains(id);
+  return id == 'today' || id == 'w:go' || kHomeBig.contains(id);
 }
 
 Future<void> setHomeSize(String id, bool big) async {
@@ -180,6 +181,8 @@ List<HomeBlock> defaultBlocks(BuildContext context, Complex c, {required Widget 
     final w = f.mainCard(context, baseFor(c, f.id));
     if (w != null) out.add(HomeBlock('m:${f.id}', _mainNames[f.id] ?? f.name, f.icon, (_) => w));
   }
+  // 12-01 대표님: 「어디로 가세요?」 길찾기 칸도 홈에 한 칸으로 (버스 화면에 있던 것과 같은 모양·같은 테두리)
+  out.add(HomeBlock('w:go', '어디로 가세요? 길찾기', 'bus', (_) => GoBar(c: baseFor(c, 'bus'))));
   for (final f in at(Slot.half)) {
     out.add(HomeBlock('f:${f.id}', _cardNames[f.id] ?? f.name, f.icon, (_) => card(f), half: true));
   }

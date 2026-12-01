@@ -313,7 +313,7 @@ class _BusBadge extends StatelessWidget {
             bottom: 3,
             child: Container(
               alignment: Alignment.center,
-              padding: const EdgeInsets.only(left: 3, right: 7), // 오른쪽 앞 유리 자리만큼
+              padding: const EdgeInsets.only(left: 3, right: 8), // 오른쪽 앞 유리 자리만큼
               decoration: BoxDecoration(
                 color: col,
                 borderRadius: const BorderRadius.only(topLeft: Radius.circular(6), topRight: Radius.circular(8), bottomLeft: Radius.circular(4), bottomRight: Radius.circular(4)),
@@ -324,8 +324,14 @@ class _BusBadge extends StatelessWidget {
               ),
             ),
           ),
-          // 12-01 대표님: 앞 유리 — 아주 가는 흰 세로선, 위아래 반듯하게
-          Positioned(right: 3, top: 4, bottom: 7, child: Container(width: 1.6, decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.9), borderRadius: BorderRadius.circular(1)))),
+          // 12-01 대표님 그림: 앞 유리 — 앞쪽은 몸통 둥근 모서리를 따라가고(테두리는 아주 가늘게 남김), 뒤쪽은 수직·아래는 수평
+          Positioned(
+            right: 1,
+            top: 1,
+            width: 6,
+            height: 11,
+            child: Container(decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.92), borderRadius: const BorderRadius.only(topRight: Radius.circular(7), bottomRight: Radius.circular(1.5)))),
+          ),
           Positioned(left: 9, bottom: 0, child: Container(width: 7, height: 5, decoration: BoxDecoration(color: col, borderRadius: const BorderRadius.vertical(bottom: Radius.circular(4))))),
           Positioned(right: 9, bottom: 0, child: Container(width: 7, height: 5, decoration: BoxDecoration(color: col, borderRadius: const BorderRadius.vertical(bottom: Radius.circular(4))))),
         ]),
