@@ -335,12 +335,12 @@ class _GoPageState extends State<GoPage> {
       body: LayoutBuilder(builder: (context, box) {
         final w = box.maxWidth;
         final imgH = w * 388 / 1080;
-        final cardTop = math.max(top + 66, imgH * 0.47);
+        final cardTop = math.max(top + 84, imgH * 0.47 + 16); // 12-01 대표님: 위로 쏠림 → 제목·카드 조금 내림
         return Stack(children: [
           // 하늘 그림 머리 (아래쪽은 흰색으로 이어져 경계 없음)
           Positioned(top: 0, left: 0, right: 0, child: Image.asset('assets/art/go_head.jpg', width: w, fit: BoxFit.fitWidth)),
           Positioned(
-            top: top + 4,
+            top: top + 18,
             left: 4,
             right: 4,
             child: Row(children: [
@@ -369,7 +369,7 @@ class _GoPageState extends State<GoPage> {
   Widget _routeCard() => Container(
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(9),
+          borderRadius: BorderRadius.circular(kRadius),
           border: Border.all(color: const Color(0xFFE6F2EB)),
           boxShadow: const [BoxShadow(color: Color(0x1A289857), blurRadius: 24)],
         ),
@@ -389,9 +389,9 @@ class _GoPageState extends State<GoPage> {
               // 잘 보이는 바꾸기 버튼 (대표님 11-26)
               Material(
                 color: fromHere ? kBlue : Colors.white,
-                shape: StadiumBorder(side: BorderSide(color: kBlue.withValues(alpha: fromHere ? 1 : 0.7))),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5), side: BorderSide(color: kBlue.withValues(alpha: fromHere ? 1 : 0.7))),
                 child: InkWell(
-                  customBorder: const StadiumBorder(),
+                  customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
                   onTap: () => setState(() => fromHere = !fromHere),
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(11, 7, 14, 7),
@@ -449,7 +449,7 @@ class _GoPageState extends State<GoPage> {
       );
 
   // 찾기 전: 저장한 곳 · 자주 가는 곳(3D 아이콘) · 안내 띠
-  Widget _home() => ListView(padding: const EdgeInsets.fromLTRB(kPad, 22, kPad, 30), children: [
+  Widget _home() => ListView(padding: const EdgeInsets.fromLTRB(kPad, 34, kPad, 40), children: [
         if (favs.isNotEmpty) ...[
           _title(Icons.star_rounded, '저장한 곳', const Color(0xFFF5B400)),
           const SizedBox(height: 4),
@@ -457,16 +457,16 @@ class _GoPageState extends State<GoPage> {
           const SizedBox(height: 22),
         ],
         _title(Icons.location_on_rounded, '자주 가는 곳', kBlue),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
         LayoutBuilder(builder: (context, box) {
           final per = box.maxWidth >= 600 ? 8 : 4;
           const gap = 10.0;
           final tw = (box.maxWidth - gap * (per - 1)) / per;
           return Wrap(spacing: gap, runSpacing: gap, children: [
-            for (final k in _quick) SizedBox(width: tw, child: _QuickTile(k.$1, 'assets/art/go_${k.$2}.png', onTap: () => _quickFind(k.$1))),
+            for (final k in _quick) SizedBox(width: tw, child: _QuickTile(k.$1, k.$2 == 'subway' ? 'assets/icons/subway.png' : 'assets/art/go_${k.$2}.png', onTap: () => _quickFind(k.$1))), // 12-01: 지하철역 그림이 버스 모양이라 지하철 아이콘으로
           ]);
         }),
-        const SizedBox(height: 22),
+        const SizedBox(height: 34),
         _guide(),
       ]);
 
@@ -481,12 +481,12 @@ class _GoPageState extends State<GoPage> {
         const ink = Color(0xFF143723);
         final body = TextStyle(fontSize: narrow ? 12 : 12.5, color: kInk, height: 1.4);
         return Container(
-          decoration: BoxDecoration(color: const Color(0xFFEAFAF1), borderRadius: BorderRadius.circular(9)),
+          decoration: BoxDecoration(color: const Color(0xFFEAFAF1), borderRadius: BorderRadius.circular(kRadius)),
           clipBehavior: Clip.antiAlias,
           child: Stack(children: [
             Positioned(right: 0, bottom: 0, child: Image.asset('assets/art/go_city.png', height: narrow ? 62 : 86, opacity: const AlwaysStoppedAnimation(0.55))),
             Padding(
-              padding: EdgeInsets.fromLTRB(narrow ? 6 : 10, 16, 14, 16),
+              padding: EdgeInsets.fromLTRB(narrow ? 6 : 10, 24, 14, 24),
               child: Row(children: [
                 Image.asset('assets/art/go_map.png', width: narrow ? 76 : 100),
                 Container(width: 1, height: 64, color: const Color(0xFFCFE8D9), margin: EdgeInsets.symmetric(horizontal: narrow ? 10 : 14)),
@@ -597,20 +597,16 @@ class _QuickTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(kRadius),
         child: InkWell(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(kRadius),
           onTap: onTap,
           child: Container(
-            padding: const EdgeInsets.fromLTRB(4, 12, 4, 11),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFE6F2EB)),
-              boxShadow: const [BoxShadow(color: Color(0x14289857), blurRadius: 14)],
-            ),
+            padding: const EdgeInsets.fromLTRB(4, 17, 4, 15), // 12-01: 칸을 조금 키워 아래 빈 곳 배분
+            decoration: cardBox(),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Image.asset(img, width: 46, height: 46, filterQuality: FilterQuality.medium),
-              const SizedBox(height: 7),
+              Image.asset(img, width: 48, height: 48, filterQuality: FilterQuality.medium),
+              const SizedBox(height: 9),
               FittedBox(fit: BoxFit.scaleDown, child: Text(t, maxLines: 1, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: -0.4))),
             ]),
           ),
