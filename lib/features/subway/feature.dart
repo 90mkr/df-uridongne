@@ -16,7 +16,7 @@ import 'data.dart';
 import 'lines_page.dart';
 import '../../core/remote.dart';
 
-const _band = Color(0xFF20698A); // 지하철 카드 머리띠·테두리: 녹색에서 파랑 쪽 청록 (대표님 12-01 시안 색)
+const _band = Color(0xFF0E86A8); // 지하철 카드 머리띠·테두리: 녹색에서 파랑 쪽 청록 (대표님 12-01 시안 색)
 const _ink = Color(0xFF32AB64);
 
 class SubwayFeature extends Feature {
