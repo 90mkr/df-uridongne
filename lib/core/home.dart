@@ -624,7 +624,8 @@ class _TodayHeroState extends State<TodayHero> {
       behavior: HitTestBehavior.opaque,
       onTap: () => openFeature(context, f),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 18, 16, 16),
+        // 12-01 대표님: 위 줄(버스 정보)은 글자 높이만큼 내리고 큰 글은 올려서 둘 사이를 붙임, 아래 빈 곳도 줄임
+        padding: widget.bare ? const EdgeInsets.fromLTRB(20, 30, 16, 8) : const EdgeInsets.fromLTRB(20, 18, 16, 16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Container(
@@ -638,7 +639,7 @@ class _TodayHeroState extends State<TodayHero> {
             Flexible(child: Text(b.kicker, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: kBlue, fontWeight: FontWeight.w700))),
             const SizedBox(width: 60), // 오른쪽 위 점 자리
           ]),
-          const Spacer(),
+          if (widget.bare) const SizedBox(height: 12) else const Spacer(),
           Text.rich(
             TextSpan(children: [
               TextSpan(text: b.bold),
@@ -663,7 +664,7 @@ class _TodayHeroState extends State<TodayHero> {
     final greet = h < 6 ? '늦은 밤이에요' : h < 11 ? '좋은 아침이에요' : h < 17 ? '좋은 오후예요' : '편안한 저녁이에요';
     final bare = widget.bare;
     return Container(
-      height: bare ? 150 : 168,
+      height: bare ? 126 : 168,
       decoration: bare
           ? null
           : BoxDecoration(
@@ -723,7 +724,8 @@ class _TodayHeroState extends State<TodayHero> {
                   margin: const EdgeInsets.only(right: 5),
                   width: i == page ? 16 : 6,
                   height: 6,
-                  decoration: BoxDecoration(color: i == page ? kBlue : const Color(0x33000000), borderRadius: BorderRadius.circular(3)),
+                  // 12-01 대표님: 그림 위 점은 흰색
+                  decoration: BoxDecoration(color: bare ? (i == page ? Colors.white : const Color(0x99FFFFFF)) : (i == page ? kBlue : const Color(0x33000000)), borderRadius: BorderRadius.circular(3), boxShadow: bare ? const [BoxShadow(color: Color(0x33000000), blurRadius: 3)] : null),
                 ),
             ]),
           ),
