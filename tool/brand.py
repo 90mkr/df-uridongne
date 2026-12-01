@@ -1,5 +1,5 @@
 """자동 제작 때 앱 아이콘·첫 화면 색을 넣는다 (flutter create 다음에 실행). 사용: brand.py [web] [android]
-그림 원본: brand/ (대표님 11-28 니즈콕 「콕」+핀+손가락 아이콘)"""
+그림 원본: brand/ (대표님 12-02: 글자 없는 노란 핀+손가락 「콕」, 녹색 바탕 입체 아이콘)"""
 import os
 import re
 import shutil
