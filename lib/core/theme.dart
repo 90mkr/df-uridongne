@@ -15,7 +15,7 @@ const kSoft = Color(0xFFE8F5EE); // 아이콘 옅은 면 (녹색 계열)
 const kSoftGreen = Color(0xFFE7F6EE);
 const kSoftOrange = Color(0xFFFFEFE3);
 const kSoftYellow = Color(0xFFFFF4D6);
-const kBg = Color(0xFFF4F7F5); // 화면 바탕: 거의 흰 회색 (녹색 기운 아주 조금)
+const kBg = Colors.white; // 12-01 대표님: 화면 바탕 흰색 (녹색 기운 뺌)
 const kAppName = '니즈콕'; // 앱 이름 (11-26 요기콕 → 니즈콕, 11-28 → 우동콕, 11-30 다시 니즈콕 「필요한 걸 콕」 — 「우리동네 콕」 상표가 먼저 있고 발음도 니즈가 쉬움. 앱 고유 번호는 그대로)
 
 const kRadius = 8.0; // 12-01 대표님: 둥글기 전체 반으로
