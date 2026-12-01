@@ -622,7 +622,7 @@ class _TodayHeroState extends State<TodayHero> {
       clipBehavior: Clip.antiAlias,
       child: Stack(children: [
         // 12-01 대표님 그림: 밝은 아파트·공원 그림을 그대로, 글자 쪽(왼편)만 하얗게 풀고 글자는 진하게
-        Positioned.fill(child: artImage('assets/art/hero.jpg', fit: BoxFit.cover, alignment: const Alignment(0.8, 0.4), filterQuality: FilterQuality.medium)),
+        Positioned.fill(child: Opacity(opacity: 0.55, child: artImage('assets/art/hero.jpg', fit: BoxFit.cover, alignment: const Alignment(0.8, 0.4), filterQuality: FilterQuality.medium))), // 12-01 더 옅게, 파란 하늘 뺌
         const Positioned.fill(
           child: DecoratedBox(
             decoration: BoxDecoration(
