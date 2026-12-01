@@ -27,6 +27,18 @@ void toast(BuildContext context, String msg) {
 }
 
 // 굵은 말 + 가는 말 제목 (예: 「동네」 「전화번호부」)
+/// 아이콘 판 카드의 제목 — 앞 아이콘 없이 글만 연한 테두리 땅콩(알약)으로 (12-01 대표님: 아래 입체 아이콘과 겹쳐 정신없음)
+class PillTitle extends StatelessWidget {
+  final String bold, thin;
+  const PillTitle(this.bold, [this.thin = '']) : super();
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.fromLTRB(13, 5, 13, 5),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(40), border: Border.all(color: kCardLine)),
+        child: MixTitle(bold, thin, size: 14),
+      );
+}
+
 class MixTitle extends StatelessWidget {
   final String bold, thin;
   final double size;

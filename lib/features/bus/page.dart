@@ -300,7 +300,7 @@ class _BusPageState extends State<BusPage> {
       );
 
   Widget _stopCard(Stop s) => Container(
-        decoration: cardBox(r: 8),
+        decoration: cardBox(),
         padding: const EdgeInsets.fromLTRB(18, 16, 10, 16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -436,7 +436,7 @@ class _BusPageState extends State<BusPage> {
       borderRadius: BorderRadius.circular(8),
       onTap: () => openRoute(context, s, a),
       child: Container(
-        decoration: cardBox(r: 8),
+        decoration: cardBox(),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 10, 12),
@@ -631,7 +631,7 @@ class _BusPageState extends State<BusPage> {
       ]);
     }
     return Container(
-      decoration: cardBox(r: 8),
+      decoration: cardBox(),
       padding: const EdgeInsets.fromLTRB(16, 13, 6, 6),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [

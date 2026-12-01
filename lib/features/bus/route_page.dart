@@ -271,7 +271,7 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
     final line = [for (final r in list) if (r.pos != null) r.pos!];
     final selBus = buses.where((b) => b.vehicleNo == sel).firstOrNull;
     return Container(
-      decoration: cardBox(r: 8),
+      decoration: cardBox(),
       clipBehavior: Clip.antiAlias,
       child: Stack(children: [
         // 네이버 지도 (대표님 11-28: 노선 상세만 옛날 지도로 나옴 → 버스 화면과 같은 네이버 지도)
@@ -463,7 +463,7 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
       child: Text(a.routeNo, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.3, height: 1.2)),
     );
     return Container(
-      decoration: cardBox(r: 8),
+      decoration: cardBox(),
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [

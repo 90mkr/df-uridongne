@@ -358,7 +358,7 @@ class _MineState extends State<_Mine> {
       if (m != null) days.add((d, m));
     }
     return Container(
-      decoration: cardBox(r: 9),
+      decoration: cardBox(),
       padding: const EdgeInsets.fromLTRB(14, 16, 14, 8),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [

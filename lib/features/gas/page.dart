@@ -370,7 +370,7 @@ class _GasPageState extends State<GasPage> {
             : Center(
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                  decoration: cardBox(r: 10),
+                  decoration: cardBox(),
                   child: Text(list.isEmpty ? '이 반경엔 파는 곳이 없어요' : '가격을 누르면 주유소가 나와요 · ${list.length}곳', style: T.small),
                 ),
               ),

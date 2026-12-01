@@ -274,7 +274,7 @@ class _PostHomeState extends State<PostHome> {
 
   // 조회한 택배 목록 (흰 칸)
   Widget _list() => Container(
-        decoration: cardBox(r: 9),
+        decoration: cardBox(),
         padding: const EdgeInsets.fromLTRB(16, 4, 12, 4),
         child: Column(children: [
           for (final (i, p) in parcels.indexed) _ParcelRow(p: p, first: i == 0, onDone: () => _toggleDone(p), onRemove: () => _remove(p)),

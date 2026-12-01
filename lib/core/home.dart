@@ -371,12 +371,12 @@ class _IconRow extends StatelessWidget {
     return LayoutBuilder(builder: (context, box) {
       final w = (box.maxWidth / 4.5).clamp(64.0, 96.0);
       return Container(
-        decoration: cardBox(r: 10),
+        decoration: cardBox(),
         padding: const EdgeInsets.fromLTRB(0, 14, 0, 12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Padding(
             padding: EdgeInsets.only(left: 16, bottom: 10),
-            child: MixTitle('생활', '바로가기', size: 15),
+            child: PillTitle('생활', '바로가기'), // 12-01: 아이콘판 카드 제목은 땅콩
           ),
           SizedBox(
             height: w * 0.62 + 34,

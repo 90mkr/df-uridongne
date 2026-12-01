@@ -916,7 +916,7 @@ class _WritePageState extends State<_WritePage> {
         const SizedBox(height: 14),
         // 지금 기분 고르기 — 글 목록에 이 캐릭터가 얼굴로 나옴 (콕플 후기처럼)
         Container(
-          decoration: cardBox(r: 6),
+          decoration: cardBox(),
           padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
@@ -958,7 +958,7 @@ class _WritePageState extends State<_WritePage> {
         ]),
         const SizedBox(height: 14),
         Container(
-          decoration: cardBox(r: 6),
+          decoration: cardBox(),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
           child: TextField(
             controller: title,
@@ -969,7 +969,7 @@ class _WritePageState extends State<_WritePage> {
         ),
         const SizedBox(height: 10),
         Container(
-          decoration: cardBox(r: 6),
+          decoration: cardBox(),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
           child: TextField(
             controller: body,

@@ -1812,31 +1812,15 @@ class _LineHomeWidgetState extends State<LineHomeWidget> {
     if (l == null || strip.length < 2) return const SizedBox.shrink();
     final also = [for (final x in byName[mine] ?? const <SubLine>[]) if (x != l) x.name];
     // 가로 노선 띠는 뺌 — 한 줄 카드로 (대표님 11-27·28)
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(10),
-        onTap: _open,
-        child: Container(
-          decoration: cardBox(r: 10),
-          padding: const EdgeInsets.fromLTRB(kPad, 16, kPad - 4, 16),
-          child: Row(children: [
-            const LineIcon('subway', size: 40),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text.rich(TextSpan(children: [
-                  TextSpan(text: '우리 역 ', style: TextStyle(fontWeight: FontWeight.w800)),
-                  TextSpan(text: '노선도', style: TextStyle(fontWeight: FontWeight.w400)),
-                ]), style: TextStyle(fontSize: 16, letterSpacing: -0.5, color: kInk)),
-                const SizedBox(height: 3),
-                Text('$mine역 · ${[l.name, ...also].join(' · ')}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: kSub, letterSpacing: -0.3)),
-              ]),
-            ),
-            const Icon(Icons.chevron_right_rounded, size: 22, color: kSub),
-          ]),
-        ),
-      ),
+    // 12-01 대표님: 이 카드만 아이콘·글 크기가 따로 놂 → 다른 한 줄 카드(MainRowCard)와 똑같이
+    return MainRowCard(
+      icon: 'subway',
+      bold: '우리 역',
+      thin: '노선도',
+      sub: '$mine역 · ${[l.name, ...also].join(' · ')}',
+      subLines: 1,
+      trailing: const Icon(Icons.chevron_right_rounded, color: kSub),
+      onTap: _open,
     );
   }
 }

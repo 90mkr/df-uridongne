@@ -217,7 +217,7 @@ class PetTodayCard extends StatelessWidget {
     if (!light) return _hero(context, now, j, best, cats, f, t, dust, kidVal, kidSub);
     return Container(
       decoration: light
-          ? cardBox(r: 10)
+          ? cardBox()
           : BoxDecoration(
               gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF19A152), Color(0xFF10793C)]),
               borderRadius: BorderRadius.circular(10),

@@ -195,7 +195,7 @@ class _PetGuidePageState extends State<PetGuidePage> {
         padding: const EdgeInsets.symmetric(horizontal: kPad),
         child: Container(
           height: 42,
-          decoration: cardBox(r: 5),
+          decoration: cardBox(),
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Row(children: [
             const LineIcon('search', size: 20),
@@ -359,7 +359,7 @@ class PetGuideArticle extends StatelessWidget {
     switch ('${b['t']}') {
       case 'check':
         return Container(
-          decoration: cardBox(r: 6),
+          decoration: cardBox(),
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
           child: Column(children: [
             for (final x in _list(b['x']))
@@ -381,7 +381,7 @@ class PetGuideArticle extends StatelessWidget {
         ]);
       case 'warn':
         return Container(
-          decoration: cardBox(r: 6),
+          decoration: cardBox(),
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Row(children: [

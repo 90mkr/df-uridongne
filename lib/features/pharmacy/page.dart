@@ -839,7 +839,7 @@ class _PharmMapState extends State<_PharmMap> {
                       Container(
                         margin: const EdgeInsets.only(bottom: 2),
                         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                        decoration: cardBox(r: 4),
+                        decoration: cardBox(),
                         child: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
                       ),
                     _Pin(color: stateColor(p.stateBy(w)), on: p.id == sel),
@@ -860,7 +860,7 @@ class _PharmMapState extends State<_PharmMap> {
             : Center(
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                  decoration: cardBox(r: 10),
+                  decoration: cardBox(),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     const _Dot(kOpenC),
                     const Text(' 영업 중  ', style: T.tiny),
