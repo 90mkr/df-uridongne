@@ -463,7 +463,7 @@ class _GoPageState extends State<GoPage> {
           const gap = 10.0;
           final tw = (box.maxWidth - gap * (per - 1)) / per;
           return Wrap(spacing: gap, runSpacing: gap, children: [
-            for (final k in _quick) SizedBox(width: tw, child: _QuickTile(k.$1, k.$2 == 'subway' ? 'assets/icons/subway.png' : 'assets/art/go_${k.$2}.png', onTap: () => _quickFind(k.$1))), // 12-01: 지하철역 그림이 버스 모양이라 지하철 아이콘으로
+            for (final k in _quick) SizedBox(width: tw, child: _QuickTile(k.$1, 'assets/art/go_${k.$2}.png', onTap: () => _quickFind(k.$1))), // 12-01: 8개 모두 같은 입체 그림 한 벌(힉스필드)
           ]);
         }),
         const SizedBox(height: 34),
@@ -602,11 +602,11 @@ class _QuickTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(kRadius),
           onTap: onTap,
           child: Container(
-            padding: const EdgeInsets.fromLTRB(4, 17, 4, 15), // 12-01: 칸을 조금 키워 아래 빈 곳 배분
+            padding: const EdgeInsets.fromLTRB(4, 15, 4, 14), // 12-01: 칸을 조금 키워 아래 빈 곳 배분 (그림이 커진 만큼 여백 살짝 줄임)
             decoration: cardBox(),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Image.asset(img, width: 48, height: 48, filterQuality: FilterQuality.medium),
-              const SizedBox(height: 9),
+              Image.asset(img, width: 54, height: 54, filterQuality: FilterQuality.medium), // 12-01 대표님: 110% 크게
+              const SizedBox(height: 8),
               FittedBox(fit: BoxFit.scaleDown, child: Text(t, maxLines: 1, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: -0.4))),
             ]),
           ),
