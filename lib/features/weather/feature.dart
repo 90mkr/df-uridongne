@@ -641,7 +641,7 @@ const _tipSvg = <String, String>{
 };
 
 // 대표님이 고른 입체 아이콘 (11-26) — 있는 것은 그림으로, 나머지는 선 그림
-const _tipArt = {'umbrella', 'shirt', 'window'};
+const _tipArt = {'umbrella', 'shirt', 'window', 'mask', 'sun', 'thermo'}; // 12-02 대표님: 마스크·자외선·온도도 입체로
 
 class _TipIcon extends StatelessWidget {
   final String name;
@@ -984,7 +984,7 @@ class _AlarmCardState extends State<_AlarmCard> {
         decoration: cardBox(),
         padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
         child: Row(children: [
-          const LineIcon('bell', size: 24, fill: kSoftYellow),
+          Image.asset('assets/art/tip_bell.png', width: 30, height: 30, filterQuality: FilterQuality.medium), // 12-02: 입체 종
           const SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
