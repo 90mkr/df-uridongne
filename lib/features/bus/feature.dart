@@ -226,7 +226,7 @@ class _HomeCardState extends State<_HomeCard> {
                         width: 44,
                         height: 44,
                         alignment: Alignment.center,
-                        child: const LineIcon('bus', size: 32),
+                        child: Image.asset('assets/icons/w/bus.png', width: 30, height: 30, filterQuality: FilterQuality.medium), // 12-01 진한 바탕엔 흰 선 아이콘
                       ),
                       const SizedBox(width: 11),
                       Expanded(
