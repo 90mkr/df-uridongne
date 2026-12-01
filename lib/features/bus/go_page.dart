@@ -335,11 +335,11 @@ class _GoPageState extends State<GoPage> {
       backgroundColor: Colors.white,
       body: LayoutBuilder(builder: (context, box) {
         final w = box.maxWidth;
-        final imgH = w * 388 / 1080;
-        final cardTop = math.max(top + 84, imgH * 0.47 + 16); // 12-01 대표님: 위로 쏠림 → 제목·카드 조금 내림
+        final imgH = w * 560 / 1344; // 12-01: 입체 애니메이션풍 교통 마을 그림
+        final cardTop = math.max(top + 84, imgH * 0.86); // 그림(버스·터미널)이 카드에 가리지 않게 그 아래부터 // 12-01 대표님: 위로 쏠림 → 제목·카드 조금 내림
         return Stack(children: [
           // 하늘 그림 머리 (아래쪽은 흰색으로 이어져 경계 없음)
-          Positioned(top: 0, left: 0, right: 0, child: Image.asset('assets/art/go_head.jpg', width: w, fit: BoxFit.fitWidth)),
+          Positioned(top: 0, left: 0, right: 0, child: Opacity(opacity: 0.85, child: Image.asset('assets/art/go_head.jpg', width: w, fit: BoxFit.fitWidth))),
           Positioned(
             top: top + 18,
             left: 4,

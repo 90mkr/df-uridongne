@@ -21,17 +21,17 @@ class BusHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
     return Container(
-      height: top + (art ? (trailing != null ? 128 : 92) : 64),
+      height: top + (art ? (trailing != null ? 136 : 104) : 64),
       decoration: const BoxDecoration(
-        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white, Color(0xFFEDFAF2)]),
+        color: Colors.white, // 12-01: 녹색 바탕 빼고 흰색
       ),
       child: Stack(children: [
         // 홈 카드와 같은 그림을 아주 옅게 (대표님 12-01) — 글자 쪽은 하얗게 풀고 글자는 진하게
-        if (art) Positioned.fill(child: IgnorePointer(child: Opacity(opacity: 0.5, child: artImage('assets/art/bus_bg.jpg', fit: BoxFit.cover, alignment: const Alignment(1, 0.35))))),
+        if (art) Positioned.fill(child: IgnorePointer(child: Opacity(opacity: 0.78, child: artImage('assets/art/bus_bg.jpg', fit: BoxFit.cover, alignment: Alignment.bottomRight)))), // 12-01: 입체 애니메이션풍 정류장 그림
         if (art)
           const Positioned.fill(
             child: IgnorePointer(
-              child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xF2FFFFFF), Color(0xB3FFFFFF), Color(0x00FFFFFF)], stops: [0, 0.45, 0.8]))),
+              child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xF2FFFFFF), Color(0x99FFFFFF), Color(0x00FFFFFF)], stops: [0, 0.32, 0.55]))),
             ),
           ),
         Positioned(

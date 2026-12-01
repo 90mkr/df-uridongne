@@ -311,13 +311,13 @@ class _Page extends StatelessWidget {
       backgroundColor: kBg,
       body: Column(children: [
         SizedBox(
-          height: top + 120,
+          height: top + 136,
           child: Stack(children: [
             // 홈 카드와 같은 그림을 아주 옅게 (대표님 12-01)
             const Positioned.fill(child: ColoredBox(color: Colors.white)),
-            Positioned.fill(child: Opacity(opacity: 0.5, child: artImage('assets/art/subway_bg.jpg', fit: BoxFit.cover, alignment: Alignment.bottomRight))),
+            Positioned.fill(child: Opacity(opacity: 0.78, child: artImage('assets/art/subway_bg.jpg', fit: BoxFit.cover, alignment: Alignment.bottomRight))), // 12-01: 입체 애니메이션풍 역 그림 (배경이라 살짝 옅게)
             const Positioned.fill(
-              child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xF2FFFFFF), Color(0xB3FFFFFF), Color(0x00FFFFFF)], stops: [0, 0.45, 0.8]))),
+              child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xF2FFFFFF), Color(0x99FFFFFF), Color(0x00FFFFFF)], stops: [0, 0.32, 0.55]))),
             ),
             Positioned(
               left: 0,
@@ -383,8 +383,9 @@ class _Page extends StatelessWidget {
                         padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                           Container(
-                            padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
-                            decoration: BoxDecoration(color: lineColor(s.line).withValues(alpha: 0.08), borderRadius: BorderRadius.circular(5)), // 12-01: 노선 색으로 은은하게
+                            padding: const EdgeInsets.fromLTRB(2, 2, 4, 10),
+                            // 12-01 대표님: 색 띠가 층층이 겹쳐 혼잡 → 역 이름 줄은 흰 바탕 + 아래 옅은 줄 (색은 아래 역 띠에만)
+                            decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFE8EDEA)))),
                             child: Row(children: [
                               Container(
                                 width: 22,
@@ -398,7 +399,7 @@ class _Page extends StatelessWidget {
                                 child: Text.rich(
                                   TextSpan(children: [
                                     TextSpan(text: '${s.name}역 ', style: const TextStyle(fontWeight: FontWeight.w800, color: kInk)),
-                                    TextSpan(text: s.line, style: TextStyle(fontWeight: FontWeight.w600, color: Color.lerp(lineColor(s.line), kInk, 0.35), fontSize: 12.5)),
+                                    TextSpan(text: s.line, style: const TextStyle(fontWeight: FontWeight.w600, color: kSub, fontSize: 12.5)),
                                   ]),
                                   style: const TextStyle(fontSize: 15, letterSpacing: -0.4),
                                 ),
