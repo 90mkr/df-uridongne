@@ -98,7 +98,7 @@ class _HomeCardState extends State<_HomeCard> {
     // 대표님 시안(11-24): 보라 머리띠 + 오른쪽 전철 그림 + 흰 「시간표」 단추, 흰 판이 둥글게 겹침, 아래 안내는 옅은 상자
     // 모서리까지 깔끔하게 잘리도록: 그림자 상자 > 둥글게 자르기 > 흰 바탕 > 누르기
     return Container(
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), boxShadow: [BoxShadow(color: const Color(0xFF6A5AE0).withValues(alpha: 0.16), blurRadius: 16)]),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: kLine), boxShadow: kShadow),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(10),
         child: Material(
@@ -108,11 +108,11 @@ class _HomeCardState extends State<_HomeCard> {
             child: Stack(children: [
               Container(
                 height: 104,
-                decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF7E6BE7), Color(0xFF8571EE)])),
+                decoration: const BoxDecoration(color: Colors.white),
                 child: Stack(children: [
                   // 대표님 사진(11-24) 깔고, 글자 쪽(왼쪽)만 색 필터
-                  Positioned.fill(child: artImage('assets/art/subway_bg.jpg', fit: BoxFit.cover, alignment: const Alignment(0.7, 0.1), filterQuality: FilterQuality.medium)),
-                  const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xF26A55DC), Color(0xC27E6BE7), Color(0x2E7E6BE7)], stops: [0, 0.45, 0.8])))),
+                  Positioned.fill(child: Opacity(opacity: 0.42, child: artImage('assets/art/subway_bg.jpg', fit: BoxFit.cover, alignment: const Alignment(1, 0.35), filterQuality: FilterQuality.medium))),
+                  const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xF2FFFFFF), Color(0x99FFFFFF), Color(0x00FFFFFF)], stops: [0, 0.42, 0.78])))),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(14, 0, 12, 16),
                     child: Row(children: [
@@ -120,23 +120,22 @@ class _HomeCardState extends State<_HomeCard> {
                         width: 44,
                         height: 44,
                         alignment: Alignment.center,
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(6)),
                         child: const LineIcon('subway', size: 32),
                       ),
                       const SizedBox(width: 11),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-                          const Text('가까운 역 지하철', style: TextStyle(fontSize: 18, color: Colors.white, fontWeight: FontWeight.w800, letterSpacing: -0.5, height: 1.2)),
+                          const Text('가까운 역 지하철', style: TextStyle(fontSize: 18, color: kInk, fontWeight: FontWeight.w800, letterSpacing: -0.5, height: 1.2)),
                           const SizedBox(height: 2),
                           Row(children: [
-                            const Icon(Icons.place_rounded, size: 13, color: Colors.white),
+                            const Icon(Icons.place_rounded, size: 13, color: kSub),
                             const SizedBox(width: 2),
                             Flexible(
                               child: Text(
                                 s == null ? '역을 찾고 있어요' : '${s.name}역 · ${s.line} · ${distText(meters(widget.c.pos, s.pos))}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 12, color: Color(0xF2FFFFFF), height: 1.3),
+                                style: const TextStyle(fontSize: 12, color: kSub, height: 1.3),
                               ),
                             ),
                           ]),
@@ -144,7 +143,7 @@ class _HomeCardState extends State<_HomeCard> {
                       ),
                       Container(
                         padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8)),
+                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8), border: Border.all(color: kLine)),
                         child: const Row(mainAxisSize: MainAxisSize.min, children: [
                           Text('시간표', style: TextStyle(fontSize: 12, color: _ink, fontWeight: FontWeight.w800)),
                           Icon(Icons.chevron_right_rounded, color: _ink, size: 18),
