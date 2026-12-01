@@ -542,7 +542,31 @@ Future<void> openCar(BuildContext context) => showSheet(context, (ctx) {
               context: ctx,
               builder: (d) => GestureDetector(onTap: () => Navigator.pop(d), child: InteractiveViewer(child: Image.memory(ph, fit: BoxFit.contain))),
             ),
-            child: ClipRRect(borderRadius: BorderRadius.circular(5), child: Image.memory(ph, height: 170, width: double.infinity, fit: BoxFit.cover)),
+            // 12-01 대표님: 넓게 잘라 보이면 기둥 번호가 잘림 → 잘라내지 않고 사진 전체를 원래 비율로 (너무 길면 화면 절반 높이까지, 눌러서 크게)
+            child: Stack(children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(5),
+                child: Container(
+                  width: double.infinity,
+                  color: const Color(0xFFF2F4F3),
+                  constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.5),
+                  child: Image.memory(ph, fit: BoxFit.contain),
+                ),
+              ),
+              Positioned(
+                right: 8,
+                bottom: 8,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(color: const Color(0x99000000), borderRadius: BorderRadius.circular(5)),
+                  child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(Icons.zoom_in_rounded, size: 14, color: Colors.white),
+                    SizedBox(width: 3),
+                    Text('크게 보기', style: TextStyle(fontSize: 11, color: Colors.white, fontWeight: FontWeight.w600)),
+                  ]),
+                ),
+              ),
+            ]),
           ),
         ],
         const SizedBox(height: 6),
