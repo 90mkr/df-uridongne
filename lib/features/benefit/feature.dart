@@ -14,7 +14,7 @@ class BenefitFeature extends Feature {
   @override
   String get name => '지원금·혜택';
   @override
-  String get icon => 'public'; // 전용 아이콘은 본부에 요청 (requests/benefit-1125-…)
+  String get icon => 'benefit'; // 전용 아이콘은 본부에 요청 (requests/benefit-1125-…)
   @override
   Slot get slot => Slot.tool;
   @override
