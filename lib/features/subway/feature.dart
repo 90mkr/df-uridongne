@@ -136,10 +136,11 @@ class _HomeCardState extends State<_HomeCard> {
 
 // 호선 색 (네이버 지하철 노선도 색에 맞춤)
 Color lineColor(String line) {
-  if (line.contains('인천1')) return const Color(0xFF5AA6DE); // 12-01 대표님: 보라 기운 빼고 맑은 하늘 파랑 (keep-color)
+  // 12-01 대표님 둘째: 위 머리가 녹색 그림으로 바뀌어 파랑이 따로 놂 → 그림 나무 색에 맞춘 노란 기 도는 연두 (keep-color)
+  if (line.contains('인천1')) return const Color(0xFF84B848); // keep-color
   if (line.contains('인천2')) return const Color(0xFFF5A251);
   if (line.contains('수인') || line.contains('분당')) return const Color(0xFFF5A200);
-  return const Color(0xFF5AA6DE); // keep-color
+  return const Color(0xFF84B848); // keep-color
 }
 
 String lineShort(String line) => line.replaceAll('호선', '').replaceAll('수인분당선', '수인분당').replaceAll('선', '');
@@ -159,7 +160,7 @@ class StationPeanut extends StatelessWidget {
     Widget half(String t, bool left) => Expanded(
           child: Container(
             decoration: BoxDecoration(
-              color: t.isEmpty ? const Color(0xFFEFF2F6) : col.withValues(alpha: 0.85),
+              color: t.isEmpty ? const Color(0xFFF1F4EF) : col.withValues(alpha: 0.85),
               borderRadius: BorderRadius.horizontal(left: Radius.circular(left ? 17 : 0), right: Radius.circular(left ? 0 : 17)),
             ),
           ),

@@ -555,7 +555,7 @@ class _TopBand extends StatelessWidget {
             child: ShaderMask(
               blendMode: BlendMode.dstIn,
               shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF000000), Color(0x00000000)], stops: [0.82, 1]).createShader(r),
-              child: _Breathe(child: artImage('assets/art/hero.jpg', fit: BoxFit.cover, alignment: Alignment.bottomRight, filterQuality: FilterQuality.medium)),
+              child: const _LiveHero(),
             ),
           ),
           Center(
@@ -566,6 +566,25 @@ class _TopBand extends StatelessWidget {
           ),
         ]);
       });
+}
+
+// 12-01 대표님: 단지 그림 속 사람·강아지가 살짝 걷고 나무가 흔들림 (힉스필드로 만든 움직이는 그림, 끝과 처음이 같아 이음매 없이 돌아감)
+// 움직이는 그림이 준비되기 전엔 정지 그림을 그대로 보여 줘 빈 화면이 없음
+class _LiveHero extends StatelessWidget {
+  const _LiveHero();
+  @override
+  Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
+        artImage('assets/art/hero.jpg', fit: BoxFit.cover, alignment: Alignment.bottomRight, filterQuality: FilterQuality.medium),
+        Image.asset(
+          'assets/art/hero_live.webp',
+          fit: BoxFit.cover,
+          alignment: Alignment.bottomRight,
+          filterQuality: FilterQuality.medium,
+          gaplessPlayback: true,
+          frameBuilder: (_, child, frame, sync) => frame == null && !sync ? const SizedBox.shrink() : child,
+          errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+        ),
+      ]);
 }
 
 class _Breathe extends StatefulWidget {
