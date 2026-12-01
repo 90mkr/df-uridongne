@@ -196,7 +196,7 @@ class _HereFrameState extends State<HereFrame> {
           return Stack(children: [
             // 알약이 목록 맨 아래를 가리지 않게 아래 여백을 더 준다
             MediaQuery(
-              data: MediaQuery.of(context).copyWith(padding: MediaQuery.of(context).padding.copyWith(bottom: MediaQuery.of(context).padding.bottom + 64)),
+              data: MediaQuery.of(context).copyWith(padding: MediaQuery.of(context).padding.copyWith(bottom: MediaQuery.of(context).padding.bottom + 44)),
               child: KeyedSubtree(key: ValueKey(c.id), child: widget.builder(context, c)),
             ),
             Positioned(
@@ -207,7 +207,8 @@ class _HereFrameState extends State<HereFrame> {
                 top: false,
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: 14),
-                  child: Center(child: BaseSwitch(home: widget.home)), // 머리 단추와 같은 모양, 글자는 풀어서 (대표님 11-28)
+                  // 12-02 대표님: 아래 단추가 너무 큼 → 홈 머리 단추처럼 작게 (떠 있으니 옅은 그림자만)
+                  child: Center(child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), boxShadow: kShadow), child: BaseSwitch(home: widget.home, compact: true))),
                 ),
               ),
             ),

@@ -245,7 +245,7 @@ class _WeatherPageState extends State<_WeatherPage> {
               RefreshIndicator(
               onRefresh: () => _load(force: true),
               child: ListView(
-                padding: EdgeInsets.fromLTRB(kPad, (math.min(MediaQuery.sizeOf(context).width, 720) * 0.135).clamp(52.0, 100.0), kPad, 30),
+                padding: EdgeInsets.fromLTRB(kPad, (math.min(MediaQuery.sizeOf(context).width, 720) * 0.135).clamp(52.0, 100.0), kPad, MediaQuery.of(context).padding.bottom + 24),
                 children: [
                   if (w!.alert != null) ...[_AlertBar(a: w!.alert!), const SizedBox(height: 14)],
                   _Now(w: w!, c: widget.c),
