@@ -303,14 +303,14 @@ class _BusBadge extends StatelessWidget {
   // 12-01 대표님: 유리 빛 빼고, 바퀴도 몸통과 같은 단색, 크기는 전보다 80%
   @override
   Widget build(BuildContext context) => SizedBox(
-        width: 58,
-        height: 27,
+        width: 50,
+        height: 23,
         child: Stack(children: [
           Positioned(
             left: 0,
             right: 0,
             top: 0,
-            bottom: 4,
+            bottom: 3,
             child: Container(
               alignment: Alignment.center,
               padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -320,12 +320,12 @@ class _BusBadge extends StatelessWidget {
               ),
               child: FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text(no, maxLines: 1, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.3, height: 1.1)),
+                child: Text(no, maxLines: 1, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.3, height: 1.1)),
               ),
             ),
           ),
-          Positioned(left: 10, bottom: 1, child: Container(width: 8, height: 6, decoration: BoxDecoration(color: col, borderRadius: const BorderRadius.vertical(bottom: Radius.circular(4))))),
-          Positioned(right: 10, bottom: 1, child: Container(width: 8, height: 6, decoration: BoxDecoration(color: col, borderRadius: const BorderRadius.vertical(bottom: Radius.circular(4))))),
+          Positioned(left: 9, bottom: 0, child: Container(width: 7, height: 5, decoration: BoxDecoration(color: col, borderRadius: const BorderRadius.vertical(bottom: Radius.circular(4))))),
+          Positioned(right: 9, bottom: 0, child: Container(width: 7, height: 5, decoration: BoxDecoration(color: col, borderRadius: const BorderRadius.vertical(bottom: Radius.circular(4))))),
         ]),
       );
 }
@@ -339,7 +339,7 @@ class _Row extends StatelessWidget {
     final a = r.first, n = r.next;
     final col = _typeColor(a.type);
     return SizedBox(
-      height: 52,
+      height: 43, // 12-01: 세 줄이 전의 두 줄 반 높이
       child: Row(children: [
         // 노선 번호: 종류 색 작은 버스 모양 + 흰 글자
         _BusBadge(a.routeNo, col),
@@ -349,10 +349,10 @@ class _Row extends StatelessWidget {
         ),
         // 도착 시간: 옅은 녹색 알약 + 버스 아이콘
         Container(
-          padding: const EdgeInsets.fromLTRB(10, 5, 12, 5),
+          padding: const EdgeInsets.fromLTRB(9, 3, 10, 3),
           decoration: BoxDecoration(color: const Color(0xFFEAF6EF), borderRadius: BorderRadius.circular(7)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Text(_ago(a.minsText), style: TextStyle(fontSize: hot ? 17 : 15.5, fontWeight: FontWeight.w800, letterSpacing: -0.4, color: hot ? kBlue : kInk)),
+                        Text(_ago(a.minsText), style: TextStyle(fontSize: hot ? 14.5 : 13.5, fontWeight: FontWeight.w800, letterSpacing: -0.4, color: hot ? kBlue : kInk)),
           ]),
         ),
       ]),
@@ -372,7 +372,7 @@ class _FavRow extends StatelessWidget {
     final col = _typeColor('${a?.type ?? m['t'] ?? ''}');
     final no = a?.routeNo ?? '${m['no'] ?? ''}';
     return SizedBox(
-      height: 52,
+      height: 43,
       child: Row(children: [
         _BusBadge(no, col),
         const SizedBox(width: 12),
@@ -382,10 +382,10 @@ class _FavRow extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         Container(
-          padding: const EdgeInsets.fromLTRB(10, 5, 12, 5),
+          padding: const EdgeInsets.fromLTRB(9, 3, 10, 3),
           decoration: BoxDecoration(color: const Color(0xFFEAF6EF), borderRadius: BorderRadius.circular(7)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Text(a == null ? '–' : _ago(a!.minsText), style: TextStyle(fontSize: hot ? 17 : 15.5, fontWeight: FontWeight.w800, letterSpacing: -0.4, color: hot && a != null ? kBlue : kInk)),
+                        Text(a == null ? '–' : _ago(a!.minsText), style: TextStyle(fontSize: hot ? 14.5 : 13.5, fontWeight: FontWeight.w800, letterSpacing: -0.4, color: hot && a != null ? kBlue : kInk)),
           ]),
         ),
       ]),
@@ -399,7 +399,7 @@ class _Ghost extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
         height: 46,
         child: Row(children: [
-          Container(width: 58, height: 26, decoration: BoxDecoration(color: kBg, borderRadius: BorderRadius.circular(4))),
+          Container(width: 50, height: 22, decoration: BoxDecoration(color: kBg, borderRadius: BorderRadius.circular(4))),
           const SizedBox(width: 10),
           Expanded(child: Container(height: 10, margin: const EdgeInsets.only(right: 60), decoration: BoxDecoration(color: kBg, borderRadius: BorderRadius.circular(5)))),
           Container(width: 40, height: 16, decoration: BoxDecoration(color: kBg, borderRadius: BorderRadius.circular(5))),
