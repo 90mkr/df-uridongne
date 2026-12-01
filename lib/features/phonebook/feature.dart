@@ -186,7 +186,8 @@ class _PhonebookPageState extends State<PhonebookPage> {
     // 대표님 시안(11-24) 참고: 위 하늘색 띠 + 큰 전화번호부 그림, 흰 판이 둥글게 올라옴, 업종은 옅은 칸 4개씩
     return Scaffold(
       backgroundColor: Colors.white,
-      body: ListView(padding: EdgeInsets.zero, children: [
+      // 12-01 대표님: 맨 아래 「우리 가게 등록하기」가 기준 단추에 가려짐 → 아래 여백(기준 단추 높이만큼)
+      body: ListView(padding: EdgeInsets.only(bottom: MediaQuery.of(context).padding.bottom + 24), children: [
         // 12-01 대표님: 위 배경 그림·하늘색 띠 모두 빼고 제목만, 높이 확 줄임
         Padding(
           padding: EdgeInsets.fromLTRB(Navigator.of(context).canPop() ? 4 : kPad, MediaQuery.of(context).padding.top + 8, kPad, 4),
@@ -357,29 +358,3 @@ class _PhonebookPageState extends State<PhonebookPage> {
   }
 }
 
-// 위 띠 오른쪽 옅은 건물 줄 (시안 느낌)
-class _Skyline extends CustomPainter {
-  const _Skyline();
-  @override
-  void paint(Canvas c, Size s) {
-    final p = Paint()..color = const Color(0x1A1ECC66);
-    final w = s.width, h = s.height;
-    final bs = [(0.0, 0.55, 0.16), (0.14, 0.8, 0.14), (0.3, 0.45, 0.12), (0.44, 0.95, 0.16), (0.62, 0.6, 0.12), (0.76, 0.75, 0.13), (0.9, 0.5, 0.1)];
-    for (final (x, ht, bw) in bs) {
-      c.drawRRect(RRect.fromRectAndCorners(Rect.fromLTWH(x * w, h * (1 - ht), bw * w, h * ht), topLeft: const Radius.circular(2), topRight: const Radius.circular(2)), p);
-    }
-    final win = Paint()..color = const Color(0x261ECC66);
-    for (final (x, ht, bw) in bs) {
-      for (var yy = h * (1 - ht) + 8; yy < h - 8; yy += 12) {
-        for (var xx = x * w + 5; xx < (x + bw) * w - 6; xx += 9) {
-          c.drawRect(Rect.fromLTWH(xx, yy, 4, 5), win);
-        }
-      }
-    }
-    final g = Paint()..color = const Color(0x3346B86A);
-    c.drawOval(Rect.fromLTWH(w * 0.5, h - 26, 60, 34), g);
-  }
-
-  @override
-  bool shouldRepaint(_) => false;
-}

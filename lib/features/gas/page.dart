@@ -104,7 +104,7 @@ class _GasPageState extends State<GasPage> {
               ? Column(children: [_head(false), const Expanded(child: _Empty())])
               : showMap
                   ? Column(children: [_head(true), _pickers(inner, compact: true), Expanded(child: _map(d, list))])
-                  : ListView(padding: EdgeInsets.zero, children: [
+                  : ListView(padding: EdgeInsets.only(bottom: MediaQuery.of(context).padding.bottom + 24), children: [
                       _head(true),
                       _pickers(inner),
                       inner(Padding(

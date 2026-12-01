@@ -306,7 +306,7 @@ class _ChargerPageState extends State<ChargerPage> {
     final cheap = cheapId;
     return RefreshIndicator(
       onRefresh: _live,
-      child: ListView(padding: EdgeInsets.zero, children: [
+      child: ListView(padding: EdgeInsets.only(bottom: MediaQuery.of(context).padding.bottom + 24), children: [
         _head(),
         inner(Padding(
           padding: const EdgeInsets.fromLTRB(kPad, 4, kPad, 30),

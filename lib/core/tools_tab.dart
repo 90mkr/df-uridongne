@@ -129,7 +129,7 @@ class _AppSettings extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = complex.value;
-    final items = <(IconData, String, VoidCallback?)>[
+    final items = <(String, String, VoidCallback?)>[
       (_flatHome, '홈 꾸미기', c == null ? null : () => openHomeEditFor(context, c)),
       (_flatApt, '우리 단지', () => pickComplex(context)),
       (_flatBell, '알림 설정', c == null ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => BoardNotiPage(c: c)))),
