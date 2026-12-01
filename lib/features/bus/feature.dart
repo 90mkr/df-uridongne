@@ -12,6 +12,7 @@ import '../../core/feature.dart';
 import '../../core/here.dart';
 import '../../core/icons.dart';
 import '../../core/theme.dart';
+import '../../core/ui.dart';
 import 'data.dart';
 import 'page.dart';
 import '../../core/remote.dart';
@@ -213,86 +214,28 @@ class _HomeCardState extends State<_HomeCard> {
         ],
       ]);
     }
-    // 12-01 대표님: 그림 빼고 진한 녹색 머리띠 + 흰 글자, 머리띠 색이 바깥 테두리로 타고 내려옴
-    // 대표님 시안(11-24): 진한 파랑 머리띠 + 오른쪽 정류장·버스 그림 + 흰 「실시간」 단추, 흰 판이 둥글게 겹쳐 올라옴
-    // 모서리까지 깔끔하게 잘리도록: 그림자 상자 > 둥글게 자르기 > 흰 바탕 > 누르기
-    return Container(
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(7), boxShadow: kShadow),
-      foregroundDecoration: BoxDecoration(borderRadius: BorderRadius.circular(7), border: Border.all(color: _band)), // 테두리를 위에 그려 흰 판에 가려지지 않게
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(7),
-        child: Material(
-          color: Colors.white,
-          child: InkWell(
-            onTap: () => openFeature(context, f),
-            child: Stack(children: [
-              Container(
-                height: 78, // 12-01 대표님: 위아래 여백 반으로 (104 → 78)
-                decoration: const BoxDecoration(color: _band),
-                child: Stack(children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 0, 12, 10),
-                    child: Row(children: [
-                      Container(
-                        width: 44,
-                        height: 44,
-                        alignment: Alignment.center,
-                        child: Image.asset('assets/icons/w/bus.png', width: 30, height: 30, filterQuality: FilterQuality.medium), // 12-01 진한 바탕엔 흰 선 아이콘
-                      ),
-                      const SizedBox(width: 11),
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-                          const Text('단지 앞 버스', style: TextStyle(fontSize: 18, color: Colors.white, fontWeight: FontWeight.w800, letterSpacing: -0.5, height: 1.2)),
-                          const SizedBox(height: 2),
-                          Row(children: [
-                            Icon(favRows.isNotEmpty ? Icons.star_rounded : Icons.place_rounded, size: 13, color: Color(0xD9FFFFFF)),
-                            const SizedBox(width: 2),
-                            Flexible(
-                              child: Text(
-                                favRows.isNotEmpty
-                                    ? '즐겨찾기 버스 ${favRows.length}개'
-                                    : s == null
-                                        ? (loading ? '정류장을 찾고 있어요' : '800m 안에 정류장 없음')
-                                        : '${c.isHere ? '지금 위치 · ' : ''}${s.name} · ${distText(meters(c.pos, s.pos))}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 12, color: Color(0xD9FFFFFF), height: 1.3),
-                              ),
-                            ),
-                          ]),
-                        ]),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(5)), // 12-01 대표님: 선 없이 흰색만 · 바깥 7과 맞춘 5
-                        child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                          Text('실시간', style: TextStyle(fontSize: 12, color: _band, fontWeight: FontWeight.w800)),
-                          Icon(Icons.chevron_right_rounded, color: _band, size: 18),
-                        ]),
-                      ),
-                    ]),
-                  ),
-                ]),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(top: 68),
-                child: Container(
-                  decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(6))),
-                  padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
-                  child: body,
-                ),
-              ),
-            ]),
-          ),
-        ),
-      ),
+    // 12-01 대표님 1안: 진한 머리띠 걷고 연한 머리 + 입체 버스가 카드 위로 톡 튀어나옴, 첫 도착을 크게
+    final sub = favRows.isNotEmpty
+        ? '즐겨찾기 버스 ${favRows.length}개'
+        : s == null
+            ? (loading ? '정류장을 찾고 있어요' : '800m 안에 정류장 없음')
+            : '${c.isHere ? '지금 위치 · ' : ''}${s.name} · ${distText(meters(c.pos, s.pos))}';
+    return TransitCard(
+      icon: 'bus',
+      tint: const Color(0xFFF1F8F4),
+      bold: '단지 앞',
+      thin: '버스',
+      sub: sub,
+      subIcon: favRows.isNotEmpty ? Icons.star_rounded : Icons.place_rounded,
+      action: '실시간',
+      onTap: () => openFeature(context, f),
+      body: body,
     );
   }
 
   Widget _msg(String t) => SizedBox(height: 120, child: Center(child: Text(t, style: T.small)));
 }
 
-const _band = Color(0xFF14804A); // 버스 카드 머리띠·테두리 진한 녹색
 
 // 노선 종류 색 (광역 빨강 · 간선 파랑 · 지선 초록 · 그 밖 파랑)
 // 12-01 대표님: 빨강·파랑은 너무 튀어서 녹색 둘레의 가까운 색으로만 변화 (간선 녹색 · 지선 청록 · 광역 올리브)
@@ -358,7 +301,7 @@ class _Row extends StatelessWidget {
     final a = r.first, n = r.next;
     final col = _typeColor(a.type);
     return SizedBox(
-      height: 43, // 12-01: 세 줄이 전의 두 줄 반 높이
+      height: hot ? 50 : 43, // 12-01: 첫 줄만 조금 높게 (큰 도착 시간)
       child: Row(children: [
         // 노선 번호: 종류 색 작은 버스 모양 + 흰 글자
         _BusBadge(a.routeNo, col),
@@ -368,10 +311,10 @@ class _Row extends StatelessWidget {
         ),
         // 도착 시간: 옅은 녹색 알약 + 버스 아이콘
         Container(
-          padding: const EdgeInsets.fromLTRB(9, 3, 10, 3),
-          decoration: BoxDecoration(color: const Color(0xFFEAF6EF), borderRadius: BorderRadius.circular(5)),
+          padding: EdgeInsets.fromLTRB(hot ? 11 : 9, hot ? 5 : 3, hot ? 12 : 10, hot ? 5 : 3),
+          decoration: BoxDecoration(color: hot ? kBlue : const Color(0xFFF2F5F3), borderRadius: BorderRadius.circular(5)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Text(_ago(a.minsText), style: TextStyle(fontSize: hot ? 14.5 : 13.5, fontWeight: FontWeight.w800, letterSpacing: -0.4, color: hot ? kBlue : kInk)),
+                        Text(_ago(a.minsText), style: TextStyle(fontSize: hot ? 17 : 13.5, fontWeight: FontWeight.w800, letterSpacing: -0.4, color: hot ? Colors.white : kInk)),
           ]),
         ),
       ]),
@@ -391,7 +334,7 @@ class _FavRow extends StatelessWidget {
     final col = _typeColor('${a?.type ?? m['t'] ?? ''}');
     final no = a?.routeNo ?? '${m['no'] ?? ''}';
     return SizedBox(
-      height: 43,
+      height: hot ? 50 : 43,
       child: Row(children: [
         _BusBadge(no, col),
         const SizedBox(width: 12),
@@ -401,10 +344,10 @@ class _FavRow extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         Container(
-          padding: const EdgeInsets.fromLTRB(9, 3, 10, 3),
-          decoration: BoxDecoration(color: const Color(0xFFEAF6EF), borderRadius: BorderRadius.circular(5)),
+          padding: EdgeInsets.fromLTRB(hot ? 11 : 9, hot ? 5 : 3, hot ? 12 : 10, hot ? 5 : 3),
+          decoration: BoxDecoration(color: hot && a != null ? kBlue : const Color(0xFFF2F5F3), borderRadius: BorderRadius.circular(5)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Text(a == null ? '–' : _ago(a!.minsText), style: TextStyle(fontSize: hot ? 14.5 : 13.5, fontWeight: FontWeight.w800, letterSpacing: -0.4, color: hot && a != null ? kBlue : kInk)),
+                        Text(a == null ? '–' : _ago(a!.minsText), style: TextStyle(fontSize: hot && a != null ? 17 : 13.5, fontWeight: FontWeight.w800, letterSpacing: -0.4, color: hot && a != null ? Colors.white : kInk)),
           ]),
         ),
       ]),

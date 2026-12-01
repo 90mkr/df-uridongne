@@ -16,7 +16,6 @@ import 'data.dart';
 import 'lines_page.dart';
 import '../../core/remote.dart';
 
-const _band = Color(0xFF0E86A8); // 지하철 카드 머리띠·테두리: 녹색에서 파랑 쪽 청록 (대표님 12-01 시안 색)
 const _ink = Color(0xFF32AB64);
 
 class SubwayFeature extends Feature {
@@ -96,72 +95,17 @@ class _HomeCardState extends State<_HomeCard> {
               ],
             ]);
     }
-    // 대표님 시안(11-24): 보라 머리띠 + 오른쪽 전철 그림 + 흰 「시간표」 단추, 흰 판이 둥글게 겹침, 아래 안내는 옅은 상자
-    // 모서리까지 깔끔하게 잘리도록: 그림자 상자 > 둥글게 자르기 > 흰 바탕 > 누르기
-    return Container(
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(7), boxShadow: kShadow),
-      foregroundDecoration: BoxDecoration(borderRadius: BorderRadius.circular(7), border: Border.all(color: _band)), // 머리띠 색 테두리
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(7),
-        child: Material(
-          color: Colors.white,
-          child: InkWell(
-            onTap: () => openFeature(context, widget.f),
-            child: Stack(children: [
-              Container(
-                height: 78, // 12-01 대표님: 버스와 같게 — 그림 빼고 청록 머리띠 + 흰 글자, 위아래 여백 반
-                decoration: const BoxDecoration(color: _band),
-                child: Stack(children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 0, 12, 10),
-                    child: Row(children: [
-                      Container(
-                        width: 44,
-                        height: 44,
-                        alignment: Alignment.center,
-                        child: Image.asset('assets/icons/w/subway.png', width: 30, height: 30, filterQuality: FilterQuality.medium),
-                      ),
-                      const SizedBox(width: 11),
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-                          const Text('가까운 역 지하철', style: TextStyle(fontSize: 18, color: Colors.white, fontWeight: FontWeight.w800, letterSpacing: -0.5, height: 1.2)),
-                          const SizedBox(height: 2),
-                          Row(children: [
-                            const Icon(Icons.place_rounded, size: 13, color: Color(0xD9FFFFFF)),
-                            const SizedBox(width: 2),
-                            Flexible(
-                              child: Text(
-                                s == null ? '역을 찾고 있어요' : '${s.name}역 · ${s.line} · ${distText(meters(widget.c.pos, s.pos))}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 12, color: Color(0xD9FFFFFF), height: 1.3),
-                              ),
-                            ),
-                          ]),
-                        ]),
-                      ),
-                      // 12-01 대표님: 단추를 위쪽(머리띠 높이의 약 3/5 위)으로 올려 아래 전철 그림과 안 겹치게
-                      Transform.translate(
-                        offset: Offset.zero, // 그림이 빠져 가운데로
-                        child: Container(
-                        padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(5)), // 12-01 대표님: 선 없이 흰색만 · 바깥 7과 맞춘 5
-                        child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                          Text('시간표', style: TextStyle(fontSize: 12, color: _band, fontWeight: FontWeight.w800)),
-                          Icon(Icons.chevron_right_rounded, color: _band, size: 18),
-                        ]),
-                      ),
-                      ),
-                    ]),
-                  ),
-                ]),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(top: 68),
-                child: Container(
-                  decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(6))),
-                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    // 12-01 대표님 1안: 버스와 같은 틀 — 연한 머리 + 입체 전철이 카드 위로 톡, 진한 머리띠 걷음
+    return TransitCard(
+      icon: 'subway',
+      tint: const Color(0xFFEFF7FA),
+      bold: '가까운 역',
+      thin: '지하철',
+      sub: s == null ? '역을 찾고 있어요' : '${s.name}역 · ${s.line} · ${distText(meters(widget.c.pos, s.pos))}',
+      action: '시간표',
+      onTap: () => openFeature(context, widget.f),
+      body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const SizedBox(height: 6),
                     if (s != null)
                       // 노선 띠: 동그라미 번호 + 노선 이름
                       Container(
@@ -182,15 +126,9 @@ class _HomeCardState extends State<_HomeCard> {
                         ]),
                       ),
                     body,
-                    if (s != null) _NaverLink(s: s),
-                    const SizedBox(height: 2),
-                  ]),
-                ),
-              ),
-            ]),
-          ),
-        ),
-      ),
+        if (s != null) _NaverLink(s: s),
+        const SizedBox(height: 2),
+      ]),
     );
   }
 }

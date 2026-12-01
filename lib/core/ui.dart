@@ -368,3 +368,78 @@ class MainValue extends StatelessWidget {
         if (label.isNotEmpty) Text(label, style: T.tiny),
       ]);
 }
+
+// 12-01 대표님 1안: 버스·지하철 홈 카드 공통 틀 — 흰 카드 + 아주 연한 머리 + 입체 아이콘이 카드 위로 톡 튀어나옴
+// (진한 머리띠는 아래 아이콘들에 밀리고 색이 넓어 걷어 냄. 색은 첫 도착 같은 한 곳에만)
+class TransitCard extends StatelessWidget {
+  final String icon, bold, thin, sub, action;
+  final IconData subIcon;
+  final Color tint;
+  final VoidCallback onTap;
+  final Widget body;
+  final Widget? actionWidget;
+  const TransitCard({
+    super.key,
+    required this.icon,
+    required this.bold,
+    required this.thin,
+    required this.sub,
+    required this.action,
+    required this.onTap,
+    required this.body,
+    this.subIcon = Icons.place_rounded,
+    this.tint = const Color(0xFFF1F8F4),
+    this.actionWidget,
+  });
+  @override
+  Widget build(BuildContext context) => Stack(clipBehavior: Clip.none, children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: shadowWrap(Material(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(kRadius),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              child: Ink(
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(kRadius), border: Border.all(color: kCardLine)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Container(
+                    height: 64,
+                    margin: const EdgeInsets.all(1),
+                    decoration: BoxDecoration(color: tint, borderRadius: const BorderRadius.vertical(top: Radius.circular(kRadius - 1))),
+                    padding: const EdgeInsets.fromLTRB(78, 0, 12, 0),
+                    child: Row(children: [
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+                          MixTitle(bold, thin, size: 17),
+                          const SizedBox(height: 2),
+                          Row(children: [
+                            Icon(subIcon, size: 13, color: kSub),
+                            const SizedBox(width: 2),
+                            Flexible(child: Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: kSub, height: 1.3))),
+                          ]),
+                        ]),
+                      ),
+                      const SizedBox(width: 8),
+                      actionWidget ??
+                          Container(
+                            padding: const EdgeInsets.fromLTRB(11, 6, 5, 6),
+                            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(5), border: Border.all(color: kCardLine)),
+                            child: Row(mainAxisSize: MainAxisSize.min, children: [
+                              Text(action, style: const TextStyle(fontSize: 12, color: kBlue, fontWeight: FontWeight.w800)),
+                              const Icon(Icons.chevron_right_rounded, color: kBlue, size: 18),
+                            ]),
+                          ),
+                    ]),
+                  ),
+                  Padding(padding: const EdgeInsets.fromLTRB(14, 6, 14, 4), child: body),
+                ]),
+              ),
+            ),
+          )),
+        ),
+        // 입체 아이콘: 카드 윗선을 넘어 살짝 올라옴 (누르기는 카드가 받음)
+        Positioned(left: 12, top: -4, child: IgnorePointer(child: LineIcon(icon, size: 58))),
+      ]);
+}
