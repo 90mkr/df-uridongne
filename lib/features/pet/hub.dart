@@ -283,10 +283,12 @@ class PetTodayCard extends StatelessWidget {
       _HeroStat(Icons.medical_services_outlined, '우리 아이', kidVal, kidSub, const Color(0xFFF0FBF5), const Color(0xFF3DB16D), onKids),
     ];
     return Container(
+      // 12-01 대표님: 녹색 면적이 넓어 강함 → 따뜻한 아이보리 바탕, 녹색은 강조 낱말·값에만
       decoration: BoxDecoration(
-        color: const Color(0xFF12B36D),
-        borderRadius: BorderRadius.circular(10),
-        boxShadow: [BoxShadow(color: const Color(0xFF10793C).withValues(alpha: 0.14), blurRadius: 18)],
+        color: const Color(0xFFF6F1E6),
+        borderRadius: BorderRadius.circular(kRadius),
+        border: Border.all(color: const Color(0xFFDCD3C0)),
+        boxShadow: kShadow,
       ),
       clipBehavior: Clip.antiAlias,
       child: Stack(children: [
@@ -304,18 +306,18 @@ class PetTodayCard extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('${head ?? '오늘의 반려 생활'} · ${now.month}월 ${now.day}일 ${_wd[now.weekday - 1]}요일',
-                        maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Color(0xE6FFFFFF), fontWeight: FontWeight.w500)),
+                        maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Color(0xFF8A7F6A), fontWeight: FontWeight.w500)),
                     const SizedBox(height: 8),
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
                       child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                        Text(lead, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.8, height: 1.2)),
+                        Text(lead, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: kInk, letterSpacing: -0.8, height: 1.2)),
                         CustomPaint(
                           foregroundPainter: _Squiggle(),
                           child: Padding(
                             padding: const EdgeInsets.only(bottom: 5),
-                            child: Text(hot, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Color(0xFFFFD84D), letterSpacing: -0.8, height: 1.2)),
+                            child: Text(hot, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: kBlue, letterSpacing: -0.8, height: 1.2)),
                           ),
                         ),
                       ]),
@@ -323,11 +325,11 @@ class PetTodayCard extends StatelessWidget {
                     const SizedBox(height: 10),
                     Container(
                       padding: const EdgeInsets.fromLTRB(10, 5, 14, 5),
-                      decoration: BoxDecoration(border: Border.all(color: const Color(0xCCFFFFFF)), borderRadius: BorderRadius.circular(10), color: const Color(0x1AFFFFFF)),
+                      decoration: BoxDecoration(border: Border.all(color: const Color(0xFFDCD3C0)), borderRadius: BorderRadius.circular(14), color: const Color(0xB3FFFFFF)),
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        const Icon(Icons.schedule_rounded, size: 13, color: Colors.white),
+                        const Icon(Icons.schedule_rounded, size: 13, color: kBlue),
                         const SizedBox(width: 5),
-                        Flexible(child: Text(pill, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Colors.white, fontWeight: FontWeight.w600))),
+                        Flexible(child: Text(pill, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: kInk, fontWeight: FontWeight.w600))),
                       ]),
                     ),
                   ]),
@@ -390,11 +392,11 @@ class _HeroStat extends StatelessWidget {
   const _HeroStat(this.icon, this.label, this.value, this.sub, this.bg, this.color, this.onTap);
   @override
   Widget build(BuildContext context) => Material(
-        color: bg,
-        borderRadius: BorderRadius.circular(7),
+        color: Colors.white, // 12-01: 칸마다 다른 옅은 색 빼고 흰 칸 (값 색만 남김)
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5), side: const BorderSide(color: Color(0xFFE6DFCF))),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(7),
+          borderRadius: BorderRadius.circular(5),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(8, 9, 6, 9),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -430,7 +432,7 @@ class _Squiggle extends CustomPainter {
       p.quadraticBezierTo(x + step / 2, y + (i.isEven ? -3 : 3), x + step, y);
     }
     canvas.drawPath(p, Paint()
-      ..color = const Color(0xFFFFD84D)
+      ..color = const Color(0xFFF2C84B)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.2
       ..strokeCap = StrokeCap.round);
