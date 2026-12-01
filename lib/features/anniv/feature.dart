@@ -144,133 +144,93 @@ class _AnnivPageState extends State<AnnivPage> {
     if (mounted) setState(() {});
   }
 
-  static const _bgTop = Color(0xFFF5FCF8), _bgBottom = Color(0xFFE6F8ED);
-
-  // 대표님 시안(11-25): 위 달력·선물 그림(아래 끝은 바탕에 녹임) · 종류별 옅은 빛 칸 · 가장 가까운 날은 파란 테두리 + 「D-DAY」 알약
+  // 12-01 대표님: 녹색으로 도배 X — 흰 바탕에 녹색은 포인트만. 위 그림 빼고, 종류 그림은 입체 한 벌로
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
     final up = upcoming(now);
     final top = MediaQuery.of(context).padding.top;
-    final w = MediaQuery.of(context).size.width;
-    final artH = w < 600 ? w / 3 + top * 0.4 : 260.0 + top;
     return Scaffold(
-      backgroundColor: _bgTop,
+      backgroundColor: Colors.white,
       floatingActionButton: Container(
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), boxShadow: const [BoxShadow(color: Color(0x40118943), blurRadius: 16)]),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(28), boxShadow: kShadow),
         child: Material(
-          color: Colors.transparent,
+          color: kBlue,
+          borderRadius: BorderRadius.circular(28),
           child: InkWell(
             onTap: () => _edit(),
             borderRadius: BorderRadius.circular(28),
-            child: Ink(
-              height: 56,
-              padding: const EdgeInsets.fromLTRB(20, 0, 26, 0),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF34B068), Color(0xFF108541)]),
-                borderRadius: BorderRadius.circular(28),
-              ),
-              child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(Icons.add_rounded, color: Colors.white, size: 26),
-                SizedBox(width: 8),
-                Text('기념일 등록', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.3)),
+            child: const Padding(
+              padding: EdgeInsets.fromLTRB(18, 14, 22, 14),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.add_rounded, color: Colors.white, size: 22),
+                SizedBox(width: 6),
+                Text('기념일 등록', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.3)),
               ]),
             ),
           ),
         ),
       ),
-      body: DecoratedBox(
-        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [_bgTop, _bgBottom])),
-        child: Stack(children: [
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 0,
-            height: artH,
-            child: ClipRect(
-            child: Stack(fit: StackFit.expand, children: [
-              Positioned(left: 0, right: 0, top: 0, bottom: 2, child: artImage('assets/art/anniv_bg.jpg', fit: BoxFit.cover, alignment: w < 600 ? Alignment.bottomCenter : const Alignment(1, 0.3), filterQuality: FilterQuality.medium)),
-              // 아래 끝을 바탕색으로 덮어 녹임 (사진 끝 줄이 남지 않게 — 페이드 효과 대신 덮개)
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color.lerp(_bgTop, _bgBottom, (artH / MediaQuery.of(context).size.height).clamp(0.0, 1.0))!.withValues(alpha: 0), Color.lerp(_bgTop, _bgBottom, (artH / MediaQuery.of(context).size.height).clamp(0.0, 1.0))!.withValues(alpha: 0), Color.lerp(_bgTop, _bgBottom, (artH / MediaQuery.of(context).size.height).clamp(0.0, 1.0))!, Color.lerp(_bgTop, _bgBottom, (artH / MediaQuery.of(context).size.height).clamp(0.0, 1.0))!], stops: const [0, 0.55, 0.88, 1]),
-                ),
-              ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: ListView(padding: EdgeInsets.fromLTRB(kPad, top + 6, kPad, 100), children: [
+            Row(children: [
+              IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded, size: 26, color: kInk)),
+              const SizedBox(width: 2),
+              const LineIcon('anniv', size: 32), // 입체 케이크
+              const SizedBox(width: 8),
+              const Text('기념일', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, letterSpacing: -0.7, color: kInk)),
             ]),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 2, 0, 0),
+              child: Text(canNotify ? '챙길 날을 미리 알려 드려요.' : '알림은 휴대폰 앱에서만 울려요.', style: const TextStyle(fontSize: 12.5, color: kSub)),
             ),
-          ),
-          Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 720),
-              child: ListView(padding: EdgeInsets.fromLTRB(kPad, top + 6, kPad, 100), children: [
-                Row(children: [
-                  IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded, size: 26, color: kInk)),
-                  const SizedBox(width: 2),
-                  const Icon(Icons.calendar_month_outlined, size: 30, color: kInk),
-                  const SizedBox(width: 10),
-                  const Text('기념일', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.7, color: kInk)),
+            const SizedBox(height: 18),
+            if (up.isEmpty)
+              Container(
+                padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 20),
+                decoration: cardBox(),
+                child: const Column(children: [
+                  LineIcon('anniv', size: 56),
+                  SizedBox(height: 12),
+                  MixTitle('챙길 날을', '등록해 보세요', size: 17),
+                  SizedBox(height: 6),
+                  Text('음력도 해마다 양력 날짜로 바꿔서 알려 드려요', style: T.small, textAlign: TextAlign.center),
                 ]),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 4, 0, 0),
-                  child: Text(canNotify ? '챙길 날을 미리 알려 드려요.' : '알림은 휴대폰 앱에서만 울려요.', style: const TextStyle(fontSize: 12.5, color: Color(0xFF3F4756))),
-                ),
-                SizedBox(height: w < 600 ? (artH * 0.9 - top - 80).clamp(14.0, 100.0) : 120),
-                if (up.isEmpty)
-                  Container(
-                    padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 20),
-                    decoration: cardBox(),
-                    child: const Column(children: [
-                      LineIcon('anniv', size: 56),
-                      SizedBox(height: 12),
-                      MixTitle('챙길 날을', '등록해 보세요', size: 17),
-                      SizedBox(height: 6),
-                      Text('음력도 해마다 양력 날짜로 바꿔서 알려 드려요', style: T.small, textAlign: TextAlign.center),
+              )
+            else
+              for (var i = 0; i < up.length; i++) ...[
+                _Item(a: up[i].$1, d: up[i].$2, now: now, first: i == 0, onTap: () => _edit(up[i].$1)),
+                const SizedBox(height: 10),
+              ],
+            const SizedBox(height: 6),
+            Container(
+              padding: const EdgeInsets.fromLTRB(14, 12, 16, 12),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(kRadius), border: Border.all(color: const Color(0xFFDCE6E0))),
+              child: const Row(children: [
+                Icon(Icons.info_outline_rounded, size: 20, color: kBlue),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text.rich(
+                    TextSpan(children: [
+                      TextSpan(text: '알림은 이 휴대폰에만 저장돼요. ', style: TextStyle(fontWeight: FontWeight.w700, color: kInk)),
+                      TextSpan(text: '휴대폰을 바꾸면 다시 등록해 주세요.', style: TextStyle(color: kSub)),
                     ]),
-                  )
-                else
-                  for (var i = 0; i < up.length; i++) ...[
-                    _Item(a: up[i].$1, d: up[i].$2, now: now, first: i == 0, onTap: () => _edit(up[i].$1)),
-                    const SizedBox(height: 12),
-                  ],
-                const SizedBox(height: 4),
-                Container(
-                  padding: const EdgeInsets.fromLTRB(12, 12, 16, 12),
-                  decoration: BoxDecoration(color: const Color(0xFFE6F7ED), borderRadius: BorderRadius.circular(9)),
-                  child: Row(children: [
-                    Container(
-                      width: 34,
-                      height: 34,
-                      decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                      child: const Icon(Icons.info_rounded, size: 20, color: kBlue),
-                    ),
-                    const SizedBox(width: 12),
-                    const Expanded(
-                      child: Text.rich(
-                        TextSpan(children: [
-                          TextSpan(text: '알림은 이 휴대폰에만 저장돼요.\n', style: TextStyle(fontWeight: FontWeight.w700, color: kInk)),
-                          TextSpan(text: '휴대폰을 바꾸면 다시 등록해 주세요.', style: TextStyle(color: Color(0xFF5A6475))),
-                        ]),
-                        style: TextStyle(fontSize: 12.5, height: 1.45),
-                      ),
-                    ),
-                  ]),
+                    style: TextStyle(fontSize: 12, height: 1.45),
+                  ),
                 ),
               ]),
             ),
-          ),
-        ]),
+          ]),
+        ),
       ),
     );
   }
 }
 
-// 종류별 그림·빛 (대표님 시안에서 오려 낸 그림)
-const _kindLook = {
-  '기타': ('star', [Color(0xFFF6FDF9), Color(0xFFE9FAF0)], Color(0xFFE1F8EB), Color(0xFF1D8649)),
-  '생일': ('cake', [Color(0xFFFFF7F8), Color(0xFFFDE9EC)], Color(0xFFFCDDE2), Color(0xFFC6283E)),
-  '제사': ('bowl', [Color(0xFFF4FBF7), Color(0xFFE2F4EA)], Color(0xFFD6EFE1), Color(0xFF1C8A5A)),
-  '기념일': ('rings', [Color(0xFFFFFBF2), Color(0xFFFDF1DC)], Color(0xFFFCE7C4), Color(0xFFB0581A)),
-};
+// 종류별 입체 그림 (12-01 힉스필드 한 벌)
+const _kindArt = {'기타': 'star', '생일': 'cake', '제사': 'bowl', '기념일': 'rings'};
 
 class _Item extends StatelessWidget {
   final Anniv a;
@@ -283,75 +243,47 @@ class _Item extends StatelessWidget {
     final n = dday(d, now);
     final nth = a.nth(d);
     const wd = ['월', '화', '수', '목', '금', '토', '일'];
-    final look = _kindLook[a.kind] ?? _kindLook['기타']!;
+    final art = _kindArt[a.kind] ?? 'star';
     final narrow = MediaQuery.of(context).size.width < 380;
-    final hot = first; // 가장 가까운 날
+    final hot = first; // 가장 가까운 날만 녹색 포인트
     final dd = ddayText(n);
-    return Container(
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(11), boxShadow: [BoxShadow(color: hot ? const Color(0x26118943) : const Color(0x12124F2B), blurRadius: 16)]),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(11),
-          onTap: onTap,
-          child: Ink(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: look.$2),
-              borderRadius: BorderRadius.circular(11),
-              border: Border.all(color: hot ? const Color(0xFF70E9A2) : Colors.white),
-            ),
-            padding: EdgeInsets.fromLTRB(12, 12, narrow ? 10 : 14, 12),
-            child: Row(children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(9),
-                child: artImage('assets/art/an_${look.$1}.png', width: narrow ? 52 : 60, height: narrow ? 52 : 60, fit: BoxFit.cover, filterQuality: FilterQuality.medium),
-              ),
-              SizedBox(width: narrow ? 10 : 14),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                  Container(
-                    padding: const EdgeInsets.fromLTRB(9, 2, 9, 3),
-                    decoration: BoxDecoration(color: look.$3, borderRadius: BorderRadius.circular(6)),
-                    child: Text(a.kind, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: look.$4)),
-                  ),
-                  const SizedBox(height: 4),
-                  Text('${a.title}${nth != null && nth > 0 ? ' · ${a.kind == '생일' ? '$nth번째' : '$nth주년'}' : ''}',
-                      maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: narrow ? 16.5 : 18.5, fontWeight: FontWeight.w800, letterSpacing: -0.6, color: kInk)),
-                  const SizedBox(height: 2),
-                  Text('${d.year}.${d.month}.${d.day} (${wd[d.weekday - 1]})${a.lunar ? ' · 음력 ${a.month}월 ${a.day}일' : ''}',
-                      maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: narrow ? 12 : 13, color: const Color(0xFF5A6475))),
-                ]),
-              ),
-              const SizedBox(width: 6),
-              Stack(clipBehavior: Clip.none, children: [
-                Container(
-                  padding: EdgeInsets.symmetric(horizontal: narrow ? 12 : 16, vertical: 8),
-                  decoration: BoxDecoration(
-                    gradient: hot ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF34B068), Color(0xFF118943)]) : null,
-                    color: hot ? null : look.$3,
-                    borderRadius: BorderRadius.circular(11),
-                  ),
-                  child: Text(dd, style: TextStyle(fontSize: narrow ? 16 : 19, fontWeight: FontWeight.w800, color: hot ? Colors.white : kInk, letterSpacing: -0.3)),
-                ),
-                // 가장 가까운 날: 오른쪽 위 반짝 선 세 개
-                if (hot)
-                  Positioned(
-                    right: -6,
-                    top: -16,
-                    child: Transform.rotate(
-                      angle: 0.5,
-                      child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                        for (final h in [8.0, 12.0, 8.0])
-                          Container(width: 2.5, height: h, margin: const EdgeInsets.symmetric(horizontal: 2), decoration: BoxDecoration(color: kBlue, borderRadius: BorderRadius.circular(2))),
-                      ]),
-                    ),
-                  ),
-              ]),
-            ]),
+    return shadowWrap(Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(kRadius),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(kRadius),
+        onTap: onTap,
+        child: Ink(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(kRadius),
+            border: Border.all(color: hot ? kBlue : kCardLine),
           ),
+          padding: EdgeInsets.fromLTRB(12, 12, narrow ? 10 : 14, 12),
+          child: Row(children: [
+            artImage('assets/art/an_$art.png', width: narrow ? 50 : 58, height: narrow ? 50 : 58, fit: BoxFit.contain, filterQuality: FilterQuality.medium),
+            SizedBox(width: narrow ? 10 : 14),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                Text(a.kind, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: kSub)),
+                const SizedBox(height: 1),
+                Text('${a.title}${nth != null && nth > 0 ? ' · ${a.kind == '생일' ? '$nth번째' : '$nth주년'}' : ''}',
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: narrow ? 16 : 17.5, fontWeight: FontWeight.w800, letterSpacing: -0.6, color: kInk)),
+                const SizedBox(height: 2),
+                Text('${d.year}.${d.month}.${d.day} (${wd[d.weekday - 1]})${a.lunar ? ' · 음력 ${a.month}월 ${a.day}일' : ''}',
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: narrow ? 12 : 12.5, color: kSub)),
+              ]),
+            ),
+            const SizedBox(width: 6),
+            Container(
+              padding: EdgeInsets.symmetric(horizontal: narrow ? 10 : 13, vertical: 7),
+              decoration: BoxDecoration(color: hot ? kBlue : const Color(0xFFF2F5F3), borderRadius: BorderRadius.circular(5)),
+              child: Text(dd, style: TextStyle(fontSize: narrow ? 15 : 17, fontWeight: FontWeight.w800, color: hot ? Colors.white : kInk, letterSpacing: -0.3)),
+            ),
+          ]),
         ),
       ),
-    );
+    ));
   }
 }
 
