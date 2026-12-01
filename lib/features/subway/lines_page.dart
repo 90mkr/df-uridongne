@@ -98,7 +98,82 @@ Future<List<SubLine>> linesOf(String region) async {
       [for (final s in (x['s'] as List? ?? const [])) if (s is List && s.length >= 3) ('${s[0]}', LatLng((s[1] as num).toDouble(), (s[2] as num).toDouble()))],
     ));
   }
-  if (out.isNotEmpty) _cache[region] = out;
+  final fixed = await _withKric(region, out);
+  if (fixed.isNotEmpty) _cache[region] = fixed;
+  return fixed;
+}
+
+// ---------------- 철도산업정보센터(KRIC) 역 순서로 노선 선을 다시 긋기 (대표님 12-01) ----------------
+// 예전 선은 역 위치만으로 「가장 짧게 잇는 선」을 어림해 갈래·순서가 틀릴 때가 있었다.
+// 서버가 하루 한 번 받아 둔 공식 역 순서(kric_routes.json)가 있으면 그 순서대로 역을 이어 선을 만든다.
+// → 노선도 선·노선 띠·출발→도착 경로가 모두 이 순서를 따른다. 열쇠는 서버에만 있고 앱은 저장본만 읽는다.
+const _kricRegion = {'capital': '01', 'busan': '02', 'daegu': '03', 'gwangju': '04', 'daejeon': '05'};
+Map? _kricAll;
+
+String _nm(String s) {
+  var n = s.replaceAll(RegExp(r'\(.*?\)'), '').replaceAll(' ', '').trim();
+  if (n.length > 2 && n.endsWith('역')) n = n.substring(0, n.length - 1);
+  return n;
+}
+
+Future<List<SubLine>> _withKric(String region, List<SubLine> lines) async {
+  final code = _kricRegion[region];
+  if (code == null || lines.isEmpty) return lines;
+  try {
+    _kricAll ??= (await getJson('${dataBase}subway/kric_routes.json')) as Map?;
+  } catch (_) {
+    _kricAll = const {};
+  }
+  final regs = (_kricAll?['regions'] as Map?)?[code];
+  if (regs is! List) return lines;
+  // KRIC 노선(갈래마다) 역 이름 순서
+  final routes = <List<String>>[];
+  final routeLine = <int, String>{};
+  for (final ln in regs) {
+    if (ln is! Map) continue;
+    for (final r in (ln['routes'] as List? ?? const [])) {
+      if (r is! Map) continue;
+      final st = [for (final n in (r['st'] as List? ?? const [])) _nm('$n')];
+      if (st.length >= 2) {
+        routeLine[routes.length] = '${ln['ln']}';
+        routes.add(st);
+      }
+    }
+  }
+  final out = <SubLine>[];
+  for (final l in lines) {
+    final pos = <String, LatLng>{for (final s in l.stations) _nm(s.$1): s.$2};
+    // 이 호선 역과 가장 많이 겹치는 KRIC 선(같은 선의 갈래는 모두)
+    var bestLn = '', bestHit = 0;
+    for (var i = 0; i < routes.length; i++) {
+      final hit = routes[i].where(pos.containsKey).length;
+      if (hit > bestHit) {
+        bestHit = hit;
+        bestLn = routeLine[i]!;
+      }
+    }
+    // 같은 선 코드가 운영사마다 나뉘어 있으면(4호선·서해선·7호선 등) 모두 합쳐 몇 역이 맞는지 본다
+    final cover = <String>{
+      for (var i = 0; i < routes.length; i++)
+        if (routeLine[i] == bestLn) ...routes[i].where(pos.containsKey),
+    };
+    if (bestHit < 3 || cover.length < pos.length * 0.6) {
+      out.add(l); // 맞는 KRIC 선이 없으면 예전 선 그대로
+      continue;
+    }
+    final paths = <List<LatLng>>[];
+    for (var i = 0; i < routes.length; i++) {
+      // 고른 선 + 이 호선 역이 대부분인 다른 선 (예: 1호선은 KRIC 에서 경부·경인·경원선 등으로 나뉨)
+      final hit = routes[i].where(pos.containsKey).length;
+      if (routeLine[i] != bestLn && !(hit >= 3 && hit >= routes[i].length * 0.7)) continue;
+      final pts = [for (final n in routes[i]) if (pos[n] != null) pos[n]!];
+      if (pts.length < 2) continue;
+      // 2호선처럼 도는 노선: 끝역과 첫역이 가까우면 이어 고리로
+      if (pts.length > 20 && const Distance().as(LengthUnit.Meter, pts.first, pts.last) < 2500) pts.add(pts.first);
+      paths.add(pts);
+    }
+    out.add(paths.isEmpty ? l : SubLine(l.name, l.color, paths, l.stations));
+  }
   return out;
 }
 
@@ -1247,6 +1322,16 @@ Future<void> _openStation(String name, String line, LatLng p) async {
   await launchUrl(Uri.parse('https://map.kakao.com/link/search/$q'), mode: LaunchMode.externalApplication);
 }
 
+// KTX·일반 기차: 카카오맵 대중교통 길찾기 화면 (앱이 없으면 웹)
+Future<void> _openTrain() async {
+  if (!kIsWeb) {
+    try {
+      if (await launchUrl(Uri.parse('kakaomap://route?by=PUBLICTRANSIT'), mode: LaunchMode.externalApplication)) return;
+    } catch (_) {}
+  }
+  await launchUrl(Uri.parse('https://map.kakao.com/?target=traffic'), mode: LaunchMode.externalApplication);
+}
+
 // 우리 단지 → 이 역 대중교통 길찾기 (길찾기 칸과 같은 방식)
 Future<void> _route(Complex c, String to, LatLng p) async {
   final sn = Uri.encodeComponent(c.name), dn = Uri.encodeComponent(to);
@@ -1342,6 +1427,16 @@ class _RoutePanel extends StatelessWidget {
         ]),
         if (from != null && to != null && r == null)
           const Padding(padding: EdgeInsets.only(top: 10), child: Text('두 역을 잇는 길을 찾지 못했어요 (다른 권역이거나 자료가 없어요)', style: T.small)),
+        // KTX·일반 기차역은 도시철도 자료에 없음 → 카카오맵 대중교통 길찾기로 (대표님 12-01)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: _openTrain,
+            style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 4), visualDensity: VisualDensity.compact, foregroundColor: kSub),
+            icon: const Icon(Icons.train_rounded, size: 16),
+            label: const Text('KTX·기차는 카카오맵에서 찾기', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+          ),
+        ),
         if (r != null) ...[
           const SizedBox(height: 14),
           // 결과는 카드 하나로 떼어 보여 줌 — 위(출발·도착 칸)·아래(단추)와 섞이지 않게 (대표님 11-28)
