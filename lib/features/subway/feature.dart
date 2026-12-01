@@ -166,17 +166,17 @@ class _HomeCardState extends State<_HomeCard> {
                       // 노선 띠: 동그라미 번호 + 노선 이름
                       Container(
                         padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
-                        decoration: BoxDecoration(color: const Color(0xFFF1FCF6), borderRadius: BorderRadius.circular(6)),
+                        decoration: BoxDecoration(color: lineColor(s.line).withValues(alpha: 0.1), borderRadius: BorderRadius.circular(6)), // 12-01: 호선 색 옅은 바탕
                         child: Row(children: [
                           Container(
                             width: 22,
                             height: 22,
                             alignment: Alignment.center,
-                            decoration: const BoxDecoration(color: Color(0xFF0FDB64), shape: BoxShape.circle),
+                            decoration: BoxDecoration(color: lineColor(s.line), shape: BoxShape.circle),
                             child: Text(RegExp(r'\d').firstMatch(s.line)?.group(0) ?? 'M', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white)),
                           ),
                           const SizedBox(width: 8),
-                          Text(s.line, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Color(0xFF298A52))),
+                          Text(s.line, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Color.lerp(lineColor(s.line), Colors.black, 0.3))),
                           const Spacer(),
                           Text('${s.name}역', style: const TextStyle(fontSize: 12, color: kSub)),
                         ]),
@@ -197,10 +197,10 @@ class _HomeCardState extends State<_HomeCard> {
 
 // 호선 색 (네이버 지하철 노선도 색에 맞춤)
 Color lineColor(String line) {
-  if (line.contains('인천1')) return const Color(0xFF7CA8D5);
+  if (line.contains('인천1')) return const Color(0xFF5AA6DE); // 12-01 대표님: 보라 기운 빼고 맑은 하늘 파랑 (keep-color)
   if (line.contains('인천2')) return const Color(0xFFF5A251);
   if (line.contains('수인') || line.contains('분당')) return const Color(0xFFF5A200);
-  return const Color(0xFF6A5AE0);
+  return const Color(0xFF5AA6DE); // keep-color
 }
 
 String lineShort(String line) => line.replaceAll('호선', '').replaceAll('수인분당선', '수인분당').replaceAll('선', '');
@@ -276,7 +276,7 @@ class StationPeanut extends StatelessWidget {
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Container(
                 padding: const EdgeInsets.fromLTRB(9, 3, 9, 3),
-                decoration: BoxDecoration(color: col, borderRadius: BorderRadius.circular(7)),
+                decoration: BoxDecoration(color: col, borderRadius: BorderRadius.circular(20)), // 12-01: 바깥 땅콩과 같이 완전히 둥글게
                 child: Text(lineShort(s.line), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Colors.white)),
               ),
               const SizedBox(width: 7),
