@@ -158,37 +158,27 @@ class _HomeTabState extends State<HomeTab> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 const SizedBox(height: 6),
                 ...kids,
-                const SizedBox(height: 14),
-                const HomeBanners(), // 맨 아래 배너 (디자인필 · 콕플)
-                const SizedBox(height: 42), // 홈 편집 단추와 넉넉히 (대표님 11-24: 3배)
+                const SizedBox(height: 18),
+                // 12-01 대표님: 둥근 단추가 위 카드들과 겹쳐 보여 처음처럼 글자 단추로(조금 크게), 광고 배너 위로 올림
                 Center(
-                  // 홈 편집: 또렷한 흰 단추 (대표님 11-24 — 글자만 있으니 약함)
-                  child: Material(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(12),
-                      onTap: () => setState(() => editing = true),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 11),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFFCFE9DA)),
-                          boxShadow: kShadow,
-                        ),
-                        child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                          Icon(Icons.dashboard_customize_outlined, size: 19, color: kBlue),
-                          SizedBox(width: 7),
-                          Text('홈 편집', style: TextStyle(color: kInk, fontSize: 14, fontWeight: FontWeight.w800)),
-                          SizedBox(width: 6),
-                          Text('카드 순서·켜고 끄기', style: TextStyle(color: kSub, fontSize: 12)),
-                        ]),
-                      ),
+                  child: TextButton.icon(
+                    onPressed: () => setState(() => editing = true),
+                    style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10)),
+                    icon: const Icon(Icons.tune_rounded, size: 20, color: kSub),
+                    label: const Text.rich(
+                      TextSpan(children: [
+                        TextSpan(text: '홈 편집', style: TextStyle(fontWeight: FontWeight.w700)),
+                        TextSpan(text: '   카드 순서·켜고 끄기', style: TextStyle(fontSize: 13, color: Color(0xFF9AA39E))),
+                      ]),
+                      style: TextStyle(color: kSub, fontSize: 15, letterSpacing: -0.3),
                     ),
                   ),
                 ),
-                const SizedBox(height: 14),
-                const Text('정보는 공공데이터·카카오 장소 정보를 바탕으로 해요. 방문 전 전화로 한 번 확인해 주세요.', style: T.tiny),
+                const SizedBox(height: 4),
+                const Text('정보는 공공데이터·카카오 장소 정보를 바탕으로 해요. 방문 전 전화로 한 번 확인해 주세요.', textAlign: TextAlign.center, style: T.tiny),
+                const SizedBox(height: 34), // 광고 배너와는 떨어뜨림
+                const HomeBanners(), // 맨 아래 배너 (디자인필 · 콕플)
+                const SizedBox(height: 16),
                   ]),
                 ),
                   ),
