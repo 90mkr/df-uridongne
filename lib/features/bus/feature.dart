@@ -216,11 +216,11 @@ class _HomeCardState extends State<_HomeCard> {
             onTap: () => openFeature(context, f),
             child: Stack(children: [
               Container(
-                height: 104,
+                height: 74, // 12-01 대표님: 머리띠 높이 줄임 (104 → 74)
                 decoration: const BoxDecoration(color: _band),
                 child: Stack(children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 0, 12, 16),
+                    padding: const EdgeInsets.fromLTRB(14, 0, 12, 10),
                     child: Row(children: [
                       Container(
                         width: 44,
@@ -264,7 +264,7 @@ class _HomeCardState extends State<_HomeCard> {
                 ]),
               ),
               Padding(
-                padding: const EdgeInsets.only(top: 90),
+                padding: const EdgeInsets.only(top: 64),
                 child: Container(
                   decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(9))),
                   padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
