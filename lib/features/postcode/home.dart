@@ -180,7 +180,7 @@ class _PostHomeState extends State<PostHome> {
   // ---- 택배 조회: 파란 판 ----
   Widget _track() => Container(
         decoration: BoxDecoration(
-          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1BBB5E), Color(0xFF118943)]),
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF34B068), Color(0xFF118943)]),
           borderRadius: BorderRadius.circular(10),
           boxShadow: const [BoxShadow(color: Color(0x2E118943), blurRadius: 18)],
         ),

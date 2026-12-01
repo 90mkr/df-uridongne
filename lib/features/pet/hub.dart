@@ -280,7 +280,7 @@ class PetTodayCard extends StatelessWidget {
       _HeroStat(Icons.directions_walk_rounded, '산책', j == null ? '-' : kWalkShort[j.level], best == null ? '' : _bestShort(best), const Color(0xFFE8F8EE), j == null || j.level == 0 ? const Color(0xFF16A34A) : (j.level >= 2 ? const Color(0xFFE5484D) : const Color(0xFFD97706)), onWalk),
       _HeroStat(Icons.thermostat_rounded, '체감', f == null ? '-' : '${f.round()}℃', t == null ? '' : '기온 ${t.round()}℃', const Color(0xFFFDEEF0), const Color(0xFFE5484D), onWalk),
       _HeroStat(Icons.air_rounded, '미세먼지', dust.isEmpty ? '-' : dust, '', const Color(0xFFECFCF3), dustLv >= 3 ? const Color(0xFFE5484D) : kBlue, onWalk),
-      _HeroStat(Icons.medical_services_outlined, '우리 아이', kidVal, kidSub, const Color(0xFFF0FBF5), const Color(0xFF2CBA67), onKids),
+      _HeroStat(Icons.medical_services_outlined, '우리 아이', kidVal, kidSub, const Color(0xFFF0FBF5), const Color(0xFF3DB16D), onKids),
     ];
     return Container(
       decoration: BoxDecoration(

@@ -23,7 +23,7 @@ import '../phonebook/data.dart' as pb;
 import 'data.dart';
 import 'post.dart';
 
-const kEvColor = {'축제': Color(0xFFFF7A59), '공연': Color(0xFF43DF84), '전시': Color(0xFF2EA36B), '동네 소식': Color(0xFF0FDB64)};
+const kEvColor = {'축제': Color(0xFFFF7A59), '공연': Color(0xFF5BD08C), '전시': Color(0xFF2EA36B), '동네 소식': Color(0xFF40C778)};
 
 class EventsPage extends StatefulWidget {
   final Complex c;

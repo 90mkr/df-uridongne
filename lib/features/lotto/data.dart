@@ -261,7 +261,7 @@ Future<void> saveMine(List<MyTicket> list) => prefSet('lotto.mine', jsonEncode([
 // 공 색은 동행복권 공 색 (번호 구간별)
 Color ballColor(int n) {
   if (n <= 10) return const Color(0xFFF5B800);
-  if (n <= 20) return const Color(0xFF29CC6D);
+  if (n <= 20) return const Color(0xFF45BE78);
   if (n <= 30) return const Color(0xFFF26B6B);
   if (n <= 40) return const Color(0xFF9EA3AB);
   return const Color(0xFF8CC63F);

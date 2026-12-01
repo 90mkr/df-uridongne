@@ -129,7 +129,7 @@ class _AlarmPageState extends State<AlarmPage> {
               height: 56,
               padding: const EdgeInsets.fromLTRB(20, 0, 26, 0),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1BBB5E), Color(0xFF108541)]),
+                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF34B068), Color(0xFF108541)]),
                 borderRadius: BorderRadius.circular(28),
               ),
               child: const Row(mainAxisSize: MainAxisSize.min, children: [
@@ -255,7 +255,7 @@ class _AlarmPageState extends State<AlarmPage> {
             child: Container(
               decoration: BoxDecoration(
                 gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white, Color(0xFFF5FDF8)]),
-                border: Border(bottom: BorderSide(color: on ? const Color(0xFF5AE996) : const Color(0xFFE3EEE8), width: 3)),
+                border: Border(bottom: BorderSide(color: on ? const Color(0xFF6BDD9B) : const Color(0xFFE3EEE8), width: 3)),
               ),
               padding: EdgeInsets.fromLTRB(narrow ? 12 : 16, 14, narrow ? 8 : 12, 14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -268,7 +268,7 @@ class _AlarmPageState extends State<AlarmPage> {
                     child: Switch(
                       value: on,
                       thumbColor: const WidgetStatePropertyAll(Colors.white),
-                      activeTrackColor: const Color(0xFF1BBB5E),
+                      activeTrackColor: const Color(0xFF34B068),
                       inactiveTrackColor: const Color(0xFFC9D2DE),
                       trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
                       onChanged: (v) => v ? _add(p) : _remove(i),

@@ -258,7 +258,7 @@ class _ShopListPageState extends State<ShopListPage> {
           decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(8), border: Border.all(color: on ? (light ? const Color(0xFFD1F7E1) : kInk) : kLine)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             if (dot) ...[
-              Container(width: 6, height: 6, decoration: BoxDecoration(shape: BoxShape.circle, color: on ? const Color(0xFF5FF49D) : kBlue)),
+              Container(width: 6, height: 6, decoration: BoxDecoration(shape: BoxShape.circle, color: on ? const Color(0xFF70E7A2) : kBlue)),
               const SizedBox(width: 5),
             ],
             Text(t, style: TextStyle(fontSize: 12.5, fontWeight: on ? FontWeight.w600 : FontWeight.w500, color: fg)),

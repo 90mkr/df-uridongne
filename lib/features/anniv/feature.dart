@@ -167,7 +167,7 @@ class _AnnivPageState extends State<AnnivPage> {
               height: 56,
               padding: const EdgeInsets.fromLTRB(20, 0, 26, 0),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1BBB5E), Color(0xFF108541)]),
+                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF34B068), Color(0xFF108541)]),
                 borderRadius: BorderRadius.circular(28),
               ),
               child: const Row(mainAxisSize: MainAxisSize.min, children: [
@@ -327,7 +327,7 @@ class _Item extends StatelessWidget {
                 Container(
                   padding: EdgeInsets.symmetric(horizontal: narrow ? 12 : 16, vertical: 8),
                   decoration: BoxDecoration(
-                    gradient: hot ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1BBB5E), Color(0xFF118943)]) : null,
+                    gradient: hot ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF34B068), Color(0xFF118943)]) : null,
                     color: hot ? null : look.$3,
                     borderRadius: BorderRadius.circular(11),
                   ),

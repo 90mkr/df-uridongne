@@ -64,8 +64,8 @@ class _NavApp {
 
 const _apps = [
   _NavApp('kakao', '카카오맵', 'pin', Color(0xFFFFE14A), Color(0xFF3A2A12)),
-  _NavApp('naver', '네이버 지도', 'map', Color(0xFF1FC864), Colors.white),
-  _NavApp('tmap', '티맵', 'car', Color(0xFF10E76A), Colors.white),
+  _NavApp('naver', '네이버 지도', 'map', Color(0xFF3EBA71), Colors.white),
+  _NavApp('tmap', '티맵', 'car', Color(0xFF48D081), Colors.white),
 ];
 
 class _AppTile extends StatefulWidget {
@@ -147,7 +147,7 @@ class _Glyph extends CustomPainter {
         ..close();
       cv.drawPath(path, p);
       final l = Paint()
-        ..color = const Color(0xFF1FC864)
+        ..color = const Color(0xFF3EBA71)
         ..strokeWidth = w * .06;
       cv.drawLine(Offset(w * .36, w * .1), Offset(w * .36, w * .8), l);
       cv.drawLine(Offset(w * .64, w * .2), Offset(w * .64, w * .9), l);
@@ -161,7 +161,7 @@ class _Glyph extends CustomPainter {
         ..close();
       cv.drawPath(top, p);
       cv.drawRRect(body, p);
-      final win = Paint()..color = const Color(0xFF10E76A);
+      final win = Paint()..color = const Color(0xFF48D081);
       cv.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(w * .34, w * .24, w * .32, w * .14), Radius.circular(w * .04)), win);
       cv.drawCircle(Offset(w * .28, w * .78), w * .1, p);
       cv.drawCircle(Offset(w * .72, w * .78), w * .1, p);

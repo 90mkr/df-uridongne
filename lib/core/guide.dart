@@ -193,7 +193,7 @@ class GuidePage extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(18, 18, 14, 18),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(kRadius),
-            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF19C260), Color(0xFF1E944F)]),
+            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF36B56C), Color(0xFF1E944F)]),
           ),
           child: Row(children: [
             Expanded(

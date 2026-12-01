@@ -227,7 +227,7 @@ class FeedbackBanner extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(9),
-                gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF19D567), Color(0xFF1CAF59)]),
+                gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF42C378), Color(0xFF1CAF59)]),
                 boxShadow: const [BoxShadow(color: Color(0x331CAF59), blurRadius: 16)],
               ),
               child: Row(children: [

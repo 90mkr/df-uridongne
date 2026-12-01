@@ -248,7 +248,7 @@ class _LottoPageState extends State<LottoPage> {
                 height: 52,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(7),
-                  gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF10EA6B), Color(0xFF19AF58)]),
+                  gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF49D383), Color(0xFF19AF58)]),
                   boxShadow: [BoxShadow(color: kBlue.withValues(alpha: 0.22), blurRadius: 14, offset: const Offset(0, 4))],
                 ),
                 child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [

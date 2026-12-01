@@ -369,7 +369,7 @@ class _TrashPageState extends State<TrashPage> {
 
   // ── 배출 방법 카드 3장 (일반·음식물·재활용)
   static const _cardStyle = {
-    'g': ('bag', [Color(0xFFEBFCF2), Color(0xFFF7FEF9)], Color(0xFF1DBA5E)),
+    'g': ('bag', [Color(0xFFEBFCF2), Color(0xFFF7FEF9)], Color(0xFF35AF67)),
     'f': ('food', [Color(0xFFFFF0E0), Color(0xFFFFF9F2)], Color(0xFFF08A1C)),
     'r': ('recy', [Color(0xFFE3F5EB), Color(0xFFF3FBF6)], _green),
   };

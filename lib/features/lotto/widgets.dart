@@ -131,7 +131,7 @@ class _ShopPainter extends CustomPainter {
   void paint(Canvas cv, Size sz) {
     final w = sz.width, h = sz.height;
     final body = RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.08, h * 0.36, w * 0.84, h * 0.62), Radius.circular(w * 0.06));
-    cv.drawRRect(body, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF49F28F), Color(0xFF1BBF5F)]).createShader(body.outerRect));
+    cv.drawRRect(body, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF65E198), Color(0xFF36B36A)]).createShader(body.outerRect));
     // 창과 문
     final win = Paint()..color = const Color(0xFFE2FAEC);
     cv.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.17, h * 0.52, w * 0.3, h * 0.24), Radius.circular(w * 0.03)), win);

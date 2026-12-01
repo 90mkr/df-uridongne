@@ -621,7 +621,7 @@ class _Thumb extends StatelessWidget {
               height: fast ? 24 : 20,
               decoration: BoxDecoration(color: const Color(0xFF123A2E), borderRadius: BorderRadius.circular(1.5)),
               alignment: Alignment.center,
-              child: const Icon(Icons.bolt_rounded, size: 15, color: Color(0xFF3BE07F)),
+              child: const Icon(Icons.bolt_rounded, size: 15, color: Color(0xFF58D089)),
             ),
             const SizedBox(height: 5),
             Container(width: 5, height: 5, decoration: const BoxDecoration(color: Color(0xFF5BD78E), shape: BoxShape.circle)),

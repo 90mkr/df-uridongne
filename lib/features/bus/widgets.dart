@@ -7,7 +7,7 @@ import '../../core/remote.dart';
 
 const kBusBlue2 = Color(0xFF1E944F);
 const kBusTint = Color(0xFFF1FCF6);
-const kBusGrad = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF19D567), kBusBlue2]);
+const kBusGrad = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF42C378), kBusBlue2]);
 
 /// 그림 머리 (하늘빛 바탕 + 오른쪽 정류장 그림). 뒤로 가기 · 아이콘 · 제목 · 오른쪽 버튼
 class BusHeader extends StatelessWidget {

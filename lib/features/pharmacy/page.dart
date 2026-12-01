@@ -24,7 +24,7 @@ const _barSoon = Color(0xFFFFDDB0);
 const _barOff = Color(0xFFE6E8EC);
 const kCallNote = '방문 전 전화 확인을 권해요';
 const kPageBg = Color(0xFFF5FCF8);
-const _btnGrad = LinearGradient(colors: [Color(0xFF1BEF73), Color(0xFF1DA355)], begin: Alignment.topLeft, end: Alignment.bottomRight);
+const _btnGrad = LinearGradient(colors: [Color(0xFF52D789), Color(0xFF1DA355)], begin: Alignment.topLeft, end: Alignment.bottomRight);
 
 Color stateColor(OpenState s) => !s.open ? kOffC : (s.closingSoon ? kSoonC : kOpenC);
 
@@ -654,7 +654,7 @@ class _StateIcon extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: s.open ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF4ED38A), Color(0xFF1FA463)]) : null,
+        gradient: s.open ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF5CC98D), Color(0xFF1FA463)]) : null,
         color: s.open ? null : const Color(0xFFD5D9E0),
         boxShadow: s.open ? [BoxShadow(color: kOpenC.withValues(alpha: 0.3), blurRadius: 6)] : null,
       ),

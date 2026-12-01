@@ -214,7 +214,7 @@ class _ShopCardState extends State<ShopCard> {
                     width: 15,
                     height: 15,
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(1.5), color: const Color(0xFF17C861)),
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(1.5), color: const Color(0xFF38BA6F)),
                     child: const Text('P', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Colors.white, height: 1)),
                   )
                 else

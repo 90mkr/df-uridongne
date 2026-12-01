@@ -798,7 +798,7 @@ class _Track extends StatelessWidget {
             Positioned(
               left: 0,
               top: 18,
-              child: Container(width: (w * p).clamp(8.0, w), height: 6, decoration: BoxDecoration(color: const Color(0xFF5CE796), borderRadius: BorderRadius.circular(3))),
+              child: Container(width: (w * p).clamp(8.0, w), height: 6, decoration: BoxDecoration(color: const Color(0xFF6BDB9A), borderRadius: BorderRadius.circular(3))),
             ),
             Positioned(left: x, top: 0, child: const Icon(Icons.directions_bus_filled_rounded, size: 18, color: kBlue)),
             Positioned(left: 0, right: 0, top: 26, child: Text(label, textAlign: TextAlign.center, style: T.tiny)),
