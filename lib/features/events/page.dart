@@ -143,18 +143,18 @@ class _EventsPageState extends State<EventsPage> {
                       style: T.small, textAlign: TextAlign.center),
                 ),
               ),
-            // 지도 ↔ 목록
+            // 지도 ↔ 목록 — 12-01: 아래 「우리 단지/현위치」 단추와 겹치지 않게 그 위로
             Positioned(
-              bottom: 18,
+              bottom: MediaQuery.of(context).padding.bottom + 10,
               left: 0,
               right: 0,
               child: Center(
                 child: Material(
                   color: kInk,
-                  borderRadius: BorderRadius.circular(12),
-                  elevation: 3,
+                  borderRadius: BorderRadius.circular(22),
+                  elevation: 2,
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(22),
                     onTap: () => setState(() => listView = !listView),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
@@ -253,7 +253,7 @@ class _EventsPageState extends State<EventsPage> {
 
   // ---- 목록: 사진이 돋보이게 (큰 사진 카드 · 사진 없는 동네 소식은 색 띠) ----
   Widget _list(List<Ev> l) => ListView(
-        padding: const EdgeInsets.fromLTRB(kPad, 4, kPad, 80),
+        padding: EdgeInsets.fromLTRB(kPad, 4, kPad, MediaQuery.of(context).padding.bottom + 70),
         children: [
           for (final e in l) ...[_EvCard(e: e, c: widget.c, onTap: () => showEvent(context, e, widget.c)), const SizedBox(height: 14)],
         ],

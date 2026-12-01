@@ -117,7 +117,11 @@ class _DnMapState extends State<DnMap> {
               child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: m.onTap, child: m.child),
             ),
         ]),
-        const RichAttributionWidget(attributions: [TextSourceAttribution('OpenStreetMap')]),
+        // 12-01: 지도 출처 (i) 도 아래 단추에 가리지 않게 화면 아래 여백만큼 올림
+        Padding(
+          padding: EdgeInsets.only(bottom: MediaQuery.of(context).padding.bottom),
+          child: const RichAttributionWidget(attributions: [TextSourceAttribution('OpenStreetMap')]),
+        ),
       ],
     );
   }
