@@ -300,7 +300,7 @@ class _BusBadge extends StatelessWidget {
   final String no;
   final Color col;
   const _BusBadge(this.no, this.col);
-  // 12-01 대표님: 유리 빛 빼고, 바퀴도 몸통과 같은 단색, 크기는 전보다 80%
+  // 12-01 대표님: 바퀴는 몸통과 같은 단색, 앞 유리는 가는 흰 세로선
   @override
   Widget build(BuildContext context) => SizedBox(
         width: 50,
@@ -313,7 +313,7 @@ class _BusBadge extends StatelessWidget {
             bottom: 3,
             child: Container(
               alignment: Alignment.center,
-              padding: const EdgeInsets.symmetric(horizontal: 4),
+              padding: const EdgeInsets.only(left: 3, right: 7), // 오른쪽 앞 유리 자리만큼
               decoration: BoxDecoration(
                 color: col,
                 borderRadius: const BorderRadius.only(topLeft: Radius.circular(6), topRight: Radius.circular(8), bottomLeft: Radius.circular(4), bottomRight: Radius.circular(4)),
@@ -324,6 +324,8 @@ class _BusBadge extends StatelessWidget {
               ),
             ),
           ),
+          // 12-01 대표님: 앞 유리 — 아주 가는 흰 세로선, 위아래 반듯하게
+          Positioned(right: 3, top: 4, bottom: 7, child: Container(width: 1.6, decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.9), borderRadius: BorderRadius.circular(1)))),
           Positioned(left: 9, bottom: 0, child: Container(width: 7, height: 5, decoration: BoxDecoration(color: col, borderRadius: const BorderRadius.vertical(bottom: Radius.circular(4))))),
           Positioned(right: 9, bottom: 0, child: Container(width: 7, height: 5, decoration: BoxDecoration(color: col, borderRadius: const BorderRadius.vertical(bottom: Radius.circular(4))))),
         ]),
