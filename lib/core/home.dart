@@ -537,29 +537,58 @@ class _TopBand extends StatelessWidget {
   @override
   // 12-01 대표님: 그림이 글 뒤까지 깔리니 녹색 글이 녹색 나무에 묻힘 → 그림은 오른쪽 위에 작게만,
   // 큰 글(날씨 한마디·제목) 자리는 흰 바탕으로 비워 둠. 왼쪽·아래 끝은 흰색으로 스며들게.
+  // 12-01 대표님 둘째: 사진 같은 배경 대신 인트로처럼 입체 애니메이션풍 아파트 단지 그림.
+  // 그림은 단지 이름 줄 바로 아래 오른쪽에 크게, 글(배출 안내·제목)은 그림 아래 흰 바탕으로 — 띠가 좀 높아져도 됨.
+  // 왼쪽·아래는 그림 자체가 흰색으로 풀려 이음매 없음. 아주 천천히 숨 쉬듯 커졌다 작아짐 (움직임 최소)
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
         final w = box.maxWidth.isFinite ? box.maxWidth : 400.0;
-        final iw = (w * 0.62).clamp(200.0, 460.0);
-        final ih = iw * 0.62; // 그림(1600×762) 오른쪽 부분만 잘라 보이게
+        final iw = w.clamp(260.0, 560.0);
+        final ih = iw * 752 / 1076;
+        const top = 66.0; // 단지 이름·집/현위치 단추 줄은 흰 바탕 그대로, 그림은 그 아래부터
+        final gap = (top + ih * 0.86 - 64 - 30).clamp(40.0, 400.0); // 머리 줄(약 64) 아래 ~ 배출 안내 줄 위
         return Stack(children: [
           Positioned(
-            top: 0,
+            top: top,
             right: 0,
             width: iw,
             height: ih,
             child: ShaderMask(
               blendMode: BlendMode.dstIn,
-              shaderCallback: (r) => const LinearGradient(colors: [Color(0x00000000), Color(0xFF000000)], stops: [0, 0.45]).createShader(r),
-              child: ShaderMask(
-                blendMode: BlendMode.dstIn,
-                shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF000000), Color(0x00000000)], stops: [0.5, 1]).createShader(r),
-                child: Opacity(opacity: 0.6, child: artImage('assets/art/hero.jpg', fit: BoxFit.cover, alignment: const Alignment(0.85, 0.2), filterQuality: FilterQuality.medium)),
-              ),
+              shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF000000), Color(0x00000000)], stops: [0.82, 1]).createShader(r),
+              child: _Breathe(child: artImage('assets/art/hero.jpg', fit: BoxFit.cover, alignment: Alignment.bottomRight, filterQuality: FilterQuality.medium)),
             ),
           ),
-          Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [_Header(c: c, clear: true), child]))),
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [_Header(c: c, clear: true), SizedBox(height: gap), child]),
+            ),
+          ),
         ]);
       });
+}
+
+class _Breathe extends StatefulWidget {
+  final Widget child;
+  const _Breathe({required this.child});
+  @override
+  State<_Breathe> createState() => _BreatheState();
+}
+
+class _BreatheState extends State<_Breathe> with SingleTickerProviderStateMixin {
+  late final AnimationController a = AnimationController(vsync: this, duration: const Duration(seconds: 9))..repeat(reverse: true);
+  @override
+  void dispose() {
+    a.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: a,
+        builder: (_, child) => Transform.scale(scale: 1 + 0.025 * Curves.easeInOut.transform(a.value), alignment: Alignment.bottomCenter, child: child),
+        child: widget.child,
+      );
 }
 
 // ---------------- 지금 우리 단지 (맨 위 상황 맞춤 카드) ----------------
@@ -667,7 +696,7 @@ class _TodayHeroState extends State<TodayHero> {
       child: Stack(children: [
         if (!bare) ...[
         // 12-01 대표님 그림: 밝은 아파트·공원 그림을 그대로, 글자 쪽(왼편)만 하얗게 풀고 글자는 진하게
-        Positioned.fill(child: Opacity(opacity: 0.55, child: artImage('assets/art/hero.jpg', fit: BoxFit.cover, alignment: const Alignment(0.8, 0.4), filterQuality: FilterQuality.medium))), // 12-01 더 옅게, 파란 하늘 뺌
+        Positioned.fill(child: Opacity(opacity: 0.55, child: artImage('assets/art/hero_photo.jpg', fit: BoxFit.cover, alignment: const Alignment(0.8, 0.4), filterQuality: FilterQuality.medium))), // 12-01 더 옅게, 파란 하늘 뺌
         const Positioned.fill(
           child: DecoratedBox(
             decoration: BoxDecoration(
