@@ -367,7 +367,7 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
           top: 10,
           child: Container(
             padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: kLine), boxShadow: kShadow),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: kCardLine), boxShadow: kShadow),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               const Icon(Icons.sync_rounded, size: 16, color: kBlue),
               const SizedBox(width: 5),
@@ -393,7 +393,7 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
           bottom: 24,
           child: Column(children: [
             Container(
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(5), border: Border.all(color: kLine), boxShadow: kShadow),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(5), border: Border.all(color: kCardLine), boxShadow: kShadow),
               child: Column(children: [
                 _sq(Icons.add_rounded, () => _zoom(1)),
                 Container(width: 22, height: 1, color: kLine),
@@ -402,7 +402,7 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
             ),
             const SizedBox(height: 8),
             Container(
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(5), border: Border.all(color: kLine), boxShadow: kShadow),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(5), border: Border.all(color: kCardLine), boxShadow: kShadow),
               child: _sq(Icons.my_location_rounded, _fitMine),
             ),
           ]),

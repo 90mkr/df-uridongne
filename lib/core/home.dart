@@ -735,7 +735,7 @@ class ToolTile extends StatelessWidget {
           onTap: () => openFeature(context, f),
           child: Ink(
             padding: const EdgeInsets.symmetric(vertical: 13),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(7), border: Border.all(color: kLine), boxShadow: kShadow),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(7), border: Border.all(color: kCardLine), boxShadow: kShadow),
             child: Column(children: [
               LineIcon(f.icon, size: 34),
               const SizedBox(height: 6),

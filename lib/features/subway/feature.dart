@@ -99,10 +99,10 @@ class _HomeCardState extends State<_HomeCard> {
     // 대표님 시안(11-24): 보라 머리띠 + 오른쪽 전철 그림 + 흰 「시간표」 단추, 흰 판이 둥글게 겹침, 아래 안내는 옅은 상자
     // 모서리까지 깔끔하게 잘리도록: 그림자 상자 > 둥글게 자르기 > 흰 바탕 > 누르기
     return Container(
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), boxShadow: kShadow),
-      foregroundDecoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: _band)), // 머리띠 색 테두리
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(7), boxShadow: kShadow),
+      foregroundDecoration: BoxDecoration(borderRadius: BorderRadius.circular(7), border: Border.all(color: _band)), // 머리띠 색 테두리
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(7),
         child: Material(
           color: Colors.white,
           child: InkWell(
@@ -145,7 +145,7 @@ class _HomeCardState extends State<_HomeCard> {
                         offset: Offset.zero, // 그림이 빠져 가운데로
                         child: Container(
                         padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8)), // 12-01 대표님: 선 없이 흰색만
+                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(5)), // 12-01 대표님: 선 없이 흰색만 · 바깥 7과 맞춘 5
                         child: const Row(mainAxisSize: MainAxisSize.min, children: [
                           Text('시간표', style: TextStyle(fontSize: 12, color: _band, fontWeight: FontWeight.w800)),
                           Icon(Icons.chevron_right_rounded, color: _band, size: 18),
@@ -159,14 +159,14 @@ class _HomeCardState extends State<_HomeCard> {
               Padding(
                 padding: const EdgeInsets.only(top: 68),
                 child: Container(
-                  decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(9))),
+                  decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(6))),
                   padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     if (s != null)
                       // 노선 띠: 동그라미 번호 + 노선 이름
                       Container(
                         padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
-                        decoration: BoxDecoration(color: lineColor(s.line).withValues(alpha: 0.1), borderRadius: BorderRadius.circular(6)), // 12-01: 호선 색 옅은 바탕
+                        decoration: BoxDecoration(color: lineColor(s.line).withValues(alpha: 0.1), borderRadius: BorderRadius.circular(5)), // 12-01: 호선 색 옅은 바탕
                         child: Row(children: [
                           Container(
                             width: 22,

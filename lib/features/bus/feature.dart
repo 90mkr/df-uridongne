@@ -206,10 +206,10 @@ class _HomeCardState extends State<_HomeCard> {
     // 대표님 시안(11-24): 진한 파랑 머리띠 + 오른쪽 정류장·버스 그림 + 흰 「실시간」 단추, 흰 판이 둥글게 겹쳐 올라옴
     // 모서리까지 깔끔하게 잘리도록: 그림자 상자 > 둥글게 자르기 > 흰 바탕 > 누르기
     return Container(
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), boxShadow: kShadow),
-      foregroundDecoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: _band)), // 테두리를 위에 그려 흰 판에 가려지지 않게
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(7), boxShadow: kShadow),
+      foregroundDecoration: BoxDecoration(borderRadius: BorderRadius.circular(7), border: Border.all(color: _band)), // 테두리를 위에 그려 흰 판에 가려지지 않게
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(7),
         child: Material(
           color: Colors.white,
           child: InkWell(
@@ -253,7 +253,7 @@ class _HomeCardState extends State<_HomeCard> {
                       ),
                       Container(
                         padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8)), // 12-01 대표님: 선 없이 흰색만
+                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(5)), // 12-01 대표님: 선 없이 흰색만 · 바깥 7과 맞춘 5
                         child: const Row(mainAxisSize: MainAxisSize.min, children: [
                           Text('실시간', style: TextStyle(fontSize: 12, color: _band, fontWeight: FontWeight.w800)),
                           Icon(Icons.chevron_right_rounded, color: _band, size: 18),
@@ -266,7 +266,7 @@ class _HomeCardState extends State<_HomeCard> {
               Padding(
                 padding: const EdgeInsets.only(top: 68),
                 child: Container(
-                  decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(9))),
+                  decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(6))),
                   padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
                   child: body,
                 ),
@@ -358,7 +358,7 @@ class _Row extends StatelessWidget {
         // 도착 시간: 옅은 녹색 알약 + 버스 아이콘
         Container(
           padding: const EdgeInsets.fromLTRB(9, 3, 10, 3),
-          decoration: BoxDecoration(color: const Color(0xFFEAF6EF), borderRadius: BorderRadius.circular(7)),
+          decoration: BoxDecoration(color: const Color(0xFFEAF6EF), borderRadius: BorderRadius.circular(5)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
                         Text(_ago(a.minsText), style: TextStyle(fontSize: hot ? 14.5 : 13.5, fontWeight: FontWeight.w800, letterSpacing: -0.4, color: hot ? kBlue : kInk)),
           ]),
@@ -391,7 +391,7 @@ class _FavRow extends StatelessWidget {
         const SizedBox(width: 8),
         Container(
           padding: const EdgeInsets.fromLTRB(9, 3, 10, 3),
-          decoration: BoxDecoration(color: const Color(0xFFEAF6EF), borderRadius: BorderRadius.circular(7)),
+          decoration: BoxDecoration(color: const Color(0xFFEAF6EF), borderRadius: BorderRadius.circular(5)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
                         Text(a == null ? '–' : _ago(a!.minsText), style: TextStyle(fontSize: hot ? 14.5 : 13.5, fontWeight: FontWeight.w800, letterSpacing: -0.4, color: hot && a != null ? kBlue : kInk)),
           ]),

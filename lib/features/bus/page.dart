@@ -276,7 +276,7 @@ class _BusPageState extends State<BusPage> {
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 decoration: on
                     ? BoxDecoration(gradient: kBusGrad, borderRadius: BorderRadius.circular(7), boxShadow: kShadow)
-                    : BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(7), border: Border.all(color: kLine), boxShadow: kShadow),
+                    : BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(7), border: Border.all(color: kCardLine), boxShadow: kShadow),
                 child: Row(children: [
                   Icon(Icons.directions_bus_outlined, size: 22, color: on ? Colors.white : kSub),
                   const SizedBox(width: 8),

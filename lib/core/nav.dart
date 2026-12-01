@@ -92,7 +92,7 @@ class _AppTileState extends State<_AppTile> {
         duration: const Duration(milliseconds: 120),
         child: Container(
           padding: const EdgeInsets.fromLTRB(8, 14, 8, 12),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8), border: Border.all(color: kLine), boxShadow: kShadow),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8), border: Border.all(color: kCardLine), boxShadow: kShadow),
           child: Column(children: [
             Container(
               width: 50,

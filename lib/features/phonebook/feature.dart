@@ -301,7 +301,7 @@ class _PhonebookPageState extends State<PhonebookPage> {
                   onTap: () => showShop(context, s, c),
                   child: Container(
                     width: 184,
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(kRadius), border: Border.all(color: kLine), boxShadow: kShadow),
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(kRadius), border: Border.all(color: kCardLine), boxShadow: kShadow),
                     clipBehavior: Clip.antiAlias,
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       SizedBox(

@@ -336,7 +336,7 @@ class _ShopListPageState extends State<ShopListPage> {
         onTap: gas == null ? null : () => openFeature(context, gas),
         child: Container(
           padding: const EdgeInsets.fromLTRB(12, 11, 10, 11),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(kRadius), border: Border.all(color: kLine), boxShadow: kShadow),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(kRadius), border: Border.all(color: kCardLine), boxShadow: kShadow),
           child: const Row(children: [
             LineIcon('gas', size: 30),
             SizedBox(width: 10),

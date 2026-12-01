@@ -10,7 +10,8 @@ const kBlue = Color(0xFF17924F); // 강조 — 12-01 대표님: 파랑 → 네�
 const kInk = Color(0xFF17181C); // 글자·선
 const kSub = Color(0xFF6B6F7A);
 const kMute = Color(0xFF9A9EA8);
-const kLine = Color(0xFFE1E6EE);
+const kLine = Color(0xFFE1E6EE); // 칸 안 나눔선
+const kCardLine = Color(0xFFC4D3CA); // 12-01 대표님: 카드 테두리 — 전(옅음)과 「어디로 가세요?」(진함)의 가운데
 const kSoft = Color(0xFFE8F5EE); // 아이콘 옅은 면 (녹색 계열)
 const kSoftGreen = Color(0xFFE7F6EE);
 const kSoftOrange = Color(0xFFFFEFE3);
@@ -18,7 +19,7 @@ const kSoftYellow = Color(0xFFFFF4D6);
 const kBg = Colors.white; // 12-01 대표님: 화면 바탕 흰색 (녹색 기운 뺌)
 const kAppName = '니즈콕'; // 앱 이름 (11-26 요기콕 → 니즈콕, 11-28 → 우동콕, 11-30 다시 니즈콕 「필요한 걸 콕」 — 「우리동네 콕」 상표가 먼저 있고 발음도 니즈가 쉬움. 앱 고유 번호는 그대로)
 
-const kRadius = 8.0; // 12-01 대표님: 둥글기 전체 반으로
+const kRadius = 7.0; // 12-01 대표님: 둥글기 전체 반으로 → 「어디로 가세요?」 칸 기준 7로 통일 (안쪽 단추는 5)
 const kPad = 20.0; // 휴대폰 화면 양옆 여백
 
 // 12-01 대표님: 그림자는 짧게, 깊이감은 더 — 가까이 진한 그림자 + 아주 얇은 테 그림자 (아래로 처지지 않게 1px만)
@@ -31,7 +32,7 @@ final kShadow = [
 BoxDecoration cardBox({double r = kRadius, Color color = Colors.white}) => BoxDecoration(
       color: color,
       borderRadius: BorderRadius.circular(r),
-      border: Border.all(color: kLine, width: 1),
+      border: Border.all(color: kCardLine, width: 1),
       boxShadow: kShadow,
     );
 

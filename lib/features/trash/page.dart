@@ -228,7 +228,7 @@ class _TrashPageState extends State<TrashPage> {
     const rowH = 58.0, headH = 46.0;
     const rowIcon = {'g': 'bin', 'f': 'f', 'r': 'r'};
     return Container(
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8), border: Border.all(color: kLine), boxShadow: kShadow),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8), border: Border.all(color: kCardLine), boxShadow: kShadow),
       clipBehavior: Clip.antiAlias,
       child: LayoutBuilder(builder: (ctx, box) {
         // 이름 밑 시간 글(「저녁 6시 ~ 새벽 0시」)이 「…」로 잘리지 않게 왼쪽 칸을 글 길이만큼 넓힘 (대표님 11-28)
