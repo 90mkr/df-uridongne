@@ -21,7 +21,11 @@ const kAppName = '니즈콕'; // 앱 이름 (11-26 요기콕 → 니즈콕, 11-2
 const kRadius = 8.0; // 12-01 대표님: 둥글기 전체 반으로
 const kPad = 20.0; // 휴대폰 화면 양옆 여백
 
-final kShadow = [BoxShadow(color: const Color(0xFF17472B).withValues(alpha: 0.06), blurRadius: 16, offset: Offset.zero)];
+// 12-01 대표님: 그림자는 짧게, 깊이감은 더 — 가까이 진한 그림자 + 아주 얇은 테 그림자 (아래로 처지지 않게 1px만)
+final kShadow = [
+  BoxShadow(color: const Color(0xFF14291D).withValues(alpha: 0.10), blurRadius: 8, offset: const Offset(0, 1)),
+  BoxShadow(color: const Color(0xFF14291D).withValues(alpha: 0.06), blurRadius: 2, offset: Offset.zero),
+];
 
 // 기본 카드 모양: 모든 기능 카드는 이걸 쓴다
 BoxDecoration cardBox({double r = kRadius, Color color = Colors.white}) => BoxDecoration(
