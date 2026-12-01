@@ -189,47 +189,31 @@ class _PhonebookPageState extends State<PhonebookPage> {
     return Scaffold(
       backgroundColor: Colors.white,
       body: ListView(padding: EdgeInsets.zero, children: [
-        Container(
-          height: 150 + MediaQuery.of(context).padding.top,
-          padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top),
-          decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFF4FDF8), Color(0xFFE1FAEB)])),
-          child: Stack(children: [
-            const Positioned(right: 0, bottom: 20, child: CustomPaint(size: Size(230, 90), painter: _Skyline())),
-            const Positioned(right: 22, bottom: 34, child: LineIcon('book', size: 92)),
-            if (Navigator.of(context).canPop())
-              Positioned(left: 4, top: 4, child: IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded, color: kInk))),
-            Positioned(
-              left: kPad,
-              top: Navigator.of(context).canPop() ? 52 : 34,
-              child: Row(children: const [
-                LineIcon('book', size: 40),
-                SizedBox(width: 10),
-                Text('동네 전화번호부', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, letterSpacing: -0.6)),
-              ]),
-            ),
+        // 12-01 대표님: 위 배경 그림·하늘색 띠 모두 빼고 제목만, 높이 확 줄임
+        Padding(
+          padding: EdgeInsets.fromLTRB(Navigator.of(context).canPop() ? 4 : kPad, MediaQuery.of(context).padding.top + 8, kPad, 4),
+          child: Row(children: [
+            if (Navigator.of(context).canPop()) IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded, color: kInk)),
+            const LineIcon('book', size: 32),
+            const SizedBox(width: 8),
+            const Text('동네 전화번호부', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.6)),
           ]),
         ),
-        Transform.translate(
-          offset: const Offset(0, -26),
-          child: Container(
-            decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(12))),
-            padding: const EdgeInsets.fromLTRB(kPad, 16, kPad, 6),
+        Container(
+            color: Colors.white,
+            padding: const EdgeInsets.fromLTRB(kPad, 10, kPad, 6),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               // 찾기 칸: 흰 바탕 + 옅은 파랑 테두리·빛
+              // 12-01 대표님: 회색 바탕 칙칙 → 흰 바탕 + 선만
               Material(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(8),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(kRadius), side: const BorderSide(color: kCardLine)),
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(kRadius),
                   onTap: () => go(null),
                   child: Container(
                     height: 52,
                     padding: const EdgeInsets.symmetric(horizontal: 16),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(kRadius),
-                      border: Border.all(color: kCardLine),
-                      boxShadow: kShadow,
-                    ),
                     child: const Row(children: [
                       Icon(Icons.search_rounded, size: 24, color: kBlue),
                       SizedBox(width: 10),
@@ -255,11 +239,12 @@ class _PhonebookPageState extends State<PhonebookPage> {
                   for (final cat in kCats)
                     SizedBox(
                       width: w,
+                      // 12-01 대표님: 칸 뒤 옅은 회녹색 빼고 흰 바탕 + 연한 테두리만
                       child: Material(
-                        color: const Color(0xFFF4FCF7),
-                        borderRadius: BorderRadius.circular(8),
+                        color: Colors.white,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(kRadius), side: const BorderSide(color: Color(0xFFDCE6E0))),
                         child: InkWell(
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(kRadius),
                           onTap: loading ? null : () => go(cat),
                           child: Padding(
                             padding: const EdgeInsets.fromLTRB(4, 12, 4, 10),
@@ -369,7 +354,6 @@ class _PhonebookPageState extends State<PhonebookPage> {
         Text('업체 정보는 카카오 장소 정보를 바탕으로 모았어요${updatedOf(c.areaId).isEmpty ? '' : ' · ${updatedOf(c.areaId)} 기준'}', style: T.tiny),
             ]),
           ),
-        ),
       ]),
     );
   }
