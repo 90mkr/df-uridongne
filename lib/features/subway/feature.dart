@@ -389,6 +389,25 @@ class _Page extends StatelessWidget {
                 const LineIcon('subway', size: 30),
                 const SizedBox(width: 8),
                 const Text('가까운 역 지하철', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.6, color: kInk)),
+                const Spacer(),
+                // 12-01 대표님: 「노선도 보기」는 제목 줄 오른쪽 위로 (「길찾기」 단추와 같은 모양)
+                Material(
+                  color: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5), side: const BorderSide(color: kCardLine)),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(5),
+                    onTap: () => pushNearby(context, 'subway', c, (b) => LinesPage(c: b)),
+                    child: const Padding(
+                      padding: EdgeInsets.fromLTRB(10, 8, 12, 8),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(Icons.route_rounded, size: 16, color: kBlue),
+                        SizedBox(width: 4),
+                        Text('노선도 보기', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: -0.3, color: kBlue)),
+                      ]),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: kPad),
               ]),
             ),
             // 아래 줄: 안내 글 + 「노선도」 단추 (대표님 11-28: 위 오른쪽은 그림과 겹쳐 안 보임 → 그림 아래쪽, 살짝 색 넣어 또렷하게)
@@ -399,23 +418,6 @@ class _Page extends StatelessWidget {
               child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
                 const Expanded(
                   child: Text('시간표 기준이에요.\n실제 열차는 몇 분 늦어질 수 있어요.', maxLines: 2, style: TextStyle(fontSize: 12, height: 1.35, color: kSub)),
-                ),
-                const SizedBox(width: 10),
-                Material(
-                  color: Colors.white,
-                  shape: const StadiumBorder(side: BorderSide(color: kLine)),
-                  child: InkWell(
-                    customBorder: const StadiumBorder(),
-                    onTap: () => pushNearby(context, 'subway', c, (b) => LinesPage(c: b)),
-                    child: const Padding(
-                      padding: EdgeInsets.fromLTRB(12, 8, 16, 8),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(Icons.route_rounded, size: 17, color: kBlue),
-                        SizedBox(width: 5),
-                        Text('노선도 보기', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: -0.3, color: kBlue)),
-                      ]),
-                    ),
-                  ),
                 ),
               ]),
             ),
@@ -443,13 +445,13 @@ class _Page extends StatelessWidget {
                         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                           Container(
                             padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
-                            decoration: BoxDecoration(color: const Color(0xFFF1FCF6), borderRadius: BorderRadius.circular(6)),
+                            decoration: BoxDecoration(color: lineColor(s.line).withValues(alpha: 0.08), borderRadius: BorderRadius.circular(5)), // 12-01: 노선 색으로 은은하게
                             child: Row(children: [
                               Container(
                                 width: 22,
                                 height: 22,
                                 alignment: Alignment.center,
-                                decoration: const BoxDecoration(color: Color(0xFF0FDB64), shape: BoxShape.circle),
+                                decoration: BoxDecoration(color: lineColor(s.line), shape: BoxShape.circle), // 12-01 대표님: 형광 녹색이 튐 → 노선 색(인천1 하늘색)
                                 child: Text(RegExp(r'\d').firstMatch(s.line)?.group(0) ?? 'M', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white)),
                               ),
                               const SizedBox(width: 8),
@@ -457,7 +459,7 @@ class _Page extends StatelessWidget {
                                 child: Text.rich(
                                   TextSpan(children: [
                                     TextSpan(text: '${s.name}역 ', style: const TextStyle(fontWeight: FontWeight.w800, color: kInk)),
-                                    TextSpan(text: s.line, style: const TextStyle(fontWeight: FontWeight.w600, color: Color(0xFF298A52), fontSize: 12.5)),
+                                    TextSpan(text: s.line, style: TextStyle(fontWeight: FontWeight.w600, color: Color.lerp(lineColor(s.line), kInk, 0.35), fontSize: 12.5)),
                                   ]),
                                   style: const TextStyle(fontSize: 15, letterSpacing: -0.4),
                                 ),
