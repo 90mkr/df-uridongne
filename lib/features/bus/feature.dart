@@ -171,7 +171,18 @@ class _HomeCardState extends State<_HomeCard> {
     }
     if (!mounted) return;
     setState(() => loading = false);
+    // 12-01 대표님: 못 불러와도 「못했어요」로 끝내지 말고 잠깐씩 다시 — 조금 있으면 나오니까
+    if (favRows.isEmpty && s != null && arr == null && lastErr != BusErr.noKey && _retry < 12) {
+      _retry++;
+      Future.delayed(const Duration(seconds: 5), () {
+        if (mounted && stop?.id == s.id && arr == null) _refresh();
+      });
+    } else if (arr != null) {
+      _retry = 0;
+    }
   }
+
+  var _retry = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -188,9 +199,9 @@ class _HomeCardState extends State<_HomeCard> {
         ],
       ]);
     } else if (s == null) {
-      body = _msg(lastErr == BusErr.none ? '가까운 정류장이 없어요' : '정류장 자료를 모으고 있어요');
+      body = lastErr == BusErr.none ? _msg('가까운 정류장이 없어요') : const _Wait('정류장 자료를 모으고 있어요');
     } else if (arr == null) {
-      body = _msg(errText(lastErr));
+      body = lastErr == BusErr.noKey ? _msg(errText(lastErr)) : _retry < 12 ? const _Wait('버스 도착 정보를 불러오고 있어요') : _msg('지금은 도착 정보가 늦어요 · 잠시 뒤 다시 볼게요');
     } else if (arr!.isEmpty) {
       body = _msg('지금 오는 버스가 없어요');
     } else {
@@ -399,6 +410,49 @@ class _FavRow extends StatelessWidget {
       ]),
     );
   }
+}
+
+// 12-01 대표님: 불러오는 중 — 입체 버스가 살짝 달리듯 흔들리고 점 세 개가 차례로 (멈춘 화면이면 「안 나오나」로 오해)
+class _Wait extends StatefulWidget {
+  final String text;
+  const _Wait(this.text);
+  @override
+  State<_Wait> createState() => _WaitState();
+}
+
+class _WaitState extends State<_Wait> with SingleTickerProviderStateMixin {
+  late final AnimationController a = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400))..repeat();
+  @override
+  void dispose() {
+    a.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: 120,
+        child: AnimatedBuilder(
+          animation: a,
+          builder: (_, __) {
+            final v = a.value;
+            final bob = (v * 4 % 1) < 0.5 ? -1.5 : 0.0; // 통통 튀는 바퀴 느낌
+            final slide = 6 * (0.5 - (v - 0.5).abs()) - 1.5; // 앞뒤로 살짝
+            return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Transform.translate(offset: Offset(slide, bob), child: const LineIcon('bus', size: 38)),
+              const SizedBox(height: 8),
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                Text(widget.text, style: T.small),
+                const SizedBox(width: 3),
+                for (var i = 0; i < 3; i++)
+                  Opacity(
+                    opacity: ((v * 3).floor() % 3) >= i ? 1 : 0.2,
+                    child: const Text('·', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: kBlue, height: 1)),
+                  ),
+              ]),
+            ]);
+          },
+        ),
+      );
 }
 
 class _Ghost extends StatelessWidget {
