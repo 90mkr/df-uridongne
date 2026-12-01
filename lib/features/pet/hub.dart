@@ -90,10 +90,10 @@ class _PetHubState extends State<PetHub> {
       ('pet_pharm', '동물약국', cnt(PetKind.pharm), () => PetPlacesPage(complex: c, kind: PetKind.pharm)),
       ('pet_trip', '같이 갈 곳', '여행·카페', () => PetTripPage(complex: c)),
       ('pet_kids', '우리 아이 수첩', kids.value.isEmpty ? '접종 알림' : '${kids.value.length}마리', () => const PetKidsPage()),
-      // 새 칸 (11-26 껍데기) — 3D 아이콘 받기 전까지 선 아이콘
-      ('calc', '사료·물 계산', '몸무게 기록', () => const PetCalcPage()),
-      ('lost', '실종·구조', '우리 동네', () => PetLostPage(complex: c)),
-      ('funeral', '장례식장', '허가받은 곳', () => PetFuneralPage(complex: c)),
+      // 12-01 대표님 녹색 아이콘 12개 (사료·실종·장례도 그림으로)
+      ('pet_calc', '사료·물 계산', '몸무게 기록', () => const PetCalcPage()),
+      ('pet_lost', '실종·구조', '우리 동네', () => PetLostPage(complex: c)),
+      ('pet_funeral', '장례식장', '허가받은 곳', () => PetFuneralPage(complex: c)),
     ];
     return DetailPage(
       title: '우리 동네 반려동물',
@@ -284,21 +284,14 @@ class PetTodayCard extends StatelessWidget {
     ];
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0DAD4F), Color(0xFF0FC55A)]),
+        color: const Color(0xFF12B36D),
         borderRadius: BorderRadius.circular(10),
         boxShadow: [BoxShadow(color: const Color(0xFF10793C).withValues(alpha: 0.14), blurRadius: 18)],
       ),
       clipBehavior: Clip.antiAlias,
       child: Stack(children: [
-        // 강아지·고양이 (대표님 그림, 왼쪽·아래 가장자리는 파랑에 녹아들게 흐리게 잘라 둠)
-        Positioned(
-          right: 0,
-          top: 0,
-          child: LayoutBuilder(builder: (ctx, _) {
-            final w = (MediaQuery.of(ctx).size.width - kPad * 2) * 0.47;
-            return SizedBox(width: w.clamp(150.0, 300.0), child: artImage('assets/art/pet_hero.png', fit: BoxFit.fitWidth, alignment: Alignment.topRight));
-          }),
-        ),
+        // 12-01 대표님 새 바탕 그림 (녹색 물결 + 강아지·고양이) — 카드 전체에 깔고 위쪽 기준으로 맞춤
+        Positioned.fill(child: artImage('assets/art/pet_bg.jpg', fit: BoxFit.cover, alignment: Alignment.topCenter, filterQuality: FilterQuality.medium)),
         Material(
           color: Colors.transparent,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
