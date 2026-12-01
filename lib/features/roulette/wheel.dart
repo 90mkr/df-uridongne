@@ -36,107 +36,161 @@ final kFoods = <Food>[
 ];
 
 const kDefaultFoods = ['kor', 'chi', 'jpn', 'snack', 'chicken', 'pizza', 'meat', 'gukbap'];
-const _pastel = [Color(0xFFFFE4E1), Color(0xFFE7FBEF), Color(0xFFFFF3D1), Color(0xFFE5F6EC), Color(0xFFEAFBF1), Color(0xFFFFE9D6), Color(0xFFE1F4E9), Color(0xFFFCE4F1)];
+// 12-02 대표님: 재밌게 — 칸은 또렷한 따뜻한 파스텔(가운데 밝게 → 바깥 진하게 입체), 녹색 테두리에 전구, 입체 음식 그림
+const _seg = [Color(0xFFFFB9A3), Color(0xFFFFE08A), Color(0xFFBFE6A8), Color(0xFFFFCFA0), Color(0xFFDDEB9A), Color(0xFFFFC4D0), Color(0xFFA9DDC4), Color(0xFFFFD98F)];
 
 Food foodById(String id) => kFoods.firstWhere((f) => f.id == id, orElse: () => kFoods.first);
 
+/// 음식 입체 그림 (없으면 예전 선 그림)
+Widget foodArt(Food f, double s) => Image.asset('assets/art/food_${f.id}.png',
+    width: s, height: s, fit: BoxFit.contain, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => SvgPicture.string(f.svg, width: s, height: s));
+
 /// 원판 (angle: 라디안, 바늘은 위쪽 가운데 고정)
+/// win: 당첨 칸(빛남) · bulb: 전구 깜빡임 단계(-1이면 다 켜짐) · flick: 바늘 튕김 0~1
 class Wheel extends StatelessWidget {
   final List<Food> foods;
-  final double size, angle;
+  final double size, angle, flick;
   final bool labels;
-  const Wheel({super.key, required this.foods, required this.size, this.angle = 0, this.labels = true});
+  final int? win;
+  final int bulb;
+  const Wheel({super.key, required this.foods, required this.size, this.angle = 0, this.labels = true, this.win, this.bulb = -1, this.flick = 0});
 
   @override
   Widget build(BuildContext context) {
     final n = foods.length;
     final r = size / 2;
     final seg = 2 * math.pi / n;
-    final icon = (size * (n > 8 ? 0.13 : 0.15)).clamp(16.0, 46.0);
+    final icon = size * (n > 10 ? 0.12 : (n > 8 ? 0.14 : 0.165));
+    final box = icon * 1.5;
+    final fs = (size * 0.043).clamp(9.0, 14.0);
     return SizedBox(
       width: size,
-      height: size + size * 0.08,
+      height: size + size * 0.09,
       child: Stack(clipBehavior: Clip.none, alignment: Alignment.topCenter, children: [
         Positioned(
-          top: size * 0.06,
-          child: Transform.rotate(
-            angle: angle,
-            child: SizedBox(
-              width: size,
-              height: size,
-              child: Stack(children: [
-                CustomPaint(size: Size(size, size), painter: _Pie(n)),
-                for (var i = 0; i < n; i++)
-                  Positioned.fill(
-                    child: Transform.rotate(
-                      angle: seg * i + seg / 2, // 칸 가운데
-                      child: Align(
-                        alignment: Alignment.topCenter,
-                        child: Padding(
-                          padding: EdgeInsets.only(top: r * 0.16),
-                          child: Column(mainAxisSize: MainAxisSize.min, children: [
-                            SvgPicture.string(foods[i].svg, width: icon, height: icon),
-                            if (labels) ...[
-                              SizedBox(height: size * 0.012),
-                              Text(foods[i].name,
-                                  style: TextStyle(fontSize: (size * 0.052).clamp(9.0, 15.0), fontWeight: FontWeight.w800, color: const Color(0xFF264332), letterSpacing: -0.3, height: 1.1)),
-                            ],
-                          ]),
-                        ),
-                      ),
+          top: size * 0.07,
+          child: SizedBox(
+            width: size,
+            height: size,
+            child: Stack(clipBehavior: Clip.none, children: [
+              // 바닥 그림자 (원판이 붕 떠 보이게)
+              Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [BoxShadow(color: const Color(0xFF14291D).withValues(alpha: 0.18), blurRadius: size * 0.06, offset: Offset(0, size * 0.025))]))),
+              Transform.rotate(angle: angle, child: CustomPaint(size: Size(size, size), painter: _Pie(n, win, bulb))),
+              // 음식 그림·이름: 원판과 함께 돌지만 늘 바로 서 있음 (아래 칸도 거꾸로 안 보임)
+              for (var i = 0; i < n; i++)
+                Builder(builder: (_) {
+                  final a = angle + seg * i + seg / 2 - math.pi / 2;
+                  final rr = r * (labels ? 0.6 : 0.62);
+                  final cx = r + math.cos(a) * rr, cy = r + math.sin(a) * rr;
+                  final hot = win == i;
+                  return Positioned(
+                    left: cx - box / 2,
+                    top: cy - box / 2 - (labels ? fs * 0.6 : 0),
+                    width: box,
+                    child: AnimatedScale(
+                      scale: hot ? 1.22 : 1,
+                      duration: const Duration(milliseconds: 260),
+                      curve: Curves.easeOutBack,
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        foodArt(foods[i], icon),
+                        if (labels)
+                          Text(foods[i].name,
+                              maxLines: 1,
+                              overflow: TextOverflow.visible,
+                              softWrap: false,
+                              style: TextStyle(fontSize: fs, fontWeight: FontWeight.w800, color: const Color(0xFF4A2A12), letterSpacing: -0.4, height: 1.1, shadows: const [Shadow(color: Color(0xCCFFFFFF), blurRadius: 3)])),
+                      ]),
                     ),
-                  ),
-                // 가운데 꼭지
-                Center(
-                  child: Container(
-                    width: size * 0.16,
-                    height: size * 0.16,
-                    decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, border: Border.all(color: const Color(0xFF1F693E), width: 1.6), boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 6)]),
-                    child: Center(child: Container(width: size * 0.05, height: size * 0.05, decoration: const BoxDecoration(color: Color(0xFFFF7A59), shape: BoxShape.circle))),
+                  );
+                }),
+              // 가운데 금색 꼭지
+              Center(
+                child: Container(
+                  width: size * 0.17,
+                  height: size * 0.17,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: const RadialGradient(center: Alignment(-0.35, -0.4), colors: [Color(0xFFFFFBEA), Color(0xFFFFD45C), Color(0xFFD99A1E)], stops: [0, 0.55, 1]),
+                    border: Border.all(color: Colors.white, width: size * 0.012),
+                    boxShadow: [BoxShadow(color: const Color(0xFF6B4200).withValues(alpha: 0.3), blurRadius: size * 0.03, offset: Offset(0, size * 0.01))],
                   ),
                 ),
-              ]),
-            ),
+              ),
+            ]),
           ),
         ),
-        // 바늘
-        Positioned(top: 0, child: CustomPaint(size: Size(size * 0.11, size * 0.13), painter: _Pin())),
+        // 바늘: 입체 그림, 칸을 넘을 때마다 톡 튕김
+        Positioned(
+          top: -size * 0.005,
+          child: Transform.rotate(
+            angle: -flick * 0.38,
+            alignment: Alignment.topCenter,
+            child: Image.asset('assets/art/roulette_pin.png', width: size * 0.15, height: size * 0.15, filterQuality: FilterQuality.medium,
+                errorBuilder: (_, __, ___) => CustomPaint(size: Size(size * 0.11, size * 0.13), painter: _Pin())),
+          ),
+        ),
       ]),
     );
   }
 }
 
 class _Pie extends CustomPainter {
-  final int n;
-  _Pie(this.n);
+  final int n, bulb;
+  final int? win;
+  _Pie(this.n, this.win, this.bulb);
   @override
   void paint(Canvas c, Size s) {
     final r = s.width / 2;
     final o = Offset(r, r);
-    final rect = Rect.fromCircle(center: o, radius: r);
+    final rim = r * 0.085; // 바깥 테두리 두께
+    final inner = r - rim;
+    final rect = Rect.fromCircle(center: o, radius: inner);
     final seg = 2 * math.pi / n;
+    // 칸: 가운데 밝게 → 바깥 진하게 (입체)
     for (var i = 0; i < n; i++) {
-      c.drawArc(rect, -math.pi / 2 + seg * i, seg, true, Paint()..color = _pastel[i % _pastel.length]);
+      final col = _seg[i % _seg.length];
+      final shader = RadialGradient(colors: [Color.lerp(col, Colors.white, 0.55)!, col, Color.lerp(col, const Color(0xFF7A4A20), 0.12)!], stops: const [0, 0.7, 1]).createShader(rect);
+      c.drawArc(rect, -math.pi / 2 + seg * i, seg, true, Paint()..shader = shader);
+      if (win == i) {
+        c.drawArc(rect, -math.pi / 2 + seg * i, seg, true, Paint()..color = const Color(0x55FFFFFF));
+        c.drawArc(rect.deflate(2), -math.pi / 2 + seg * i, seg, true, Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3
+          ..color = const Color(0xFFFFC21A));
+      }
     }
+    // 칸 나눔: 흰 선
     final line = Paint()
-      ..color = const Color(0x221F693E)
-      ..strokeWidth = 1;
+      ..color = Colors.white
+      ..strokeWidth = math.max(1.5, r * 0.018);
     for (var i = 0; i < n; i++) {
       final a = -math.pi / 2 + seg * i;
-      c.drawLine(o, o + Offset(math.cos(a), math.sin(a)) * r, line);
+      c.drawLine(o, o + Offset(math.cos(a), math.sin(a)) * inner, line);
     }
-    c.drawCircle(o, r - 1.5, Paint()
+    // 바깥 테두리: 녹색 둥근 띠 (위는 밝게, 아래는 진하게)
+    final band = Rect.fromCircle(center: o, radius: r - rim / 2);
+    c.drawCircle(o, r - rim / 2, Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 3
-      ..color = Colors.white);
-    c.drawCircle(o, r - 0.5, Paint()
+      ..strokeWidth = rim
+      ..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF5CC47F), Color(0xFF1E8A4A)]).createShader(band));
+    c.drawCircle(o, inner, Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1
-      ..color = const Color(0x551F693E));
+      ..strokeWidth = 1.2
+      ..color = const Color(0x66FFFFFF));
+    // 전구: 테두리 위 작은 불빛 (돌 때 번갈아 깜빡)
+    final nb = n * 2 < 16 ? 16 : n * 2;
+    for (var k = 0; k < nb; k++) {
+      final a = -math.pi / 2 + 2 * math.pi * k / nb;
+      final p = o + Offset(math.cos(a), math.sin(a)) * (r - rim / 2);
+      final on = bulb < 0 || (k + bulb) % 2 == 0;
+      final br = rim * 0.3;
+      if (on) c.drawCircle(p, br * 2.2, Paint()..color = const Color(0x55FFE58A));
+      c.drawCircle(p, br, Paint()..color = on ? const Color(0xFFFFF4C2) : const Color(0xFFB9DDB0));
+    }
   }
 
   @override
-  bool shouldRepaint(covariant _Pie old) => old.n != n;
+  bool shouldRepaint(covariant _Pie old) => old.n != n || old.win != win || old.bulb != bulb;
 }
 
 class _Pin extends CustomPainter {
@@ -149,10 +203,6 @@ class _Pin extends CustomPainter {
       ..close();
     c.drawShadow(p, Colors.black, 2, false);
     c.drawPath(p, Paint()..color = const Color(0xFFFF7A59));
-    c.drawPath(p, Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4
-      ..color = const Color(0xFF1F693E));
   }
 
   @override

@@ -106,8 +106,8 @@ class _HomeCardState extends State<_HomeCard> with SingleTickerProviderStateMixi
   @override
   Widget build(BuildContext context) {
     final w = MediaQuery.of(context).size.width;
-    final ws = (w * 0.34).clamp(112.0, 150.0); // 원판 크기 (작은 폰~큰 폰)
-    final lift = ws * 0.34; // 카드 위로 튀어나오는 만큼
+    final ws = (w * 0.34).clamp(118.0, 132.0); // 원판 크기 — 카드 높이 안에 들어오게
+    final lift = ws * 0.14; // 12-02: 위로 조금만 걸침 (위 카드와 간격이 벌어지지 않게)
     return Padding(
       padding: EdgeInsets.only(top: lift - 4),
       child: Stack(clipBehavior: Clip.none, children: [
@@ -122,13 +122,13 @@ class _HomeCardState extends State<_HomeCard> with SingleTickerProviderStateMixi
             borderRadius: BorderRadius.circular(kRadius),
             onTap: () => openRoulette(context, widget.c),
             child: Ink(
-              height: 118,
+              height: 132,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(kRadius),
-                gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFFF4EC), Color(0xFFFFFFFF)]),
+                color: Colors.white, // 12-02 대표님: 살구색 바탕 빼고 흰 카드
                 border: Border.all(color: kCardLine), // 12-01: 다른 카드와 같은 선
               ),
-              padding: EdgeInsets.fromLTRB(18, 16, ws * 0.78, 14),
+              padding: EdgeInsets.fromLTRB(18, 18, ws * 0.92, 16),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(_timeLine(DateTime.now()), style: const TextStyle(fontSize: 12.5, color: Color(0xFFB2603A), fontWeight: FontWeight.w700, letterSpacing: -0.2)),
                 const SizedBox(height: 3),
@@ -154,13 +154,13 @@ class _HomeCardState extends State<_HomeCard> with SingleTickerProviderStateMixi
         ),
         // 원판: 오른쪽 위로 카드 밖 ⅓
         Positioned(
-          right: -ws * 0.06,
+          right: 6,
           top: -lift,
           child: IgnorePointer(
             // 늘 도는 원판이 홈 전체를 매 순간 다시 그리지 않게 따로 떼어 그림 (대표님 11-28 스크롤 걸림)
             child: RepaintBoundary(child: AnimatedBuilder(
               animation: spin,
-              builder: (_, __) => Wheel(foods: foods, size: ws, angle: spin.value * 2 * math.pi, labels: ws >= 130),
+              builder: (_, __) => Wheel(foods: foods, size: ws, angle: spin.value * 2 * math.pi, labels: false, bulb: (spin.value * 18).floor() % 2),
             )),
           ),
         ),
@@ -198,24 +198,38 @@ class _Sheet extends StatefulWidget {
 }
 
 class _SheetState extends State<_Sheet> with SingleTickerProviderStateMixin {
-  late final AnimationController ctl = AnimationController(vsync: this, duration: const Duration(milliseconds: 3600));
+  late final AnimationController ctl = AnimationController(vsync: this, duration: const Duration(milliseconds: 4600)); // 12-02: 더 길게 — 끝에 애태우기
   List<Food> chosen = [];
   List<pb.Shop> shops = [];
   double base = 0, target = 0;
   Food? result;
+  int? winIdx;
+  int _lastIdx = -1;
+  DateTime _tickAt = DateTime(2000);
   bool editing = false, more = false, loading = true;
 
   @override
   void initState() {
     super.initState();
-    ctl.addListener(() => setState(() {}));
+    // 칸을 넘을 때마다 바늘이 톡 튕기고 휴대폰이 짧게 떨림 (12-02 대표님: 재밌게)
+    ctl.addListener(() {
+      final n = _usable.length;
+      final i = pointed(_angle, n);
+      if (i != _lastIdx) {
+        _lastIdx = i;
+        _tickAt = DateTime.now();
+        HapticFeedback.selectionClick();
+      }
+      setState(() {});
+    });
     ctl.addStatusListener((s) {
       if (s == AnimationStatus.completed) {
-        HapticFeedback.mediumImpact();
+        HapticFeedback.heavyImpact();
         final l = _usable;
         setState(() {
           base = target % (2 * math.pi);
-          result = l[pointed(base, l.length)];
+          winIdx = pointed(base, l.length);
+          result = l[winIdx!];
           more = false;
         });
       }
@@ -275,17 +289,18 @@ class _SheetState extends State<_Sheet> with SingleTickerProviderStateMixin {
     }
     setState(() {
       result = null;
+      winIdx = null;
       target = t;
     });
     ctl.forward(from: 0);
   }
 
-  double get _angle => ctl.isAnimating ? base + (target - base) * Curves.easeOutCubic.transform(ctl.value) : base;
+  double get _angle => ctl.isAnimating ? base + (target - base) * Curves.easeOutQuart.transform(ctl.value) : base;
 
   @override
   Widget build(BuildContext context) {
     final w = MediaQuery.of(context).size.width;
-    final size = math.min(w - 60, 300.0);
+    final size = math.min(w - 40, 330.0);
     final usable = _usable;
     final found = result == null ? const <pb.Shop>[] : _shopsFor(result!);
     return ListView(controller: widget.scroll, padding: const EdgeInsets.fromLTRB(kPad, 10, kPad, 28), children: [
@@ -326,7 +341,16 @@ class _SheetState extends State<_Sheet> with SingleTickerProviderStateMixin {
           Padding(padding: const EdgeInsets.only(top: 6), child: Text('주변에 가게가 없는 ${chosen.length - usable.length}칸은 원판에서 빠져요', style: T.tiny)),
       ],
       const SizedBox(height: 18),
-      Center(child: Wheel(foods: usable, size: size, angle: _angle)),
+      Center(
+        child: Wheel(
+          foods: usable,
+          size: size,
+          angle: _angle,
+          win: ctl.isAnimating ? null : winIdx,
+          bulb: ctl.isAnimating ? (ctl.value * 60).floor() % 2 : (result != null ? -1 : -1),
+          flick: (1 - DateTime.now().difference(_tickAt).inMilliseconds / 140).clamp(0.0, 1.0),
+        ),
+      ),
       const SizedBox(height: 18),
       Center(
         child: SizedBox(
@@ -335,7 +359,19 @@ class _SheetState extends State<_Sheet> with SingleTickerProviderStateMixin {
         ),
       ),
       if (result != null) ...[
-        const SizedBox(height: 22),
+        const SizedBox(height: 18),
+        // 12-02 대표님: 당첨 음식이 톡 튀어나오며 등장
+        Center(
+          child: TweenAnimationBuilder<double>(
+            key: ValueKey('win${result!.id}$target'),
+            tween: Tween(begin: 0.3, end: 1),
+            duration: const Duration(milliseconds: 520),
+            curve: Curves.easeOutBack,
+            builder: (_, v, child) => Transform.scale(scale: v, child: child),
+            child: foodArt(result!, 92),
+          ),
+        ),
+        const SizedBox(height: 6),
         Center(
           child: Text.rich(
             TextSpan(children: [
