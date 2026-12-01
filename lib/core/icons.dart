@@ -118,6 +118,7 @@ String _hex(Color c) {
 // ---------------- 색 아이콘 (단지 홈 시안 11-23) ----------------
 // 업종 18개: 그림 파일 assets/icons/<이름>.png (시안 그림에서 오려 냄)
 const kColorPng = {
+  'search',
   'laundry', 'repair', 'ricecake', 'hair', 'acad', 'kids', 'hosp', 'realty', 'food',
   'cafe', 'mart', 'pharm', 'flower', 'hardware', 'bank', 'car', 'pet', 'public',
   // 기능·생활 도구 (시안 11-23 둘째 그림)

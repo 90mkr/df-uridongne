@@ -13,6 +13,7 @@ import '../../core/data.dart';
 import '../../core/kk.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
+import '../../core/icons.dart';
 
 class GoPlace {
   final String name, addr, pid;
@@ -174,8 +175,8 @@ class _GoBarState extends State<GoBar> {
               boxShadow: kShadow,
             ),
             child: Row(children: [
-              const Icon(Icons.search_rounded, size: 22, color: kBlue),
-              const SizedBox(width: 9),
+              const LineIcon('search', size: 30), // 12-01 대표님: 돋보기도 입체로
+              const SizedBox(width: 8),
               const Expanded(
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('어디로 가세요?', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, letterSpacing: -0.4, height: 1.2, color: kInk)),
