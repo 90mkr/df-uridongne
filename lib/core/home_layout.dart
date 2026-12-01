@@ -179,10 +179,11 @@ List<HomeBlock> defaultBlocks(BuildContext context, Complex c, {required Widget 
   // 켜면 첫 화면 맨 위 카드 바로 아래에 오는 배너형 큰 카드 (반려동물 「오늘의 반려 생활」, 대표님 11-26)
   for (final f in features.where((f) => _topMain.contains(f.id))) {
     final w = f.mainCard(context, baseFor(c, f.id));
-    if (w != null) out.add(HomeBlock('m:${f.id}', _mainNames[f.id] ?? f.name, f.icon, (_) => w));
+    // 12-02 대표님: 단지를 바꿔도 홈 카드가 예전 단지 자료 그대로 → 단지마다 새로 만들게 열쇠를 붙임
+    if (w != null) out.add(HomeBlock('m:${f.id}', _mainNames[f.id] ?? f.name, f.icon, (_) => KeyedSubtree(key: ValueKey('m${f.id}${baseFor(c, f.id).id}'), child: w)));
   }
   // 12-01 대표님: 「어디로 가세요?」 길찾기 칸도 홈에 한 칸으로 (버스 화면에 있던 것과 같은 모양·같은 테두리)
-  out.add(HomeBlock('w:go', '어디로 가세요? 길찾기', 'bus', (_) => GoBar(c: baseFor(c, 'bus'))));
+  out.add(HomeBlock('w:go', '어디로 가세요? 길찾기', 'bus', (_) => GoBar(key: ValueKey('go${baseFor(c, 'bus').id}'), c: baseFor(c, 'bus'))));
   for (final f in at(Slot.half)) {
     out.add(HomeBlock('f:${f.id}', _cardNames[f.id] ?? f.name, f.icon, (_) => card(f), half: true));
   }
@@ -194,7 +195,8 @@ List<HomeBlock> defaultBlocks(BuildContext context, Complex c, {required Widget 
   for (final f in [...features]..sort((a, b) => a.mainOrder.compareTo(b.mainOrder))) {
     if (_topMain.contains(f.id)) continue;
     final w = f.mainCard(context, baseFor(c, f.id));
-    if (w != null) out.add(HomeBlock('m:${f.id}', _mainNames[f.id] ?? f.name, f.icon, (_) => w));
+    // 12-02 대표님: 단지를 바꿔도 홈 카드가 예전 단지 자료 그대로 → 단지마다 새로 만들게 열쇠를 붙임
+    if (w != null) out.add(HomeBlock('m:${f.id}', _mainNames[f.id] ?? f.name, f.icon, (_) => KeyedSubtree(key: ValueKey('m${f.id}${baseFor(c, f.id).id}'), child: w)));
   }
   // 한 줄 카드가 따로 없는 기능도 같은 모양 한 줄 카드로 (처음엔 꺼 둠)
   for (final f in features) {
