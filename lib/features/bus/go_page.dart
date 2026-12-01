@@ -171,7 +171,7 @@ class _GoBarState extends State<GoBar> {
               color: Colors.white, // 바탕은 흰색 그대로 (그림자가 안으로 비쳐 푸르게 보이지 않게)
               borderRadius: BorderRadius.circular(7),
               border: Border.all(color: kCardLine), // 12-01: 다른 카드와 같은 가운데 진하기
-              boxShadow: [BoxShadow(color: kBlue.withValues(alpha: 0.14), blurRadius: 16)],
+              boxShadow: kShadow,
             ),
             child: Row(children: [
               const Icon(Icons.search_rounded, size: 22, color: kBlue),

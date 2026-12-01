@@ -226,9 +226,9 @@ class _PhonebookPageState extends State<PhonebookPage> {
                     height: 52,
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFFC2EAD3)),
-                      boxShadow: [BoxShadow(color: kBlue.withValues(alpha: 0.10), blurRadius: 14)],
+                      borderRadius: BorderRadius.circular(kRadius),
+                      border: Border.all(color: kCardLine),
+                      boxShadow: kShadow,
                     ),
                     child: const Row(children: [
                       Icon(Icons.search_rounded, size: 24, color: kBlue),

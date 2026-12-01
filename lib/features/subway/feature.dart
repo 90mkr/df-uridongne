@@ -438,7 +438,7 @@ class _Page extends StatelessWidget {
                     const SizedBox(height: 14),
                     for (final s in l) ...[
                       Container(
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(9), border: Border.all(color: const Color(0xFFE8F1EC)), boxShadow: const [BoxShadow(color: Color(0x1017472B), blurRadius: 10)]),
+                        decoration: cardBox(),
                         padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                           Container(

@@ -218,7 +218,7 @@ class _AnnivPageState extends State<AnnivPage> {
                 if (up.isEmpty)
                   Container(
                     padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 20),
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), boxShadow: const [BoxShadow(color: Color(0x14124F2B), blurRadius: 14)]),
+                    decoration: cardBox(),
                     child: const Column(children: [
                       LineIcon('anniv', size: 56),
                       SizedBox(height: 12),
