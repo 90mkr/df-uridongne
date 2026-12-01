@@ -286,6 +286,8 @@ String _metroCity(LatLng p) {
   final a = p.latitude, o = p.longitude;
   if (a > 35.0 && a < 35.45 && o > 128.85 && o < 129.32) return 'bs'; // 부산·양산
   if (a > 35.05 && a < 35.26 && o > 126.74 && o < 127.0) return 'gj'; // 광주
+  if (a > 35.75 && a < 36.05 && o > 128.35 && o < 128.85) return 'dg'; // 대구 (12-01)
+  if (a > 36.25 && a < 36.47 && o > 127.25 && o < 127.5) return 'dj'; // 대전 (12-01)
   return '';
 }
 
