@@ -1,4 +1,5 @@
 // 우리 단지 게시판 화면: 위 분류 칸 · 한 줄 목록(사진 없이) · 글쓰기 · 글 보기(사진·댓글)
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
@@ -26,11 +27,17 @@ class BoardPage extends StatefulWidget {
   State<BoardPage> createState() => _BoardPageState();
 }
 
+// 12-02 대표님: 아파트톡처럼 — 세 층(우리 단지 · 우리 동네 · 전국톡) · 분류 알약 · 전체 N개 · 두 보기 · 조회·공감·댓글 수
 class _BoardPageState extends State<BoardPage> {
   late String cat = widget.cat; // '' = 전체
-  late bool town = widget.town || widget.c.isHome; // 주택이면 동네 게시판만
+  late int scope = widget.c.isHome || widget.town ? 1 : 0; // 0 단지 · 1 동네 · 2 전국
   List<Post>? all;
+  List<Post> extra = const []; // 글이 적을 때 아래에 잇는 전국톡 인기 글
+  bool preview = false; // 본문 두 줄 미리보기
+  String dong = '';
   String get townName => widget.c.area?.name.split('/').first ?? '우리 동네';
+  bool get town => scope == 1;
+  bool get nation => scope == 2;
 
   @override
   void initState() {
@@ -38,7 +45,12 @@ class _BoardPageState extends State<BoardPage> {
     boardTick.addListener(_load);
     authTick.addListener(_load);
     blockTick.addListener(_load);
-    _load();
+    () async {
+      preview = await prefGet('board.view') == 'p';
+      dong = await myDong(widget.c);
+      if (widget.c.isHome && !hasTownBoard(widget.c)) scope = 2;
+      _load();
+    }();
   }
 
   @override
@@ -49,24 +61,55 @@ class _BoardPageState extends State<BoardPage> {
     super.dispose();
   }
 
-  void _pick(String id) => setState(() => cat = id);
+  void _pick(String id) async {
+    if (id == 'dong' && dong.isEmpty) {
+      final d = await _askDong(context, widget.c);
+      if (d == null) return;
+      dong = d;
+    }
+    setState(() => cat = id);
+  }
 
   Future<void> _load() async {
-    final t = town;
-    final l = await postsOf(widget.c, town: t);
+    final sc = scope;
+    final l = await postsOf(widget.c, town: sc == 1, nation: sc == 2);
     final b = await blockedUids(); // 차단한 이웃 글은 안 보임 (대표님 11-28)
-    if (mounted && t == town) setState(() => all = l.where((p) => !b.contains(p.uid)).toList());
+    var ex = <Post>[];
+    if (sc < 2 && l.length < 8) {
+      // 단지·동네 글이 적으면 빈 화면 대신 전국톡 인기 글을 이어 보여 줌 (최근 2주, 공감·댓글 많은 순)
+      final n = await postsOf(widget.c, nation: true);
+      final since = DateTime.now().subtract(const Duration(days: 14));
+      ex = n.where((p) => !b.contains(p.uid) && p.at.isAfter(since)).toList()
+        ..sort((a, x) => (x.reactTotal * 2 + x.comments + x.views ~/ 10).compareTo(a.reactTotal * 2 + a.comments + a.views ~/ 10));
+      ex = ex.take(5).toList();
+    }
+    if (mounted && sc == scope) {
+      setState(() {
+        all = l.where((p) => !b.contains(p.uid)).toList();
+        extra = ex;
+      });
+    }
   }
 
   Future<void> _write() async {
     // 로그인 + 이메일 가입이면 메일 인증 확인 (대표님 11-28)
     if (!await canWrite(context) || !mounted) return;
-    await Navigator.push(context, MaterialPageRoute(builder: (_) => _WritePage(c: widget.c, town: town, cat: cat.isEmpty ? 'free' : cat)));
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => _WritePage(c: widget.c, town: town, nation: nation, cat: cat.isEmpty ? 'free' : cat)));
   }
+
+  void _open(Post p) => Navigator.push(context, MaterialPageRoute(builder: (_) => _ReadPage(p: p)));
+
+  List<(String, String)> get _cats => [('', '전체'), for (final b in kBoardCats) if (!(nation && (b.$1 == 'dong' || b.$1 == 'news'))) b];
 
   @override
   Widget build(BuildContext context) {
-    final l = (all ?? const <Post>[]).where((p) => cat.isEmpty || p.cat == cat).toList();
+    final l = (all ?? const <Post>[]).where((p) => cat.isEmpty || (p.cat == cat && (cat != 'dong' || p.dong == dong))).toList();
+    final scopes = [if (!widget.c.isHome) (0, '우리 단지'), if (hasTownBoard(widget.c)) (1, '우리 동네'), (2, '전국톡')];
+    final band = switch (scope) {
+      0 => ('${widget.c.name} 주민', '에게만 보이는 공간이에요'),
+      1 => ('$townName 이웃', '과 함께 보는 공간이에요'),
+      _ => ('전국 니즈콕 이웃', '이 함께 보는 공간이에요'),
+    };
     return Scaffold(
       backgroundColor: kBg,
       appBar: AppBar(
@@ -75,194 +118,307 @@ class _BoardPageState extends State<BoardPage> {
         elevation: 0,
         titleSpacing: Navigator.of(context).canPop() ? 0 : kPad, // 하단바 칸일 때 왼쪽에 붙지 않게 (대표님 11-28)
         actions: [
+          IconButton(tooltip: '내 프로필 그림', icon: const _MyAvatar(size: 28), onPressed: () => pickAvatar(context)),
           IconButton(
             tooltip: '알림 설정',
             icon: const Icon(Icons.notifications_none_rounded),
             onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BoardNotiPage(c: widget.c))),
           ),
         ],
-        title: Text.rich(TextSpan(children: [
-          TextSpan(text: '${town ? townName : widget.c.name} ', style: const TextStyle(fontWeight: FontWeight.w800)),
-          const TextSpan(text: '이야기', style: TextStyle(fontWeight: FontWeight.w300)),
-        ]), style: const TextStyle(fontSize: 14.5, letterSpacing: -0.4), maxLines: 1, overflow: TextOverflow.ellipsis),
+        title: const Text.rich(TextSpan(children: [
+          TextSpan(text: '동네 ', style: TextStyle(fontWeight: FontWeight.w800)),
+          TextSpan(text: '이야기', style: TextStyle(fontWeight: FontWeight.w300)),
+        ]), style: TextStyle(fontSize: 17, letterSpacing: -0.4)),
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: FloatingActionButton(
         onPressed: _write,
         backgroundColor: kBlue,
         foregroundColor: Colors.white,
-        elevation: 2,
-        icon: const Icon(Icons.edit_rounded, size: 19),
-        label: const Text('글쓰기', style: TextStyle(fontWeight: FontWeight.w800)),
+        elevation: 3,
+        shape: const CircleBorder(),
+        child: const Icon(Icons.edit_rounded, size: 24),
       ),
-      body: Column(children: [
-        // 우리 단지 · 우리 동네 (주택은 동네만)
-        if (!widget.c.isHome && hasTownBoard(widget.c))
-          Padding(
-            padding: const EdgeInsets.fromLTRB(kPad, 2, kPad, 8),
-            child: Row(children: [
-              for (final (t, label) in [(false, '우리 단지'), (true, '우리 동네 · $townName')]) ...[
-                if (t) const SizedBox(width: 8),
-                InkWell(
-                  borderRadius: BorderRadius.circular(10),
-                  onTap: () {
-                    if (town == t) return;
-                    setState(() {
-                      town = t;
-                      all = null;
-                    });
-                    _load();
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                    decoration: BoxDecoration(
-                      color: town == t ? kInk : Colors.white,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: town == t ? kInk : kLine),
-                    ),
-                    child: Text(label, style: TextStyle(fontSize: 13, fontWeight: town == t ? FontWeight.w800 : FontWeight.w500, color: town == t ? Colors.white : kInk)),
-                  ),
-                ),
-              ],
-            ]),
-          ),
-        // 분류: 그누보드식 붙은 칸
+      body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        // 세 층: 밑줄 칸 (아파트톡 단지톡·전국톡처럼)
         Padding(
-          padding: const EdgeInsets.fromLTRB(kPad, 4, kPad, 10),
-          child: Container(
-            height: 40,
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(5), border: Border.all(color: kLine)),
-            clipBehavior: Clip.antiAlias,
-            child: Row(children: [
-              for (final (i, t) in [('', '전체'), ...kBoardCats].indexed) ...[
-                if (i > 0) const VerticalDivider(width: 1, color: kLine),
-                Expanded(
-                  child: InkWell(
-                    onTap: () => setState(() => cat = t.$1),
-                    child: Container(
-                      color: cat == t.$1 ? kBlue : Colors.transparent,
-                      alignment: Alignment.center,
-                      child: Text(t.$2, style: TextStyle(fontSize: 13, fontWeight: cat == t.$1 ? FontWeight.w800 : FontWeight.w500, color: cat == t.$1 ? Colors.white : kInk)),
+          padding: const EdgeInsets.fromLTRB(kPad - 4, 0, kPad, 0),
+          child: Row(children: [
+            for (final (v, label) in scopes)
+              InkWell(
+                onTap: () {
+                  if (scope == v) return;
+                  setState(() {
+                    scope = v;
+                    all = null;
+                    extra = const [];
+                    if (v == 2 && (cat == 'dong' || cat == 'news')) cat = '';
+                  });
+                  _load();
+                },
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 6, 12, 0),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(label, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: -0.6, color: scope == v ? kInk : const Color(0xFFB9BEC7))),
+                    const SizedBox(height: 6),
+                    Container(height: 3, width: label.length * 15.0, decoration: BoxDecoration(color: scope == v ? kBlue : Colors.transparent, borderRadius: BorderRadius.circular(2))),
+                  ]),
+                ),
+              ),
+          ]),
+        ),
+        Container(
+          color: const Color(0xFFF4F6F8),
+          padding: const EdgeInsets.fromLTRB(kPad, 9, kPad, 9),
+          child: Text.rich(TextSpan(children: [
+            TextSpan(text: band.$1, style: const TextStyle(color: kBlue, fontWeight: FontWeight.w700)),
+            TextSpan(text: band.$2),
+          ]), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: kSub)),
+        ),
+        // 분류 알약 (옆으로 밀기)
+        SizedBox(
+          height: 52,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.fromLTRB(kPad, 10, kPad, 6),
+            children: [
+              for (final t in _cats) ...[
+                InkWell(
+                  borderRadius: BorderRadius.circular(18),
+                  onTap: () => _pick(t.$1),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 15),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: cat == t.$1 ? kInk : Colors.white,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: cat == t.$1 ? kInk : const Color(0xFFD7DCE3)),
                     ),
+                    child: Text(t.$1 == 'dong' && dong.isNotEmpty ? '$dong동' : t.$2,
+                        style: TextStyle(fontSize: 13, fontWeight: cat == t.$1 ? FontWeight.w800 : FontWeight.w600, color: cat == t.$1 ? Colors.white : kInk)),
                   ),
                 ),
+                const SizedBox(width: 6),
               ],
-            ]),
+            ],
           ),
+        ),
+        // 전체 N개 + 보기 바꾸기
+        Padding(
+          padding: const EdgeInsets.fromLTRB(kPad, 4, kPad - 6, 2),
+          child: Row(children: [
+            Text.rich(TextSpan(children: [
+              TextSpan(text: cat.isEmpty ? '전체 ' : '${cat == 'dong' && dong.isNotEmpty ? '$dong동' : boardName(cat)} '),
+              TextSpan(text: '${l.length}', style: const TextStyle(fontWeight: FontWeight.w800)),
+              const TextSpan(text: '개'),
+            ]), style: const TextStyle(fontSize: 13, color: kInk)),
+            if (cat == 'dong')
+              TextButton(
+                onPressed: () async {
+                  final d = await _askDong(context, widget.c);
+                  if (d != null) setState(() => dong = d);
+                },
+                child: const Text('동 바꾸기', style: TextStyle(fontSize: 12, color: kSub)),
+              ),
+            const Spacer(),
+            Container(
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(color: const Color(0xFFF1F3F6), borderRadius: BorderRadius.circular(9)),
+              child: Row(children: [
+                for (final (v, ic) in [(false, Icons.format_list_bulleted_rounded), (true, Icons.view_agenda_outlined)])
+                  InkWell(
+                    borderRadius: BorderRadius.circular(7),
+                    onTap: () {
+                      setState(() => preview = v);
+                      prefSet('board.view', v ? 'p' : 'l');
+                    },
+                    child: Container(
+                      width: 36,
+                      height: 28,
+                      decoration: BoxDecoration(color: preview == v ? Colors.white : Colors.transparent, borderRadius: BorderRadius.circular(7), boxShadow: preview == v ? const [BoxShadow(color: Color(0x14000000), blurRadius: 4)] : null),
+                      child: Icon(ic, size: 18, color: preview == v ? kInk : kMute),
+                    ),
+                  ),
+              ]),
+            ),
+          ]),
         ),
         Expanded(
           child: all == null
               ? const Center(child: CircularProgressIndicator(color: kBlue))
-              : cat.isEmpty
-                  ? _portal()
-              : l.isEmpty
-                  ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(30),
-                        child: Text(me == null ? (town ? '로그인하면 $townName 이웃 글을 볼 수 있어요.\n(아파트·주택 주민이 함께 보는 동네 게시판이에요)' : '로그인하면 우리 단지 이웃 글을 볼 수 있어요.\n(같은 단지 주민끼리 보는 게시판이에요)') : cat == 'share' ? '아직 나눔 글이 없어요.\n안 쓰는 물건을 이웃과 나눠 보세요.' : '아직 글이 없어요.\n첫 이야기를 남겨 주세요.', textAlign: TextAlign.center, style: const TextStyle(fontSize: 13.5, color: kSub, height: 1.5)),
+              : RefreshIndicator(
+                  onRefresh: _load,
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(0, 0, 0, 96),
+                    children: [
+                      if (me == null)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(kPad, 8, kPad, 4),
+                          child: Text('로그인하면 이웃 글을 보고 쓸 수 있어요', style: T.small),
+                        ),
+                      if (cat.isEmpty && scope < 2 && featureById('benefit') != null)
+                        Padding(padding: const EdgeInsets.fromLTRB(kPad, 6, kPad, 0), child: _BenefitCard(f: featureById('benefit')!, c: widget.c)),
+                      if (l.isEmpty && me != null)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(kPad, 28, kPad, 20),
+                          child: Text(
+                              cat == 'share'
+                                  ? '아직 나눔 글이 없어요.\n안 쓰는 물건을 이웃과 나눠 보세요.'
+                                  : cat == 'dong'
+                                      ? '$dong동 이웃 글이 아직 없어요.\n같은 동 이웃에게 첫 인사를 남겨 보세요.'
+                                      : '아직 글이 없어요.\n첫 이야기를 남겨 주세요.',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(fontSize: 13.5, color: kSub, height: 1.5)),
+                        ),
+                      for (final p in l) _Row(p: p, preview: preview, showCat: cat.isEmpty, onTap: () => _open(p)),
+                      if (extra.isNotEmpty && cat.isEmpty) ...[
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(kPad, 22, kPad, 4),
+                          child: Row(children: [
+                            const Text.rich(TextSpan(children: [
+                              TextSpan(text: '전국톡 ', style: TextStyle(fontWeight: FontWeight.w800)),
+                              TextSpan(text: '인기 글', style: TextStyle(fontWeight: FontWeight.w300)),
+                            ]), style: TextStyle(fontSize: 16, letterSpacing: -0.4)),
+                            const Spacer(),
+                            InkWell(
+                              onTap: () {
+                                setState(() {
+                                  scope = 2;
+                                  all = null;
+                                  extra = const [];
+                                });
+                                _load();
+                              },
+                              child: const Text('전국톡 가기 ›', style: TextStyle(fontSize: 12.5, color: kSub)),
+                            ),
+                          ]),
+                        ),
+                        for (final p in extra) _Row(p: p, preview: preview, showCat: true, onTap: () => _open(p)),
+                      ],
+                      const Padding(padding: EdgeInsets.fromLTRB(kPad, 16, kPad, 0), child: Text('광고·비방 글은 신고해 주세요. 여러 번 신고된 글은 가려져요.', style: T.tiny, textAlign: TextAlign.center)),
+                      Padding(padding: const EdgeInsets.symmetric(horizontal: kPad), child: FeedbackBanner(area: widget.c.areaId)),
+                      FutureBuilder<Set<String>>(
+                        future: blockedUids(),
+                        builder: (_, b) => (b.data?.isEmpty ?? true)
+                            ? const SizedBox()
+                            : Center(
+                                child: TextButton(
+                                  onPressed: () async {
+                                    await unblockAll();
+                                    if (mounted) toast(context, '차단을 모두 풀었어요');
+                                  },
+                                  child: Text('차단한 이웃 ${b.data!.length}명 · 모두 풀기', style: const TextStyle(fontSize: 12, color: kSub)),
+                                ),
+                              ),
                       ),
-                    )
-                  : RefreshIndicator(
-                      onRefresh: _load,
-                      child: ListView(
-                        padding: const EdgeInsets.fromLTRB(kPad, 0, kPad, 90),
-                        children: [
-                          Container(
-                            decoration: cardBox(),
-                            clipBehavior: Clip.antiAlias,
-                            child: Column(children: [
-                              for (final (i, p) in l.indexed) ...[
-                                if (i > 0) const Divider(height: 1, color: Color(0xFFF0F2F5)),
-                                _Row(p: p, showCat: cat.isEmpty, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _ReadPage(p: p)))),
-                              ],
-                            ]),
-                          ),
-                          const Padding(padding: EdgeInsets.only(top: 12), child: Text('우리 단지 주민끼리 보는 게시판이에요. 광고·비방 글은 신고해 주세요.', style: T.tiny, textAlign: TextAlign.center)),
-                          FeedbackBanner(area: widget.c.areaId),
-                        ],
-                      ),
-                    ),
+                    ],
+                  ),
+                ),
         ),
       ]),
     );
   }
 }
 
-extension on _BoardPageState {
-  // 모아 보기 (대표님 11-25): 단체 홈페이지 첫 화면처럼 게시판마다 최근 글 몇 줄 → 「더보기」로 그 게시판
-  Widget _portal() {
-    final posts = all ?? const <Post>[];
-    final benefits = featureById('benefit');
-    void openRead(Post p) => Navigator.push(context, MaterialPageRoute(builder: (_) => _ReadPage(p: p)));
-    Widget section(String id) {
-      final v = posts.where((p) => p.cat == id).take(4).toList();
-      return Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        decoration: cardBox(),
-        clipBehavior: Clip.antiAlias,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          InkWell(
-            onTap: () => _pick(id),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 10, 8),
-              child: Row(children: [
-                Text(boardName(id), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, letterSpacing: -0.4)),
-                const SizedBox(width: 6),
-                if (v.isNotEmpty) Text('${posts.where((p) => p.cat == id).length}', style: const TextStyle(fontSize: 12, color: kSub, fontWeight: FontWeight.w600)),
-                const Spacer(),
-                const Text('더보기', style: TextStyle(fontSize: 12, color: kSub)),
-                const Icon(Icons.chevron_right_rounded, size: 18, color: kSub),
-              ]),
-            ),
-          ),
-          const Divider(height: 1, color: Color(0xFFF0F2F5)),
-          if (v.isEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 13),
-              child: Text(id == 'lost' ? '잃어버린 물건·주운 물건을 알려 주세요' : '아직 글이 없어요', style: const TextStyle(fontSize: 13, color: kMute)),
-            )
-          else
-            for (final (i, p) in v.indexed) ...[
-              if (i > 0) const Divider(height: 1, color: Color(0xFFF5F6F8)),
-              _Row(p: p, showCat: false, onTap: () => openRead(p)),
-            ],
-        ]),
-      );
-    }
+// 「우리 동 게시판」: 몇 동인지 묻기 (숫자만)
+Future<String?> _askDong(BuildContext context, Complex c) async {
+  final ctl = TextEditingController(text: await myDong(c));
+  if (!context.mounted) return null;
+  final r = await showDialog<String>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      backgroundColor: Colors.white,
+      title: const Text('몇 동에 사세요?', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('같은 동 이웃 글만 모아 보여 드려요.', style: TextStyle(fontSize: 13, color: kSub)),
+        const SizedBox(height: 10),
+        TextField(
+          controller: ctl,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          maxLength: 5,
+          decoration: const InputDecoration(counterText: '', suffixText: '동', hintText: '예) 106'),
+        ),
+      ]),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('닫기', style: TextStyle(color: kSub))),
+        TextButton(onPressed: () => Navigator.pop(ctx, ctl.text.replaceAll(RegExp(r'[^0-9]'), '')), child: const Text('정하기', style: TextStyle(color: kBlue, fontWeight: FontWeight.w800))),
+      ],
+    ),
+  );
+  if (r == null || r.isEmpty) return null;
+  await setMyDong(c, r);
+  return r;
+}
 
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(kPad, 0, kPad, 90),
-        children: [
-          if (me == null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Text(town ? '로그인하면 $townName 이웃 글을 볼 수 있어요' : '로그인하면 우리 단지 이웃 글을 볼 수 있어요', style: T.small),
-            ),
-          // 우리 동네 지원금·혜택 (지원금 방이 만든 기능이 있으면 카드로 연결)
-          if (benefits != null) _BenefitCard(f: benefits, c: widget.c),
-          for (final b in kBoards) section(b.$1),
-          const Padding(padding: EdgeInsets.only(top: 4), child: Text('광고·비방 글은 신고해 주세요. 여러 번 신고된 글은 가려져요.', style: T.tiny, textAlign: TextAlign.center)),
-          // 맨 아래 강조: 오류·개선 의견 (대표님 11-28 「적극 반영해 드리겠습니다」)
-          FeedbackBanner(area: widget.c.areaId),
-          FutureBuilder<Set<String>>(
-            future: blockedUids(),
-            builder: (_, b) => (b.data?.isEmpty ?? true)
-                ? const SizedBox()
-                : Center(
-                    child: TextButton(
-                      onPressed: () async {
-                        await unblockAll();
-                        if (mounted) toast(context, '차단을 모두 풀었어요');
-                      },
-                      child: Text('차단한 이웃 ${b.data!.length}명 · 모두 풀기', style: const TextStyle(fontSize: 12, color: kSub)),
-                    ),
+// ---------------- 프로필 그림 ----------------
+class Avatar extends StatelessWidget {
+  final int av;
+  final String uid;
+  final double size;
+  const Avatar({super.key, required this.av, required this.uid, this.size = 22});
+  @override
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        decoration: const BoxDecoration(color: Color(0xFFF3F5F8), shape: BoxShape.circle),
+        clipBehavior: Clip.antiAlias,
+        child: Image.asset(avatarPath(avatarOf(av, uid)), fit: BoxFit.cover, filterQuality: FilterQuality.medium),
+      );
+}
+
+class _MyAvatar extends StatelessWidget {
+  final double size;
+  const _MyAvatar({this.size = 28});
+  @override
+  Widget build(BuildContext context) => FutureBuilder<int>(
+        future: myAvatar(),
+        builder: (_, __) => ValueListenableBuilder<int>(valueListenable: myAvatarTick, builder: (_, v, __) => Avatar(av: v, uid: me?.uid ?? '', size: size)),
+      );
+}
+
+// 프로필 그림 고르는 창 (13개)
+Future<void> pickAvatar(BuildContext context) async {
+  final cur = avatarOf(await myAvatar(), me?.uid ?? '');
+  if (!context.mounted) return;
+  await showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: Colors.white,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+    builder: (ctx) => SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('내 프로필 그림', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 3),
+          const Text('글과 댓글 이름 옆에 보여요', style: TextStyle(fontSize: 12.5, color: kSub)),
+          const SizedBox(height: 14),
+          GridView.count(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            crossAxisCount: 4,
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            children: [
+              for (var i = 0; i < kAvatarCount; i++)
+                InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: () {
+                    setMyAvatar(i);
+                    Navigator.pop(ctx);
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: i == cur ? kBlue : Colors.transparent, width: 2.5)),
+                    child: Avatar(av: i, uid: '', size: 66),
                   ),
+                ),
+            ],
           ),
-        ],
+        ]),
       ),
-    );
-  }
+    ),
+  );
 }
 
 // 지원금·혜택 큰 카드 (첫 화면 배너처럼) → 누르면 그 기능 화면
@@ -298,42 +454,75 @@ class _BenefitCard extends StatelessWidget {
       );
 }
 
-// 한 줄 글 (사진 없이, 공지사항처럼)
+// 글 한 칸 (12-02 아파트톡처럼): 제목 · (미리보기면 본문 두 줄 + 작은 사진) · 프로필 그림+이름 · 조회·공감·댓글 · 시각 + 새 글 N
 class _Row extends StatelessWidget {
   final Post p;
-  final bool showCat;
+  final bool showCat, preview;
   final VoidCallback onTap;
-  const _Row({required this.p, required this.showCat, required this.onTap});
+  const _Row({required this.p, required this.showCat, required this.onTap, this.preview = false});
   @override
-  Widget build(BuildContext context) => InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-          child: Row(children: [
-            if (showCat) ...[
-              SizedBox(width: 50, child: Text(catName(p.cat), style: const TextStyle(fontSize: 11.5, color: kSub, fontWeight: FontWeight.w600))),
-            ],
-            if (p.cat == 'share' && p.done) ...[
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                decoration: BoxDecoration(color: const Color(0xFFEFF1F4), borderRadius: BorderRadius.circular(5)),
-                child: const Text('완료', style: TextStyle(fontSize: 10.5, color: kSub, fontWeight: FontWeight.w700)),
-              ),
-              const SizedBox(width: 6),
-            ],
+  Widget build(BuildContext context) {
+    final hasPh = p.photos.isNotEmpty || p.thumbs.isNotEmpty;
+    Widget stat(IconData ic, int n) => Padding(
+          padding: const EdgeInsets.only(right: 12),
+          child: Row(children: [Icon(ic, size: 14, color: kMute), const SizedBox(width: 3), Text('$n', style: const TextStyle(fontSize: 12, color: kSub))]),
+        );
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(kPad, 14, kPad, 12),
+        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFEEF0F3)))),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(
-              child: Text(p.title,
-                  maxLines: 1,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text.rich(
+                  TextSpan(children: [
+                    if (showCat) TextSpan(text: '${p.cat == 'dong' && p.dong.isNotEmpty ? '${p.dong}동' : catName(p.cat)}  ', style: const TextStyle(fontSize: 12, color: kBlue, fontWeight: FontWeight.w700)),
+                    if (p.cat == 'share' && p.done) const TextSpan(text: '[완료] ', style: TextStyle(color: kMute)),
+                    TextSpan(text: p.title),
+                  ]),
+                  maxLines: preview ? 2 : 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, letterSpacing: -0.3, color: p.done ? kSub : kInk)),
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, letterSpacing: -0.4, height: 1.35, color: p.done ? kSub : kInk),
+                ),
+                if (preview && p.body.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(p.body, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, color: kSub, height: 1.4)),
+                ],
+              ]),
             ),
-            if (p.photos.isNotEmpty || p.thumbs.isNotEmpty) const Padding(padding: EdgeInsets.only(left: 4), child: Icon(Icons.image_outlined, size: 15, color: kMute)),
-            if (p.comments > 0) Padding(padding: const EdgeInsets.only(left: 5), child: Text('[${p.comments}]', style: const TextStyle(fontSize: 12, color: kBlue, fontWeight: FontWeight.w700))),
-            const SizedBox(width: 8),
-            Text(agoText(p.at), style: const TextStyle(fontSize: 11, color: kMute)),
+            if (preview && hasPh) ...[
+              const SizedBox(width: 10),
+              ClipRRect(borderRadius: BorderRadius.circular(6), child: Image.memory(p.thumbs.isNotEmpty ? base64Decode(p.thumbs.first) : p.photo(0), width: 58, height: 58, fit: BoxFit.cover)),
+            ] else if (hasPh)
+              const Padding(padding: EdgeInsets.only(left: 6, top: 2), child: Icon(Icons.image_outlined, size: 16, color: kMute)),
           ]),
-        ),
-      );
+          const SizedBox(height: 8),
+          Row(children: [
+            Avatar(av: p.av, uid: p.uid, size: 20),
+            const SizedBox(width: 6),
+            Flexible(child: Text(p.name.isEmpty ? '이웃' : p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: kSub))),
+            const SizedBox(width: 12),
+            stat(Icons.visibility_outlined, p.views),
+            stat(Icons.sentiment_satisfied_alt_rounded, p.reactTotal),
+            stat(Icons.chat_bubble_outline_rounded, p.comments),
+            const Spacer(),
+            Text(agoText(p.at), style: const TextStyle(fontSize: 11.5, color: kMute)),
+            if (p.isNew)
+              Container(
+                margin: const EdgeInsets.only(left: 5),
+                width: 15,
+                height: 15,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(color: Color(0xFFFF5A4E), shape: BoxShape.circle),
+                child: const Text('N', style: TextStyle(fontSize: 9, color: Colors.white, fontWeight: FontWeight.w900, height: 1)),
+              ),
+          ]),
+        ]),
+      ),
+    );
+  }
 }
 
 // ---------------- 글 보기 ----------------
@@ -350,10 +539,31 @@ class _ReadPageState extends State<_ReadPage> {
   final ctl = TextEditingController();
   bool busy = false;
 
+  String mine = ''; // 내가 누른 공감
+
   @override
   void initState() {
     super.initState();
     _load();
+    () async {
+      final v = await countView(p);
+      final m = await myReact(p);
+      if (mounted) setState(() {
+        p = v;
+        mine = m;
+      });
+    }();
+  }
+
+  Future<void> _react(String k) async {
+    if (me == null) return toast(context, '로그인하면 공감할 수 있어요');
+    final r = await toggleReact(p, k);
+    if (!mounted) return;
+    if (r == null) return toast(context, '지금은 공감을 남기지 못했어요');
+    setState(() {
+      p = r;
+      mine = mine == k ? '' : k;
+    });
   }
 
   Future<void> _load() async {
@@ -393,7 +603,7 @@ class _ReadPageState extends State<_ReadPage> {
     if (!mounted || r == null) return;
     if (r == 'done') {
       if (await setDone(p, !p.done) && mounted) {
-        setState(() => p = Post(id: p.id, cid: p.cid, cat: p.cat, title: p.title, body: p.body, uid: p.uid, name: p.name, at: p.at, photos: p.photos, thumbs: p.thumbs, comments: p.comments, done: !p.done));
+        setState(() => p = p.copy(done: !p.done));
       }
     } else if (r == 'del') {
       if (await deletePost(p) && mounted) Navigator.pop(context);
@@ -418,15 +628,24 @@ class _ReadPageState extends State<_ReadPage> {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         titleSpacing: 0,
-        title: Text(catName(p.cat), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+        title: Text(p.cid == 'all' ? '전국톡 · ${boardName(p.cat)}' : p.cat == 'dong' && p.dong.isNotEmpty ? '${p.dong}동 게시판' : boardName(p.cat), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
         actions: [IconButton(onPressed: _menu, icon: const Icon(Icons.more_vert_rounded))],
       ),
       body: Column(children: [
         Expanded(
           child: ListView(padding: const EdgeInsets.fromLTRB(kPad, 6, kPad, 20), children: [
             Text(p.title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -0.5, height: 1.35)),
-            const SizedBox(height: 6),
-            Text('${p.name} · ${agoText(p.at)}${p.done ? ' · 나눔 완료' : ''}', style: T.small),
+            const SizedBox(height: 10),
+            Row(children: [
+              Avatar(av: p.av, uid: p.uid, size: 30),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(p.name.isEmpty ? '이웃' : p.name, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
+                  Text('${agoText(p.at)} · 조회 ${p.views}${p.done ? ' · 나눔 완료' : ''}', style: T.tiny),
+                ]),
+              ),
+            ]),
             const Divider(height: 26, color: kLine),
             if (p.body.isNotEmpty) Text(p.body, style: const TextStyle(fontSize: 15, height: 1.6)),
             for (var i = 0; i < n; i++)
@@ -434,6 +653,31 @@ class _ReadPageState extends State<_ReadPage> {
                 padding: const EdgeInsets.only(top: 14),
                 child: ClipRRect(borderRadius: BorderRadius.circular(5), child: Image.memory(p.photo(i), fit: BoxFit.fitWidth, width: double.infinity)),
               ),
+            const SizedBox(height: 22),
+            // 공감 (감정 그림 다섯) — 한 사람 하나, 다시 누르면 취소
+            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+              for (final (k, label, img) in kReacts)
+                InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () => _react(k),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    width: 60,
+                    padding: const EdgeInsets.fromLTRB(2, 7, 2, 6),
+                    decoration: BoxDecoration(
+                      color: mine == k ? const Color(0xFFFFF4E0) : Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: mine == k ? const Color(0xFFF2B54A) : const Color(0xFFE6E9EE)),
+                    ),
+                    child: Column(children: [
+                      AnimatedScale(scale: mine == k ? 1.12 : 1, duration: const Duration(milliseconds: 180), child: Image.asset('assets/art/$img.png', width: 34, height: 34)),
+                      const SizedBox(height: 2),
+                      Text(label, style: TextStyle(fontSize: 10.5, color: mine == k ? kInk : kSub, fontWeight: mine == k ? FontWeight.w800 : FontWeight.w500)),
+                      Text('${p.reacts[k] ?? 0}', style: TextStyle(fontSize: 11, color: mine == k ? const Color(0xFFD9821A) : kMute, fontWeight: FontWeight.w800)),
+                    ]),
+                  ),
+                ),
+            ]),
             const SizedBox(height: 24),
             Text('댓글 ${cms?.length ?? p.comments}', style: T.title),
             const SizedBox(height: 8),
@@ -445,6 +689,8 @@ class _ReadPageState extends State<_ReadPage> {
                   padding: const EdgeInsets.symmetric(vertical: 10),
                   decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFF0F2F5)))),
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Avatar(av: c.av, uid: c.uid, size: 26),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('${c.name}${c.uid == p.uid ? ' (글쓴이)' : ''} · ${agoText(c.at)}', style: T.tiny),
@@ -514,16 +760,55 @@ class _PickedPhoto {
 
 class _WritePage extends StatefulWidget {
   final Complex c;
-  final bool town;
+  final bool town, nation;
   final String cat;
-  const _WritePage({required this.c, this.town = false, required this.cat});
+  const _WritePage({required this.c, this.town = false, this.nation = false, required this.cat});
   @override
   State<_WritePage> createState() => _WritePageState();
 }
 
 class _WritePageState extends State<_WritePage> {
   late String cat = widget.cat;
+  String dong = '';
   final title = TextEditingController(), body = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    myDong(widget.c).then((d) => mounted ? setState(() => dong = d) : null);
+  }
+
+  // 게시판 고르기: 아래에서 올라오는 창 (12-02 아파트톡처럼)
+  Future<void> _pickCat() async {
+    final cats = [for (final b in kBoards) if (!(widget.nation && (b.$1 == 'dong' || b.$1 == 'news')) && !(b.$1 == 'dong' && (widget.town || widget.c.isHome))) b];
+    final r = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+      builder: (ctx) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 16, 8, 8),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Padding(padding: EdgeInsets.fromLTRB(16, 0, 16, 8), child: Text('게시판을 골라 주세요', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
+            for (final b in cats)
+              ListTile(
+                title: Text(b.$1 == 'dong' && dong.isNotEmpty ? '$dong동 게시판' : b.$3, style: TextStyle(fontSize: 15, fontWeight: cat == b.$1 ? FontWeight.w800 : FontWeight.w500)),
+                trailing: cat == b.$1 ? const Icon(Icons.check_rounded, color: kBlue) : null,
+                onTap: () => Navigator.pop(ctx, b.$1),
+              ),
+          ]),
+        ),
+      ),
+    );
+    if (r == null || !mounted) return;
+    if (r == 'dong' && dong.isEmpty) {
+      final d = await _askDong(context, widget.c);
+      if (d == null) return;
+      dong = d;
+    }
+    setState(() => cat = r);
+  }
   final photos = <_PickedPhoto>[];
   bool busy = false;
 
@@ -556,7 +841,7 @@ class _WritePageState extends State<_WritePage> {
   Future<void> _send() async {
     if (title.text.trim().length < 2) return toast(context, '제목을 적어 주세요');
     setState(() => busy = true);
-    final e = await writePost(c: widget.c, town: widget.town, cat: cat, title: title.text.trim(), body: body.text.trim(), photos: [for (final p in photos) p.full], thumbs: [for (final p in photos) p.thumb]);
+    final e = await writePost(c: widget.c, town: widget.town, nation: widget.nation, dong: cat == 'dong' ? dong : '', cat: cat, title: title.text.trim(), body: body.text.trim(), photos: [for (final p in photos) p.full], thumbs: [for (final p in photos) p.thumb]);
     if (!mounted) return;
     setState(() => busy = false);
     if (e != null) return toast(context, e);
@@ -572,18 +857,39 @@ class _WritePageState extends State<_WritePage> {
           surfaceTintColor: Colors.transparent,
           elevation: 0,
           titleSpacing: 0,
-          title: Text(widget.town ? '글쓰기 · 우리 동네' : '글쓰기 · 우리 단지', style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
+          title: Text(widget.nation ? '글쓰기 · 전국톡' : widget.town ? '글쓰기 · 우리 동네' : '글쓰기 · 우리 단지', style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
           actions: [
             TextButton(onPressed: busy ? null : _send, child: Text(busy ? '올리는 중' : '올리기', style: const TextStyle(color: kBlue, fontWeight: FontWeight.w800, fontSize: 15))),
           ],
         ),
         body: ListView(padding: const EdgeInsets.fromLTRB(kPad, 4, kPad, 40), children: [
+          // 글쓴이(프로필 그림 바꾸기) + 게시판
           Row(children: [
-            for (final (i, t) in kBoardCats.indexed) ...[
-              if (i > 0) const SizedBox(width: 6),
-              Expanded(child: ChoiceChipBox(t.$2, on: cat == t.$1, onTap: () => setState(() => cat = t.$1))),
-            ],
+            InkWell(onTap: () => pickAvatar(context), customBorder: const CircleBorder(), child: const _MyAvatar(size: 40)),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(myName.isEmpty ? '이웃' : myName, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
+                InkWell(onTap: () => pickAvatar(context), child: const Text('프로필 그림 바꾸기', style: TextStyle(fontSize: 12, color: kBlue))),
+              ]),
+            ),
           ]),
+          const SizedBox(height: 16),
+          Text('게시판', style: T.title),
+          const SizedBox(height: 6),
+          InkWell(
+            onTap: _pickCat,
+            borderRadius: BorderRadius.circular(5),
+            child: Container(
+              height: 48,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(5), border: Border.all(color: const Color(0xFFDDE1E8))),
+              child: Row(children: [
+                Expanded(child: Text(cat == 'dong' && dong.isNotEmpty ? '$dong동 게시판' : boardName(cat), style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600))),
+                const Icon(Icons.keyboard_arrow_down_rounded, color: kSub),
+              ]),
+            ),
+          ),
           const SizedBox(height: 14),
           Field('제목', title, hint: cat == 'share' ? '예) 아기 의자 나눔해요' : (cat == 'rec' ? '예) 꼼꼼한 에어컨 청소 업체 추천해요' : '제목'), need: true, max: 60),
           Field('내용', body, hint: cat == 'share' ? '물건 상태, 받는 방법(문 앞·직접) 등을 적어 주세요' : '내용을 적어 주세요', lines: 7, max: 1000),
@@ -622,7 +928,25 @@ class _WritePageState extends State<_WritePage> {
             ]),
           ),
           const SizedBox(height: 14),
-          Text('${widget.c.name} 주민에게만 보여요. 전화번호 같은 개인정보는 글에 적지 않는 게 좋아요.', style: T.tiny),
+          // 쓰기 전 확인 (아파트톡처럼)
+          Container(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+            decoration: BoxDecoration(color: const Color(0xFFF6F7F9), borderRadius: BorderRadius.circular(8)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Row(children: [
+                Icon(Icons.info_rounded, size: 16, color: kSub),
+                SizedBox(width: 5),
+                Text('글 쓰기 전 꼭 확인해 주세요', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
+              ]),
+              const SizedBox(height: 6),
+              Text(
+                  '· ${widget.nation ? '전국 니즈콕 이웃 모두' : widget.town ? '우리 동네 이웃' : '${widget.c.name} 주민'}에게 보여요.\n'
+                  '· 전화번호·주소 같은 개인정보는 적지 않는 게 좋아요.\n'
+                  '· 광고·비방·다툼을 부르는 글은 신고되면 가려지고, 반복되면 글쓰기가 막혀요.\n'
+                  '· 동네 가게 홍보는 「동네 홍보」 게시판에만 올려 주세요.',
+                  style: const TextStyle(fontSize: 12, color: kSub, height: 1.55)),
+            ]),
+          ),
         ]),
       );
 }

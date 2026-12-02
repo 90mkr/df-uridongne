@@ -12,7 +12,8 @@ import '../../core/fb.dart';
 import '../../core/push.dart' show pingNotify;
 
 // 게시판들 (대표님 11-25: 단체 홈페이지처럼 게시판 여러 개) — (id, 짧은 이름, 게시판 이름)
-const kBoards = [('news', '소식', '공지·소식'), ('share', '나눔', '나눔터'), ('free', '자유', '자유게시판'), ('rec', '추천', '업체 추천'), ('lost', '분실', '분실물')];
+// 12-02 대표님: 아파트톡처럼 소통방 강화 — 동네 홍보 · 우리 동(몇 동 주민끼리) 게시판 더함
+const kBoards = [('free', '자유', '자유게시판'), ('news', '소식', '공지·소식'), ('share', '나눔', '나눔터'), ('rec', '추천', '업체 추천'), ('promo', '홍보', '동네 홍보'), ('dong', '우리 동', '우리 동 게시판'), ('lost', '분실', '분실물')];
 final kBoardCats = [for (final b in kBoards) (b.$1, b.$2)];
 String catName(String id) => kBoards.firstWhere((c) => c.$1 == id, orElse: () => ('', '자유', '자유게시판')).$2;
 String boardName(String id) => kBoards.firstWhere((c) => c.$1 == id, orElse: () => ('', '자유', '자유게시판')).$3;
@@ -21,8 +22,12 @@ class Post {
   final String id, cid, cat, title, body, uid, name;
   final DateTime at;
   final List<String> photos, thumbs;
-  final int comments;
+  final int comments, views, av; // 조회수 · 프로필 그림 번호(-1 = 정하지 않음)
+  final Map<String, int> reacts; // 공감 (감정별 수)
+  final String dong; // 우리 동 게시판: 몇 동
   final bool done; // 나눔 완료
+  int get reactTotal => reacts.values.fold(0, (a, b) => a + b);
+  bool get isNew => DateTime.now().difference(at).inHours < 24;
   const Post({
     required this.id,
     required this.cid,
@@ -35,8 +40,16 @@ class Post {
     this.photos = const [],
     this.thumbs = const [],
     this.comments = 0,
+    this.views = 0,
+    this.av = -1,
+    this.reacts = const {},
+    this.dong = '',
     this.done = false,
   });
+
+  Post copy({bool? done, int? views, Map<String, int>? reacts, int? comments}) => Post(
+      id: id, cid: cid, cat: cat, title: title, body: body, uid: uid, name: name, at: at, photos: photos, thumbs: thumbs,
+      comments: comments ?? this.comments, views: views ?? this.views, av: av, reacts: reacts ?? this.reacts, dong: dong, done: done ?? this.done);
 
   bool get mine => me?.uid == uid;
   Uint8List photo(int i) => base64Decode(photos.length > i ? photos[i] : thumbs[i]);
@@ -53,14 +66,45 @@ class Post {
         photos: [for (final x in (d['ph'] as List? ?? const [])) '$x'],
         thumbs: [for (final x in (d['th'] as List? ?? const [])) '$x'],
         comments: (d['n'] as num?)?.toInt() ?? 0,
+        views: (d['v'] as num?)?.toInt() ?? 0,
+        av: (d['av'] as num?)?.toInt() ?? -1,
+        reacts: {for (final e in ((d['r'] as Map?) ?? const {}).entries) '${e.key}': (e.value as num?)?.toInt() ?? 0},
+        dong: '${d['dong'] ?? ''}',
         done: d['done'] == true,
       );
 }
 
+// ---------------- 프로필 그림 (12-02 대표님: 귀여운 3D 그림 10개 넘게 중에서 고름) ----------------
+const kAvatarCount = 13;
+String avatarPath(int i) => 'assets/art/av_${(i % kAvatarCount).toString().padLeft(2, '0')}.png';
+// 고르지 않은 사람(옛 글 포함)은 이름·아이디로 정해진 그림 하나
+int avatarOf(int av, String uid) => av >= 0 ? av % kAvatarCount : (uid.codeUnits.fold<int>(7, (a, b) => (a * 31 + b) & 0x7fffffff)) % kAvatarCount;
+final myAvatarTick = ValueNotifier<int>(-1);
+Future<int> myAvatar() async {
+  if (myAvatarTick.value >= 0) return myAvatarTick.value;
+  final v = int.tryParse(await prefGet('board.av') ?? '') ?? -1;
+  myAvatarTick.value = v;
+  return v;
+}
+
+Future<void> setMyAvatar(int i) async {
+  myAvatarTick.value = i;
+  await prefSet('board.av', '$i');
+}
+
+// 우리 동 (몇 동인지) — 「우리 동 게시판」은 이 동 글만
+Future<String> myDong(Complex c) async => await prefGet('board.dong.${c.id}') ?? '';
+Future<void> setMyDong(Complex c, String d) => prefSet('board.dong.${c.id}', d);
+
+// ---------------- 공감 (감정 아이콘) ----------------
+// (id, 이름, 그림) — 멍냥 소통방 감정 그림을 함께 씀
+const kReacts = [('like', '좋아요', 'pet_emo_d_love'), ('lol', '웃겨요', 'pet_emo_c_lol'), ('wow', '놀라워요', 'pet_emo_d_wow'), ('sad', '슬퍼요', 'pet_emo_c_sad'), ('cheer', '응원해요', 'pet_emo_d_party')];
+
 class Comment {
   final String id, body, uid, name;
   final DateTime at;
-  const Comment(this.id, this.body, this.uid, this.name, this.at);
+  final int av;
+  const Comment(this.id, this.body, this.uid, this.name, this.at, [this.av = -1]);
 }
 
 String agoText(DateTime t) {
@@ -76,15 +120,16 @@ final boardTick = ValueNotifier<int>(0);
 
 // 게시판 두 층 (대표님 11-25): 우리 단지(같은 단지끼리) · 우리 동네(동네 id 하나 — 아파트·주택 주민 함께)
 // 동네 글은 cid 를 「a_<동네id>」로 저장한다 (규칙·색인 바꾸지 않고 같은 dn_posts 에)
-String boardKey(Complex c, bool town) => town ? 'a_${c.areaId}' : c.id;
+// 12-02: 세 번째 층 「전국톡」 — 전국 이용자 모두 (cid 「all」)
+String boardKey(Complex c, bool town, {bool nation = false}) => nation ? 'all' : town ? 'a_${c.areaId}' : c.id;
 bool hasTownBoard(Complex c) => c.areaId.isNotEmpty;
 
-Future<List<Post>> postsOf(Complex c, {bool town = false}) async {
+Future<List<Post>> postsOf(Complex c, {bool town = false, bool nation = false}) async {
   if (!await fbReady()) return const [];
-  if (town && !hasTownBoard(c)) return const [];
+  if (town && !nation && !hasTownBoard(c)) return const [];
   try {
     // 색인 없이: 단지(또는 동네)로만 거르고 시간 순은 앱에서
-    final q = await db.collection('dn_posts').where('cid', isEqualTo: boardKey(c, town)).limit(300).get();
+    final q = await db.collection('dn_posts').where('cid', isEqualTo: boardKey(c, town, nation: nation)).limit(300).get();
     final l = [for (final d in q.docs) Post.of(d.id, d.data())]..sort((a, b) => b.at.compareTo(a.at));
     return l;
   } catch (e) {
@@ -93,13 +138,13 @@ Future<List<Post>> postsOf(Complex c, {bool town = false}) async {
   }
 }
 
-Future<String?> writePost({required Complex c, bool town = false, required String cat, required String title, required String body, required List<Uint8List> photos, required List<Uint8List> thumbs}) async {
+Future<String?> writePost({required Complex c, bool town = false, bool nation = false, String dong = '', required String cat, required String title, required String body, required List<Uint8List> photos, required List<Uint8List> thumbs}) async {
   final u = me;
   if (u == null) return '로그인이 필요해요';
   if (!await fbReady()) return '서버에 연결하지 못했어요';
   try {
     final ref = await db.collection('dn_posts').add({
-      'cid': boardKey(c, town),
+      'cid': boardKey(c, town, nation: nation),
       'area': c.areaId,
       'cat': cat,
       't': title,
@@ -111,6 +156,9 @@ Future<String?> writePost({required Complex c, bool town = false, required Strin
       'done': false,
       'ph': [for (final p in photos) base64Encode(p)],
       'th': [for (final p in thumbs) base64Encode(p)],
+      'av': await myAvatar(),
+      'dong': dong,
+      'v': 0,
     });
     pingNotify(ref.path); // 바로 알림 (11-28)
     boardTick.value++;
@@ -140,13 +188,51 @@ Future<bool> setDone(Post p, bool v) async {
   }
 }
 
+// 조회수: 한 휴대폰에서 한 글은 한 번만 셈
+Future<Post> countView(Post p) async {
+  if (me == null) return p;
+  final k = 'board.seen.${p.id}';
+  if (await prefGet(k) != null) return p;
+  try {
+    await db.collection('dn_posts').doc(p.id).update({'v': fs.FieldValue.increment(1)});
+    await prefSet(k, '1');
+    return p.copy(views: p.views + 1);
+  } catch (_) {
+    return p;
+  }
+}
+
+// 공감: 한 사람이 한 글에 하나 (다른 걸 누르면 바꿈, 같은 걸 다시 누르면 취소)
+Future<String> myReact(Post p) async => await prefGet('board.react.${p.id}') ?? '';
+Future<Post?> toggleReact(Post p, String key) async {
+  if (me == null) return null;
+  final old = await myReact(p);
+  final r = Map<String, int>.of(p.reacts);
+  try {
+    final ref = db.collection('dn_posts').doc(p.id);
+    if (old.isNotEmpty) {
+      await ref.update({'r.$old': fs.FieldValue.increment(-1)});
+      r[old] = ((r[old] ?? 1) - 1).clamp(0, 1 << 30);
+    }
+    if (old != key) {
+      await ref.update({'r.$key': fs.FieldValue.increment(1)});
+      r[key] = (r[key] ?? 0) + 1;
+    }
+    await prefSet('board.react.${p.id}', old == key ? '' : key);
+    boardTick.value++;
+    return p.copy(reacts: r);
+  } catch (_) {
+    return null;
+  }
+}
+
 Future<List<Comment>> commentsOf(Post p) async {
   try {
     final q = await db.collection('dn_posts').doc(p.id).collection('cm').limit(200).get();
     final l = [
       for (final d in q.docs)
         Comment(d.id, '${d.data()['b'] ?? ''}', '${d.data()['uid'] ?? ''}', '${d.data()['name'] ?? ''}',
-            (d.data()['at'] is fs.Timestamp) ? (d.data()['at'] as fs.Timestamp).toDate() : DateTime.now()),
+            (d.data()['at'] is fs.Timestamp) ? (d.data()['at'] as fs.Timestamp).toDate() : DateTime.now(), (d.data()['av'] as num?)?.toInt() ?? -1),
     ]..sort((a, b) => a.at.compareTo(b.at));
     return l;
   } catch (_) {
@@ -159,7 +245,7 @@ Future<String?> addComment(Post p, String body) async {
   if (u == null) return '로그인이 필요해요';
   try {
     final ref = db.collection('dn_posts').doc(p.id);
-    final cref = await ref.collection('cm').add({'b': body, 'uid': u.uid, 'name': myName, 'at': fs.FieldValue.serverTimestamp()});
+    final cref = await ref.collection('cm').add({'b': body, 'uid': u.uid, 'name': myName, 'at': fs.FieldValue.serverTimestamp(), 'av': await myAvatar()});
     pingNotify(cref.path); // 바로 알림 (11-28)
     try {
       // ca: 마지막 댓글 시각 — 서버가 「내 글 댓글」 알림을 찾을 때 씀

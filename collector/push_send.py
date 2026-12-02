@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 
 SA = os.environ.get("FIREBASE_SA", "").strip()
 STATE = os.environ.get("STATE", "/tmp/push_state/last.txt")
-NAMES = {"news": "공지·소식", "share": "나눔터", "free": "자유게시판", "rec": "업체 추천", "lost": "분실물"}
+NAMES = {"news": "공지·소식", "share": "나눔터", "free": "자유게시판", "rec": "업체 추천", "promo": "동네 홍보", "dong": "우리 동 게시판", "lost": "분실물"}
 
 
 def safe(s):
@@ -76,7 +76,7 @@ def main():
         if ((d.get("fields") or {}).get("nt") or {}).get("booleanValue"):
             continue  # 중간 다리가 이미 바로 보냄 (11-28)
         cid, cat, t = sv(d, "cid"), sv(d, "cat"), sv(d, "t")
-        where = "우리 동네" if cid.startswith("a_") else "우리 단지"
+        where = "전국톡" if cid == "all" else "우리 동네" if cid.startswith("a_") else "우리 단지"
         n += send(project, tok, safe(f"dn_b_{cid}_{cat}"), f"[{where} {NAMES.get(cat, '게시판')}] 새 글", t[:60], {"open": "board", "cid": cid, "cat": cat})
     # 새 댓글: 글의 ca(마지막 댓글 시각)로 찾고, 그 글의 댓글 중 새것만 (색인 추가 없이)
     try:

@@ -82,11 +82,13 @@
     match /dn_posts/{id} {
       allow read: if request.auth != null;
       allow create: if request.auth != null
-        && request.resource.data.keys().hasOnly(['cid', 'area', 'cat', 't', 'b', 'uid', 'name', 'at', 'n', 'done', 'ph', 'th'])
+        && request.resource.data.keys().hasOnly(['cid', 'area', 'cat', 't', 'b', 'uid', 'name', 'at', 'n', 'done', 'ph', 'th', 'av', 'dong', 'v'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.at == request.time
         && request.resource.data.n == 0
-        && request.resource.data.cat in ['news', 'share', 'free', 'rec', 'lost']
+        && request.resource.data.get('v', 0) == 0
+        && request.resource.data.get('dong', '') is string && request.resource.data.get('dong', '').size() <= 6
+        && request.resource.data.cat in ['news', 'share', 'free', 'rec', 'lost', 'promo', 'dong']
         && request.resource.data.t is string && request.resource.data.t.size() >= 2 && request.resource.data.t.size() <= 60
         && request.resource.data.b is string && request.resource.data.b.size() <= 1000
         && request.resource.data.ph is list && request.resource.data.ph.size() <= 3
@@ -96,12 +98,18 @@
             && (request.resource.data.n == resource.data.n + 1 || request.resource.data.n == resource.data.n - 1))
         || (request.auth != null && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['n', 'ca'])
             && request.resource.data.n == resource.data.n + 1 && request.resource.data.ca == request.time)
-        || (request.auth != null && resource.data.uid == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done']));
+        || (request.auth != null && resource.data.uid == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done']))
+        // 12-02 조회수(v)는 누구나 +1 · 공감(r.감정)은 한 번에 한 감정만 ±1
+        || (request.auth != null && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['v'])
+            && request.resource.data.v == resource.data.get('v', 0) + 1)
+        || (request.auth != null && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['r'])
+            && request.resource.data.r.keys().hasOnly(['like', 'lol', 'wow', 'sad', 'cheer'])
+            && request.resource.data.r.diff(resource.data.get('r', {})).affectedKeys().size() == 1);
       allow delete: if (request.auth != null && resource.data.uid == request.auth.uid) || isAdmin();
       match /cm/{c} {
         allow read: if request.auth != null;
         allow create: if request.auth != null
-          && request.resource.data.keys().hasOnly(['b', 'uid', 'name', 'at'])
+          && request.resource.data.keys().hasOnly(['b', 'uid', 'name', 'at', 'av'])
           && request.resource.data.uid == request.auth.uid
           && request.resource.data.at == request.time
           && request.resource.data.b is string && request.resource.data.b.size() >= 1 && request.resource.data.b.size() <= 300;
@@ -111,7 +119,7 @@
     // 회원 탈퇴 (11-28): 내가 쓴 댓글을 한꺼번에 찾아 지우기 — 본인 댓글만 보이고 지워짐
     match /{path=**}/cm/{c} {
       allow read, delete: if request.auth != null && resource.data.uid == request.auth.uid
-        && resource.data.keys().hasOnly(['b', 'uid', 'name', 'at']);
+        && resource.data.keys().hasOnly(['b', 'uid', 'name', 'at', 'av']);
     }
     // 내 정보·기록 (반려동물 아이·몸무게 등): 로그인한 본인만 읽고 씀 · 한 칸 400KB 까지 (11-26)
     match /dn_my/{uid}/d/{key} {

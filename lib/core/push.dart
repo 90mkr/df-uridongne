@@ -12,7 +12,7 @@ import 'fb.dart';
 import 'keys.dart';
 
 // 게시판 분류 (board/data.dart 의 kBoards 와 같게)
-const kPushCats = ['news', 'share', 'free', 'rec', 'lost'];
+const kPushCats = ['news', 'share', 'free', 'rec', 'promo', 'dong', 'lost'];
 
 String _safe(String s) => s.replaceAll(RegExp(r'[^a-zA-Z0-9\-_.~%]'), '_');
 
