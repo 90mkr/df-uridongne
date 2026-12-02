@@ -14,6 +14,7 @@ import '../../core/icons.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import 'data.dart';
+import 'go_page.dart';
 import 'page.dart';
 import '../../core/remote.dart';
 
@@ -216,10 +217,11 @@ class _HomeCardState extends State<_HomeCard> {
       ]);
     }
     // 12-01 대표님 1안: 진한 머리띠 걷고 연한 머리 + 입체 버스가 카드 위로 톡 튀어나옴, 첫 도착을 크게
+    final noStop = favRows.isEmpty && s == null && !loading && lastErr == BusErr.none;
     final sub = favRows.isNotEmpty
         ? '즐겨찾기 버스 ${favRows.length}개'
         : s == null
-            ? (loading ? '정류장을 찾고 있어요' : '800m 안에 정류장 없음')
+            ? (loading ? '정류장을 찾고 있어요' : lastErr == BusErr.none ? '이 지역은 버스 실시간 정보가 아직 없어요' : '정류장 자료를 모으고 있어요')
             : '${c.isHere ? '지금 위치 · ' : ''}${s.name} · ${distText(meters(c.pos, s.pos))}';
     return TransitCard(
       icon: 'bus',
@@ -228,8 +230,9 @@ class _HomeCardState extends State<_HomeCard> {
       thin: '버스',
       sub: sub,
       subIcon: favRows.isNotEmpty ? Icons.star_rounded : Icons.place_rounded,
-      action: '실시간',
-      onTap: () => openFeature(context, f),
+      // 12-02 대표님(속초): 실시간 버스 자료가 없는 지역은 「실시간」 대신 길찾기로 보냄
+      action: noStop ? '길찾기' : '실시간',
+      onTap: noStop ? () => Navigator.push(context, MaterialPageRoute(builder: (_) => GoPage(c: c))) : () => openFeature(context, f),
       body: body,
     );
   }
