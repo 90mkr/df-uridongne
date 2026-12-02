@@ -143,7 +143,7 @@ Future<String?> writePost({required Complex c, bool town = false, bool nation = 
   if (u == null) return '로그인이 필요해요';
   if (!await fbReady()) return '서버에 연결하지 못했어요';
   try {
-    final ref = await db.collection('dn_posts').add({
+    final doc = <String, dynamic>{
       'cid': boardKey(c, town, nation: nation),
       'area': c.areaId,
       'cat': cat,
@@ -159,12 +159,20 @@ Future<String?> writePost({required Complex c, bool town = false, bool nation = 
       'av': await myAvatar(),
       'dong': dong,
       'v': 0,
-    });
+    };
+    // 새 칸(프로필 그림·동·조회수) 규칙이 아직 게시 전이면 옛 모양으로 한 번 더 (12-02)
+    fs.DocumentReference<Map<String, dynamic>> ref;
+    try {
+      ref = await db.collection('dn_posts').add(doc);
+    } catch (_) {
+      if (cat == 'promo' || cat == 'dong') rethrow;
+      ref = await db.collection('dn_posts').add(doc..remove('av')..remove('dong')..remove('v'));
+    }
     pingNotify(ref.path); // 바로 알림 (11-28)
     boardTick.value++;
     return null;
   } catch (e) {
-    return '올리지 못했어요';
+    return cat == 'promo' || cat == 'dong' ? '이 게시판은 준비 중이에요. 잠시 뒤 다시 올려 주세요' : '올리지 못했어요';
   }
 }
 
@@ -245,7 +253,13 @@ Future<String?> addComment(Post p, String body) async {
   if (u == null) return '로그인이 필요해요';
   try {
     final ref = db.collection('dn_posts').doc(p.id);
-    final cref = await ref.collection('cm').add({'b': body, 'uid': u.uid, 'name': myName, 'at': fs.FieldValue.serverTimestamp(), 'av': await myAvatar()});
+    final cm = <String, dynamic>{'b': body, 'uid': u.uid, 'name': myName, 'at': fs.FieldValue.serverTimestamp(), 'av': await myAvatar()};
+    fs.DocumentReference<Map<String, dynamic>> cref;
+    try {
+      cref = await ref.collection('cm').add(cm);
+    } catch (_) {
+      cref = await ref.collection('cm').add(cm..remove('av'));
+    }
     pingNotify(cref.path); // 바로 알림 (11-28)
     try {
       // ca: 마지막 댓글 시각 — 서버가 「내 글 댓글」 알림을 찾을 때 씀
