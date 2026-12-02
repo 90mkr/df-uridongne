@@ -456,6 +456,7 @@ class _AltBlock extends StatelessWidget {
         ),
         const Art('night', w: 96, h: 64),
       ]),
+      const SizedBox(height: 10), // 12-03 대표님: 오른쪽 밤 그림과 아래 상자 사이 띄움
       Container(
         decoration: cardBox(),
         child: Column(children: [
