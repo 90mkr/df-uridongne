@@ -255,8 +255,6 @@ class _BoardPageState extends State<BoardPage> {
                           padding: const EdgeInsets.fromLTRB(kPad, 8, kPad, 4),
                           child: Text('로그인하면 이웃 글을 보고 쓸 수 있어요', style: T.small),
                         ),
-                      if (cat.isEmpty && scope < 2 && featureById('benefit') != null)
-                        Padding(padding: const EdgeInsets.fromLTRB(kPad, 6, kPad, 0), child: _BenefitCard(f: featureById('benefit')!, c: widget.c)),
                       if (l.isEmpty && me != null)
                         Padding(
                           padding: const EdgeInsets.fromLTRB(kPad, 28, kPad, 20),
@@ -295,7 +293,20 @@ class _BoardPageState extends State<BoardPage> {
                         for (final p in extra) _Row(p: p, preview: preview, showCat: true, onTap: () => _open(p)),
                       ],
                       const Padding(padding: EdgeInsets.fromLTRB(kPad, 16, kPad, 0), child: Text('광고·비방 글은 신고해 주세요. 여러 번 신고된 글은 가려져요.', style: T.tiny, textAlign: TextAlign.center)),
-                      Padding(padding: const EdgeInsets.symmetric(horizontal: kPad), child: FeedbackBanner(area: widget.c.areaId)),
+                      // 12-02 대표님: 지원금·오류 신고 큰 녹색 상자는 부담 → 맨 아래 작은 단추 둘
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(kPad, 12, kPad, 0),
+                        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                          if (featureById('benefit') != null) ...[
+                            _SmallBtn('${widget.c.area?.gu ?? '우리 동네'} 지원금·혜택', () {
+                              final f = featureById('benefit')!;
+                              Navigator.push(context, MaterialPageRoute(builder: (ctx) => f.page(ctx, widget.c)));
+                            }),
+                            const SizedBox(width: 8),
+                          ],
+                          _SmallBtn('오류 신고·개선 제안', () => openFeedback(context, area: widget.c.areaId)),
+                        ]),
+                      ),
                       FutureBuilder<Set<String>>(
                         future: blockedUids(),
                         builder: (_, b) => (b.data?.isEmpty ?? true)
@@ -317,6 +328,25 @@ class _BoardPageState extends State<BoardPage> {
       ]),
     );
   }
+}
+
+class _SmallBtn extends StatelessWidget {
+  final String label;
+  final VoidCallback onTap;
+  const _SmallBtn(this.label, this.onTap);
+  @override
+  Widget build(BuildContext context) => InkWell(
+        borderRadius: BorderRadius.circular(5),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(11, 6, 7, 6),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(5), border: Border.all(color: const Color(0xFFDDE1E8))),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Text(label, style: const TextStyle(fontSize: 12, color: kSub, fontWeight: FontWeight.w600)),
+            const Icon(Icons.chevron_right_rounded, size: 16, color: kMute),
+          ]),
+        ),
+      );
 }
 
 // 「우리 동 게시판」: 몇 동인지 묻기 (숫자만)
@@ -419,39 +449,6 @@ Future<void> pickAvatar(BuildContext context) async {
       ),
     ),
   );
-}
-
-// 지원금·혜택 큰 카드 (첫 화면 배너처럼) → 누르면 그 기능 화면
-class _BenefitCard extends StatelessWidget {
-  final Feature f;
-  final Complex c;
-  const _BenefitCard({required this.f, required this.c});
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: Material(
-          color: const Color(0xFF1E944F),
-          borderRadius: BorderRadius.circular(kRadius),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(kRadius),
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (ctx) => f.page(ctx, c))),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-              child: Row(children: [
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('${c.area?.gu ?? '우리 동네'} 지원금·혜택', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.4)),
-                    const SizedBox(height: 3),
-                    const Text('몰라서 못 받는 혜택, 우리 구 것만 모아 봤어요', style: TextStyle(fontSize: 12, color: Color(0xFFE1FAEB))),
-                  ]),
-                ),
-                LineIcon(f.icon, size: 40),
-                const Icon(Icons.chevron_right_rounded, color: Colors.white),
-              ]),
-            ),
-          ),
-        ),
-      );
 }
 
 // 글 한 칸 (12-02 아파트톡처럼): 제목 · (미리보기면 본문 두 줄 + 작은 사진) · 프로필 그림+이름 · 조회·공감·댓글 · 시각 + 새 글 N
