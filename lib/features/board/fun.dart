@@ -260,7 +260,7 @@ class _RoulettePageState extends State<RoulettePage> with SingleTickerProviderSt
   double angle = 0, from = 0, to = 0;
   String? result;
   final _input = TextEditingController();
-  late final _a = AnimationController(vsync: this, duration: const Duration(milliseconds: 4300))
+  late final AnimationController _a = AnimationController(vsync: this, duration: const Duration(milliseconds: 4300))
     ..addListener(() => setState(() => angle = from + (to - from) * Curves.easeOutQuart.transform(_a.value)))
     ..addStatusListener((s) {
       if (s == AnimationStatus.completed) _done();
@@ -274,7 +274,12 @@ class _RoulettePageState extends State<RoulettePage> with SingleTickerProviderSt
       if (saved == null || !mounted) return;
       try {
         final l = (jsonDecode(saved) as List).map((e) => '$e').toList();
-        if (l.length >= 2) setState(() => (items, preset) = (l, '내 룰렛'));
+        if (l.length >= 2) {
+          setState(() {
+            items = l;
+            preset = '내 룰렛';
+          });
+        }
       } catch (_) {}
     }();
   }
@@ -335,7 +340,11 @@ class _RoulettePageState extends State<RoulettePage> with SingleTickerProviderSt
                 for (final p in _presets) ...[
                   _chip(p.$1, preset == p.$1, () {
                     if (_a.isAnimating) return;
-                    setState(() => (items, preset, result) = (List.of(p.$2), p.$1, null));
+                    setState(() {
+                      items = List.of(p.$2);
+                      preset = p.$1;
+                      result = null;
+                    });
                   }),
                   const SizedBox(width: 6),
                 ],
@@ -395,7 +404,11 @@ class _RoulettePageState extends State<RoulettePage> with SingleTickerProviderSt
                 TextButton(
                   onPressed: () {
                     prefSet('board.fun.roulette', '');
-                    setState(() => (items, preset, result) = (List.of(_presets.first.$2), _presets.first.$1, null));
+                    setState(() {
+                      items = List.of(_presets.first.$2);
+                      preset = _presets.first.$1;
+                      result = null;
+                    });
                   },
                   child: const Text('처음으로', style: TextStyle(fontSize: 12, color: kSub)),
                 ),
@@ -533,7 +546,7 @@ class _LadderPageState extends State<LadderPage> with SingleTickerProviderStateM
   late List<List<bool>> rungs; // rungs[row][gap] : gap 번째 칸 사이에 가로줄
   final Map<int, double> shown = {}; // 시작 칸 → 그려진 정도(0~1)
   int? running;
-  late final _a = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500))
+  late final AnimationController _a = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500))
     ..addListener(() {
       if (running != null) setState(() => shown[running!] = _a.value);
     })
