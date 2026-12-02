@@ -376,7 +376,7 @@ class _MyAvatar extends StatelessWidget {
       );
 }
 
-// 프로필 그림 고르는 창 (13개)
+// 프로필 그림 고르는 창 (16개)
 Future<void> pickAvatar(BuildContext context) async {
   final cur = avatarOf(await myAvatar(), me?.uid ?? '');
   if (!context.mounted) return;

@@ -75,7 +75,7 @@ class Post {
 }
 
 // ---------------- 프로필 그림 (12-02 대표님: 귀여운 3D 그림 10개 넘게 중에서 고름) ----------------
-const kAvatarCount = 13;
+const kAvatarCount = 16;
 String avatarPath(int i) => 'assets/art/av_${(i % kAvatarCount).toString().padLeft(2, '0')}.png';
 // 고르지 않은 사람(옛 글 포함)은 이름·아이디로 정해진 그림 하나
 int avatarOf(int av, String uid) => av >= 0 ? av % kAvatarCount : (uid.codeUnits.fold<int>(7, (a, b) => (a * 31 + b) & 0x7fffffff)) % kAvatarCount;
