@@ -135,7 +135,7 @@ class _BoardPageState extends State<BoardPage> {
         backgroundColor: kBlue,
         foregroundColor: Colors.white,
         elevation: 3,
-        shape: const CircleBorder(),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(kRadius)),
         child: const Icon(Icons.edit_rounded, size: 24),
       ),
       body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -174,7 +174,7 @@ class _BoardPageState extends State<BoardPage> {
             TextSpan(text: band.$2),
           ]), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: kSub)),
         ),
-        // 분류 알약 (옆으로 밀기)
+        // 분류 칸 (옆으로 밀기) — 12-02 대표님: 둥글기는 메인 위젯처럼 아주 작게(5)
         SizedBox(
           height: 52,
           child: ListView(
@@ -183,14 +183,14 @@ class _BoardPageState extends State<BoardPage> {
             children: [
               for (final t in _cats) ...[
                 InkWell(
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(5),
                   onTap: () => _pick(t.$1),
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 15),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: cat == t.$1 ? kInk : Colors.white,
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius: BorderRadius.circular(5),
                       border: Border.all(color: cat == t.$1 ? kInk : const Color(0xFFD7DCE3)),
                     ),
                     child: Text(t.$1 == 'dong' && dong.isNotEmpty ? '$dong동' : t.$2,
@@ -222,11 +222,11 @@ class _BoardPageState extends State<BoardPage> {
             const Spacer(),
             Container(
               padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(color: const Color(0xFFF1F3F6), borderRadius: BorderRadius.circular(9)),
+              decoration: BoxDecoration(color: const Color(0xFFF1F3F6), borderRadius: BorderRadius.circular(5)),
               child: Row(children: [
                 for (final (v, ic) in [(false, Icons.format_list_bulleted_rounded), (true, Icons.view_agenda_outlined)])
                   InkWell(
-                    borderRadius: BorderRadius.circular(7),
+                    borderRadius: BorderRadius.circular(4),
                     onTap: () {
                       setState(() => preview = v);
                       prefSet('board.view', v ? 'p' : 'l');
@@ -234,7 +234,7 @@ class _BoardPageState extends State<BoardPage> {
                     child: Container(
                       width: 36,
                       height: 28,
-                      decoration: BoxDecoration(color: preview == v ? Colors.white : Colors.transparent, borderRadius: BorderRadius.circular(7), boxShadow: preview == v ? const [BoxShadow(color: Color(0x14000000), blurRadius: 4)] : null),
+                      decoration: BoxDecoration(color: preview == v ? Colors.white : Colors.transparent, borderRadius: BorderRadius.circular(4), boxShadow: preview == v ? const [BoxShadow(color: Color(0x14000000), blurRadius: 4)] : null),
                       child: Icon(ic, size: 18, color: preview == v ? kInk : kMute),
                     ),
                   ),
@@ -658,7 +658,7 @@ class _ReadPageState extends State<_ReadPage> {
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
               for (final (k, label, img) in kReacts)
                 InkWell(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(5),
                   onTap: () => _react(k),
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 180),
@@ -666,7 +666,7 @@ class _ReadPageState extends State<_ReadPage> {
                     padding: const EdgeInsets.fromLTRB(2, 7, 2, 6),
                     decoration: BoxDecoration(
                       color: mine == k ? const Color(0xFFFFF4E0) : Colors.white,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(5),
                       border: Border.all(color: mine == k ? const Color(0xFFF2B54A) : const Color(0xFFE6E9EE)),
                     ),
                     child: Column(children: [
