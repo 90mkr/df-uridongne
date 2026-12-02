@@ -391,6 +391,8 @@ class TransitCard extends StatelessWidget {
     this.tint = const Color(0xFFF1F8F4),
     this.actionWidget,
   });
+  // 아래 내용이 없으면(SizedBox.shrink) 머리줄만 — 머리 아래 모서리도 둥글게, 아래 여백 없음 (12-02)
+  bool get _onlyHead => body is SizedBox && (body as SizedBox).height == 0;
   @override
   Widget build(BuildContext context) => Stack(clipBehavior: Clip.none, children: [
         Padding(
@@ -407,7 +409,7 @@ class TransitCard extends StatelessWidget {
                   Container(
                     height: 64,
                     margin: const EdgeInsets.all(1),
-                    decoration: BoxDecoration(color: tint, borderRadius: const BorderRadius.vertical(top: Radius.circular(kRadius - 1))),
+                    decoration: BoxDecoration(color: tint, borderRadius: _onlyHead ? BorderRadius.circular(kRadius - 1) : const BorderRadius.vertical(top: Radius.circular(kRadius - 1))),
                     padding: const EdgeInsets.fromLTRB(78, 0, 12, 0),
                     child: Row(children: [
                       Expanded(
@@ -433,7 +435,7 @@ class TransitCard extends StatelessWidget {
                           ),
                     ]),
                   ),
-                  Padding(padding: const EdgeInsets.fromLTRB(14, 6, 14, 4), child: body),
+                  if (!_onlyHead) Padding(padding: const EdgeInsets.fromLTRB(14, 6, 14, 4), child: body),
                 ]),
               ),
             ),

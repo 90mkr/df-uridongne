@@ -200,7 +200,8 @@ class _HomeCardState extends State<_HomeCard> {
         ],
       ]);
     } else if (s == null) {
-      body = lastErr == BusErr.none ? _msg('가까운 정류장이 없어요') : const _Wait('정류장 자료를 모으고 있어요');
+      // 12-02 대표님 화면(속초): 정류장이 없으면 머리줄(「800m 안에 정류장 없음」)만 — 큰 빈 칸을 남기지 않음
+      body = lastErr == BusErr.none ? const SizedBox.shrink() : const _Wait('정류장 자료를 모으고 있어요');
     } else if (arr == null) {
       body = lastErr == BusErr.noKey ? _msg(errText(lastErr)) : _retry < 12 ? const _Wait('버스 도착 정보를 불러오고 있어요') : _msg('지금은 도착 정보가 늦어요 · 잠시 뒤 다시 볼게요');
     } else if (arr!.isEmpty) {
@@ -233,7 +234,7 @@ class _HomeCardState extends State<_HomeCard> {
     );
   }
 
-  Widget _msg(String t) => SizedBox(height: 120, child: Center(child: Text(t, style: T.small)));
+  Widget _msg(String t) => SizedBox(height: 72, child: Center(child: Text(t, style: T.small)));
 }
 
 
