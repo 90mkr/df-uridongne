@@ -108,7 +108,7 @@ class _PharmacyPageState extends State<PharmacyPage> {
           scrollDirection: Axis.horizontal,
           child: Row(children: [
             _WhenChip(when: w, onTap: _pickWhen, onReset: pick == null ? null : () => setState(() => pick = null), onMap: onMap),
-            const SizedBox(width: 8),
+            const SizedBox(width: 6),
             for (final f in PFilter.values) ...[
               _Chip(filterName(f, w), on: filter == f, onMap: onMap, onTap: () => setState(() {
                     filter = f;
@@ -180,7 +180,8 @@ class _PharmacyPageState extends State<PharmacyPage> {
                 ),
                 SizedBox(width: math.min(MediaQuery.sizeOf(context).width * 0.38, 200), height: 96), // 그림 자리
               ]),
-              const SizedBox(height: 10),
+              // 12-03 대표님: 단추가 약국 그림을 가리지 않게 그림 아래쪽까지 내림 (자주 보는 장이 아니라 위 공간 넉넉히)
+              SizedBox(height: (MediaQuery.sizeOf(context).width * 660 / 1344 - 130).clamp(10.0, 160.0)),
               _controls(),
               const SizedBox(height: 16),
               if (openCount == 0) ...[
@@ -256,20 +257,20 @@ class _Chip extends StatelessWidget {
   const _Chip(this.text, {required this.on, required this.onTap, this.onMap = false});
   @override
   Widget build(BuildContext context) => InkWell(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(5),
         onTap: onTap,
         child: Container(
-          height: 38,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          height: 26, // 12-03 대표님: 단추 3분의 2로 작게
+          padding: const EdgeInsets.symmetric(horizontal: 10),
           alignment: Alignment.center,
           decoration: BoxDecoration(
             gradient: on ? _btnGrad : null,
             color: on ? null : Colors.white,
-            borderRadius: BorderRadius.circular(10),
-            border: on ? null : Border.all(color: const Color(0xFFE0EBE5)),
-            boxShadow: on ? [BoxShadow(color: kBlue.withValues(alpha: 0.25), blurRadius: 10)] : kShadow,
+            borderRadius: BorderRadius.circular(5),
+            border: on ? null : Border.all(color: const Color(0xFFDCE5DF)),
+            boxShadow: on ? [BoxShadow(color: kBlue.withValues(alpha: 0.2), blurRadius: 6)] : null,
           ),
-          child: Text(text, style: TextStyle(fontSize: 13, color: on ? Colors.white : kInk, fontWeight: on ? FontWeight.w700 : FontWeight.w500)),
+          child: Text(text, style: TextStyle(fontSize: 12, color: on ? Colors.white : kInk, fontWeight: on ? FontWeight.w700 : FontWeight.w500)),
         ),
       );
 }
@@ -282,31 +283,30 @@ class _WhenChip extends StatelessWidget {
   const _WhenChip({required this.when, required this.onTap, this.onReset, this.onMap = false});
   @override
   Widget build(BuildContext context) => Container(
-        height: 38,
+        height: 26,
         decoration: BoxDecoration(
           color: when.live ? Colors.white : kInk,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: when.live ? const Color(0xFFE0EBE5) : kInk),
-          boxShadow: kShadow,
+          borderRadius: BorderRadius.circular(5),
+          border: Border.all(color: when.live ? const Color(0xFFDCE5DF) : kInk),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           InkWell(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(5),
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(13, 0, 9, 0),
+              padding: const EdgeInsets.fromLTRB(8, 0, 5, 0),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(Icons.schedule_rounded, size: 17, color: when.live ? kBlue : Colors.white),
-                const SizedBox(width: 6),
-                Text(when.label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: when.live ? kInk : Colors.white)),
-                Icon(Icons.expand_more_rounded, size: 18, color: when.live ? kBlue : Colors.white),
+                Icon(Icons.schedule_rounded, size: 13, color: when.live ? kBlue : Colors.white),
+                const SizedBox(width: 4),
+                Text(when.label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: when.live ? kInk : Colors.white)),
+                Icon(Icons.expand_more_rounded, size: 15, color: when.live ? kBlue : Colors.white),
               ]),
             ),
           ),
           if (onReset != null)
             InkWell(
               onTap: onReset,
-              child: const Padding(padding: EdgeInsets.fromLTRB(2, 0, 11, 0), child: Icon(Icons.close_rounded, size: 16, color: Colors.white)),
+              child: const Padding(padding: EdgeInsets.fromLTRB(2, 0, 8, 0), child: Icon(Icons.close_rounded, size: 13, color: Colors.white)),
             ),
         ]),
       );
