@@ -77,6 +77,7 @@ class MeTab extends StatelessWidget {
                       if (isAdmin) _row('받은 의견 (관리자)', '', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FeedbackAdminPage()))),
                       _row('개인정보처리방침', '', () => openUrl('${kSiteUrl}policy/privacy.html', inApp: true)),
                       _row('이용약관', '', () => openUrl('${kSiteUrl}policy/terms.html', inApp: true)),
+                      _row('정보 출처 · 안내', '공공데이터 출처', () => openUrl('${kSiteUrl}policy/sources.html', inApp: true)), // 플레이 정책: 정부 정보 출처·면책 (12-02)
                       if (u != null) _row('회원 탈퇴', '', () => _leave(context)), // 앱 안에서 바로 (대표님 11-28 플레이 출시)
                     ]),
                     const SizedBox(height: 20),
