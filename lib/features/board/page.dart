@@ -16,6 +16,7 @@ import '../../features/registry.dart' show featureById;
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import 'data.dart';
+import 'fun.dart';
 import 'noti.dart';
 
 class BoardPage extends StatefulWidget {
@@ -104,7 +105,7 @@ class _BoardPageState extends State<BoardPage> {
   @override
   Widget build(BuildContext context) {
     final l = (all ?? const <Post>[]).where((p) => cat.isEmpty || (p.cat == cat && (cat != 'dong' || p.dong == dong))).toList();
-    final scopes = [if (!widget.c.isHome) (0, '우리 단지'), if (hasTownBoard(widget.c)) (1, '우리 동네'), (2, '전국톡')];
+    final scopes = [if (!widget.c.isHome) (0, '우리 단지'), if (hasTownBoard(widget.c)) (1, '우리 동네'), (2, '전국톡'), (3, '재미코너')];
     final band = switch (scope) {
       0 => ('${widget.c.name} 주민', '에게만 보이는 공간이에요'),
       1 => ('$townName 이웃', '과 함께 보는 공간이에요'),
@@ -130,7 +131,9 @@ class _BoardPageState extends State<BoardPage> {
           TextSpan(text: '이야기', style: TextStyle(fontWeight: FontWeight.w300)),
         ]), style: TextStyle(fontSize: 17, letterSpacing: -0.4)),
       ),
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: scope == 3
+          ? null
+          : FloatingActionButton(
         onPressed: _write,
         backgroundColor: kBlue,
         foregroundColor: Colors.white,
@@ -139,33 +142,42 @@ class _BoardPageState extends State<BoardPage> {
         child: const Icon(Icons.edit_rounded, size: 24),
       ),
       body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        // 세 층: 밑줄 칸 (아파트톡 단지톡·전국톡처럼)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(kPad - 4, 0, kPad, 0),
+        // 12-03 대표님: 굵은 글씨+두꺼운 밑줄은 정신없음 → 가는 선 가로 탭, 칸 폭 똑같이 · 네 번째 「재미코너」
+        Container(
+          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: kLine))),
           child: Row(children: [
             for (final (v, label) in scopes)
-              InkWell(
-                onTap: () {
-                  if (scope == v) return;
-                  setState(() {
-                    scope = v;
-                    all = null;
-                    extra = const [];
-                    if (v == 2 && (cat == 'dong' || cat == 'news')) cat = '';
-                  });
-                  _load();
-                },
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 6, 12, 0),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(label, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: -0.6, color: scope == v ? kInk : const Color(0xFFB9BEC7))),
-                    const SizedBox(height: 6),
-                    Container(height: 3, width: label.length * 15.0, decoration: BoxDecoration(color: scope == v ? kBlue : Colors.transparent, borderRadius: BorderRadius.circular(2))),
-                  ]),
+              Expanded(
+                child: InkWell(
+                  onTap: () {
+                    if (scope == v) return;
+                    setState(() {
+                      scope = v;
+                      if (v == 3) return;
+                      all = null;
+                      extra = const [];
+                      if (v == 2 && (cat == 'dong' || cat == 'news')) cat = '';
+                    });
+                    if (v != 3) _load();
+                  },
+                  child: Container(
+                    height: 44,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(border: Border(bottom: BorderSide(color: scope == v ? kInk : Colors.transparent))),
+                    child: Text(label,
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          letterSpacing: -0.4,
+                          fontWeight: scope == v ? FontWeight.w700 : FontWeight.w400,
+                          color: scope == v ? kInk : kMute,
+                        )),
+                  ),
                 ),
               ),
           ]),
         ),
+        if (scope == 3) Expanded(child: FunCorner(c: widget.c)),
+        if (scope != 3)
         Container(
           color: const Color(0xFFF4F6F8),
           padding: const EdgeInsets.fromLTRB(kPad, 9, kPad, 9),
@@ -175,6 +187,7 @@ class _BoardPageState extends State<BoardPage> {
           ]), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: kSub)),
         ),
         // 분류 칸 (옆으로 밀기) — 12-02 대표님: 둥글기는 메인 위젯처럼 아주 작게(5)
+        if (scope != 3)
         SizedBox(
           height: 52,
           child: ListView(
@@ -203,6 +216,7 @@ class _BoardPageState extends State<BoardPage> {
           ),
         ),
         // 전체 N개 + 보기 바꾸기
+        if (scope != 3)
         Padding(
           padding: const EdgeInsets.fromLTRB(kPad, 4, kPad - 6, 2),
           child: Row(children: [
@@ -242,6 +256,7 @@ class _BoardPageState extends State<BoardPage> {
             ),
           ]),
         ),
+        if (scope != 3)
         Expanded(
           child: all == null
               ? const Center(child: CircularProgressIndicator(color: kBlue))
