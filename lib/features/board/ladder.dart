@@ -485,7 +485,7 @@ class _BoardState extends State<_Board> with TickerProviderStateMixin {
               final trails = <int, (List<Offset>, Color, double)>{
                 for (final i in [...done.keys, if (running != null) running!]) i: (_px(_walk(i).$1), _avColors[widget.av[i]], i == running ? Curves.easeInOutSine.transform(run.value) : 1.0),
               };
-              return Stack(clipBehavior: Clip.hardEdge, children: [
+              return Stack(fit: StackFit.expand, clipBehavior: Clip.hardEdge, children: [
                 Positioned.fill(child: CustomPaint(painter: _Scene(t: idle.value, hill: (_bottom + 6) / h))),
                 Positioned.fill(child: CustomPaint(painter: _LadderPaint(n: n, x: _x, y: _y, top: _top, bottom: _bottom, rungs: rungs, seen: _seen(), trails: trails))),
                 // 가운데 구름 (첫 출발 때 위로 흩어짐)
@@ -570,7 +570,7 @@ class _BoardState extends State<_Board> with TickerProviderStateMixin {
                       tilt = ((ahead.dx - pos.dx) / 30).clamp(-0.35, 0.35);
                       size = face * 0.86;
                     } else if (finished) {
-                      return const SizedBox.shrink(); // 도착하면 팻말 아래 이름으로
+                      return const Positioned(left: 0, top: 0, child: SizedBox.shrink()); // 도착하면 팻말 아래 이름으로 (Positioned 로 둬야 판 크기가 0으로 줄지 않음 — 12-03 백지 오류)
                     } else {
                       final hop = running == null ? -4 * math.sin(idle.value * 2 * math.pi * 7 + i * 1.3).abs() : 0.0;
                       pos = Offset(_x(i), _top - face / 2 - 4 + hop);
