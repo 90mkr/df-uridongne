@@ -254,14 +254,30 @@ class RoulettePage extends StatefulWidget {
   State<RoulettePage> createState() => _RoulettePageState();
 }
 
-class _RoulettePageState extends State<RoulettePage> with SingleTickerProviderStateMixin {
+class _RoulettePageState extends State<RoulettePage> with TickerProviderStateMixin {
   List<String> items = List.of(_presets.first.$2);
   String preset = _presets.first.$1;
   double angle = 0, from = 0, to = 0;
   String? result;
+  int win = -1;
+  int _peg = 0;
+  DateTime _tick = DateTime(2000);
   final _input = TextEditingController();
-  late final AnimationController _a = AnimationController(vsync: this, duration: const Duration(milliseconds: 4300))
-    ..addListener(() => setState(() => angle = from + (to - from) * Curves.easeOutQuart.transform(_a.value)))
+  late final AnimationController _glow = AnimationController(vsync: this, duration: const Duration(seconds: 8))..repeat();
+  late final AnimationController _a = AnimationController(vsync: this, duration: const Duration(milliseconds: 5200))
+    ..addListener(() {
+      setState(() => angle = from + (to - from) * Curves.easeOutQuart.transform(_a.value));
+      // 못이 바늘을 지날 때마다 톡 (너무 빠르면 건너뜀)
+      final peg = (angle / (math.pi * 2 / items.length)).floor();
+      if (peg != _peg) {
+        _peg = peg;
+        final now = DateTime.now();
+        if (now.difference(_tick).inMilliseconds > 70) {
+          _tick = now;
+          HapticFeedback.selectionClick();
+        }
+      }
+    })
     ..addStatusListener((s) {
       if (s == AnimationStatus.completed) _done();
     });
@@ -287,6 +303,7 @@ class _RoulettePageState extends State<RoulettePage> with SingleTickerProviderSt
   @override
   void dispose() {
     _a.dispose();
+    _glow.dispose();
     _input.dispose();
     super.dispose();
   }
@@ -296,6 +313,7 @@ class _RoulettePageState extends State<RoulettePage> with SingleTickerProviderSt
     HapticFeedback.selectionClick();
     setState(() {
       result = null;
+      win = -1;
       from = angle % (math.pi * 2);
       to = from + math.pi * 2 * (6 + _rnd.nextInt(3)) + _rnd.nextDouble() * math.pi * 2;
     });
@@ -308,8 +326,11 @@ class _RoulettePageState extends State<RoulettePage> with SingleTickerProviderSt
     final sweep = math.pi * 2 / n;
     final a = ((-angle) % (math.pi * 2) + math.pi * 2) % (math.pi * 2);
     final i = (a / sweep).floor() % n;
-    HapticFeedback.mediumImpact();
-    setState(() => result = items[i]);
+    HapticFeedback.heavyImpact();
+    setState(() {
+      result = items[i];
+      win = i;
+    });
   }
 
   void _save() {
@@ -332,8 +353,88 @@ class _RoulettePageState extends State<RoulettePage> with SingleTickerProviderSt
   Widget build(BuildContext context) => DetailPage(
         title: '룰렛 돌리기',
         body: LayoutBuilder(builder: (context, box) {
-          final size = math.min(box.maxWidth - kPad * 2, 340.0);
-          return ListView(padding: const EdgeInsets.fromLTRB(kPad, 10, kPad, 40), children: [
+          final size = math.min(box.maxWidth - kPad * 2, 330.0);
+          final sweep = math.pi * 2 / items.length;
+          // 바늘 기울기: 못이 바늘 밑을 지난 직후 오른쪽으로 튕김
+          final phase = ((angle % sweep) + sweep) % sweep / sweep;
+          final tilt = _a.isAnimating ? (phase < 0.3 ? 0.45 * (1 - phase / 0.3) : 0.0) : 0.0;
+          return ListView(padding: const EdgeInsets.only(bottom: 40), children: [
+            // ── 게임장 무대
+            AnimatedBuilder(
+              animation: _glow,
+              builder: (context, _) => CustomPaint(
+                painter: _StagePainter(_glow.value),
+                child: Column(children: [
+                  const SizedBox(height: 16),
+                  Text('ROULETTE', style: TextStyle(fontSize: 11, letterSpacing: 6, fontWeight: FontWeight.w700, color: const Color(0xFFE9C46A).withValues(alpha: 0.85))),
+                  const SizedBox(height: 2),
+                  Text(preset, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.5)),
+                  const SizedBox(height: 12),
+                  GestureDetector(
+                    onTap: _spin,
+                    child: SizedBox(
+                      width: size,
+                      height: size + 18,
+                      child: Stack(alignment: Alignment.topCenter, children: [
+                        Positioned(top: 18, child: CustomPaint(size: Size.square(size), painter: _FramePainter(_glow.value, _a.isAnimating, result != null))),
+                        Positioned(
+                          top: 18 + size * 0.1,
+                          child: Transform.rotate(
+                            angle: angle,
+                            child: CustomPaint(size: Size.square(size * 0.8), painter: _WheelPainter(items, win: result == null ? -1 : win, pulse: (math.sin(_glow.value * 2 * math.pi * 8) + 1) / 2)),
+                          ),
+                        ),
+                        Positioned(top: 18 + size * 0.1, child: IgnorePointer(child: CustomPaint(size: Size.square(size * 0.8), painter: _GlossPainter()))),
+                        Positioned(
+                          top: 18 + size / 2 - 34,
+                          child: Container(
+                            width: 68,
+                            height: 68,
+                            alignment: Alignment.center,
+                            decoration: const BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: RadialGradient(center: Alignment(-0.35, -0.45), colors: [Color(0xFFFFF3C4), Color(0xFFE2A82C), Color(0xFF8C5E14)], stops: [0, 0.6, 1]),
+                              boxShadow: [BoxShadow(color: Color(0x88000000), blurRadius: 10, offset: Offset(0, 3))],
+                            ),
+                            child: Container(
+                              width: 54,
+                              height: 54,
+                              alignment: Alignment.center,
+                              decoration: const BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(center: Alignment(-0.3, -0.4), colors: [Color(0xFF5A1630), Color(0xFF2A0716)])),
+                              child: Text(_a.isAnimating ? '···' : 'SPIN', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, letterSpacing: 1, color: Color(0xFFFFD970))),
+                            ),
+                          ),
+                        ),
+                        Positioned(top: 0, child: CustomPaint(size: const Size(34, 46), painter: _PinPainter(tilt))),
+                      ]),
+                    ),
+                  ),
+                  CustomPaint(size: Size(size * 0.7, 30), painter: _StandPainter()),
+                  SizedBox(
+                    height: 78,
+                    child: Center(
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 380),
+                        transitionBuilder: (w, a) => ScaleTransition(scale: CurvedAnimation(parent: a, curve: Curves.easeOutBack), child: FadeTransition(opacity: a, child: w)),
+                        child: result == null
+                            ? Text(_a.isAnimating ? '두근두근…' : '원판을 누르면 돌아가요', key: ValueKey(_a.isAnimating), style: TextStyle(fontSize: 13, color: Colors.white.withValues(alpha: 0.7)))
+                            : Column(key: ValueKey(result), mainAxisSize: MainAxisSize.min, children: [
+                                Text('★ 결과 ★', style: TextStyle(fontSize: 11, letterSpacing: 2, color: const Color(0xFFE9C46A).withValues(alpha: 0.9))),
+                                const SizedBox(height: 2),
+                                ShaderMask(
+                                  shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFF3C4), Color(0xFFE2A82C)]).createShader(r),
+                                  child: Text(result!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, letterSpacing: -0.8, color: Colors.white)),
+                                ),
+                              ]),
+                      ),
+                    ),
+                  ),
+                ]),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(kPad, 14, kPad, 0),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             SizedBox(
               height: 34,
               child: ListView(scrollDirection: Axis.horizontal, children: [
@@ -344,6 +445,7 @@ class _RoulettePageState extends State<RoulettePage> with SingleTickerProviderSt
                       items = List.of(p.$2);
                       preset = p.$1;
                       result = null;
+                      win = -1;
                     });
                   }),
                   const SizedBox(width: 6),
@@ -351,49 +453,17 @@ class _RoulettePageState extends State<RoulettePage> with SingleTickerProviderSt
                 if (preset == '내 룰렛') _chip('내 룰렛', true, () {}),
               ]),
             ),
-            const SizedBox(height: 18),
-            Center(
-              child: GestureDetector(
-                onTap: _spin,
-                child: SizedBox(
-                  width: size,
-                  height: size + 14,
-                  child: Stack(alignment: Alignment.topCenter, children: [
-                    Positioned(top: 14, child: Transform.rotate(angle: angle, child: CustomPaint(size: Size.square(size), painter: _WheelPainter(items)))),
-                    CustomPaint(size: const Size(28, 30), painter: _PinPainter()),
-                    Positioned(
-                      top: 14 + size / 2 - 30,
-                      child: Container(
-                        width: 60,
-                        height: 60,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, border: Border.all(color: kCardLine), boxShadow: kShadow),
-                        child: Text(_a.isAnimating ? '···' : '돌리기', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: kBlue)),
-                      ),
-                    ),
-                  ]),
+            if (result != null)
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: () {
+                    Clipboard.setData(ClipboardData(text: '[니즈콕 룰렛] $preset 결과: $result'));
+                    toast(context, '결과를 복사했어요. 단톡방에 붙여 넣어 보세요');
+                  },
+                  child: const Text('결과 복사하기', style: TextStyle(fontSize: 12.5, color: kSub)),
                 ),
               ),
-            ),
-            const SizedBox(height: 16),
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 350),
-              transitionBuilder: (w, a) => ScaleTransition(scale: CurvedAnimation(parent: a, curve: Curves.easeOutBack), child: FadeTransition(opacity: a, child: w)),
-              child: result == null
-                  ? Text(_a.isAnimating ? '두근두근…' : '원판이나 가운데를 누르면 돌아가요', key: ValueKey(_a.isAnimating), textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: kSub))
-                  : Column(key: ValueKey(result), children: [
-                      const Text('결과는', style: TextStyle(fontSize: 12.5, color: kSub)),
-                      const SizedBox(height: 2),
-                      Text(result!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -0.8, color: kInk)),
-                      TextButton(
-                        onPressed: () {
-                          Clipboard.setData(ClipboardData(text: '[니즈콕 룰렛] $preset 결과: $result'));
-                          toast(context, '결과를 복사했어요. 단톡방에 붙여 넣어 보세요');
-                        },
-                        child: const Text('결과 복사하기', style: TextStyle(fontSize: 12.5, color: kSub)),
-                      ),
-                    ]),
-            ),
             const SizedBox(height: 18),
             Row(children: [
               const MixTitle('룰렛', '칸', size: 14.5),
@@ -462,14 +532,111 @@ class _RoulettePageState extends State<RoulettePage> with SingleTickerProviderSt
             ]),
             const SizedBox(height: 6),
             const Text('칸을 고치면 「내 룰렛」으로 이 휴대폰에 저장돼요.', style: T.tiny),
+              ]),
+            ),
           ]);
         }),
       );
 }
 
+// ── 룰렛 게임장 (대표님 12-03: 판을 실사처럼, 게임장 분위기) ──
+// 어두운 무대 + 조명, 금테 원판 둘레에 깜빡이는 전구, 칸 경계마다 금 못, 못에 걸려 톡톡 튀는 바늘, 가운데 금빛 단추, 받침대
+const _casino = [Color(0xFFC8102E), Color(0xFF1F1F27), Color(0xFFE2A82C), Color(0xFF0F8A5F), Color(0xFF2350B0), Color(0xFF7A3CC2), Color(0xFFE5602A), Color(0xFF12808C)];
+Color _segCol(int i, int n) {
+  var c = _casino[i % _casino.length];
+  if (i == n - 1 && n > 1 && _casino[i % _casino.length] == _casino[0]) c = _casino[3];
+  return c;
+}
+
+bool _darkSeg(Color c) => c.computeLuminance() < 0.32;
+
+/// 무대 배경: 짙은 자줏빛 + 위에서 비추는 조명 두 줄기 + 반짝이
+class _StagePainter extends CustomPainter {
+  final double t;
+  _StagePainter(this.t);
+  @override
+  void paint(Canvas cv, Size s) {
+    final r = Offset.zero & s;
+    cv.drawRect(r, Paint()..shader = const RadialGradient(center: Alignment(0, -0.2), radius: 1.1, colors: [Color(0xFF4A1430), Color(0xFF240A1C), Color(0xFF0E0610)], stops: [0, 0.55, 1]).createShader(r));
+    for (final (x0, sway) in [(0.12, 1.0), (0.88, -1.0)]) {
+      final top = Offset(s.width * x0, -10);
+      final aim = s.width * 0.5 + sway * 40 * math.sin(t * 2 * math.pi);
+      final p = Path()
+        ..moveTo(top.dx - 6, top.dy)
+        ..lineTo(top.dx + 6, top.dy)
+        ..lineTo(aim + 110, s.height * 0.95)
+        ..lineTo(aim - 110, s.height * 0.95)
+        ..close();
+      cv.drawPath(p, Paint()
+        ..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [const Color(0x44FFE7B0), const Color(0x00FFE7B0)]).createShader(r)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8));
+    }
+    final rnd = math.Random(11);
+    for (var k = 0; k < 40; k++) {
+      final p = Offset(rnd.nextDouble() * s.width, rnd.nextDouble() * s.height);
+      final tw = (math.sin(t * 2 * math.pi * 3 + k * 1.7) + 1) / 2;
+      cv.drawCircle(p, 0.6 + 1.2 * tw, Paint()..color = Color.fromRGBO(255, 222, 160, 0.15 + 0.5 * tw));
+    }
+    // 바닥 빛 (원판 아래 둥근 반사)
+    cv.drawOval(Rect.fromCenter(center: Offset(s.width / 2, s.height - 40), width: s.width * 0.9, height: 60), Paint()
+      ..color = const Color(0x33FF9DB8)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 24));
+  }
+
+  @override
+  bool shouldRepaint(covariant _StagePainter o) => o.t != t;
+}
+
+/// 고정 테두리: 금테 + 전구 (돌 때는 줄지어 달리고, 당첨이면 다 같이 번쩍)
+class _FramePainter extends CustomPainter {
+  final double t;
+  final bool spinning, won;
+  _FramePainter(this.t, this.spinning, this.won);
+  @override
+  void paint(Canvas cv, Size s) {
+    final c = s.center(Offset.zero);
+    final r = s.width / 2;
+    cv.drawCircle(c + const Offset(0, 8), r, Paint()
+      ..color = const Color(0x99000000)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 14));
+    final ring = Rect.fromCircle(center: c, radius: r);
+    cv.drawCircle(c, r, Paint()..shader = const SweepGradient(colors: [Color(0xFFFFE9A6), Color(0xFFB8862B), Color(0xFFFFD970), Color(0xFF8C5E14), Color(0xFFFFE9A6)]).createShader(ring));
+    cv.drawCircle(c, r * 0.9, Paint()..color = const Color(0xFF3B1020));
+    cv.drawCircle(c, r * 0.9, Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..color = const Color(0xFF6E4A10));
+    const bulbs = 24;
+    for (var k = 0; k < bulbs; k++) {
+      final a = k / bulbs * 2 * math.pi;
+      final p = c + Offset(math.cos(a), math.sin(a)) * r * 0.95;
+      bool on;
+      if (won) {
+        on = ((t * 16).floor() % 2) == 0;
+      } else if (spinning) {
+        on = ((k + (t * 60).floor()) % 4) == 0;
+      } else {
+        on = ((k + (t * 4).floor()) % 2) == 0;
+      }
+      if (on) {
+        cv.drawCircle(p, r * 0.05, Paint()
+          ..color = const Color(0xAAFFE28A)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5));
+      }
+      cv.drawCircle(p, r * 0.026, Paint()..shader = RadialGradient(center: const Alignment(-0.3, -0.4), colors: on ? const [Colors.white, Color(0xFFFFD34D)] : const [Color(0xFFB59A6A), Color(0xFF6B5126)]).createShader(Rect.fromCircle(center: p, radius: r * 0.026)));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _FramePainter o) => true;
+}
+
+/// 도는 원판: 칸(입체 음영) + 글자 + 칸 경계 금 못. 당첨 칸은 빛남
 class _WheelPainter extends CustomPainter {
   final List<String> items;
-  _WheelPainter(this.items);
+  final int win;
+  final double pulse;
+  _WheelPainter(this.items, {this.win = -1, this.pulse = 0});
 
   @override
   void paint(Canvas cv, Size s) {
@@ -481,51 +648,113 @@ class _WheelPainter extends CustomPainter {
     for (var i = 0; i < n; i++) {
       // 칸 i 는 바늘(맨 위, -90°)에서 시계 방향으로 i 번째
       final start = -math.pi / 2 + i * sweep;
-      var col = _pal[i % _pal.length];
-      if (n % _pal.length == 1 && i == n - 1) col = _pal[3]; // 첫 칸과 같은 색이 붙지 않게
-      cv.drawArc(rect, start, sweep, true, Paint()..color = col);
+      final col = _segCol(i, n);
+      final hsl = HSLColor.fromColor(col);
+      cv.drawArc(rect, start, sweep, true, Paint()..shader = RadialGradient(colors: [hsl.withLightness((hsl.lightness + 0.12).clamp(0, 1)).toColor(), col, hsl.withLightness((hsl.lightness - 0.08).clamp(0, 1)).toColor()], stops: const [0, 0.7, 1]).createShader(rect));
+      if (i == win) {
+        cv.drawArc(rect, start, sweep, true, Paint()..color = Colors.white.withValues(alpha: 0.12 + 0.25 * pulse));
+      }
       cv.drawLine(c, c + Offset(math.cos(start), math.sin(start)) * r, Paint()
-        ..color = Colors.white
-        ..strokeWidth = 1.5);
-      // 글자: 칸 가운데 각도로 돌려 바깥쪽에
+        ..color = const Color(0xFFE9C46A)
+        ..strokeWidth = 1.6);
       final mid = start + sweep / 2;
+      final dark = _darkSeg(col);
       final tp = TextPainter(
-        text: TextSpan(text: items[i], style: TextStyle(fontSize: n > 8 ? 11.5 : 13.5, fontWeight: FontWeight.w700, color: kInk, letterSpacing: -0.4)),
+        text: TextSpan(
+          text: items[i],
+          style: TextStyle(
+            fontSize: n > 8 ? 11.5 : 13.5,
+            fontWeight: FontWeight.w800,
+            color: dark ? Colors.white : const Color(0xFF3A2200),
+            letterSpacing: -0.4,
+            shadows: dark ? const [Shadow(color: Color(0x88000000), blurRadius: 3, offset: Offset(0, 1))] : null,
+          ),
+        ),
         textDirection: TextDirection.ltr,
         maxLines: 1,
         ellipsis: '…',
-      )..layout(maxWidth: r * 0.62);
+      )..layout(maxWidth: r * 0.58);
       cv.save();
       cv.translate(c.dx, c.dy);
       cv.rotate(mid);
-      cv.translate(r * 0.9 - tp.width, -tp.height / 2);
+      cv.translate(r * 0.86 - tp.width, -tp.height / 2);
       tp.paint(cv, Offset.zero);
       cv.restore();
     }
-    cv.drawCircle(c, r - 0.5, Paint()
-      ..style = PaintingStyle.stroke
-      ..color = Colors.white
-      ..strokeWidth = 5);
+    // 금 못
+    for (var i = 0; i < n; i++) {
+      final a = -math.pi / 2 + i * sweep;
+      final p = c + Offset(math.cos(a), math.sin(a)) * r * 0.93;
+      cv.drawCircle(p + const Offset(0.8, 1.2), r * 0.03, Paint()..color = const Color(0x66000000));
+      cv.drawCircle(p, r * 0.03, Paint()..shader = RadialGradient(center: const Alignment(-0.4, -0.4), colors: const [Color(0xFFFFF6CF), Color(0xFFC99528)]).createShader(Rect.fromCircle(center: p, radius: r * 0.03)));
+    }
     cv.drawCircle(c, r, Paint()
       ..style = PaintingStyle.stroke
-      ..color = kCardLine
-      ..strokeWidth = 1);
+      ..color = const Color(0xFF8C5E14)
+      ..strokeWidth = 2);
   }
 
   @override
-  bool shouldRepaint(_WheelPainter o) => o.items != items || o.items.length != items.length;
+  bool shouldRepaint(_WheelPainter o) => true;
 }
 
+/// 원판 위 고정 광택 (돌아도 빛은 그대로 → 진짜 판 같음)
+class _GlossPainter extends CustomPainter {
+  @override
+  void paint(Canvas cv, Size s) {
+    final c = s.center(Offset.zero);
+    final r = s.width / 2;
+    final rect = Rect.fromCircle(center: c, radius: r);
+    cv.drawCircle(c, r, Paint()..shader = const RadialGradient(center: Alignment(-0.35, -0.55), radius: 0.9, colors: [Color(0x40FFFFFF), Color(0x00FFFFFF)]).createShader(rect));
+    cv.drawCircle(c, r, Paint()..shader = const RadialGradient(radius: 0.5, colors: [Color(0x00000000), Color(0x00000000), Color(0x40000000)], stops: [0, 0.8, 1]).createShader(Rect.fromCircle(center: c, radius: r * 2)));
+  }
+
+  @override
+  bool shouldRepaint(_) => false;
+}
+
+/// 바늘: 금빛 깃 + 빨간 보석. tilt 만큼 못에 걸려 기울어짐
 class _PinPainter extends CustomPainter {
+  final double tilt;
+  _PinPainter(this.tilt);
+  @override
+  void paint(Canvas cv, Size s) {
+    final pivot = Offset(s.width / 2, s.height * 0.28);
+    cv.save();
+    cv.translate(pivot.dx, pivot.dy);
+    cv.rotate(tilt);
+    cv.translate(-pivot.dx, -pivot.dy);
+    final p = Path()
+      ..moveTo(s.width * 0.12, s.height * 0.22)
+      ..quadraticBezierTo(s.width / 2, -s.height * 0.08, s.width * 0.88, s.height * 0.22)
+      ..lineTo(s.width / 2, s.height)
+      ..close();
+    cv.drawShadow(p, Colors.black, 4, false);
+    cv.drawPath(p, Paint()..shader = const LinearGradient(colors: [Color(0xFFFFEDB0), Color(0xFFD9A031), Color(0xFF8C5E14)], stops: [0, 0.5, 1]).createShader(Offset.zero & s));
+    cv.drawPath(p, Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = const Color(0xFF6E4A10));
+    cv.drawCircle(pivot, s.width * 0.16, Paint()..shader = RadialGradient(center: const Alignment(-0.4, -0.4), colors: const [Color(0xFFFF9AA8), Color(0xFFC8102E), Color(0xFF6A0012)]).createShader(Rect.fromCircle(center: pivot, radius: s.width * 0.16)));
+    cv.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _PinPainter o) => o.tilt != tilt;
+}
+
+/// 받침대
+class _StandPainter extends CustomPainter {
   @override
   void paint(Canvas cv, Size s) {
     final p = Path()
-      ..moveTo(0, 0)
-      ..lineTo(s.width, 0)
-      ..lineTo(s.width / 2, s.height)
+      ..moveTo(s.width * 0.38, 0)
+      ..lineTo(s.width * 0.62, 0)
+      ..lineTo(s.width * 0.8, s.height - 6)
+      ..lineTo(s.width * 0.2, s.height - 6)
       ..close();
-    cv.drawShadow(p, Colors.black, 2, false);
-    cv.drawPath(p, Paint()..color = kInk);
+    cv.drawPath(p, Paint()..shader = const LinearGradient(colors: [Color(0xFF6E4A10), Color(0xFFE9C46A), Color(0xFF8C5E14)]).createShader(Offset.zero & s));
+    cv.drawRRect(RRect.fromRectAndRadius(Rect.fromLTRB(s.width * 0.12, s.height - 8, s.width * 0.88, s.height), const Radius.circular(3)), Paint()..shader = const LinearGradient(colors: [Color(0xFF8C5E14), Color(0xFFFFE9A6), Color(0xFF8C5E14)]).createShader(Offset.zero & s));
   }
 
   @override
