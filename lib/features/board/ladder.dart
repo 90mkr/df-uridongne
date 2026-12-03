@@ -281,6 +281,7 @@ class _BoardState extends State<_Board> with TickerProviderStateMixin {
   String? last;
   late final AnimationController run = AnimationController(vsync: this);
   late final AnimationController cloud = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
+  late final AnimationController reveal = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
   late final AnimationController party = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500));
   late final AnimationController idle = AnimationController(vsync: this, duration: const Duration(seconds: 12))..repeat();
   int partyCol = -1;
@@ -297,6 +298,7 @@ class _BoardState extends State<_Board> with TickerProviderStateMixin {
     cloud.dispose();
     party.dispose();
     idle.dispose();
+    reveal.dispose();
     super.dispose();
   }
 
@@ -327,13 +329,18 @@ class _BoardState extends State<_Board> with TickerProviderStateMixin {
     autoAll = false;
     last = null;
     cloud.value = 0;
+    reveal.value = 0;
   }
 
   /// 길: (기둥, 높이 0~1) 점들과 도착 기둥
-  (List<(int, double)>, int) _walk(int start) {
+  (List<(int, double)>, int) _walk(int start) => _walkR(start).$1;
+
+  /// 길 + 지나가는 가로대 순서
+  ((List<(int, double)>, int), List<int>) _walkR(int start) {
     var c = start;
     var y = -1.0;
     final pts = <(int, double)>[(c, 0)];
+    final order = <int>[];
     for (var guard = 0; guard < 200; guard++) {
       _Rung? best;
       double by = 2;
@@ -350,6 +357,7 @@ class _BoardState extends State<_Board> with TickerProviderStateMixin {
         }
       }
       if (best == null) break;
+      order.add(rungs.indexOf(best));
       pts.add((c, by));
       if (left) {
         c = best.g;
@@ -361,7 +369,38 @@ class _BoardState extends State<_Board> with TickerProviderStateMixin {
       pts.add((c, y));
     }
     pts.add((c, 1));
-    return (pts, c);
+    return ((pts, c), order);
+  }
+
+  /// 가로대마다 보이는 정도 (0~1): 친구가 지나간 가로대만 하나씩 나타남 — 처음부터 다 보이면 눈으로 따라가 한 번에 끝나 버림 (대표님 12-03)
+  Map<int, double> _seen() {
+    final m = <int, double>{};
+    if (reveal.value > 0) {
+      for (var k = 0; k < rungs.length; k++) {
+        m[k] = reveal.value;
+      }
+    }
+    for (final i in [...done.keys, if (running != null) running!]) {
+      final ((pts, _), order) = _walkR(i);
+      if (i != running) {
+        for (final k in order) {
+          m[k] = 1;
+        }
+        continue;
+      }
+      final px = _px(pts);
+      final cum = <double>[0];
+      for (var k = 1; k < px.length; k++) {
+        cum.add(cum.last + (px[k] - px[k - 1]).distance);
+      }
+      final gone = cum.last * Curves.easeInOutSine.transform(run.value);
+      for (var j = 0; j < order.length; j++) {
+        final at = cum[1 + 2 * j];
+        final v = ((gone - (at - 46)) / 36).clamp(0.0, 1.0);
+        m[order[j]] = math.max(m[order[j]] ?? 0, v);
+      }
+    }
+    return m;
   }
 
   // 판 위 좌표
@@ -399,6 +438,7 @@ class _BoardState extends State<_Board> with TickerProviderStateMixin {
       running = null;
       last = '${widget.names[i]} → $prize';
     });
+    if (done.length == widget.n) reveal.forward(from: 0);
     if (autoAll) {
       final next = [for (var k = 0; k < widget.n; k++) if (!done.containsKey(k)) k];
       if (next.isEmpty) {
@@ -440,14 +480,14 @@ class _BoardState extends State<_Board> with TickerProviderStateMixin {
           _bottom = h - 74;
           final face = math.min(52.0, math.max(34.0, _gapW * 0.8));
           return AnimatedBuilder(
-            animation: Listenable.merge([run, cloud, party, idle]),
+            animation: Listenable.merge([run, cloud, party, idle, reveal]),
             builder: (context, _) {
               final trails = <int, (List<Offset>, Color, double)>{
                 for (final i in [...done.keys, if (running != null) running!]) i: (_px(_walk(i).$1), _avColors[widget.av[i]], i == running ? Curves.easeInOutSine.transform(run.value) : 1.0),
               };
               return Stack(clipBehavior: Clip.hardEdge, children: [
                 Positioned.fill(child: CustomPaint(painter: _Scene(t: idle.value, hill: (_bottom + 6) / h))),
-                Positioned.fill(child: CustomPaint(painter: _LadderPaint(n: n, x: _x, y: _y, top: _top, bottom: _bottom, rungs: rungs, trails: trails))),
+                Positioned.fill(child: CustomPaint(painter: _LadderPaint(n: n, x: _x, y: _y, top: _top, bottom: _bottom, rungs: rungs, seen: _seen(), trails: trails))),
                 // 가운데 구름 (첫 출발 때 위로 흩어짐)
                 if (cloud.value < 1)
                   Positioned(
@@ -471,7 +511,7 @@ class _BoardState extends State<_Board> with TickerProviderStateMixin {
                                     TextSpan(text: '눌러 출발!', style: TextStyle(fontWeight: FontWeight.w800)),
                                   ]), style: TextStyle(fontSize: 17, color: kInk, letterSpacing: -0.5)),
                                   SizedBox(height: 4),
-                                  Text('길은 구름 아래 숨어 있어요', style: TextStyle(fontSize: 12, color: kSub)),
+                                  Text('나무판은 친구가 지나갈 때만 나타나요', style: TextStyle(fontSize: 12, color: kSub)),
                                 ]),
                               ),
                             ),
@@ -733,8 +773,9 @@ class _LadderPaint extends CustomPainter {
   final double Function(double) y;
   final double top, bottom;
   final List<_Rung> rungs;
+  final Map<int, double> seen;
   final Map<int, (List<Offset>, Color, double)> trails;
-  _LadderPaint({required this.n, required this.x, required this.y, required this.top, required this.bottom, required this.rungs, required this.trails});
+  _LadderPaint({required this.n, required this.x, required this.y, required this.top, required this.bottom, required this.rungs, required this.seen, required this.trails});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -762,7 +803,10 @@ class _LadderPaint extends CustomPainter {
       }
     }
     // 가로대: 나무판 (비스듬하면 미끄럼판)
-    for (final rg in rungs) {
+    for (var k = 0; k < rungs.length; k++) {
+      final rg = rungs[k];
+      final v = seen[k] ?? 0;
+      if (v <= 0) continue;
       final a = Offset(x(rg.g), y(rg.y1));
       final b = Offset(x(rg.g + 1), y(rg.y2));
       final d = b - a;
@@ -771,6 +815,11 @@ class _LadderPaint extends CustomPainter {
       canvas.save();
       canvas.translate(a.dx, a.dy);
       canvas.rotate(ang);
+      // 나타날 때 통 튀어나옴
+      final pop = Curves.easeOutBack.transform(v);
+      canvas.translate(len / 2, 0);
+      canvas.scale(0.4 + 0.6 * pop, 0.4 + 0.6 * pop);
+      canvas.translate(-len / 2, 0);
       final rect = RRect.fromRectAndRadius(Rect.fromLTRB(4, -5, len - 4, 5), const Radius.circular(4));
       canvas.drawRRect(rect.shift(const Offset(0, 3)), Paint()..color = const Color(0x24000000));
       final slide = rg.y1 != rg.y2;
