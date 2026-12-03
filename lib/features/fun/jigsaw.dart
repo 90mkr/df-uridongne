@@ -1,6 +1,6 @@
-// 그림 맞추기 (재미 코너, 대표님 12-03): 사진을 바둑판처럼 칸으로 자르고, 빈칸 하나를 두고 섞어 둔 슬라이드 퍼즐.
-// 칸은 틀 안에 정해진 자리에 가지런히 있고, 빈칸 옆의 칸을 누르거나 끌면 가로·세로로만 밀려 들어갑니다.
-// 한쪽 끝부터 그림이 맞춰지며 완성되면 한 장의 풍경이 나옵니다. 칸 사이 선은 아주 가늘게.
+// 그림 맞추기 (재미 코너, 대표님 12-03): 사진을 바둑판처럼 칸으로 자르고, 빈칸 하나를 두고 섞어 둔 퍼즐.
+// 빈칸과 같은 가로줄(또는 세로줄)의 칸을 누르거나 끌면, 그 칸부터 빈칸 사이의 칸들이 한꺼번에 한 칸씩 밀리고
+// 빈칸은 누른 자리로 옮겨갑니다. 그 밖의 칸은 제자리에 고정. 한쪽 끝부터 그림이 맞춰지면 한 장의 풍경이 나옵니다.
 // 사진은 assets/puzzle/ 에 있음. 초급 3×2 · 중급 6×4 · 고급 9×6 (사진 가로:세로 3:2 라 칸은 정사각형).
 import 'dart:math' as math;
 
@@ -46,14 +46,15 @@ class JigsawGame extends StatefulWidget {
 class _JigsawGameState extends State<JigsawGame> {
   final _rnd = math.Random();
   int pic = 0, lvl = 0;
-  // 칸 번호(자리) → 들어 있는 조각 번호(제자리 번호). 빈칸은 _blank.
+  // 자리 번호 → 들어 있는 조각 번호(제자리 번호). 빈칸은 _blank.
   late List<int> slots;
   int moves = 0;
   bool showOrig = false;
 
-  // 끌고 있는 칸 (자리 번호) 과 끌린 거리(픽셀)
+  // 끌고 있는 칸(시작 자리)과 끌린 거리(픽셀, 빈칸 쪽 방향이 +)
   int? _dragSlot;
-  double _dx = 0, _dy = 0;
+  bool _dragHoriz = true;
+  double _dragAmt = 0;
 
   @override
   void initState() {
@@ -65,6 +66,7 @@ class _JigsawGameState extends State<JigsawGame> {
   int get cols => level.cols;
   int get rows => level.rows;
   int get count => cols * rows;
+
   bool get solved {
     for (var i = 0; i < count - 1; i++) {
       if (slots[i] != i) return false;
@@ -72,116 +74,111 @@ class _JigsawGameState extends State<JigsawGame> {
     return slots[count - 1] == _blank;
   }
 
-  // 빈칸 하나를 두고 무작위로 밀어 섞음 → 항상 풀 수 있는 판
+  int get _blankAt => slots.indexOf(_blank);
+
+  bool _sameRow(int a, int b) => a ~/ cols == b ~/ cols;
+  bool _sameCol(int a, int b) => a % cols == b % cols;
+  bool _inLine(int s, int b) => s != b && (_sameRow(s, b) || _sameCol(s, b));
+
+  // 섞기: solved 판에서 빈칸 줄을 무작위로 밀기 → 항상 풀 수 있는 판
   void _newGame() {
     slots = [for (var i = 0; i < count - 1; i++) i]..add(_blank);
-    var b = count - 1;
-    for (var k = 0; k < 400; k++) {
-      final nb = _neighbors(b);
-      final j = nb[_rnd.nextInt(nb.length)];
-      slots[b] = slots[j];
-      slots[j] = _blank;
-      b = j;
+    for (var k = 0; k < 300; k++) {
+      final b = _blankAt;
+      final cands = [for (var s = 0; s < count; s++) if (_inLine(s, b)) s];
+      _shiftRaw(cands[_rnd.nextInt(cands.length)]);
     }
     if (solved) return _newGame();
     moves = 0;
     _dragSlot = null;
-    _dx = 0;
-    _dy = 0;
+    _dragAmt = 0;
   }
 
-  // 자리 i 와 가로·세로로 이웃한 자리들
-  List<int> _neighbors(int i) {
-    final r = i ~/ cols, c = i % cols;
-    return [
-      if (r > 0) i - cols,
-      if (r < rows - 1) i + cols,
-      if (c > 0) i - 1,
-      if (c < cols - 1) i + 1,
-    ];
-  }
-
-  int get _blankAt => slots.indexOf(_blank);
-
-  void _restart(VoidCallback change) => setState(() {
-        change();
-        _newGame();
-      });
-
-  // 자리 s 의 조각을 빈칸 자리로 옮김
-  void _slideInto(int s) {
+  // 빈칸과 s 사이의 칸들을 한 칸씩 빈칸 쪽으로 밀고, 빈칸을 s 로 옮김
+  void _shiftRaw(int s) {
     final b = _blankAt;
-    slots[b] = slots[s];
+    final step = _sameRow(s, b) ? (s > b ? 1 : -1) : (s > b ? cols : -cols);
+    for (var i = b; i != s; i += step) {
+      slots[i] = slots[i + step];
+    }
     slots[s] = _blank;
+  }
+
+  void _shift(int s) {
+    _shiftRaw(s);
     moves++;
     _dragSlot = null;
-    _dx = 0;
-    _dy = 0;
+    _dragAmt = 0;
     if (solved) {
       toast(context, '완성했어요! $moves번 만에 한 장의 풍경이 나왔어요');
       HapticFeedback.lightImpact();
     }
   }
 
+  void _restart(VoidCallback change) => setState(() {
+        change();
+        _newGame();
+      });
+
   void _tap(int s) {
     if (solved) return;
-    if (!_neighbors(_blankAt).contains(s)) return;
-    setState(() => _slideInto(s));
+    if (!_inLine(s, _blankAt)) return;
+    setState(() => _shift(s));
   }
 
-  // 빈칸 쪽으로만, 가로·세로 한 방향으로 끌리도록 제한
   void _dragUpdate(int s, DragUpdateDetails d, double pw, double ph) {
     if (solved) return;
     final b = _blankAt;
-    if (!_neighbors(b).contains(s)) return;
-    final br = b ~/ cols, bc = b % cols, sr = s ~/ cols, sc = s % cols;
+    if (!_inLine(s, b)) return;
+    final horiz = _sameRow(s, b);
+    final cell = horiz ? pw : ph;
+    final dir = b > s ? 1.0 : -1.0; // 빈칸 쪽 방향
     setState(() {
       _dragSlot = s;
-      if (br == sr) {
-        final lim = (bc - sc) * pw;
-        _dx = _clampTo(_dx + d.delta.dx, lim);
-        _dy = 0;
-      } else {
-        final lim = (br - sr) * ph;
-        _dy = _clampTo(_dy + d.delta.dy, lim);
-        _dx = 0;
-      }
+      _dragHoriz = horiz;
+      final raw = horiz ? d.delta.dx : d.delta.dy;
+      final v = _dragAmt + raw;
+      final lim = dir * cell;
+      _dragAmt = lim >= 0 ? v.clamp(0.0, lim) : v.clamp(lim, 0.0);
     });
-  }
-
-  double _clampTo(double v, double lim) {
-    if (lim >= 0) return v.clamp(0.0, lim);
-    return v.clamp(lim, 0.0);
   }
 
   void _dragEnd(int s, double pw, double ph) {
     if (_dragSlot != s) return;
-    final b = _blankAt;
-    final br = b ~/ cols, bc = b % cols, sr = s ~/ cols, sc = s % cols;
-    final progress = br == sr ? (_dx / ((bc - sc) * pw)) : (_dy / ((br - sr) * ph));
-    if (progress.isFinite && progress > 0.5) {
-      setState(() => _slideInto(s));
+    final cell = _dragHoriz ? pw : ph;
+    if (_dragAmt.abs() > cell * 0.5) {
+      setState(() => _shift(s));
     } else {
       setState(() {
         _dragSlot = null;
-        _dx = 0;
-        _dy = 0;
+        _dragAmt = 0;
       });
     }
+  }
+
+  // 끌림 중 함께 움직이는 칸: 시작 칸부터 빈칸 바로 앞까지 같은 줄의 칸들
+  bool _inDragSegment(int slot) {
+    if (_dragSlot == null) return false;
+    final s = _dragSlot!;
+    final b = _blankAt;
+    if (slot == b) return false;
+    final lo = s < b ? s : b, hi = s < b ? b : s;
+    if (slot < lo || slot > hi) return false;
+    return _dragHoriz ? _sameRow(slot, s) : _sameCol(slot, s);
   }
 
   Widget _tile(int slot, double w, double h, double pw, double ph) {
     final t = slots[slot];
     final tr = t ~/ cols, tc = t % cols;
-    final isDrag = _dragSlot == slot;
-    final left = (slot % cols) * pw + (isDrag ? _dx : 0);
-    final top = (slot ~/ cols) * ph + (isDrag ? _dy : 0);
+    final moving = _inDragSegment(slot);
+    final ox = moving && _dragHoriz ? _dragAmt : 0.0;
+    final oy = moving && !_dragHoriz ? _dragAmt : 0.0;
     return AnimatedPositioned(
       key: ValueKey(t),
-      duration: isDrag ? Duration.zero : const Duration(milliseconds: 160),
+      duration: moving ? Duration.zero : const Duration(milliseconds: 160),
       curve: Curves.easeOut,
-      left: left,
-      top: top,
+      left: (slot % cols) * pw + ox,
+      top: (slot ~/ cols) * ph + oy,
       width: pw,
       height: ph,
       child: GestureDetector(
@@ -213,7 +210,10 @@ class _JigsawGameState extends State<JigsawGame> {
 
   @override
   Widget build(BuildContext context) {
-    final done = slots.where((t) => t != _blank && t == slots.indexOf(t)).length;
+    var placed = 0;
+    for (var i = 0; i < count; i++) {
+      if (slots[i] == i) placed++;
+    }
     return ListView(
       padding: const EdgeInsets.fromLTRB(kPad, 14, kPad, 30),
       children: [
@@ -250,7 +250,7 @@ class _JigsawGameState extends State<JigsawGame> {
         Row(children: [
           Expanded(
             child: Text(
-              solved ? '완성했어요!' : '$moves번 움직였어요 · $done / ${count - 1} 제자리',
+              solved ? '완성했어요!' : '$moves번 움직였어요 · $placed / ${count - 1} 제자리',
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: kInk, letterSpacing: -0.4),
             ),
           ),
@@ -259,7 +259,7 @@ class _JigsawGameState extends State<JigsawGame> {
           funBtn('새 판', () => _restart(() {}), strong: true),
         ]),
         const SizedBox(height: 10),
-        // 보드 (틀 안에 칸들이 정렬되어 있음)
+        // 보드 (칸들은 틀 안의 정해진 자리에 정렬)
         LayoutBuilder(builder: (ctx, cons) {
           final w = cons.maxWidth, h = w * 2 / 3;
           final pw = w / cols, ph = h / rows;
@@ -281,7 +281,7 @@ class _JigsawGameState extends State<JigsawGame> {
           );
         }),
         const SizedBox(height: 12),
-        const Text('빈칸 옆의 조각을 누르거나 끌면 가로·세로로 밀려 들어가요. 한쪽 끝부터 그림을 맞춰 보세요.', style: T.small),
+        const Text('빈칸과 같은 줄의 칸을 누르거나 끌면, 그 줄의 칸들이 한꺼번에 밀려요. 나머지 칸은 그대로예요.', style: T.small),
       ],
     );
   }
