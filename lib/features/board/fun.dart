@@ -48,25 +48,21 @@ class FunCorner extends StatelessWidget {
         ('오늘', '뭐 먹지?', 'assets/fun/card_food.jpg', (ctx) => featureById('roulette')!.page(ctx, c)),
     ];
     return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1A1F4A), Color(0xFF0A0D20)]),
-      ),
+      color: Colors.white,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(kPad, 22, kPad, 40),
+        padding: const EdgeInsets.fromLTRB(kPad, 16, kPad, 40),
         children: [
           Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 720),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                const Text('재미코너', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: -0.9)),
-                const SizedBox(height: 16),
                 GridView.count(
                   crossAxisCount: 2,
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   mainAxisSpacing: 12,
                   crossAxisSpacing: 12,
-                  childAspectRatio: 0.84,
+                  childAspectRatio: 1.0,
                   children: [
                     for (final g in games)
                       _PosterCard(
@@ -119,10 +115,17 @@ class _PosterCard extends StatelessWidget {
                 right: 12,
                 bottom: 13,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                  Text(title,
-                      style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: Colors.white, height: 1.0, letterSpacing: -1.0)),
-                  const SizedBox(height: 4),
-                  Text(word, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFFFFD84D), letterSpacing: -0.3)),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text.rich(
+                      TextSpan(children: [
+                        TextSpan(text: title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: -0.9)),
+                        TextSpan(text: ' $word', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFFFFD84D), letterSpacing: -0.3)),
+                      ]),
+                      maxLines: 1,
+                    ),
+                  ),
                 ]),
               ),
             ]),
