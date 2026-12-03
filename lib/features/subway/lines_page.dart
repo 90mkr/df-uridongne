@@ -249,6 +249,7 @@ class _LinesPageState extends State<LinesPage> {
   (String, SubLine)? tapped; // 누른 역
   // 「간단 경로」 (지하철 방 요청 11-26): 출발역·도착역 → 갈아타기 적은 길
   bool routeMode = false;
+  double? _mapH; // 지도 높이 (경계를 끌어서 바꿈, null 이면 절반)
   String? rFrom, rTo;
   SubRoute? route;
 
@@ -558,14 +559,27 @@ class _LinesPageState extends State<LinesPage> {
       ],
       body: a == null
           ? const Center(child: CircularProgressIndicator(color: kBlue))
-          : Column(children: [
-              Expanded(
-                child: a.isEmpty
-                    ? const Center(child: Padding(padding: EdgeInsets.all(30), child: Text('이 지역 노선도를 받지 못했어요. 잠시 뒤 다시 열어 주세요.', style: T.small)))
-                    : (onMap ? _mapView(a) : _plainView(a)),
-              ),
-              _bottom(a),
-            ]),
+          : LayoutBuilder(builder: (ctx, cons) {
+              // 대표님 12-03: 경로 검색하면 지도가 좁아지니 위아래 경계를 끌어서 지도 높이를 바꿀 수 있게
+              final total = cons.maxHeight;
+              final mapArea = a.isEmpty
+                  ? const Center(child: Padding(padding: EdgeInsets.all(30), child: Text('이 지역 노선도를 받지 못했어요. 잠시 뒤 다시 열어 주세요.', style: T.small)))
+                  : (onMap ? _mapView(a) : _plainView(a));
+              if (!(panelOpen || tapped != null) || total < 320) {
+                return Column(children: [Expanded(child: mapArea), _bottom(a)]);
+              }
+              final h = (_mapH ?? total * 0.5).clamp(140.0, math.max(140.0, total - 200.0)).toDouble();
+              return Column(children: [
+                SizedBox(height: h, child: mapArea),
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onVerticalDragUpdate: (d) => setState(() => _mapH = h + d.delta.dy),
+                  onVerticalDragEnd: (_) => setState(_initialView),
+                  child: _grip(true),
+                ),
+                Expanded(child: SingleChildScrollView(child: _bottomFull(a))),
+              ]);
+            }),
     );
   }
 
