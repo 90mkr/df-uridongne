@@ -41,6 +41,7 @@ flutter:
     - assets/icons/w/
     - assets/nav/
     - assets/art/
+    - assets/puzzle/
   fonts:
     - family: Pretendard
       fonts:
