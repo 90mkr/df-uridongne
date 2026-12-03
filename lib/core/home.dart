@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../features/registry.dart';
 import '../features/board/noti.dart';
+import 'calendar_page.dart';
 import 'complex_info.dart';
 import 'home_layout.dart';
 import 'complex_pick.dart';
@@ -517,6 +518,8 @@ class _Header extends StatelessWidget {
         ),
         // 날씨 자리에 「우리 집 | 현재 위치」 (대표님 11-28: 날씨는 덜 중요 — 생활 도구·지금 우리 단지 카드에서 봄)
         if (c != null) Padding(padding: const EdgeInsets.only(left: 8), child: BaseSwitch(home: c!, compact: true)),
+        // 12-03 대표님: 작은 녹색 달력 → 내 기념일 · 행사·일정을 한 달 달력에
+        if (c != null) Padding(padding: const EdgeInsets.only(left: 2), child: CalBtn(c: c!)),
         // 12-02 대표님: 가는 선 종은 무엇인지 몰라서 안 눌림 → 입체 종 + 가끔 「따르릉」 흔들림
         Padding(
           padding: const EdgeInsets.only(left: 4),
