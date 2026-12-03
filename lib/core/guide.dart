@@ -179,9 +179,7 @@ class GuidePage extends StatelessWidget {
       _Step('알림 받기', '게시판 새 글, 내 글에 달린 댓글을 알림으로 받아요.', const _NotiMock(), [
         '「내 정보」 → 「알림 설정」에서 받을 것만 고르세요',
       ], '알림 설정', c == null ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => BoardNotiPage(c: c)))),
-      _Step('급할 때 바로가기', '휴대폰 바탕화면의 니즈콕 아이콘을 꾹 누르면 「가까운 화장실」이 바로 떠요.', const _ShortcutMock(), [
-        '앱을 열지 않고도 한 번에 찾을 수 있어요',
-      ], null, null),
+      // 12-03 대표님: 「급할 때 바로가기」(아이콘 꾹 누르기) 단계는 뺌
     ];
 
     return DetailPage(
@@ -560,45 +558,3 @@ class _NotiMock extends StatelessWidget {
       ]);
 }
 
-class _ShortcutMock extends StatelessWidget {
-  const _ShortcutMock();
-  @override
-  Widget build(BuildContext context) => Container(
-        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF73E9A4), Color(0xFFCFF3DE)])),
-        child: Stack(children: [
-          Positioned(
-            left: 30,
-            top: 120,
-            child: Container(
-              width: 120,
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(6), boxShadow: const [BoxShadow(color: Color(0x3317472B), blurRadius: 10)]),
-              child: const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                child: Row(children: [
-                  LineIcon('toilet', size: 20),
-                  SizedBox(width: 6),
-                  Text('가까운 화장실', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700)),
-                ]),
-              ),
-            ),
-          ),
-          Positioned(
-            left: 30,
-            top: 176,
-            child: Column(children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(color: const Color(0xFF0DAD4F), borderRadius: BorderRadius.circular(6)),
-                alignment: Alignment.center,
-                child: const Text('콕', style: TextStyle(fontSize: 18, color: Colors.white, fontWeight: FontWeight.w800)),
-              ),
-              const SizedBox(height: 4),
-              const Text(kAppName, style: TextStyle(fontSize: 9, color: Colors.white, fontWeight: FontWeight.w700)),
-            ]),
-          ),
-          const Positioned(left: 56, top: 196, child: Icon(Icons.touch_app_rounded, size: 30, color: Colors.white)),
-        ]),
-      );
-}
