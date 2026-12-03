@@ -10,6 +10,7 @@ import '../../core/nav.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import 'check_page.dart';
+import 'gen_page.dart';
 import 'data.dart';
 import 'widgets.dart';
 import '../../core/remote.dart';
@@ -87,6 +88,8 @@ class _LottoPageState extends State<LottoPage> {
                 ? const Padding(padding: EdgeInsets.only(top: 60), child: Center(child: CircularProgressIndicator(strokeWidth: 2)))
                 : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     _checkButtons(),
+                    const SizedBox(height: 10),
+                    _genButton(),
                     if (mine.isNotEmpty && draws?.latest != null) ...[const SizedBox(height: 22), _mine()],
                     const SizedBox(height: 16),
                     _wins(),
@@ -280,6 +283,34 @@ class _LottoPageState extends State<LottoPage> {
           ),
         ),
       ]);
+
+  // 12-03 대표님: 번호 만들기 (고정수·제외수)
+  Widget _genButton() => Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: draws == null ? null : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => GenPage(draws: draws!))),
+          borderRadius: BorderRadius.circular(7),
+          child: Ink(
+            padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+            decoration: _card(r: 7),
+            child: Row(children: [
+              const Icon(Icons.casino_outlined, size: 22, color: Color(0xFFE0A21A)),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text.rich(TextSpan(children: [
+                    TextSpan(text: '번호 ', style: TextStyle(fontWeight: FontWeight.w800)),
+                    TextSpan(text: '만들기', style: TextStyle(fontWeight: FontWeight.w400)),
+                  ]), style: TextStyle(fontSize: 15, color: kInk, letterSpacing: -0.3)),
+                  SizedBox(height: 2),
+                  Text('행운 번호 고정 · 싫은 번호 빼고 자동으로', style: TextStyle(fontSize: 12, color: kSub)),
+                ]),
+              ),
+              const Icon(Icons.chevron_right_rounded, color: kMute),
+            ]),
+          ),
+        ),
+      );
 
   Future<void> _scan() async {
     final t = await scanTicket(context);
