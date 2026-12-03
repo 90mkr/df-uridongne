@@ -329,10 +329,11 @@ class _FormState extends State<_Form> {
         ),
         const SizedBox(height: 12),
         Wrap(spacing: 6, runSpacing: 6, children: [
+          ChoiceChipBox('한 번만', on: days.isEmpty, onTap: () => setState(() => days.clear())),
           for (final d in [2, 3, 4, 5, 6, 7, 1]) ChoiceChipBox(n[d], on: days.contains(d), onTap: () => setState(() => days.contains(d) ? days.remove(d) : days.add(d))),
         ]),
         const SizedBox(height: 4),
-        Text(days.isEmpty ? '요일을 안 고르면 한 번만 울려요' : '${a.daysText} 울려요', style: T.tiny),
+        Text(days.isEmpty ? '${a.time}에 한 번만 울려요 (지난 시각이면 내일)' : '${a.daysText} 울려요', style: T.tiny),
         const SizedBox(height: 12),
         Field('이름 (선택)', label, hint: '예: 출근 준비', max: 20),
         Btn('시계 앱에 넣기', primary: true, onTap: () => Navigator.pop(context, _Alarm(t.hour, t.minute, label.text.trim(), (days.toList()..sort())))),
