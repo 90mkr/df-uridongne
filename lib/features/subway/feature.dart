@@ -60,13 +60,19 @@ class _HomeCardState extends State<_HomeCard> {
   @override
   void initState() {
     super.initState();
-    nearStations(widget.c).then((l) {
-      if (mounted) setState(() => near = l);
-    });
+    _load();
+    var n = 0;
     tick = Timer.periodic(const Duration(seconds: 30), (_) {
-      if (mounted) setState(() {});
+      if (!mounted) return;
+      // 12-03 대표님(응암역 낮 1시에 「열차가 끝났어요」): 수도권 실시간 도착은 몇 분 앞만 오므로 1분마다 다시 받음
+      if (++n % 2 == 0 && (near ?? const []).any((s) => s.id == 'sw')) _load();
+      setState(() {});
     });
   }
+
+  void _load() => nearStations(widget.c).then((l) {
+        if (mounted) setState(() => near = l);
+      });
 
   @override
   void dispose() {
@@ -260,7 +266,7 @@ class _Dir extends StatelessWidget {
         const SizedBox(width: 10),
         Expanded(
           child: Text(
-            n.isEmpty ? '오늘 열차가 끝났어요' : (n.length > 1 ? '${n.first.clock} 출발 · 다음 ${n[1].minsText}' : '${n.first.clock} 출발 · 막차'),
+            n.isEmpty ? (s.id == 'sw' ? (now.hour >= 1 && now.hour < 5 ? '오늘 열차가 끝났어요' : '도착 정보를 다시 받고 있어요') : '오늘 열차가 끝났어요') : (n.length > 1 ? '${n.first.clock} 출발 · 다음 ${n[1].minsText}' : '${n.first.clock} 출발 · 막차'),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: T.tiny,
@@ -288,12 +294,12 @@ class _NaverLink extends StatelessWidget {
               height: 40,
               padding: const EdgeInsets.symmetric(horizontal: 12),
               // 12-01 대표님: 테두리 빼서 카드 바깥 선과 붙어 보이지 않게
-              child: const Row(children: [
-                Icon(Icons.info_outline_rounded, size: 15, color: kSub),
-                SizedBox(width: 6),
-                Expanded(child: Text('시간표 기준이에요. 늦어질 수 있어요.', style: T.tiny)),
-                Text('지도 앱에서 실시간', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: kBlue)),
-                Icon(Icons.chevron_right_rounded, size: 16, color: kBlue),
+              child: Row(children: [
+                const Icon(Icons.info_outline_rounded, size: 15, color: kSub),
+                const SizedBox(width: 6),
+                Expanded(child: Text(s.id == 'sw' ? '실시간 도착 기준이에요. 1분마다 새로 받아요.' : '시간표 기준이에요. 늦어질 수 있어요.', style: T.tiny)),
+                const Text('지도 앱에서 실시간', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: kBlue)),
+                const Icon(Icons.chevron_right_rounded, size: 16, color: kBlue),
               ]),
             ),
           ),
