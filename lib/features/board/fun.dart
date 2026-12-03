@@ -30,81 +30,106 @@ const _pal = [
   Color(0xFFF7A3C6),
 ];
 
-// ───────────────────────── 재미코너 첫 화면 ─────────────────────────
+// ───────────────────────── 재미코너 첫 화면 (포스터 카드, 12-03 대표님) ─────────────────────────
+// 어두운 게임 바탕 위에 영화 포스터처럼 그림 카드 여섯 장 (2열 3줄, 한 화면). 설명 글 없이 제목만.
 class FunCorner extends StatelessWidget {
   final Complex c;
   const FunCorner({super.key, required this.c});
 
   @override
   Widget build(BuildContext context) {
-    final games = <(String, String, String, _Pic, Widget Function(BuildContext))>[
-      ('룰렛', '돌리기', '점심 메뉴, 커피 내기, 벌칙까지\n칸을 넣고 돌려서 정해요', _Pic.wheel, (_) => const RoulettePage()),
-      ('사다리', '타기', '이름과 결과를 넣고\n사다리를 타서 정해요', _Pic.ladder, (_) => const LadderPage()),
-      ('가로세로', '낱말', '날마다 바뀌는 오늘의 판\n단서를 보고 칸을 채워요', _Pic.cross, (_) => const CrosswordPage()),
-      ('오목', '한 판', '컴퓨터나 둘이서\n다섯 알을 먼저 이어요', _Pic.gomoku, (_) => const GomokuGame()),
-      ('그림', '맞추기', '사진 칸을 밀어서\n한 장을 맞춰요', _Pic.puzzle, (_) => const JigsawGame()),
+    final games = <(String, String, String, Widget Function(BuildContext))>[
+      ('룰렛', '돌리기', 'assets/fun/card_roulette.jpg', (_) => const RoulettePage()),
+      ('사다리', '타기', 'assets/fun/card_ladder.jpg', (_) => const LadderPage()),
+      ('가로세로', '낱말', 'assets/fun/card_cross.jpg', (_) => const CrosswordPage()),
+      ('오목', '한 판', 'assets/fun/card_gomoku.jpg', (_) => const GomokuGame()),
+      ('그림', '맞추기', 'assets/fun/card_puzzle.jpg', (_) => const JigsawGame()),
       if (featureById('roulette') != null)
-        ('오늘', '뭐 먹지?', '돌리면 메뉴와 함께\n우리 동네 가게까지 알려 줘요', _Pic.plate, (ctx) => featureById('roulette')!.page(ctx, c)),
+        ('오늘', '뭐 먹지?', 'assets/fun/card_food.jpg', (ctx) => featureById('roulette')!.page(ctx, c)),
     ];
-    return LayoutBuilder(builder: (context, box) {
-      final wide = box.maxWidth > 560;
-      return ListView(
-        padding: const EdgeInsets.fromLTRB(kPad, 18, kPad, 40),
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1A1F4A), Color(0xFF0A0D20)]),
+      ),
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(kPad, 22, kPad, 40),
         children: [
           Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 720),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                const Text.rich(TextSpan(children: [
-                  TextSpan(text: '심심할 땐 ', style: TextStyle(fontWeight: FontWeight.w300)),
-                  TextSpan(text: '재미코너', style: TextStyle(fontWeight: FontWeight.w800)),
-                ]), style: TextStyle(fontSize: 21, letterSpacing: -0.7, height: 1.2)),
-                const SizedBox(height: 3),
-                const Text('내기, 메뉴 고르기, 순서 정하기를 한 번에', style: TextStyle(fontSize: 12.5, color: kSub)),
+                const Text('재미코너', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: -0.9)),
                 const SizedBox(height: 16),
                 GridView.count(
-                  crossAxisCount: wide ? 4 : 2,
+                  crossAxisCount: 2,
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: 10,
-                  crossAxisSpacing: 10,
-                  childAspectRatio: wide ? 0.86 : 0.9,
+                  mainAxisSpacing: 12,
+                  crossAxisSpacing: 12,
+                  childAspectRatio: 0.84,
                   children: [
                     for (final g in games)
-                      shadowWrap(
-                        Material(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(kRadius),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(kRadius),
-                            onTap: () => Navigator.push(context, MaterialPageRoute(builder: g.$5)),
-                            child: Ink(
-                              decoration: cardBox(shadow: false),
-                              padding: const EdgeInsets.fromLTRB(14, 14, 12, 12),
-                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                Expanded(child: Align(alignment: Alignment.centerLeft, child: _GamePic(g.$4))),
-                                const SizedBox(height: 8),
-                                Text.rich(TextSpan(children: [
-                                  TextSpan(text: g.$1, style: const TextStyle(fontWeight: FontWeight.w800)),
-                                  TextSpan(text: ' ${g.$2}', style: const TextStyle(fontWeight: FontWeight.w300)),
-                                ]), style: const TextStyle(fontSize: 15.5, letterSpacing: -0.4, height: 1.2)),
-                                const SizedBox(height: 3),
-                                Text(g.$3, maxLines: 2, style: const TextStyle(fontSize: 11.5, color: kSub, height: 1.35)),
-                              ]),
-                            ),
-                          ),
-                        ),
+                      _PosterCard(
+                        title: g.$1,
+                        word: g.$2,
+                        art: g.$3,
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: g.$4)),
                       ),
                   ],
                 ),
-                const SizedBox(height: 14),
-                const Text('놀이는 계속 늘어나요. 있었으면 하는 놀이는 「오류 신고·개선 제안」으로 알려 주세요.', textAlign: TextAlign.center, style: T.tiny),
               ]),
             ),
           ),
         ],
-      );
-    });
+      ),
+    );
+  }
+}
+
+// 포스터 카드: 그림 가득 + 아래 어두운 그라데이션 + 큰 제목 (글자는 밝게)
+class _PosterCard extends StatelessWidget {
+  final String title, word, art;
+  final VoidCallback onTap;
+  const _PosterCard({required this.title, required this.word, required this.art, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.4), blurRadius: 14, offset: const Offset(0, 6))]),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            child: Stack(fit: StackFit.expand, children: [
+              Image.asset(art, fit: BoxFit.cover, cacheWidth: 520, gaplessPlayback: true),
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x00000000), Color(0xE6000000)],
+                    stops: [0.42, 1],
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 14,
+                right: 12,
+                bottom: 13,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  Text(title,
+                      style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: Colors.white, height: 1.0, letterSpacing: -1.0)),
+                  const SizedBox(height: 4),
+                  Text(word, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFFFFD84D), letterSpacing: -0.3)),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
   }
 }
 
