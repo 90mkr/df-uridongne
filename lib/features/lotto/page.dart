@@ -327,23 +327,38 @@ class _LottoPageState extends State<LottoPage> {
         ),
       ]);
 
-  Widget _pickCard({required IconData icon, required Color color, required String title, required String sub, required VoidCallback? onTap}) => Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(7),
-          child: Ink(
-            height: 130,
-            padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
-            decoration: _card(r: 7),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Icon(icon, size: 24, color: color),
-              const Spacer(),
-              Text(title, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: kInk, letterSpacing: -0.4)),
-              const SizedBox(height: 3),
-              Text(sub, style: const TextStyle(fontSize: 11.5, color: kSub, height: 1.35)),
-            ]),
+  // 3D 카드: 올라오며 기울어 들어오고, 누르면 눌려 내려감 (대표님 12-03: 내용만 있고 안 보임 → 박스 자체를 입체로)
+  Widget _pickCard({required IconData icon, required Color color, required String title, required String sub, required VoidCallback? onTap}) => Pop3D(
+        onTap: onTap,
+        child: Container(
+          height: 138,
+          padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Colors.white, Color(0xFFEEF4F0)]),
+            border: Border.all(color: Colors.white),
+            boxShadow: [
+              BoxShadow(color: color.withValues(alpha: 0.28), blurRadius: 24, spreadRadius: -4, offset: const Offset(0, 14)),
+              const BoxShadow(color: Color(0x1F000000), blurRadius: 4, offset: Offset(0, 3)),
+            ],
           ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(
+              width: 44,
+              height: 44,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(13),
+                gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color.lerp(color, Colors.white, 0.35)!, color]),
+                boxShadow: [BoxShadow(color: color.withValues(alpha: 0.5), blurRadius: 10, offset: const Offset(0, 6))],
+              ),
+              child: Icon(icon, size: 23, color: Colors.white),
+            ),
+            const Spacer(),
+            Text(title, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: kInk, letterSpacing: -0.4)),
+            const SizedBox(height: 3),
+            Text(sub, style: const TextStyle(fontSize: 11.5, color: kSub, height: 1.35)),
+          ]),
         ),
       );
 
@@ -656,4 +671,47 @@ class RoundPicker extends StatelessWidget {
       ),
     ]);
   }
+}
+
+/// 누르면 눌려 내려가고, 처음 나타날 때 위에서 기울며 올라오는 3D 상자 (복권 번호 뽑기 칸용)
+class Pop3D extends StatefulWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  const Pop3D({super.key, required this.child, this.onTap});
+  @override
+  State<Pop3D> createState() => _Pop3DState();
+}
+
+class _Pop3DState extends State<Pop3D> {
+  bool _down = false;
+
+  Matrix4 _m(double enter, double press) => Matrix4.identity()
+    ..setEntry(3, 2, 0.0012)
+    ..translate(0.0, (1 - enter) * 24 + press * 4, 0.0)
+    ..rotateX((1 - enter) * 0.75 + press * 0.12)
+    ..scale(1 - press * 0.035, 1 - press * 0.035, 1.0);
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: const Duration(milliseconds: 820),
+        curve: Curves.easeOutCubic,
+        builder: (_, enter, child) => Opacity(
+          opacity: enter.clamp(0.0, 1.0),
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(end: _down ? 1.0 : 0.0),
+            duration: const Duration(milliseconds: 140),
+            builder: (_, press, c) => Transform(alignment: Alignment.center, transform: _m(enter, press), child: c),
+            child: child,
+          ),
+        ),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapDown: widget.onTap == null ? null : (_) => setState(() => _down = true),
+          onTapUp: widget.onTap == null ? null : (_) => setState(() => _down = false),
+          onTapCancel: () => setState(() => _down = false),
+          onTap: widget.onTap,
+          child: widget.child,
+        ),
+      );
 }
