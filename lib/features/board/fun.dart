@@ -39,13 +39,13 @@ class FunCorner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final games = <(String, String, String, Widget Function(BuildContext))>[
-      ('룰렛', '돌리기', 'assets/fun/card_roulette.jpg', (_) => const RoulettePage()),
-      ('사다리', '타기', 'assets/fun/card_ladder.jpg', (_) => const LadderPage()),
-      ('가로세로', '낱말', 'assets/fun/card_cross.jpg', (_) => const CrosswordPage()),
-      ('오목', '한 판', 'assets/fun/card_gomoku.jpg', (_) => DetailPage(title: '오목 한 판', body: const GomokuGame())),
-      ('그림', '맞추기', 'assets/fun/card_puzzle.jpg', (_) => DetailPage(title: '그림 맞추기', body: const JigsawGame())),
+      ('룰렛', '돌리기', 'assets/icons/game_roulette.png', (_) => const RoulettePage()),
+      ('사다리', '타기', 'assets/icons/game_ladder.png', (_) => const LadderPage()),
+      ('가로세로', '낱말', 'assets/icons/game_cross.png', (_) => const CrosswordPage()),
+      ('오목', '한 판', 'assets/icons/game_gomoku.png', (_) => DetailPage(title: '오목 한 판', body: const GomokuGame())),
+      ('그림', '맞추기', 'assets/icons/game_puzzle.png', (_) => DetailPage(title: '그림 맞추기', body: const JigsawGame())),
       if (featureById('roulette') != null)
-        ('오늘', '뭐 먹지?', 'assets/fun/card_food.jpg', (ctx) => featureById('roulette')!.page(ctx, c)),
+        ('오늘', '뭐 먹지?', 'assets/icons/food.png', (ctx) => featureById('roulette')!.page(ctx, c)),
     ];
     return Container(
       color: Colors.white,
@@ -82,7 +82,7 @@ class FunCorner extends StatelessWidget {
   }
 }
 
-// 포스터 카드: 그림 가득 + 아래 어두운 그라데이션 + 큰 제목 (글자는 밝게)
+// 놀이 카드: 니즈콕 생활 도구 칸과 같은 모양 — 흰 바탕, 가는 테두리, 위에 입체 그림, 아래에 제목 한 줄
 class _PosterCard extends StatelessWidget {
   final String title, word, art;
   final VoidCallback onTap;
@@ -90,46 +90,34 @@ class _PosterCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.4), blurRadius: 14, offset: const Offset(0, 6))]),
-      child: ClipRRect(
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
         borderRadius: BorderRadius.circular(16),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: onTap,
-            child: Stack(fit: StackFit.expand, children: [
-              Image.asset(art, fit: BoxFit.cover, cacheWidth: 520, gaplessPlayback: true),
-              const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0x00000000), Color(0xE6000000)],
-                    stops: [0.42, 1],
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 14,
-                right: 12,
-                bottom: 13,
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text.rich(
-                      TextSpan(children: [
-                        TextSpan(text: title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: -0.9)),
-                        TextSpan(text: ' $word', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFFFFD84D), letterSpacing: -0.3)),
-                      ]),
-                      maxLines: 1,
-                    ),
-                  ),
-                ]),
-              ),
-            ]),
+        onTap: onTap,
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: kLine, width: 1),
           ),
+          padding: const EdgeInsets.fromLTRB(10, 14, 10, 12),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Expanded(
+              child: Center(child: Image.asset(art, fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
+            ),
+            const SizedBox(height: 8),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text.rich(
+                TextSpan(children: [
+                  TextSpan(text: title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: kInk, letterSpacing: -0.4)),
+                  TextSpan(text: ' $word', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: kSub, letterSpacing: -0.3)),
+                ]),
+                maxLines: 1,
+              ),
+            ),
+          ]),
         ),
       ),
     );
