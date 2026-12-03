@@ -8,6 +8,7 @@ import '../../core/icons.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import 'games.dart';
+import 'gomoku.dart';
 
 class FunFeature extends Feature {
   @override
@@ -41,6 +42,7 @@ final _games = <_Game>[
   _Game('음식 월드컵', '더 먹고 싶은 쪽을 골라 우승 음식을 찾아요', 'food', (_) => const FoodCupGame()),
   _Game('밸런스 게임', '둘 중 하나만 골라야 해요', 'list', (_) => const BalanceGame()),
   _Game('두뇌 테스트', '잠깐 보이는 숫자를 기억해요', 'search', (_) => const MemoryGame()),
+  _Game('오목', '컴퓨터나 둘이서 다섯 알을 먼저 이어요', 'grid', (_) => const GomokuGame()),
   _Game('오늘의 퀴즈', '오늘의 문제를 풀어 봐요', 'book', (_) => const QuizGame()),
   _Game('오늘의 운세', '재미로 보는 오늘의 한마디', 'bell', (_) => const FortuneGame()),
   _Game('오늘 어디 갈까?', '무작위로 골라 주변 지도에서 찾아요', 'map', (c) => WhereGame(c: c)),
