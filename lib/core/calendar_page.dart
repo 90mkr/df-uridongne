@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../features/anniv/data.dart';
 import '../features/schedule/data.dart';
+import '../features/schedule/feature.dart' show editSched;
 import 'data.dart';
 import 'theme.dart';
 import 'ui.dart';
@@ -90,92 +91,221 @@ class _CalendarPageState extends State<CalendarPage> {
 
   static bool _same(DateTime? a, DateTime b) => a != null && a.year == b.year && a.month == b.month && a.day == b.day;
 
+  static const _wk = ['일', '월', '화', '수', '목', '금', '토'];
+
+  // 다가오는 것 (30일 안): 일정 + 기념일을 날짜순으로
+  List<(DateTime, String, bool, String)> _upcoming() {
+    final t = _today();
+    final out = <(DateTime, String, bool, String)>[];
+    for (final e in upcomingScheds(t)) {
+      if (e.date.difference(t).inDays > 30) break;
+      out.add((e.date, e.title, false, e.time));
+    }
+    for (final a in annivs.value) {
+      for (final y in [t.year, t.year + 1]) {
+        final d = a.solarOf(y);
+        if (d != null && !d.isBefore(t) && d.difference(t).inDays <= 30) out.add((DateTime(d.year, d.month, d.day), a.title, true, a.kind));
+      }
+    }
+    out.sort((a, b) => a.$1.compareTo(b.$1));
+    return out.take(6).toList();
+  }
+
   @override
   Widget build(BuildContext context) {
     final first = DateTime(month.year, month.month, 1);
     final lead = first.weekday % 7; // 일요일 = 0
     final days = DateTime(month.year, month.month + 1, 0).day;
+    final rows = ((lead + days) / 7).ceil();
     final today = _today();
-    final cells = <Widget>[
-      for (var i = 0; i < lead; i++) const SizedBox(),
-      for (var day = 1; day <= days; day++) _cell(DateTime(month.year, month.month, day), today),
-    ];
     final dayAnn = _annivOn(sel);
     final daySched = schedOn(sel);
+    var nSched = 0, nAnn = 0;
+    for (var d = 1; d <= days; d++) {
+      final dt = DateTime(month.year, month.month, d);
+      nSched += schedOn(dt).length;
+      nAnn += _annivOn(dt).length;
+    }
+    final isThisMonth = today.year == month.year && today.month == month.month;
+    final up = _upcoming();
     return DetailPage(
       title: '달력',
       icon: null,
-      body: ListView(padding: const EdgeInsets.fromLTRB(kPad, 6, kPad, 30), children: [
-        Row(children: [
-          IconButton(onPressed: () => _move(-1), icon: const Icon(Icons.chevron_left_rounded, size: 26, color: kInk)),
+      body: ListView(padding: const EdgeInsets.fromLTRB(kPad, 14, kPad, 40), children: [
+        // ── 머리: 큰 달 숫자 + 해 + 이번 달 요약 / 오른쪽 넘김 단추
+        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Expanded(
-            child: Text('${month.year}년 ${month.month}월', textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: kInk, letterSpacing: -0.4)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${month.year}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: kMute, letterSpacing: 0.4)),
+              Text.rich(TextSpan(children: [
+                TextSpan(text: '${month.month}', style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w800, color: kInk, letterSpacing: -1.6, height: 1.05)),
+                const TextSpan(text: '월', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w300, color: kInk)),
+              ])),
+              const SizedBox(height: 4),
+              Text(
+                nSched + nAnn == 0 ? '이번 달은 등록한 날이 없어요' : '일정 $nSched · 기념일 $nAnn',
+                style: const TextStyle(fontSize: 12.5, color: kSub, letterSpacing: -0.2),
+              ),
+            ]),
           ),
-          IconButton(onPressed: () => _move(1), icon: const Icon(Icons.chevron_right_rounded, size: 26, color: kInk)),
+          if (!isThisMonth) ...[
+            _pill('오늘', () => setState(() {
+                  month = DateTime(today.year, today.month);
+                  sel = today;
+                })),
+            const SizedBox(width: 6),
+          ],
+          _arrow(Icons.chevron_left_rounded, () => _move(-1)),
+          const SizedBox(width: 6),
+          _arrow(Icons.chevron_right_rounded, () => _move(1)),
         ]),
-        Row(children: [
-          for (final w in const ['일', '월', '화', '수', '목', '금', '토'])
-            Expanded(
-              child: Text(w, textAlign: TextAlign.center, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: w == '일' ? _sunColor : kSub)),
-            ),
-        ]),
-        const SizedBox(height: 6),
-        GridView.count(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          crossAxisCount: 7,
-          childAspectRatio: 1,
-          children: cells,
+        const SizedBox(height: 16),
+        // ── 달력 판
+        Container(
+          padding: const EdgeInsets.fromLTRB(8, 12, 8, 8),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(kRadius),
+            border: Border.all(color: kCardLine, width: 1),
+            boxShadow: kShadow,
+          ),
+          child: Column(children: [
+            Row(children: [
+              for (var i = 0; i < 7; i++)
+                Expanded(
+                  child: Text(_wk[i], textAlign: TextAlign.center, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: i == 0 ? _sunColor : kMute)),
+                ),
+            ]),
+            const SizedBox(height: 8),
+            Container(height: 1, color: kLine),
+            const SizedBox(height: 4),
+            for (var r = 0; r < rows; r++)
+              Row(children: [
+                for (var c = 0; c < 7; c++) Expanded(child: _cell(first.add(Duration(days: r * 7 + c - lead)), today)),
+              ]),
+          ]),
         ),
-        const SizedBox(height: 10),
-        Row(children: [
-          _legend(_annivColor, '내 기념일'),
-          const SizedBox(width: 14),
-          _legend(kBlue, '일정'),
+        const SizedBox(height: 22),
+        // ── 고른 날: 왼쪽 큰 날짜, 오른쪽 목록
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SizedBox(
+            width: 62,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${sel.day}', style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800, color: kInk, letterSpacing: -1.2, height: 1)),
+              const SizedBox(height: 4),
+              Text(
+                _same(today, sel) ? '오늘 · ${_wk[sel.weekday % 7]}' : '${sel.month}월 ${_wk[sel.weekday % 7]}요일',
+                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: _same(today, sel) ? kBlue : kSub),
+              ),
+            ]),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (dayAnn.isEmpty && daySched.isEmpty)
+                Container(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  decoration: const BoxDecoration(border: Border(top: BorderSide(color: kLine), bottom: BorderSide(color: kLine))),
+                  child: const Text('비어 있는 날이에요', style: TextStyle(fontSize: 13, color: kMute)),
+                )
+              else ...[
+                for (final a in dayAnn) _item('anniv', a.title, '${a.kind} · ${a.dateText}', null),
+                for (final e in daySched) _item('schedule', e.title, '일정', e.time.isEmpty ? null : e.time, onTap: () => editSched(context, s: e)),
+              ],
+              const SizedBox(height: 10),
+              Material(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(5),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(5),
+                  onTap: () => editSched(context, date: sel),
+                  child: Container(
+                    height: 42,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(5), border: Border.all(color: kBlue)),
+                    child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(Icons.add_rounded, size: 18, color: kBlue),
+                      SizedBox(width: 4),
+                      Text('이 날 일정 등록', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: kBlue)),
+                    ]),
+                  ),
+                ),
+              ),
+            ]),
+          ),
         ]),
-        const SizedBox(height: 18),
-        Text('${sel.month}월 ${sel.day}일', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: kInk, letterSpacing: -0.3)),
-        const SizedBox(height: 10),
-        if (dayAnn.isEmpty && daySched.isEmpty)
-          const Padding(padding: EdgeInsets.symmetric(vertical: 14), child: Text('이 날은 기념일·일정이 없어요', style: T.small))
-        else ...[
-          for (final a in dayAnn) _item(_annivColor, a.title, '${a.kind} · ${a.dateText}', null),
-          for (final e in daySched) _item(kBlue, e.title, '일정', e.time.isEmpty ? null : e.time),
+        if (up.isNotEmpty) ...[
+          const SizedBox(height: 30),
+          const MixTitle('다가오는', '30일', size: 15),
+          const SizedBox(height: 10),
+          for (final u in up) _upRow(u, today),
         ],
       ]),
     );
   }
 
+  Widget _arrow(IconData i, VoidCallback onTap) => Material(
+        color: Colors.white,
+        shape: const CircleBorder(side: BorderSide(color: kCardLine)),
+        child: InkWell(customBorder: const CircleBorder(), onTap: onTap, child: SizedBox(width: 36, height: 36, child: Icon(i, size: 22, color: kInk))),
+      );
+
+  Widget _pill(String t, VoidCallback onTap) => Material(
+        color: kSoftGreen,
+        shape: const StadiumBorder(),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onTap,
+          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8), child: Text(t, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kBlue))),
+        ),
+      );
+
   Widget _cell(DateTime d, DateTime today) {
+    final inMonth = d.month == month.month;
     final isToday = _same(today, d);
     final isSel = _same(sel, d);
     final hasAnn = _annivOn(d).isNotEmpty;
     final hasEv = schedOn(d).isNotEmpty;
     final isSun = d.weekday == DateTime.sunday;
+    final numColor = isSel
+        ? Colors.white
+        : !inMonth
+            ? kLine
+            : isToday
+                ? kBlue
+                : (isSun ? _sunColor : kInk);
     return GestureDetector(
-      onTap: () => setState(() => sel = d),
+      onTap: () => setState(() {
+        if (!inMonth) month = DateTime(d.year, d.month);
+        sel = d;
+      }),
       behavior: HitTestBehavior.opaque,
-      child: Container(
-        margin: const EdgeInsets.all(2),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(9),
-          color: isSel ? kBlue.withValues(alpha: 0.10) : null,
-          border: Border.all(color: isSel ? kBlue : Colors.transparent),
-        ),
+      child: SizedBox(
+        height: 50,
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Container(
-            width: 26,
-            height: 26,
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            width: 34,
+            height: 34,
             alignment: Alignment.center,
-            decoration: isToday ? const BoxDecoration(shape: BoxShape.circle, color: kBlue) : null,
-            child: Text('${d.day}', style: TextStyle(fontSize: 13, fontWeight: isToday || isSel ? FontWeight.w800 : FontWeight.w500, color: isToday ? Colors.white : (isSun ? _sunColor : kInk))),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: isSel ? kBlue : null,
+              border: isToday && !isSel ? Border.all(color: kBlue) : null,
+            ),
+            child: Text('${d.day}', style: TextStyle(fontSize: 14, fontWeight: isSel || isToday ? FontWeight.w800 : FontWeight.w500, color: numColor)),
           ),
           const SizedBox(height: 3),
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            if (hasAnn) _dot(_annivColor),
-            if (hasAnn && hasEv) const SizedBox(width: 3),
-            if (hasEv) _dot(kBlue),
-          ]),
+          SizedBox(
+            height: 5,
+            child: inMonth
+                ? Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    if (hasAnn) _dot(_annivColor),
+                    if (hasAnn && hasEv) const SizedBox(width: 3),
+                    if (hasEv) _dot(kBlue),
+                  ])
+                : null,
+          ),
         ]),
       ),
     );
@@ -183,27 +313,55 @@ class _CalendarPageState extends State<CalendarPage> {
 
   Widget _dot(Color c) => Container(width: 5, height: 5, decoration: BoxDecoration(shape: BoxShape.circle, color: c));
 
-  Widget _legend(Color c, String t) => Row(mainAxisSize: MainAxisSize.min, children: [
-        _dot(c),
-        const SizedBox(width: 5),
-        Text(t, style: T.tiny),
-      ]);
-
-  Widget _item(Color c, String title, String sub, String? time) => Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-        decoration: cardBox(r: 9),
-        child: Row(children: [
-          Container(width: 4, height: 34, decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(2))),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: kInk)),
-              const SizedBox(height: 2),
-              Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.tiny),
-            ]),
+  Widget _item(String icon, String title, String sub, String? time, {VoidCallback? onTap}) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Material(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(kRadius),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(kRadius),
+            onTap: onTap,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(10, 10, 14, 10),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(kRadius), border: Border.all(color: kCardLine), boxShadow: kShadow),
+              child: Row(children: [
+                Image.asset('assets/icons/$icon.png', width: 34, height: 34),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: kInk, letterSpacing: -0.3)),
+                    const SizedBox(height: 1),
+                    Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: kSub)),
+                  ]),
+                ),
+                if (time != null) Text(time, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: kInk, letterSpacing: -0.3)),
+              ]),
+            ),
           ),
-          if (time != null) Text(time, style: T.tiny),
-        ]),
+        ),
       );
+
+  Widget _upRow((DateTime, String, bool, String) u, DateTime today) {
+    final n = dday(u.$1, today);
+    return InkWell(
+      onTap: () => setState(() {
+        month = DateTime(u.$1.year, u.$1.month);
+        sel = u.$1;
+      }),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 11),
+        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: kLine))),
+        child: Row(children: [
+          SizedBox(
+            width: 58,
+            child: Text(ddayText(n), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: n == 0 ? kBlue : kInk)),
+          ),
+          Container(width: 5, height: 5, decoration: BoxDecoration(shape: BoxShape.circle, color: u.$3 ? _annivColor : kBlue)),
+          const SizedBox(width: 8),
+          Expanded(child: Text(u.$2, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: kInk))),
+          Text('${u.$1.month}.${u.$1.day} ${_wk[u.$1.weekday % 7]}', style: const TextStyle(fontSize: 12, color: kMute)),
+        ]),
+      ),
+    );
+  }
 }

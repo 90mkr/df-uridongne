@@ -66,26 +66,7 @@ class _SchedulePageState extends State<SchedulePage> {
   }
 
   Future<void> _edit([Sched? s]) async {
-    final r = await showModalBottomSheet<Object>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(10))),
-      builder: (_) => _SchedForm(s: s),
-    );
-    if (r == null) return;
-    final l = [...schedules.value];
-    if (r == 'del' && s != null) {
-      l.removeWhere((x) => x.id == s.id);
-    } else if (r is Sched) {
-      final i = l.indexWhere((x) => x.id == r.id);
-      if (i >= 0) {
-        l[i] = r;
-      } else {
-        l.add(r);
-      }
-    }
-    await saveScheds(l);
+    await editSched(context, s: s);
     if (mounted) setState(() {});
   }
 
@@ -166,16 +147,41 @@ class _SchedulePageState extends State<SchedulePage> {
   }
 }
 
+/// 일정 등록·고치기 창 (달력에서도 씀 — 고른 날짜로 새로 등록)
+Future<void> editSched(BuildContext context, {Sched? s, DateTime? date}) async {
+  final r = await showModalBottomSheet<Object>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.white,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(10))),
+    builder: (_) => _SchedForm(s: s, date: date),
+  );
+  if (r == null) return;
+  final l = [...schedules.value];
+  if (r == 'del' && s != null) {
+    l.removeWhere((x) => x.id == s.id);
+  } else if (r is Sched) {
+    final i = l.indexWhere((x) => x.id == r.id);
+    if (i >= 0) {
+      l[i] = r;
+    } else {
+      l.add(r);
+    }
+  }
+  await saveScheds(l);
+}
+
 class _SchedForm extends StatefulWidget {
   final Sched? s;
-  const _SchedForm({this.s});
+  final DateTime? date;
+  const _SchedForm({this.s, this.date});
   @override
   State<_SchedForm> createState() => _SchedFormState();
 }
 
 class _SchedFormState extends State<_SchedForm> {
   late final title = TextEditingController(text: widget.s?.title ?? '');
-  late DateTime date = widget.s?.date ?? DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
+  late DateTime date = widget.s?.date ?? widget.date ?? DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
   late String time = widget.s?.time ?? '';
 
   Future<void> _pickDate() async {
