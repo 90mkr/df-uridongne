@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme.dart';
 import '../../core/ui.dart';
-import 'games.dart' show funBtn;
+import 'common.dart';
 
 const _n = 15;
 const _dirs = [

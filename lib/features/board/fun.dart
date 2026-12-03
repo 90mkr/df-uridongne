@@ -11,6 +11,8 @@ import '../../core/data.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../../features/registry.dart' show featureById;
+import '../fun/gomoku.dart';
+import '../fun/slide_puzzle.dart';
 import 'crossword.dart';
 import 'ladder.dart';
 
@@ -39,6 +41,8 @@ class FunCorner extends StatelessWidget {
       ('룰렛', '돌리기', '점심 메뉴, 커피 내기, 벌칙까지\n칸을 넣고 돌려서 정해요', _Pic.wheel, (_) => const RoulettePage()),
       ('사다리', '타기', '이름과 결과를 넣고\n사다리를 타서 정해요', _Pic.ladder, (_) => const LadderPage()),
       ('가로세로', '낱말', '날마다 바뀌는 오늘의 판\n단서를 보고 칸을 채워요', _Pic.cross, (_) => const CrosswordPage()),
+      ('오목', '한 판', '컴퓨터나 둘이서\n다섯 알을 먼저 이어요', _Pic.gomoku, (_) => const GomokuGame()),
+      ('그림', '맞추기', '칸을 밀어서\n무지개 그림을 완성해요', _Pic.puzzle, (_) => const SlidePuzzleGame()),
       if (featureById('roulette') != null)
         ('오늘', '뭐 먹지?', '돌리면 메뉴와 함께\n우리 동네 가게까지 알려 줘요', _Pic.plate, (ctx) => featureById('roulette')!.page(ctx, c)),
     ];
@@ -104,7 +108,7 @@ class FunCorner extends StatelessWidget {
   }
 }
 
-enum _Pic { wheel, ladder, balls, plate, cross }
+enum _Pic { wheel, ladder, balls, plate, cross, gomoku, puzzle }
 
 // 칸마다 작은 그림 (가는 선 + 옅은 면, 동그라미 상자 없이) · 살짝 움직임
 class _GamePic extends StatefulWidget {
@@ -218,6 +222,35 @@ class _PicPainter extends CustomPainter {
             k++;
           }
         }
+      case _Pic.gomoku:
+      {
+        final w = s.width;
+        final lp = Paint()
+          ..color = kInk.withValues(alpha: 0.45)
+          ..strokeWidth = 1;
+        for (var i = 0; i < 4; i++) {
+          final p = w * 0.14 + i * w * 0.24;
+          cv.drawLine(Offset(p, w * 0.14), Offset(p, w * 0.86), lp);
+          cv.drawLine(Offset(w * 0.14, p), Offset(w * 0.86, p), lp);
+        }
+        cv.drawCircle(Offset(w * 0.38, w * 0.38), w * 0.1, Paint()..color = kInk);
+        cv.drawCircle(Offset(w * 0.62, w * 0.62), w * 0.1, Paint()..color = Colors.white);
+        cv.drawCircle(Offset(w * 0.62, w * 0.62), w * 0.1, line);
+        break;
+      }
+      case _Pic.puzzle:
+      {
+        final w = s.width;
+        final cell = w * 0.24, gap = w * 0.04;
+        for (var r = 0; r < 3; r++) {
+          for (var k = 0; k < 3; k++) {
+            if (r == 2 && k == 2) continue;
+            final rect = Rect.fromLTWH(w * 0.1 + k * (cell + gap), w * 0.1 + r * (cell + gap), cell, cell);
+            cv.drawRRect(RRect.fromRectXY(rect, 3, 3), Paint()..color = _pal[(r * 3 + k) % _pal.length].withValues(alpha: 0.75));
+          }
+        }
+        break;
+      }
       case _Pic.plate:
         cv.drawOval(Rect.fromCenter(center: c + const Offset(0, 8), width: s.width * 0.86, height: s.height * 0.42), Paint()..color = kSoftYellow);
         cv.drawOval(Rect.fromCenter(center: c + const Offset(0, 8), width: s.width * 0.86, height: s.height * 0.42), line);
