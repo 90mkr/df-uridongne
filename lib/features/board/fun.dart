@@ -11,6 +11,7 @@ import '../../core/data.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../../features/registry.dart' show featureById;
+import 'crossword.dart';
 import 'ladder.dart';
 
 final _rnd = math.Random();
@@ -37,6 +38,7 @@ class FunCorner extends StatelessWidget {
     final games = <(String, String, String, _Pic, Widget Function(BuildContext))>[
       ('룰렛', '돌리기', '점심 메뉴, 커피 내기, 벌칙까지\n칸을 넣고 돌려서 정해요', _Pic.wheel, (_) => const RoulettePage()),
       ('사다리', '타기', '이름과 결과를 넣고\n사다리를 타서 정해요', _Pic.ladder, (_) => const LadderPage()),
+      ('가로세로', '낱말', '날마다 바뀌는 오늘의 판\n단서를 보고 칸을 채워요', _Pic.cross, (_) => const CrosswordPage()),
       if (featureById('roulette') != null)
         ('오늘', '뭐 먹지?', '돌리면 메뉴와 함께\n우리 동네 가게까지 알려 줘요', _Pic.plate, (ctx) => featureById('roulette')!.page(ctx, c)),
     ];
@@ -102,7 +104,7 @@ class FunCorner extends StatelessWidget {
   }
 }
 
-enum _Pic { wheel, ladder, balls, plate }
+enum _Pic { wheel, ladder, balls, plate, cross }
 
 // 칸마다 작은 그림 (가는 선 + 옅은 면, 동그라미 상자 없이) · 살짝 움직임
 class _GamePic extends StatefulWidget {
@@ -192,6 +194,29 @@ class _PicPainter extends CustomPainter {
           cv.drawCircle(o, r, Paint()..color = col.withValues(alpha: 0.75));
           cv.drawCircle(o, r, line);
           cv.drawCircle(o + Offset(-r * 0.35, -r * 0.35), r * 0.22, Paint()..color = Colors.white.withValues(alpha: 0.8));
+        }
+      case _Pic.cross:
+        // 3×3 칸: 막힌 칸 둘 + 글자가 하나씩 써지는 모습
+        const grid = ['가나#', '#다라', '마#바'];
+        final cw = s.width * 0.27;
+        final ox = (s.width - cw * 3) / 2, oy = (s.height - cw * 3) / 2;
+        final shown = (t * 12).floor() % 7;
+        var k = 0;
+        for (var r = 0; r < 3; r++) {
+          for (var cc = 0; cc < 3; cc++) {
+            final rect = RRect.fromRectAndRadius(Rect.fromLTWH(ox + cc * cw + 1.5, oy + r * cw + 1.5, cw - 3, cw - 3), const Radius.circular(2.5));
+            if (grid[r][cc] == '#') {
+              cv.drawRRect(rect, Paint()..color = kInk.withValues(alpha: 0.75));
+              continue;
+            }
+            cv.drawRRect(rect, Paint()..color = (r == 1 ? kSoftYellow : Colors.white));
+            cv.drawRRect(rect, line);
+            if (k < shown) {
+              final tp = TextPainter(text: TextSpan(text: grid[r][cc], style: TextStyle(fontSize: cw * 0.5, fontWeight: FontWeight.w800, color: kBlue)), textDirection: TextDirection.ltr)..layout();
+              tp.paint(cv, rect.center - Offset(tp.width / 2, tp.height / 2));
+            }
+            k++;
+          }
         }
       case _Pic.plate:
         cv.drawOval(Rect.fromCenter(center: c + const Offset(0, 8), width: s.width * 0.86, height: s.height * 0.42), Paint()..color = kSoftYellow);
