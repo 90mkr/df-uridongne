@@ -10,6 +10,7 @@ import 'bus/feature.dart';
 import 'charger/feature.dart';
 import 'deals/feature.dart';
 import 'events/feature.dart';
+import 'fun/feature.dart';
 import 'gas/feature.dart';
 import 'lotto/feature.dart';
 import 'parking/feature.dart';
@@ -52,6 +53,7 @@ final List<Feature> allFeatures = [
   EventsFeature(), // 생활 도구 + 홈 사진 카드: 주변 행사·축제 (주말엔 「지금 우리 단지」)
   SchoolFeature(), // 생활 도구 + 홈 한 줄(등록한 집만): 우리 아이 학교 급식·쉬는 날
   BenefitFeature(), // 생활 도구 + 커뮤니티 카드: 우리 동네 지원금·혜택 (청년정책 포함, 11-27 등록)
+  FunFeature(), // 생활 도구: 재미 (게임 모음 8개, 12-03 대표님 요청 · 홈 편집에서 끌 수 있음)
 ];
 
 List<Feature> get features => [for (final f in allFeatures) if (!remoteOff(f.id)) f];
