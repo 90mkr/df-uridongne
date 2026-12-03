@@ -1,4 +1,6 @@
 // 화면 틀 (본부 방만 고침): 하단 메뉴 다섯 칸 — 단지 홈 · 전화번호부 · 지도 · 생활 도구 · 내 정보
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:quick_actions/quick_actions.dart';
@@ -60,7 +62,7 @@ class _ShellState extends State<Shell> {
 
   Future<void> _boot() async {
     fbReady();
-    await Future.wait([loadAreas(), loadSavedComplex(), Future.delayed(const Duration(milliseconds: 1400))]);
+    await Future.wait([loadAreas(), loadSavedComplex(), Future.delayed(const Duration(milliseconds: 1900))]);
     myLocation(ask: false);
     startSettingsSync();
     startHereWatch(); // 앱 전체 「우리 집 | 지금 여기」 기준 (11-28)
@@ -197,55 +199,146 @@ class _ShellState extends State<Shell> {
 }
 
 
-// 첫 화면 (대표님 11-24 니즈콕): 아이콘과 같은 파랑 바탕 + 웃는 집 그림, 위에 앱 이름
-class _Splash extends StatelessWidget {
+// 첫 화면 (대표님 11-24 니즈콕 · 11-28 「콕」 고리 · 12-01 녹색 입체 동네 섬)
+// 12-03 대표님: 그림만 깔려 있던 것을 움직이게 — 섬이 아래에서 떠오르고, 둘레 소품(해·구름·종·택배·발바닥)이 하나씩 튀어나와 둥실,
+// 가운데 핀 빛이 숨 쉬듯 번지고, 글자는 차례로 떠오름. 소품은 섬 그림에서 오려 따로 둔 그림(assets/art/sp_*.png, 자리는 원본 1080×1910 기준).
+const _kSplashPieces = <(String, double, double, double, double)>[
+  // 이름, 왼쪽, 위, 너비, 높이 (원본 그림 기준)
+  ('sp_sun', 65, 854, 134, 100),
+  ('sp_bell', 903, 890, 104, 87),
+  ('sp_box', 43, 1563, 103, 97),
+  ('sp_paw', 931, 1580, 100, 91),
+];
+
+class _Splash extends StatefulWidget {
   const _Splash();
-  // 첫 화면 (대표님 11-28 새 배경): 「콕」 로고 + 생활 기능 고리 그림을 아래에, 위 빈 파랑에 앱 이름
   static const bg = Color(0xFF027A4E); // 12-01 대표님 새 녹색 첫 화면 그림 위쪽 색
   @override
-  Widget build(BuildContext context) => Scaffold(
-        backgroundColor: bg,
-        body: LayoutBuilder(builder: (ctx, box) {
-          // 그림은 잘리지 않게: 가로를 꽉 채우되 화면 높이를 넘으면 높이에 맞춤, 아래쪽에 붙임
-          const ratio = 1910 / 1080; // 12-01 새 첫 화면 그림 (힉스필드 입체 동네 섬)
-          final w = box.maxWidth * ratio <= box.maxHeight ? box.maxWidth : box.maxHeight / ratio;
-          return Stack(children: [
-            Positioned(
-              left: (box.maxWidth - w) / 2,
-              bottom: 0,
-              width: w,
-              height: w * ratio,
-              child: artImage('assets/art/splash_bg.jpg', width: w, height: w * ratio, fit: BoxFit.fill),
-            ),
-            // 그림 위 끝이 바탕색과 이음매 없이 녹아들게
-            Positioned(
-              left: 0,
-              right: 0,
-              top: box.maxHeight - w * ratio - 1,
-              height: w * ratio * 0.18,
-              child: const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [bg, Color(0x00027A4E)]))),
-            ),
-            Positioned(
-              left: 0,
-              right: 0,
-              top: box.maxHeight * 0.17,
-              child: const Column(children: [
-                Text('우리 동네, 필요한 것만 콕', style: TextStyle(fontSize: 15, color: Color(0xD9FFFFFF), fontWeight: FontWeight.w500, letterSpacing: -0.3)),
-                SizedBox(height: 8),
-                Text.rich(
-                  TextSpan(children: [
-                    TextSpan(text: '니즈', style: TextStyle(fontWeight: FontWeight.w300)),
-                    TextSpan(text: '콕', style: TextStyle(fontWeight: FontWeight.w800)),
-                  ]),
-                  style: TextStyle(fontSize: 46, color: Colors.white, letterSpacing: -1.5, height: 1.1),
+  State<_Splash> createState() => _SplashState();
+}
+
+class _SplashState extends State<_Splash> with TickerProviderStateMixin {
+  late final AnimationController a = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500))..forward();
+  late final AnimationController loop = AnimationController(vsync: this, duration: const Duration(milliseconds: 2800))..repeat();
+
+  @override
+  void dispose() {
+    a.dispose();
+    loop.dispose();
+    super.dispose();
+  }
+
+  double _p(double s, double e, [Curve c = Curves.easeOutCubic]) => c.transform(((a.value - s) / (e - s)).clamp(0.0, 1.0));
+
+  @override
+  Widget build(BuildContext context) {
+    const bg = _Splash.bg;
+    return Scaffold(
+      backgroundColor: bg,
+      body: LayoutBuilder(builder: (ctx, box) {
+        // 그림은 잘리지 않게: 가로를 꽉 채우되 화면 높이를 넘으면 높이에 맞춤, 아래쪽에 붙임
+        const ratio = 1910 / 1080;
+        final w = box.maxWidth * ratio <= box.maxHeight ? box.maxWidth : box.maxHeight / ratio;
+        final k = w / 1080; // 원본 → 화면 배율
+        final left0 = (box.maxWidth - w) / 2;
+        final top0 = box.maxHeight - w * ratio;
+        return AnimatedBuilder(
+          animation: Listenable.merge([a, loop]),
+          builder: (context, _) {
+            final t = loop.value * 2 * math.pi;
+            final island = _p(0.0, 0.5, Curves.easeOutBack);
+            final bob = math.sin(t) * 4 * k / 0.5; // 섬 둥실 (화면 크기에 맞춰)
+            final rise = (1 - island) * 70;
+            final sub = _p(0.1, 0.4);
+            final name = _p(0.2, 0.55);
+            final glow = _p(0.45, 0.8) * (0.55 + 0.45 * math.sin(t * 2));
+            return Stack(children: [
+              // 섬 (아래에서 떠올라 살짝 둥실)
+              Positioned(
+                left: left0,
+                top: top0 + rise + bob,
+                width: w,
+                height: w * ratio,
+                child: Opacity(opacity: _p(0.0, 0.3), child: artImage('assets/art/splash_bg.jpg', width: w, height: w * ratio, fit: BoxFit.fill)),
+              ),
+              // 가운데 핀 뒤에서 숨 쉬는 빛
+              Positioned(
+                left: left0 + 550 * k - 150 * k,
+                top: top0 + 1085 * k - 150 * k + rise + bob,
+                width: 300 * k,
+                height: 300 * k,
+                child: IgnorePointer(
+                  child: Opacity(
+                    opacity: glow.clamp(0.0, 1.0) * 0.55,
+                    child: const DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [Color(0xCCB9FFD9), Color(0x00B9FFD9)]))),
+                  ),
                 ),
-                SizedBox(height: 24),
-                SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xB3FFFFFF))),
-              ]),
-            ),
-          ]);
-        }),
-      );
+              ),
+              // 그림 위 끝이 바탕색과 이음매 없이 녹아들게 (섬이 떠오르는 동안에도)
+              Positioned(
+                left: 0,
+                right: 0,
+                top: top0 + rise + bob - 1,
+                height: w * ratio * 0.18,
+                child: const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [bg, Color(0x00027A4E)])))),
+              ),
+              Positioned(left: 0, right: 0, top: 0, height: (top0 + rise + bob).clamp(0.0, box.maxHeight), child: const ColoredBox(color: bg)),
+              // 둘레 소품: 하나씩 튀어나와 저마다 다른 박자로 둥실
+              for (final (i, pc) in _kSplashPieces.indexed)
+                Builder(builder: (context) {
+                  final p = _p(0.35 + i * 0.08, 0.7 + i * 0.08, Curves.easeOutBack);
+                  final fy = math.sin(t + i * 1.7) * 7 * k / 0.5;
+                  return Positioned(
+                    left: left0 + pc.$2 * k,
+                    top: top0 + pc.$3 * k + fy + (1 - p.clamp(0.0, 1.0)) * 24,
+                    width: pc.$4 * k,
+                    height: pc.$5 * k,
+                    child: Opacity(
+                      opacity: p.clamp(0.0, 1.0),
+                      child: Transform.scale(scale: 0.3 + 0.7 * p, child: Transform.rotate(angle: math.sin(t + i) * 0.06, child: Image.asset('assets/art/${pc.$1}.png', fit: BoxFit.contain))),
+                    ),
+                  );
+                }),
+              // 글자: 한 줄 소개 → 앱 이름 차례로
+              Positioned(
+                left: 0,
+                right: 0,
+                top: box.maxHeight * 0.17,
+                child: Column(children: [
+                  Opacity(
+                    opacity: sub,
+                    child: Transform.translate(
+                      offset: Offset(0, 12 * (1 - sub)),
+                      child: const Text('우리 동네, 필요한 것만 콕', style: TextStyle(fontSize: 15, color: Color(0xD9FFFFFF), fontWeight: FontWeight.w500, letterSpacing: -0.3)),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Opacity(
+                    opacity: name,
+                    child: Transform.translate(
+                      offset: Offset(0, 16 * (1 - name)),
+                      child: Transform.scale(
+                        scale: 0.92 + 0.08 * name,
+                        child: const Text.rich(
+                          TextSpan(children: [
+                            TextSpan(text: '니즈', style: TextStyle(fontWeight: FontWeight.w300)),
+                            TextSpan(text: '콕', style: TextStyle(fontWeight: FontWeight.w800)),
+                          ]),
+                          style: TextStyle(fontSize: 46, color: Colors.white, letterSpacing: -1.5, height: 1.1),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Opacity(opacity: name, child: const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xB3FFFFFF)))),
+                ]),
+              ),
+            ]);
+          },
+        );
+      }),
+    );
+  }
 }
 
 class _NoComplex extends StatelessWidget {
