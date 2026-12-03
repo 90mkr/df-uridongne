@@ -1,5 +1,5 @@
 // 재미코너 (12-03 대표님: 소통방 네 번째 칸) — 심심할 때 이웃과 함께 노는 작은 놀이 모음
-// 룰렛 돌리기 · 사다리 타기 · 로또 번호 뽑기 · (본부의) 오늘 뭐 먹지?
+// 룰렛 돌리기 · 사다리 타기 · (본부의) 오늘 뭐 먹지?  (로또 번호 뽑기는 12-03 복권 칸으로 옮김)
 // 놀이는 앞으로 몇 개씩 더 붙일 예정 → _games 목록에 한 줄씩 더하면 됨
 import 'dart:convert';
 import 'dart:math' as math;
@@ -36,7 +36,6 @@ class FunCorner extends StatelessWidget {
     final games = <(String, String, String, _Pic, Widget Function(BuildContext))>[
       ('룰렛', '돌리기', '점심 메뉴, 커피 내기, 벌칙까지\n칸을 넣고 돌려서 정해요', _Pic.wheel, (_) => const RoulettePage()),
       ('사다리', '타기', '이름과 결과를 넣고\n사다리를 타서 정해요', _Pic.ladder, (_) => const LadderPage()),
-      ('로또 번호', '뽑기', '추첨기처럼 공이 굴러 나와요\n재미로 뽑는 이번 주 번호', _Pic.balls, (_) => LottoPickPage(c: c)),
       if (featureById('roulette') != null)
         ('오늘', '뭐 먹지?', '돌리면 메뉴와 함께\n우리 동네 가게까지 알려 줘요', _Pic.plate, (ctx) => featureById('roulette')!.page(ctx, c)),
     ];
@@ -891,146 +890,4 @@ class _LadderPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_LadderPainter o) => true;
-}
-
-// ───────────────────────── 로또 번호 뽑기 ─────────────────────────
-class LottoPickPage extends StatefulWidget {
-  final Complex c;
-  const LottoPickPage({super.key, required this.c});
-  @override
-  State<LottoPickPage> createState() => _LottoPickPageState();
-}
-
-class _LottoPickPageState extends State<LottoPickPage> {
-  final List<List<int>> games = [];
-  List<int> rolling = []; // 지금 굴러 나오는 줄
-  bool busy = false;
-
-  Future<void> _pick() async {
-    if (busy || games.length >= 5) return;
-    final pool = List.generate(45, (i) => i + 1)..shuffle(_rnd);
-    final pick = pool.take(6).toList();
-    setState(() {
-      busy = true;
-      rolling = [];
-    });
-    for (final b in pick) {
-      await Future.delayed(const Duration(milliseconds: 420));
-      if (!mounted) return;
-      HapticFeedback.selectionClick();
-      setState(() => rolling = [...rolling, b]);
-    }
-    await Future.delayed(const Duration(milliseconds: 600));
-    if (!mounted) return;
-    setState(() {
-      games.insert(0, [...pick]..sort());
-      rolling = [];
-      busy = false;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final lotto = featureById('lotto');
-    return DetailPage(
-      title: '로또 번호 뽑기',
-      body: ListView(padding: const EdgeInsets.fromLTRB(kPad, 14, kPad, 40), children: [
-        // 추첨기 칸
-        Container(
-          decoration: cardBox(),
-          padding: const EdgeInsets.fromLTRB(16, 18, 16, 18),
-          child: Column(children: [
-            const Text.rich(TextSpan(children: [
-              TextSpan(text: '재미로 뽑는 ', style: TextStyle(fontWeight: FontWeight.w300)),
-              TextSpan(text: '이번 주 번호', style: TextStyle(fontWeight: FontWeight.w800)),
-            ]), style: TextStyle(fontSize: 17, letterSpacing: -0.5)),
-            const SizedBox(height: 16),
-            SizedBox(
-              height: 44,
-              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                for (var i = 0; i < 6; i++)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 3),
-                    child: i < rolling.length
-                        ? TweenAnimationBuilder<double>(
-                            key: ValueKey('${games.length}-$i'),
-                            tween: Tween(begin: 0, end: 1),
-                            duration: const Duration(milliseconds: 380),
-                            curve: Curves.easeOutBack,
-                            builder: (_, v, child) => Transform.translate(offset: Offset((1 - v) * -40, 0), child: Transform.scale(scale: v.clamp(0, 1.2), child: child)),
-                            child: _Ball(rolling[i], 40),
-                          )
-                        : Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFFF4F6F8), border: Border.all(color: kLine)),
-                          ),
-                  ),
-              ]),
-            ),
-            const SizedBox(height: 18),
-            Btn(busy ? '뽑는 중…' : games.length >= 5 ? '다섯 줄을 다 뽑았어요' : games.isEmpty ? '번호 뽑기' : '한 줄 더 뽑기', primary: true, onTap: busy || games.length >= 5 ? null : _pick),
-          ]),
-        ),
-        if (games.isNotEmpty) ...[
-          const SizedBox(height: 20),
-          Row(children: [
-            const MixTitle('뽑은', '번호', size: 14.5),
-            const Spacer(),
-            TextButton(
-              onPressed: () {
-                final t = [for (var i = 0; i < games.length; i++) '${String.fromCharCode(65 + i)}  ${games[games.length - 1 - i].join(', ')}'].join('\n');
-                Clipboard.setData(ClipboardData(text: '[니즈콕 로또 번호 뽑기]\n$t'));
-                toast(context, '번호를 복사했어요');
-              },
-              child: const Text('복사', style: TextStyle(fontSize: 12.5, color: kSub)),
-            ),
-            TextButton(onPressed: busy ? null : () => setState(games.clear), child: const Text('지우기', style: TextStyle(fontSize: 12.5, color: kSub))),
-          ]),
-          Container(
-            decoration: cardBox(),
-            padding: const EdgeInsets.fromLTRB(14, 4, 14, 4),
-            child: Column(children: [
-              for (var i = 0; i < games.length; i++) ...[
-                if (i > 0) Container(height: 1, color: const Color(0xFFF0F1F4)),
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  child: Row(children: [
-                    SizedBox(width: 22, child: Text(String.fromCharCode(65 + games.length - 1 - i), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: kSub))),
-                    for (final b in games[i]) Padding(padding: const EdgeInsets.only(right: 5), child: _Ball(b, 30)),
-                  ]),
-                ),
-              ],
-            ]),
-          ),
-        ],
-        const SizedBox(height: 14),
-        const Text('번호는 매번 무작위로 뽑아요. 당첨 가능성과는 상관없는 재미용이에요.', textAlign: TextAlign.center, style: T.tiny),
-        if (lotto != null) ...[
-          const SizedBox(height: 14),
-          Btn('이번 주 당첨 번호 보러 가기', h: 44, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (ctx) => lotto.page(ctx, widget.c)))),
-        ],
-      ]),
-    );
-  }
-}
-
-class _Ball extends StatelessWidget {
-  final int n;
-  final double size;
-  const _Ball(this.n, this.size);
-  @override
-  Widget build(BuildContext context) {
-    final c = _ballColor(n);
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: RadialGradient(center: const Alignment(-0.35, -0.4), radius: 0.95, colors: [Color.lerp(c, Colors.white, 0.45)!, c]),
-      ),
-      child: Text('$n', style: TextStyle(fontSize: size * 0.4, fontWeight: FontWeight.w800, color: Colors.white, shadows: const [Shadow(color: Color(0x40000000), blurRadius: 2)])),
-    );
-  }
 }
