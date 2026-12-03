@@ -38,7 +38,7 @@ class _Game {
 
 final _games = <_Game>[
   _Game('오목', '컴퓨터나 둘이서 다섯 알을 먼저 이어요', 'grid', (_) => const GomokuGame()),
-  _Game('그림 맞추기', '풍경 조각을 손으로 끌어 맞춰요', 'fun', (_) => const JigsawGame()),
+  _Game('그림 맞추기', '칸을 밀어서 풍경 사진을 맞춰요', 'fun', (_) => const JigsawGame()),
 ];
 
 class _FunHub extends StatelessWidget {

@@ -42,7 +42,7 @@ class FunCorner extends StatelessWidget {
       ('사다리', '타기', '이름과 결과를 넣고\n사다리를 타서 정해요', _Pic.ladder, (_) => const LadderPage()),
       ('가로세로', '낱말', '날마다 바뀌는 오늘의 판\n단서를 보고 칸을 채워요', _Pic.cross, (_) => const CrosswordPage()),
       ('오목', '한 판', '컴퓨터나 둘이서\n다섯 알을 먼저 이어요', _Pic.gomoku, (_) => const GomokuGame()),
-      ('그림', '맞추기', '풍경 조각을 끌어서\n제자리에 맞춰요', _Pic.puzzle, (_) => const JigsawGame()),
+      ('그림', '맞추기', '사진 칸을 밀어서\n한 장을 맞춰요', _Pic.puzzle, (_) => const JigsawGame()),
       if (featureById('roulette') != null)
         ('오늘', '뭐 먹지?', '돌리면 메뉴와 함께\n우리 동네 가게까지 알려 줘요', _Pic.plate, (ctx) => featureById('roulette')!.page(ctx, c)),
     ];
