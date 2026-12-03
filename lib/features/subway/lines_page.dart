@@ -245,6 +245,7 @@ class _LinesPageState extends State<LinesPage> {
   String? pick; // 고른 호선
   bool showAll = false; // 「전체」
   bool onMap = false; // 「지도 위에 보기」
+  bool panelOpen = true; // 아래 패널 펼침 (접으면 지도가 넓게 보임 — 대표님 12-03)
   (String, SubLine)? tapped; // 누른 역
   // 「간단 경로」 (지하철 방 요청 11-26): 출발역·도착역 → 갈아타기 적은 길
   bool routeMode = false;
@@ -287,6 +288,7 @@ class _LinesPageState extends State<LinesPage> {
   void _toggleMap() {
     final w = world, b = box;
     setState(() {
+      if (!onMap) panelOpen = false; // 지도로 가면 아래 패널은 접어서 지도를 가리지 않게
       if (!onMap) {
         // 노선도에서 보던 자리 → 지도
         if (w != null && b != null) {
@@ -758,7 +760,45 @@ class _LinesPageState extends State<LinesPage> {
       });
 
   // ---- 아래: 호선 고르기 · 역 정보 (노선 띠는 뺌, 대표님 11-27·28) ----
+  // 아래 패널: 위 손잡이를 누르면 접히고 펼쳐짐. 역을 누르면 그 역 정보를 보여 주려고 자동으로 펼침.
   Widget _bottom(List<SubLine> a) {
+    final open = panelOpen || tapped != null;
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _grip(open),
+      if (open) _bottomFull(a) else _collapsedBar(),
+    ]);
+  }
+
+  Widget _grip(bool open) => InkWell(
+        onTap: () => setState(() {
+          panelOpen = !open;
+          if (!panelOpen) tapped = null;
+        }),
+        child: Container(
+          height: 26,
+          alignment: Alignment.center,
+          color: Colors.white,
+          child: Icon(open ? Icons.keyboard_arrow_down_rounded : Icons.keyboard_arrow_up_rounded, size: 24, color: kMute),
+        ),
+      );
+
+  // 접힌 패널: 한 줄만 남김 (경로가 있으면 출발 → 도착)
+  Widget _collapsedBar() => InkWell(
+        onTap: () => setState(() => panelOpen = true),
+        child: Container(
+          width: double.infinity,
+          padding: EdgeInsets.fromLTRB(kPad, 4, kPad, 12 + MediaQuery.paddingOf(context).bottom),
+          decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: Color(0xFFE6EAF0)))),
+          child: Text(
+            routeMode && rFrom != null && rTo != null ? '$rFrom → $rTo' : '경로·호선 펼치기',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: T.small,
+          ),
+        ),
+      );
+
+  Widget _bottomFull(List<SubLine> a) {
     final t = tapped;
     return Container(
       padding: EdgeInsets.fromLTRB(0, 10, 0, 10 + MediaQuery.paddingOf(context).bottom),
@@ -815,6 +855,7 @@ class _LinesPageState extends State<LinesPage> {
               setState(() {
                 routeMode = true;
                 tapped = null;
+                panelOpen = true;
               });
               _setRoute(from: n, to: rTo == n ? null : rTo);
             },
@@ -823,6 +864,7 @@ class _LinesPageState extends State<LinesPage> {
               setState(() {
                 routeMode = true;
                 tapped = null;
+                panelOpen = true;
               });
               _setRoute(from: rFrom == n ? null : rFrom, to: n);
             },
