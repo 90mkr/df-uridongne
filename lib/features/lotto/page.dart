@@ -9,6 +9,7 @@ import '../../core/map.dart';
 import '../../core/nav.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
+import 'ball_pick.dart';
 import 'check_page.dart';
 import 'gen_page.dart';
 import 'data.dart';
@@ -87,15 +88,19 @@ class _LottoPageState extends State<LottoPage> {
             child: loading
                 ? const Padding(padding: EdgeInsets.only(top: 60), child: Center(child: CircularProgressIndicator(strokeWidth: 2)))
                 : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    _checkButtons(),
-                    const SizedBox(height: 10),
-                    _genButton(),
-                    if (mine.isNotEmpty && draws?.latest != null) ...[const SizedBox(height: 22), _mine()],
-                    const SizedBox(height: 16),
-                    _wins(),
-                    const SizedBox(height: 26),
-                    _shops(),
-                    const SizedBox(height: 26),
+                    _zone('01', '당첨 확인', '번호를 확인하거나 용지를 찍어 맞춰 봐요', [
+                      _checkButtons(),
+                      if (mine.isNotEmpty && draws?.latest != null) ...[const SizedBox(height: 22), _mine()],
+                    ]),
+                    const SizedBox(height: 40),
+                    _zone('02', '번호 뽑기', '재미로, 또는 내 조건에 맞춰 뽑아요', [_pickRow()]),
+                    const SizedBox(height: 40),
+                    _zone('03', '우리 단지 근처', '1등 나온 집과 가까운 판매점', [
+                      _wins(),
+                      const SizedBox(height: 26),
+                      _shops(),
+                    ]),
+                    const SizedBox(height: 36),
                     _foot(),
                   ]),
           )),
@@ -284,29 +289,59 @@ class _LottoPageState extends State<LottoPage> {
         ),
       ]);
 
-  // 12-03 대표님: 번호 만들기 (고정수·제외수)
-  Widget _genButton() => Material(
+  // 구역 머리: 옅은 윗선 + 번호 + 제목 + 한 줄 설명 (구역 사이를 넓게 띄워 나눔)
+  Widget _zone(String no, String title, String sub, List<Widget> kids) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Container(height: 1, color: const Color(0xFFE3E8E5)),
+        const SizedBox(height: 14),
+        Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+          Text(no, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: kBlue, letterSpacing: 0.6)),
+          const SizedBox(width: 8),
+          Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: kInk, letterSpacing: -0.6)),
+        ]),
+        const SizedBox(height: 3),
+        Text(sub, style: const TextStyle(fontSize: 12, color: kSub, height: 1.35)),
+        const SizedBox(height: 16),
+        ...kids,
+      ]);
+
+  // 번호 뽑기 구역: 공 굴려 뽑기 · 고정·제외 번호 만들기 (두 칸)
+  Widget _pickRow() => Row(children: [
+        Expanded(
+          child: _pickCard(
+            icon: Icons.radio_button_checked_rounded,
+            color: kBlue,
+            title: '공 굴려 뽑기',
+            sub: '추첨기처럼 공이 굴러 나와요',
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BallPickPage())),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _pickCard(
+            icon: Icons.casino_outlined,
+            color: const Color(0xFFE0A21A),
+            title: '번호 만들기',
+            sub: '행운 번호 고정 · 싫은 번호 빼고 자동으로',
+            onTap: draws == null ? null : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => GenPage(draws: draws!))),
+          ),
+        ),
+      ]);
+
+  Widget _pickCard({required IconData icon, required Color color, required String title, required String sub, required VoidCallback? onTap}) => Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: draws == null ? null : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => GenPage(draws: draws!))),
+          onTap: onTap,
           borderRadius: BorderRadius.circular(7),
           child: Ink(
-            padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+            height: 130,
+            padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
             decoration: _card(r: 7),
-            child: Row(children: [
-              const Icon(Icons.casino_outlined, size: 22, color: Color(0xFFE0A21A)),
-              const SizedBox(width: 10),
-              const Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text.rich(TextSpan(children: [
-                    TextSpan(text: '번호 ', style: TextStyle(fontWeight: FontWeight.w800)),
-                    TextSpan(text: '만들기', style: TextStyle(fontWeight: FontWeight.w400)),
-                  ]), style: TextStyle(fontSize: 15, color: kInk, letterSpacing: -0.3)),
-                  SizedBox(height: 2),
-                  Text('행운 번호 고정 · 싫은 번호 빼고 자동으로', style: TextStyle(fontSize: 12, color: kSub)),
-                ]),
-              ),
-              const Icon(Icons.chevron_right_rounded, color: kMute),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(icon, size: 24, color: color),
+              const Spacer(),
+              Text(title, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: kInk, letterSpacing: -0.4)),
+              const SizedBox(height: 3),
+              Text(sub, style: const TextStyle(fontSize: 11.5, color: kSub, height: 1.35)),
             ]),
           ),
         ),
