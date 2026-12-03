@@ -1,14 +1,11 @@
-// 재미 코너 (본부 방, 대표님 요청 12-03): 생활 도구 칸 하나 → 게임 목록 → 게임 하나씩
-// 홈 편집에서 끄면 안 보입니다 (선택 사용). 게임은 서버·로그인 없이 이 휴대폰 안에서만.
+// 재미 (생활 도구 칸) → 소통방 재미코너와 같은 화면을 엽니다 (대표님 12-03: 재미 = 재미코너).
+// 놀이 목록·카드는 lib/features/board/fun.dart 한곳에서만 관리합니다.
 import 'package:flutter/material.dart';
 
 import '../../core/data.dart';
 import '../../core/feature.dart';
-import '../../core/icons.dart';
-import '../../core/theme.dart';
 import '../../core/ui.dart';
-import 'gomoku.dart';
-import 'jigsaw.dart';
+import '../board/fun.dart';
 
 class FunFeature extends Feature {
   @override
@@ -22,60 +19,14 @@ class FunFeature extends Feature {
   @override
   int get order => 70;
   @override
-  String get version => '0.1.0';
+  String get version => '0.2.0';
   @override
   bool get ready => true;
 
   @override
-  Widget page(BuildContext context, Complex c) => _FunHub(c: c);
-}
-
-class _Game {
-  final String name, sub, icon;
-  final Widget Function(Complex c) build;
-  const _Game(this.name, this.sub, this.icon, this.build);
-}
-
-final _games = <_Game>[
-  _Game('오목', '컴퓨터나 둘이서 다섯 알을 먼저 이어요', 'grid', (_) => const GomokuGame()),
-  _Game('그림 맞추기', '칸을 밀어서 풍경 사진을 맞춰요', 'fun', (_) => const JigsawGame()),
-];
-
-class _FunHub extends StatelessWidget {
-  final Complex c;
-  const _FunHub({required this.c});
-
-  @override
-  Widget build(BuildContext context) => DetailPage(
+  Widget page(BuildContext context, Complex c) => DetailPage(
         title: '재미',
         icon: 'fun',
-        body: ListView.separated(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          itemCount: _games.length,
-          separatorBuilder: (ctx, idx) => const Divider(height: 1, thickness: 1, color: kLine, indent: 20, endIndent: 20),
-          itemBuilder: (context, i) {
-            final g = _games[i];
-            return InkWell(
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) => DetailPage(title: g.name, icon: 'fun', body: g.build(c)),
-              )),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-                child: Row(children: [
-                  LineIcon(g.icon, size: 26),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(g.name, style: T.title),
-                      const SizedBox(height: 3),
-                      Text(g.sub, style: T.small, maxLines: 1, overflow: TextOverflow.ellipsis),
-                    ]),
-                  ),
-                  const Text('›', style: TextStyle(fontSize: 22, color: kMute)),
-                ]),
-              ),
-            );
-          },
-        ),
+        body: FunCorner(c: c),
       );
 }
