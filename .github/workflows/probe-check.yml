@@ -1,0 +1,32 @@
+name: 전국 점검
+# 본부 방만 고침 (대표님 12-03). 대표 동네 20곳을 크롬 미리보기로 열어 기능마다 자료가 나오는지 보고
+# 점검표를 checkup 갈래에 올린다 → 앱 제작(build.yml) 때 크롬 미리보기 /checkup/ 에 함께 실린다.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '20 21 * * *'   # 매일 아침 6시 20분(한국) — 7시 40분 미리보기 게시 때 실림
+    - cron: '50 2 * * *'    # 매일 낮 11시 50분(한국) — 12시 40분 게시 때 실림
+concurrency: { group: probe-check, cancel-in-progress: true }
+permissions: { contents: write }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: 점검 준비
+        run: |
+          pip install -q playwright
+          python -m playwright install --with-deps chromium > /dev/null
+          sudo apt-get install -y -qq fonts-noto-cjk > /dev/null || true
+      - name: 동네 20곳 점검
+        run: python .github/probe/run.py "https://90mkr.github.io/df-uridongne/" out
+      - name: 점검표 올리기
+        run: |
+          cd out
+          git init -q -b checkup
+          git add -A
+          git -c user.name="전국 점검" -c user.email="probe@users.noreply.github.com" commit -qm "전국 점검 ${{ github.run_id }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" checkup

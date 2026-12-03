@@ -142,6 +142,9 @@ jobs:
           cp -r web/data/. build/web/data/
           cp web/postcode.html web/board.html build/web/
           cp web/policy/*.html build/web/policy/
+          # 전국 점검표 (probe-check.yml 이 checkup 갈래에 올림) → /checkup/
+          mkdir -p build/web/checkup
+          (git fetch -q --depth=1 origin checkup && git archive origin/checkup | tar -x -C build/web/checkup) || echo "점검표 아직 없음"
 
       - name: 새 화면이 바로 보이게 (판 번호 찍기)
         run: python3 tool/stamp_web.py ${{ github.run_id }}

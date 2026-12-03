@@ -6,6 +6,7 @@ import 'core/font_size.dart';
 import 'core/home_layout.dart';
 import 'features/anniv/data.dart';
 import 'core/nmap.dart';
+import 'core/probe.dart';
 import 'core/remote.dart';
 
 import 'core/shell.dart';
@@ -28,6 +29,7 @@ Future<void> main() async {
     systemNavigationBarDividerColor: Colors.white,
   ));
   runApp(const DongneApp());
+  if (probeMode) runProbe(); // 전국 자동 점검 (주소에 ?probe=1 일 때만)
 }
 
 class DongneApp extends StatelessWidget {
