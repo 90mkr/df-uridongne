@@ -4,6 +4,7 @@ import '../core/feature.dart';
 import '../core/remote.dart';
 import 'alarm/feature.dart';
 import 'anniv/feature.dart';
+import 'schedule/feature.dart';
 import 'benefit/feature.dart';
 import 'board/feature.dart';
 import 'bus/feature.dart';
@@ -48,6 +49,7 @@ final List<Feature> allFeatures = [
   PostcodeFeature(),
   LottoFeature(),
   AnnivFeature(), // 생활 도구 + 홈 한 줄: 다가오는 기념일
+  ScheduleFeature(), // 생활 도구: 일정 관리 (달력에 찍히고, 다가오면 첫 화면 소식 맨 위, 12-04)
   AlarmFeature(), // 생활 도구: 시계 앱 알람 넣기
   BoardFeature(), // 우리 단지 이야기 (소식·나눔·자유·업체 추천)
   EventsFeature(), // 생활 도구 + 홈 사진 카드: 주변 행사·축제 (주말엔 「지금 우리 단지」)

@@ -1,9 +1,10 @@
-// 달력 (본부, 대표님 12-03): 홈 그림 띠의 작은 녹색 달력 단추 → 한 달 달력에
-// 「내 기념일」(금색 점)과 「주변 행사·일정」(녹색 점)을 함께 보여 줌. 날을 누르면 그날 목록이 아래에.
+// 달력 (본부, 대표님 12-03 · 12-04 수정): 홈 머리의 작은 파란 달력 단추 → 한 달 달력에
+// 「내 기념일」(금색 점)과 「일정 관리」에서 등록한 일정(파란 점)을 보여 줌. 행사는 달력에 넣지 않음.
+// 날을 누르면 그날 목록이 아래에.
 import 'package:flutter/material.dart';
 
 import '../features/anniv/data.dart';
-import '../features/events/data.dart';
+import '../features/schedule/data.dart';
 import 'data.dart';
 import 'theme.dart';
 import 'ui.dart';
@@ -50,7 +51,10 @@ class CalendarPage extends StatefulWidget {
 class _CalendarPageState extends State<CalendarPage> {
   late DateTime month = DateTime(DateTime.now().year, DateTime.now().month);
   late DateTime sel = _today();
-  List<Ev> evs = [];
+
+  void _refresh() {
+    if (mounted) setState(() {});
+  }
 
   static DateTime _today() {
     final n = DateTime.now();
@@ -60,12 +64,17 @@ class _CalendarPageState extends State<CalendarPage> {
   @override
   void initState() {
     super.initState();
-    loadAnnivs().whenComplete(() {
-      if (mounted) setState(() {});
-    });
-    Future.wait<List<Ev>>([autoEvents(widget.c.areaId), localEvents(widget.c)]).then((r) {
-      if (mounted) setState(() => evs = [...r[0], ...r[1]]);
-    });
+    annivs.addListener(_refresh);
+    schedules.addListener(_refresh);
+    loadAnnivs().whenComplete(_refresh);
+    loadScheds().whenComplete(_refresh);
+  }
+
+  @override
+  void dispose() {
+    annivs.removeListener(_refresh);
+    schedules.removeListener(_refresh);
+    super.dispose();
   }
 
   void _move(int delta) => setState(() {
@@ -78,12 +87,6 @@ class _CalendarPageState extends State<CalendarPage> {
         for (final a in annivs.value)
           if (_same(a.solarOf(d.year), d)) a,
       ];
-
-  List<Ev> _evOn(DateTime d) {
-    final s = DateTime(d.year, d.month, d.day);
-    final e = s.add(const Duration(days: 1)).subtract(const Duration(milliseconds: 1));
-    return [for (final x in evs) if (x.overlaps(s, e)) x];
-  }
 
   static bool _same(DateTime? a, DateTime b) => a != null && a.year == b.year && a.month == b.month && a.day == b.day;
 
@@ -98,7 +101,7 @@ class _CalendarPageState extends State<CalendarPage> {
       for (var day = 1; day <= days; day++) _cell(DateTime(month.year, month.month, day), today),
     ];
     final dayAnn = _annivOn(sel);
-    final dayEv = _evOn(sel);
+    final daySched = schedOn(sel);
     return DetailPage(
       title: '달력',
       icon: null,
@@ -128,16 +131,16 @@ class _CalendarPageState extends State<CalendarPage> {
         Row(children: [
           _legend(_annivColor, '내 기념일'),
           const SizedBox(width: 14),
-          _legend(kBlue, '행사·일정'),
+          _legend(kBlue, '일정'),
         ]),
         const SizedBox(height: 18),
         Text('${sel.month}월 ${sel.day}일', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: kInk, letterSpacing: -0.3)),
         const SizedBox(height: 10),
-        if (dayAnn.isEmpty && dayEv.isEmpty)
-          const Padding(padding: EdgeInsets.symmetric(vertical: 14), child: Text('이 날은 기념일·행사가 없어요', style: T.small))
+        if (dayAnn.isEmpty && daySched.isEmpty)
+          const Padding(padding: EdgeInsets.symmetric(vertical: 14), child: Text('이 날은 기념일·일정이 없어요', style: T.small))
         else ...[
           for (final a in dayAnn) _item(_annivColor, a.title, '${a.kind} · ${a.dateText}', null),
-          for (final e in dayEv) _item(kBlue, e.title, e.place, e.time.isEmpty ? null : e.time),
+          for (final e in daySched) _item(kBlue, e.title, '일정', e.time.isEmpty ? null : e.time),
         ],
       ]),
     );
@@ -147,7 +150,7 @@ class _CalendarPageState extends State<CalendarPage> {
     final isToday = _same(today, d);
     final isSel = _same(sel, d);
     final hasAnn = _annivOn(d).isNotEmpty;
-    final hasEv = _evOn(d).isNotEmpty;
+    final hasEv = schedOn(d).isNotEmpty;
     final isSun = d.weekday == DateTime.sunday;
     return GestureDetector(
       onTap: () => setState(() => sel = d),

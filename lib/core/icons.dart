@@ -11,6 +11,8 @@ const _svgHead = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fi
 const Map<String, String> kIconBody = {
   // 음식점: 그릇과 김
   'food': '<path d="M8 25h32c0 8-7 14-16 14S8 33 8 25z" fill="F"/><path d="M8 25h32"/><path d="M18 39h12"/><path d="M18 19c-2-2 2-4 0-7M24 19c-2-2 2-4 0-7M30 19c-2-2 2-4 0-7"/>',
+  // 일정 관리: 달력에 체크 표시 (12-04)
+  'schedule': '<rect x="8" y="10" width="32" height="30" rx="5" fill="F"/><path d="M8 19h32"/><path d="M16 6v8M32 6v8"/><path d="M17 30l5 5 9-10"/>',
   // 재미: 주사위 (12-03)
   'fun': '<rect x="9" y="9" width="30" height="30" rx="6" fill="F"/><circle cx="17" cy="17" r="2.2"/><circle cx="31" cy="31" r="2.2"/><circle cx="24" cy="24" r="2.2"/>',
   // 카페: 잔과 받침
