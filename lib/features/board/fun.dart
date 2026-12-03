@@ -42,8 +42,8 @@ class FunCorner extends StatelessWidget {
       ('룰렛', '돌리기', 'assets/fun/card_roulette.jpg', (_) => const RoulettePage()),
       ('사다리', '타기', 'assets/fun/card_ladder.jpg', (_) => const LadderPage()),
       ('가로세로', '낱말', 'assets/fun/card_cross.jpg', (_) => const CrosswordPage()),
-      ('오목', '한 판', 'assets/fun/card_gomoku.jpg', (_) => const GomokuGame()),
-      ('그림', '맞추기', 'assets/fun/card_puzzle.jpg', (_) => const JigsawGame()),
+      ('오목', '한 판', 'assets/fun/card_gomoku.jpg', (_) => DetailPage(title: '오목 한 판', body: const GomokuGame())),
+      ('그림', '맞추기', 'assets/fun/card_puzzle.jpg', (_) => DetailPage(title: '그림 맞추기', body: const JigsawGame())),
       if (featureById('roulette') != null)
         ('오늘', '뭐 먹지?', 'assets/fun/card_food.jpg', (ctx) => featureById('roulette')!.page(ctx, c)),
     ];
