@@ -12,6 +12,8 @@ import 'ui.dart';
 
 const _annivColor = Color(0xFFE0A21A); // 기념일 점 (금색)
 const _sunColor = Color(0xFFE5484D);
+const _satColor = Color(0xFF3F7BD9);
+const _annivSoft = Color(0xFFFFF1D2);
 
 /// 홈 머리에 두는 작은 녹색 달력 단추
 class CalBtn extends StatelessWidget {
@@ -132,37 +134,49 @@ class _CalendarPageState extends State<CalendarPage> {
       title: '달력',
       icon: null,
       body: ListView(padding: const EdgeInsets.fromLTRB(kPad, 14, kPad, 40), children: [
-        // ── 머리: 큰 달 숫자 + 해 + 이번 달 요약 / 오른쪽 넘김 단추
-        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        // ── 머리 (12-04 대표님: 오른쪽이 비어 보임 → 입체 그림 묶음, 넘김 단추는 달 옆으로)
+        SizedBox(
+          height: 118,
+          child: Stack(clipBehavior: Clip.none, children: [
+            const Positioned(right: -4, top: -2, child: _HeadArt()),
+            Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.end, children: [
               Text('${month.year}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: kMute, letterSpacing: 0.4)),
-              Text.rich(TextSpan(children: [
-                TextSpan(text: '${month.month}', style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w800, color: kInk, letterSpacing: -1.6, height: 1.05)),
-                const TextSpan(text: '월', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w300, color: kInk)),
-              ])),
+              Row(crossAxisAlignment: CrossAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
+                Text.rich(TextSpan(children: [
+                  TextSpan(text: '${month.month}', style: const TextStyle(fontSize: 42, fontWeight: FontWeight.w800, color: kInk, letterSpacing: -1.6, height: 1.05)),
+                  const TextSpan(text: '월', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w300, color: kInk)),
+                ])),
+                const SizedBox(width: 10),
+                _arrow(Icons.chevron_left_rounded, () => _move(-1)),
+                const SizedBox(width: 4),
+                _arrow(Icons.chevron_right_rounded, () => _move(1)),
+                if (!isThisMonth) ...[
+                  const SizedBox(width: 6),
+                  _pill('오늘', () => setState(() {
+                        month = DateTime(today.year, today.month);
+                        sel = today;
+                      })),
+                ],
+              ]),
               const SizedBox(height: 4),
-              Text(
-                nSched + nAnn == 0 ? '이번 달은 등록한 날이 없어요' : '일정 $nSched · 기념일 $nAnn',
+              Text.rich(
+                nSched + nAnn == 0
+                    ? const TextSpan(text: '이번 달은 등록한 날이 없어요')
+                    : TextSpan(children: [
+                        const TextSpan(text: '일정 '),
+                        TextSpan(text: '$nSched', style: const TextStyle(fontWeight: FontWeight.w800, color: kBlue)),
+                        const TextSpan(text: '  ·  기념일 '),
+                        TextSpan(text: '$nAnn', style: const TextStyle(fontWeight: FontWeight.w800, color: _annivColor)),
+                      ]),
                 style: const TextStyle(fontSize: 12.5, color: kSub, letterSpacing: -0.2),
               ),
             ]),
-          ),
-          if (!isThisMonth) ...[
-            _pill('오늘', () => setState(() {
-                  month = DateTime(today.year, today.month);
-                  sel = today;
-                })),
-            const SizedBox(width: 6),
-          ],
-          _arrow(Icons.chevron_left_rounded, () => _move(-1)),
-          const SizedBox(width: 6),
-          _arrow(Icons.chevron_right_rounded, () => _move(1)),
-        ]),
+          ]),
+        ),
         const SizedBox(height: 16),
         // ── 달력 판
         Container(
-          padding: const EdgeInsets.fromLTRB(8, 12, 8, 8),
+          padding: const EdgeInsets.fromLTRB(6, 14, 6, 6),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(kRadius),
@@ -173,16 +187,18 @@ class _CalendarPageState extends State<CalendarPage> {
             Row(children: [
               for (var i = 0; i < 7; i++)
                 Expanded(
-                  child: Text(_wk[i], textAlign: TextAlign.center, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: i == 0 ? _sunColor : kMute)),
+                  child: Text(_wk[i], textAlign: TextAlign.center, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: i == 0 ? _sunColor : (i == 6 ? _satColor : kSub))),
                 ),
             ]),
             const SizedBox(height: 8),
             Container(height: 1, color: kLine),
             const SizedBox(height: 4),
-            for (var r = 0; r < rows; r++)
-              Row(children: [
+            for (var r = 0; r < rows; r++) ...[
+              if (r > 0) Container(height: 1, margin: const EdgeInsets.symmetric(horizontal: 4), color: const Color(0xFFF1F3F2)),
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 for (var c = 0; c < 7; c++) Expanded(child: _cell(first.add(Duration(days: r * 7 + c - lead)), today)),
               ]),
+            ],
           ]),
         ),
         const SizedBox(height: 22),
@@ -204,9 +220,13 @@ class _CalendarPageState extends State<CalendarPage> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               if (dayAnn.isEmpty && daySched.isEmpty)
                 Container(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  decoration: const BoxDecoration(border: Border(top: BorderSide(color: kLine), bottom: BorderSide(color: kLine))),
-                  child: const Text('비어 있는 날이에요', style: TextStyle(fontSize: 13, color: kMute)),
+                  padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 14),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(kRadius), border: Border.all(color: kCardLine), boxShadow: kShadow),
+                  child: Row(children: [
+                    Opacity(opacity: 0.55, child: Image.asset('assets/icons/schedule.png', width: 28, height: 28)),
+                    const SizedBox(width: 10),
+                    const Text('비어 있는 날이에요', style: TextStyle(fontSize: 13, color: kMute)),
+                  ]),
                 )
               else ...[
                 for (final a in dayAnn) _item('anniv', a.title, '${a.kind} · ${a.dateText}', null),
@@ -238,7 +258,11 @@ class _CalendarPageState extends State<CalendarPage> {
           const SizedBox(height: 30),
           const MixTitle('다가오는', '30일', size: 15),
           const SizedBox(height: 10),
-          for (final u in up) _upRow(u, today),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(kRadius), border: Border.all(color: kCardLine), boxShadow: kShadow),
+            child: Column(children: [for (var i = 0; i < up.length; i++) _upRow(up[i], today, last: i == up.length - 1)]),
+          ),
         ],
       ]),
     );
@@ -260,20 +284,22 @@ class _CalendarPageState extends State<CalendarPage> {
         ),
       );
 
+  // 칸: 숫자 + 그날 이름표(일정 초록·기념일 금색, 한 개 + 「+n」) — 점만 찍던 것 대신 달력답게
   Widget _cell(DateTime d, DateTime today) {
     final inMonth = d.month == month.month;
     final isToday = _same(today, d);
     final isSel = _same(sel, d);
-    final hasAnn = _annivOn(d).isNotEmpty;
-    final hasEv = schedOn(d).isNotEmpty;
-    final isSun = d.weekday == DateTime.sunday;
+    final ann = inMonth ? _annivOn(d) : const <Anniv>[];
+    final ev = inMonth ? schedOn(d) : const [];
+    final labels = <(String, bool)>[for (final a in ann) (a.title, true), for (final e in ev) (e.title, false)];
+    final wd = d.weekday % 7;
     final numColor = isSel
         ? Colors.white
         : !inMonth
-            ? kLine
+            ? const Color(0xFFD5DAD7)
             : isToday
                 ? kBlue
-                : (isSun ? _sunColor : kInk);
+                : (wd == 0 ? _sunColor : (wd == 6 ? _satColor : kInk));
     return GestureDetector(
       onTap: () => setState(() {
         if (!inMonth) month = DateTime(d.year, d.month);
@@ -281,37 +307,39 @@ class _CalendarPageState extends State<CalendarPage> {
       }),
       behavior: HitTestBehavior.opaque,
       child: SizedBox(
-        height: 50,
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        height: 62,
+        child: Column(children: [
+          const SizedBox(height: 5),
           AnimatedContainer(
             duration: const Duration(milliseconds: 180),
-            width: 34,
-            height: 34,
+            width: 30,
+            height: 30,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: isSel ? kBlue : null,
-              border: isToday && !isSel ? Border.all(color: kBlue) : null,
+              color: isSel ? kBlue : (isToday ? kSoftGreen : null),
+              boxShadow: isSel ? [BoxShadow(color: kBlue.withValues(alpha: 0.28), blurRadius: 8)] : null,
             ),
-            child: Text('${d.day}', style: TextStyle(fontSize: 14, fontWeight: isSel || isToday ? FontWeight.w800 : FontWeight.w500, color: numColor)),
+            child: Text('${d.day}', style: TextStyle(fontSize: 14, fontWeight: isSel || isToday ? FontWeight.w800 : FontWeight.w500, color: numColor, letterSpacing: -0.3)),
           ),
           const SizedBox(height: 3),
-          SizedBox(
-            height: 5,
-            child: inMonth
-                ? Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    if (hasAnn) _dot(_annivColor),
-                    if (hasAnn && hasEv) const SizedBox(width: 3),
-                    if (hasEv) _dot(kBlue),
-                  ])
-                : null,
-          ),
+          if (labels.isNotEmpty)
+            Container(
+              margin: const EdgeInsets.symmetric(horizontal: 2),
+              padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1.5),
+              decoration: BoxDecoration(color: labels.first.$2 ? _annivSoft : kSoftGreen, borderRadius: BorderRadius.circular(3)),
+              child: Text(
+                labels.length > 1 ? '${labels.first.$1} +${labels.length - 1}' : labels.first.$1,
+                maxLines: 1,
+                overflow: TextOverflow.clip,
+                softWrap: false,
+                style: TextStyle(fontSize: 9.5, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -0.4, color: labels.first.$2 ? const Color(0xFFA9740A) : kBlue),
+              ),
+            ),
         ]),
       ),
     );
   }
-
-  Widget _dot(Color c) => Container(width: 5, height: 5, decoration: BoxDecoration(shape: BoxShape.circle, color: c));
 
   Widget _item(String icon, String title, String sub, String? time, {VoidCallback? onTap}) => Padding(
         padding: const EdgeInsets.only(bottom: 8),
@@ -323,7 +351,18 @@ class _CalendarPageState extends State<CalendarPage> {
             onTap: onTap,
             child: Container(
               padding: const EdgeInsets.fromLTRB(10, 10, 14, 10),
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(kRadius), border: Border.all(color: kCardLine), boxShadow: kShadow),
+              // 12-04: 바탕색을 안 넣어 그림자가 비쳐 「때 탄 듯」 보였음 → 흰 바탕 + 왼쪽 색 띠
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(kRadius),
+                border: Border(
+                  left: BorderSide(color: icon == 'anniv' ? _annivColor : kBlue, width: 3),
+                  top: const BorderSide(color: kCardLine),
+                  right: const BorderSide(color: kCardLine),
+                  bottom: const BorderSide(color: kCardLine),
+                ),
+                boxShadow: kShadow,
+              ),
               child: Row(children: [
                 Image.asset('assets/icons/$icon.png', width: 34, height: 34),
                 const SizedBox(width: 10),
@@ -341,7 +380,7 @@ class _CalendarPageState extends State<CalendarPage> {
         ),
       );
 
-  Widget _upRow((DateTime, String, bool, String) u, DateTime today) {
+  Widget _upRow((DateTime, String, bool, String) u, DateTime today, {bool last = false}) {
     final n = dday(u.$1, today);
     return InkWell(
       onTap: () => setState(() {
@@ -349,19 +388,66 @@ class _CalendarPageState extends State<CalendarPage> {
         sel = u.$1;
       }),
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 11),
-        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: kLine))),
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        decoration: BoxDecoration(border: last ? null : const Border(bottom: BorderSide(color: Color(0xFFF1F3F2)))),
         child: Row(children: [
           SizedBox(
             width: 58,
-            child: Text(ddayText(n), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: n == 0 ? kBlue : kInk)),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                decoration: BoxDecoration(color: n == 0 ? kBlue : (u.$3 ? _annivSoft : kSoftGreen), borderRadius: BorderRadius.circular(4)),
+                child: Text(ddayText(n), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: n == 0 ? Colors.white : (u.$3 ? const Color(0xFFA9740A) : kBlue))),
+              ),
+            ),
           ),
-          Container(width: 5, height: 5, decoration: BoxDecoration(shape: BoxShape.circle, color: u.$3 ? _annivColor : kBlue)),
-          const SizedBox(width: 8),
+          const SizedBox(width: 4),
           Expanded(child: Text(u.$2, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: kInk))),
           Text('${u.$1.month}.${u.$1.day} ${_wk[u.$1.weekday % 7]}', style: const TextStyle(fontSize: 12, color: kMute)),
         ]),
       ),
     );
   }
+}
+
+
+// 머리 오른쪽 입체 그림 묶음 (달력·케이크·별) — 둥실둥실
+class _HeadArt extends StatefulWidget {
+  const _HeadArt();
+  @override
+  State<_HeadArt> createState() => _HeadArtState();
+}
+
+class _HeadArtState extends State<_HeadArt> with SingleTickerProviderStateMixin {
+  late final AnimationController _a = AnimationController(vsync: this, duration: const Duration(seconds: 4));
+
+  @override
+  void initState() {
+    super.initState();
+    if (!WidgetsBinding.instance.platformDispatcher.accessibilityFeatures.disableAnimations) _a.repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _a.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: _a,
+        builder: (_, __) {
+          final t = Curves.easeInOut.transform(_a.value);
+          return SizedBox(
+            width: 150,
+            height: 120,
+            child: Stack(children: [
+              Positioned(right: 18, top: 6 + t * 4, child: Transform.rotate(angle: 0.12, child: Image.asset('assets/icons/schedule.png', width: 92, height: 92))),
+              Positioned(left: 6, bottom: 4 - t * 3, child: Transform.rotate(angle: -0.18, child: Image.asset('assets/art/an_cake.png', width: 52, height: 52))),
+              Positioned(right: 0, top: -2 + t * 6, child: Image.asset('assets/art/an_star.png', width: 30, height: 30)),
+            ]),
+          );
+        },
+      );
 }
