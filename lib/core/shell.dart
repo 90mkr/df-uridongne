@@ -69,6 +69,12 @@ class _ShellState extends State<Shell> {
     fbReady();
     // 바탕화면 위젯을 눌러 켠 경우: 시작 화면 움직임을 건너뛰고 그 화면으로 바로 (대표님 12-05)
     final fromWidget = await takeWidgetLaunch();
+    // 스크린샷 촬영(SHOT)에서는 처음 안내·위치 안내를 건너뛰고 샘플 단지(송도 더샵센트럴파크1차)로 시작
+    if (const bool.fromEnvironment('SHOT')) {
+      await prefSet('intro.seen', '1');
+      await prefSet('loc.asked', '1');
+      await setComplex(Complex(id: '11361943', name: '더샵센트럴파크1차아파트', addr: '인천 연수구 센트럴로 232', areaId: 'songdo', lat: 37.396735, lng: 126.637689));
+    }
     await Future.wait([loadAreas(), loadSavedComplex(), Future.delayed(Duration(milliseconds: fromWidget != null ? 0 : 1900))]);
     myLocation(ask: false);
     startSettingsSync();
@@ -79,10 +85,13 @@ class _ShellState extends State<Shell> {
     _shortcuts();
     onWidgetOpen(_openFromWidget);
     if (fromWidget != null) WidgetsBinding.instance.addPostFrameCallback((_) => _openFromWidget(fromWidget));
-    // 앱스토어 스크린샷 자동 촬영용 (ios-shots 제작에서만 SHOT=true, 12-06): 저장된 기능 화면을 바로 열기
+    // 앱스토어 스크린샷 자동 촬영용 (ios-shots 제작에서만 SHOT=true, 12-06): 켤 때마다 SHOTS 의 다음 화면을 바로 열기
     if (const bool.fromEnvironment('SHOT')) {
-      final id = await prefGet('shot.open');
-      if (id != null && id.isNotEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => _openFromWidget(id));
+      final list = const String.fromEnvironment('SHOTS', defaultValue: 'home').split(',');
+      final i = int.tryParse(await prefGet('shot.i') ?? '') ?? 0;
+      await prefSet('shot.i', '${i + 1}');
+      final id = list[i % list.length].trim();
+      if (id != 'home') WidgetsBinding.instance.addPostFrameCallback((_) => _openFromWidget(id));
     }
     // 게시판 알림 주제: 앱 켤 때와 단지를 바꿀 때 다시 맞추기
     final c0 = complex.value;

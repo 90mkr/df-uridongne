@@ -48,9 +48,10 @@ jobs:
           OPINET_KEY: ${{ secrets.OPINET_KEY }}
           AIRKOREA_KEY: ${{ secrets.AIRKOREA_KEY }}
           EV_KEY: ${{ secrets.EV_KEY }}
+          SHOTS: ${{ inputs.shots }}
         run: |
           flutter pub get
-          flutter build ios --simulator --debug --dart-define=SHOT=true \
+          flutter build ios --simulator --debug --dart-define=SHOT=true --dart-define=SHOTS="home,$SHOTS" \
             --dart-define=DATA_GO_KR_KEY="$DATA_GO_KR_KEY" --dart-define=OPINET_KEY="$OPINET_KEY" \
             --dart-define=AIRKOREA_KEY="$AIRKOREA_KEY" --dart-define=EV_KEY="$EV_KEY"
           xcrun simctl install $UDID build/ios/iphonesimulator/Runner.app
@@ -63,18 +64,13 @@ jobs:
           SHOTS: ${{ inputs.shots }}
         run: |
           mkdir -p shots
-          D="xcrun simctl spawn $UDID defaults write kr.designfeel.dongne"
-          # 샘플 단지(송도 더샵센트럴파크1차) · 처음 안내·위치 안내 건너뛰기
-          $D flutter.complex -string '{"id":"11361943","n":"더샵센트럴파크1차아파트","a":"인천 연수구 센트럴로 232","ar":"songdo","y":37.396735,"x":126.637689}'
-          $D flutter.intro.seen -string 1
-          $D flutter.loc.asked -string 1
-          # 첫 실행 한 번 (알림 허용 창 등 정리)
+          # 앱이 켤 때마다 SHOTS 의 다음 화면을 스스로 엶 (첫 실행은 알림 허용 창 등 정리용)
           xcrun simctl launch $UDID kr.designfeel.dongne; sleep 40
           xcrun simctl io $UDID screenshot shots/00-first.png
           i=1
           for s in $(echo "$SHOTS" | tr ',' ' '); do
             xcrun simctl terminate $UDID kr.designfeel.dongne || true
-            if [ "$s" = home ]; then $D flutter.shot.open -string ''; else $D flutter.shot.open -string "$s"; fi
+            sleep 2
             xcrun simctl launch $UDID kr.designfeel.dongne
             sleep 25
             xcrun simctl io $UDID screenshot "shots/$(printf %02d $i)-$s.png"
