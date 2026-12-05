@@ -33,6 +33,12 @@ Future<void> loadHomeLayout() async {
     if (t != null && t.isNotEmpty) _on = Set<String>.from(jsonDecode(t));
     final z = await prefGet('home.size');
     if (z != null && z.isNotEmpty) _size = Map<String, String>.from(jsonDecode(z));
+    // 12-06 대표님: 반려동물 배너가 맨 위 그림 바로 밑에 붙어 있던 것 → 큰 카드들 중 맨 아래로 (한 번만 옮김)
+    if (await prefGet('home.petLow') == null) {
+      if (_order.remove('m:pet')) _order.insert(_afterLastMain(), 'm:pet');
+      await prefSet('home.petLow', '1');
+      if (_order.isNotEmpty) await prefSet('home.order', jsonEncode(_order));
+    }
   } catch (_) {}
   homeLayoutTick.value++;
 }
@@ -95,7 +101,8 @@ Future<void> setHomeCardOn(String id) async {
   if (id == 'm:pet' && _size[id] == null) _size[id] = 'big'; // 반려 배너는 켜면 큰 카드
   if (_order.isNotEmpty) {
     _order.remove(id);
-    _order.insert(1.clamp(0, _order.length), id); // 켜면 맨 위 카드 바로 아래 (첫 화면에 보이게)
+    // 12-06 대표님: 반려동물 배너는 큰 카드들 중 맨 아래로, 나머지는 맨 위 카드 바로 아래 (첫 화면에 보이게)
+    _order.insert(id == 'm:pet' ? _afterLastMain() : 1.clamp(0, _order.length), id);
   }
   await _save();
 }
@@ -152,7 +159,15 @@ class _RowCard extends StatelessWidget {
   }
 }
 
-const _topMain = {'pet'};
+// 12-06 대표님: 반려동물 배너는 맨 위가 아니라 큰 카드들 중 맨 아래 (색도 튀고 매일 볼 정보가 아님)
+const _topMain = <String>{};
+const _lastMain = {'pet'};
+
+/// 저장된 순서에서 마지막 큰 카드(m:) 바로 뒤 자리
+int _afterLastMain() {
+  final i = _order.lastIndexWhere((x) => x.startsWith('m:') && x != 'm:pet' && !isHidden(x));
+  return i < 0 ? _order.length : i + 1;
+}
 
 // 본문 큰 카드 이름 (mainCard 는 기능 이름과 다르게 부름)
 const _mainNames = {'parking': '내 차 어디 댔지', 'charger': '충전소 찾기', 'gas': '제일 싼 주유소', 'anniv': '다가오는 기념일', 'school': '우리 아이 학교 급식', 'events': '주변 행사·축제', 'board': '우리 단지 이야기', 'pet': '오늘의 반려 생활', 'subway': '지하철 노선도', 'schedule': '달력·일정'};
@@ -193,7 +208,8 @@ List<HomeBlock> defaultBlocks(BuildContext context, Complex c, {required Widget 
       out.add(HomeBlock('f:${f.id}', _cardNames[f.id] ?? f.name, f.icon, (_) => card(f)));
     }
   }
-  for (final f in [...features]..sort((a, b) => a.mainOrder.compareTo(b.mainOrder))) {
+  int mo(Feature f) => _lastMain.contains(f.id) ? 1 << 20 : f.mainOrder;
+  for (final f in [...features]..sort((a, b) => mo(a).compareTo(mo(b)))) {
     if (_topMain.contains(f.id)) continue;
     final w = f.mainCard(context, baseFor(c, f.id));
     // 12-02 대표님: 단지를 바꿔도 홈 카드가 예전 단지 자료 그대로 → 단지마다 새로 만들게 열쇠를 붙임
