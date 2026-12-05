@@ -286,13 +286,19 @@ class CarActionActivity : Activity() {
     override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, res: IntArray) {
         super.onRequestPermissionsResult(code, perms, res)
         if (code != 7) return
-        if (act == CarWidget.SHOOT && !granted(Manifest.permission.CAMERA)) {
-            toast("카메라를 허용해야 주차 사진을 찍을 수 있어요")
-            finish()
-            return
-        }
-        if (act == CarWidget.FLOOR && !canLocate()) {
-            toast("위치를 허용해야 주차 위치를 저장할 수 있어요")
+        val noCam = act == CarWidget.SHOOT && !granted(Manifest.permission.CAMERA)
+        val noLoc = act == CarWidget.FLOOR && !canLocate()
+        if (noCam || noLoc) {
+            // 예전에 「허용 안 함」을 눌러 허용 창이 더 안 뜨는 경우: 니즈콕 권한 설정 화면을 바로 열어 줌 (대표님 12-05)
+            val what = if (noCam) Manifest.permission.CAMERA else Manifest.permission.ACCESS_FINE_LOCATION
+            if (!shouldShowRequestPermissionRationale(what)) {
+                toast(if (noCam) "「권한」에서 카메라와 위치를 「허용」으로 바꿔 주세요" else "「권한」에서 위치를 「허용」으로 바꿔 주세요")
+                try {
+                    startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                } catch (e: Exception) {}
+            } else {
+                toast(if (noCam) "카메라를 허용해야 주차 사진을 찍을 수 있어요" else "위치를 허용해야 주차 위치를 저장할 수 있어요")
+            }
             finish()
             return
         }
