@@ -1388,8 +1388,8 @@ files2 = {
     "drawable/df_w_refresh.xml": ICON % "M17.65,6.35C16.2,4.9 14.21,4 12,4c-4.42,0 -7.99,3.58 -7.99,8s3.57,8 7.99,8c3.73,0 6.84,-2.55 7.73,-6h-2.08c-0.82,2.33 -3.04,4 -5.65,4 -3.31,0 -6,-2.69 -6,-6s2.69,-6 6,-6c1.66,0 3.14,0.69 4.22,1.78L13,11h7V4l-2.35,2.35z",
     "layout/df_go_widget.xml": f'''<?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="@drawable/df_w_bg" android:orientation="vertical" android:padding="10dp">
-    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center_vertical" android:orientation="horizontal">
+    android:background="@drawable/df_w_bg" android:gravity="center_vertical" android:orientation="vertical" android:paddingStart="10dp" android:paddingEnd="10dp" android:paddingTop="8dp" android:paddingBottom="8dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="40dp" android:gravity="center_vertical" android:orientation="horizontal">
         <LinearLayout android:id="@+id/df_go_logo" android:layout_width="wrap_content" android:layout_height="match_parent" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="4dp" android:paddingEnd="10dp">
             <ImageView android:layout_width="26dp" android:layout_height="26dp" android:src="@mipmap/ic_launcher" />
             <TextView {TV} android:layout_marginStart="7dp" android:text="니즈콕" android:textColor="#FFFFFF" android:textSize="15sp" android:textStyle="bold" />
@@ -1399,7 +1399,7 @@ files2 = {
             <TextView {TV} android:layout_marginStart="8dp" android:text="어디 가세요?" android:textColor="#B5B7BE" android:textSize="14sp" />
         </LinearLayout>
     </LinearLayout>
-    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="8dp" android:background="@drawable/df_w_row" android:gravity="center_vertical" android:orientation="horizontal">{go_btn("df_go_bus", "df_go_i_bus", "df_w_bus", "버스")}{bar()}{go_btn("df_go_sub", "df_go_i_sub", "df_w_sub", "지하철")}{bar()}{go_btn("df_go_car", "df_go_i_car", "df_car_icon", "내 차")}
+    <LinearLayout android:layout_width="match_parent" android:layout_height="44dp" android:layout_marginTop="6dp" android:background="@drawable/df_w_row" android:gravity="center_vertical" android:orientation="horizontal">{go_btn("df_go_bus", "df_go_i_bus", "df_w_bus", "버스")}{bar()}{go_btn("df_go_sub", "df_go_i_sub", "df_w_sub", "지하철")}{bar()}{go_btn("df_go_car", "df_go_i_car", "df_car_icon", "내 차")}
     </LinearLayout>
 </LinearLayout>
 ''',
@@ -1450,7 +1450,7 @@ def info(name, w, h, cw, ch, desc):
 '''
 
 
-files2["xml/df_go_widget_info.xml"] = info("df_go_widget", 250, 90, 4, 1, "df_go_desc")
+files2["xml/df_go_widget_info.xml"] = info("df_go_widget", 250, 100, 4, 1, "df_go_desc")
 files2["xml/df_bus_widget_info.xml"] = info("df_bus_widget", 250, 56, 4, 1, "df_bus_desc")
 files2["xml/df_list_widget_info.xml"] = info("df_list_widget", 250, 180, 4, 2, "df_list_desc")
 files2["values/df_transit_widgets.xml"] = '''<?xml version="1.0" encoding="utf-8"?>
