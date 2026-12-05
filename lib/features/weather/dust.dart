@@ -184,22 +184,14 @@ class _SemiPainter extends CustomPainter {
         ..strokeCap = g == 1 || g == 4 ? StrokeCap.round : StrokeCap.butt;
       canvas.drawArc(rect, start, sweep, false, p);
     }
-    // 바늘 (가운데 글자를 가리지 않게 바깥쪽 짧게)
+    // 지금 위치: 띠 위 둥근 손잡이 (흰 테두리 + 등급 색)
     final ps = pos;
     if (ps != null) {
       final a = math.pi + math.pi * ps;
-      final dir = Offset(math.cos(a), math.sin(a));
-      final tip = center + dir * (r + stroke / 2 + 1);
-      final base = center + dir * (r - stroke / 2 - 9);
-      canvas.drawLine(base, tip, Paint()
-        ..color = kInk
-        ..strokeWidth = 2.2
-        ..strokeCap = StrokeCap.round);
-      canvas.drawCircle(center + dir * r, 5.5, Paint()..color = Colors.white);
-      canvas.drawCircle(center + dir * r, 5.5, Paint()
-        ..color = kInk
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2);
+      final at = center + Offset(math.cos(a), math.sin(a)) * r;
+      canvas.drawCircle(at, 9, Paint()..color = const Color(0x22000000));
+      canvas.drawCircle(at, 8, Paint()..color = Colors.white);
+      canvas.drawCircle(at, 5, Paint()..color = grade > 0 ? gradeColor(grade) : kMute);
     }
   }
 

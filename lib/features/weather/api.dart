@@ -8,7 +8,6 @@
 //  ─ 크롬 미리보기(웹)에서 공공데이터 서버가 막히면 미리보기용 대체 자료(Open-Meteo)로 보여 준다.
 import 'dart:convert';
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';

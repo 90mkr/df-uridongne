@@ -2,7 +2,6 @@
 //  앱: 우리 지도(오픈스트리트맵) 위에 빗방울 칸만 반투명으로 다시 그림 + 우리 단지 표시
 //  웹 미리보기: 영상 서버가 글자 읽기를 막아 기상청 영상을 우리 단지 둘레로 잘라 보여 줌
 import 'dart:async';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';

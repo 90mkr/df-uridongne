@@ -292,12 +292,11 @@ class _WeatherPageState extends State<_WeatherPage> {
                   // 12-05 대표님: 생활 지수를 위로 — 홈 알림판처럼 한마디 + 지수
                   _LifeBoard(w: w!),
                   const SizedBox(height: 12),
-                  if (_RainCard.show(w!)) ...[_RainCard(w: w!), const SizedBox(height: 12)],
                   if (w!.hours.isNotEmpty) ...[_HoursCard(hours: _withNow(w!)), const SizedBox(height: 12)],
                   if (w!.dust != null || w!.dustDays.isNotEmpty) ...[_DustCard(d: w!.dust, days: w!.dustDays), const SizedBox(height: 12)],
                   if (w!.days.length > 1) ...[_DaysCard(days: w!.days, nowTemp: w!.temp), const SizedBox(height: 12)],
                   // 레이더는 맨 아래 (12-05 대표님)
-                  RadarCard(c: widget.c, wet: _RainCard.show(w!)),
+                  RadarCard(c: widget.c, wet: _rainSoon(w!)),
                   const SizedBox(height: 12),
                   const _AlarmCard(),
                   const SizedBox(height: 14),
@@ -401,77 +400,9 @@ class _Yesterday extends StatelessWidget {
   }
 }
 
-// ---------------- 비 언제 오나 (앞 6시간, 1시간 단위) ----------------
-// 지금 비가 오거나 6시간 안에 비·눈이 있을 때만 나옴
+// 지금 비가 오거나 앞 6시간 안에 비·눈 소식이 있는지 (레이더 칸 크기)
+bool _rainSoon(Weather w) => w.hours.isNotEmpty && (isWet(w.sky) || _withNow(w).take(7).any(_wetH));
 
-class _RainCard extends StatelessWidget {
-  final Weather w;
-  const _RainCard({required this.w});
-
-  static List<Hour> _six(Weather w) => _withNow(w).take(7).toList();
-  static bool show(Weather w) => w.hours.isNotEmpty && (isWet(w.sky) || _six(w).any(_wetH));
-
-  String _story(List<Hour> hs) {
-    final wetNow = isWet(w.sky) || _wetH(hs.first);
-    final snow = hs.any((h) => h.sky == Sky.snow || h.sky == Sky.sleet);
-    final what = snow ? '눈' : '비';
-    if (wetNow) {
-      final stop = rainStop(w);
-      return '지금 $what${snow ? '이' : '가'} 와요${stop == null ? '' : ' · $stop'}';
-    }
-    final start = hs.firstWhere(_wetH);
-    final after = hs.skip(hs.indexOf(start) + 1).where((h) => !_wetH(h)).firstOrNull;
-    return '${_when(start.t)}부터 $what${after == null ? '' : ' · ${_when(after.t)}쯤 그쳐요'}';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final hs = _six(w);
-    final mm = [for (final h in hs) _mm(h.rain)];
-    final top = math.max(5.0, mm.reduce(math.max));
-    const rain = Color(0xFF3B8FE0);
-    return Container(
-      decoration: cardBox(),
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          const MixTitle('비', '언제 오나', size: 14),
-          const Spacer(),
-          Text(w.fine ? '1시간 단위 · 초단기예보' : '단기예보', style: T.tiny),
-        ]),
-        const SizedBox(height: 6),
-        Text(_story(hs), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, letterSpacing: -0.4, color: kInk)),
-        const SizedBox(height: 12),
-        SizedBox(
-          height: 92,
-          child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            for (var i = 0; i < hs.length; i++)
-              Expanded(
-                child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
-                  Text(hs[i].rain.isEmpty ? (_wetH(hs[i]) ? '조금' : '') : hs[i].rain.replaceAll('.0', '').replaceAll(' 미만', '↓'),
-                      maxLines: 1, overflow: TextOverflow.clip, style: const TextStyle(fontSize: 9.5, color: kSub)),
-                  const SizedBox(height: 3),
-                  Container(
-                    width: 16,
-                    height: _wetH(hs[i]) ? 6 + 44 * math.min(1.0, math.sqrt(math.max(mm[i], 0.5) / top)) : 2,
-                    decoration: BoxDecoration(
-                      color: _wetH(hs[i]) ? rain.withValues(alpha: 0.35 + 0.65 * math.min(1.0, mm[i] / top)) : kLine,
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(i == 0 ? '지금' : '${hs[i].t.hour}시',
-                      style: TextStyle(fontSize: 11, color: i == 0 ? kInk : kSub, fontWeight: i == 0 ? FontWeight.w700 : FontWeight.w400)),
-                ]),
-              ),
-          ]),
-        ),
-      ]),
-    );
-  }
-}
-
-// ---------------- 미세먼지 ----------------
 
 String _when(DateTime t) {
   final now = DateTime.now().toUtc().add(const Duration(hours: 9));
@@ -538,8 +469,9 @@ class _HoursCard extends StatelessWidget {
                   SizedBox(
                     width: _cw,
                     child: Column(children: [
-                      Text((h.pop ?? 0) >= 20 ? '${h.pop}%' : '', style: TextStyle(fontSize: 10.5, color: (h.pop ?? 0) >= 60 ? kInk : kMute, fontWeight: FontWeight.w600)),
-                      if (h.rain.isNotEmpty) Text(h.rain, style: const TextStyle(fontSize: 9.5, color: kMute)),
+                      Text((h.pop ?? 0) >= 20 ? '${h.pop}%' : '',
+                          style: TextStyle(fontSize: 10.5, color: (h.pop ?? 0) >= 60 ? const Color(0xFF2F7DD1) : const Color(0xFF8DB4E2), fontWeight: FontWeight.w700)),
+                      if (h.rain.isNotEmpty) Text(h.rain.replaceAll('1mm 미만', '~1mm').replaceAll('.0', ''), style: const TextStyle(fontSize: 9.5, color: kMute)),
                     ]),
                   ),
               ]),
