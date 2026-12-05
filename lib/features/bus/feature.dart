@@ -43,9 +43,13 @@ class BusFeature extends Feature {
   @override
   Widget page(BuildContext context, Complex c) => BusPage(complex: c);
 
-  // 「지금 우리 단지」 카드: 출퇴근 시간에 높게, 곧 오는 버스 두 대
+  // 「지금 우리 단지」 카드: 12-05 대표님 「버스는 거기서 빼야 함」 — 버스는 아래 「단지 앞 버스」 카드가 따로 있어 겹침.
+  //  (다시 넣으려면 아래 _brief 를 brief 로 되돌리면 됨 · 날씨 방이 대표님 지시로 한 줄만 바꿈)
   @override
-  Future<Brief?> brief(Complex c, DateTime now) async {
+  Future<Brief?> brief(Complex c, DateTime now) async => null;
+
+  // ignore: unused_element
+  Future<Brief?> _brief(Complex c, DateTime now) async {
     final stops = await stopsFor(c);
     if (stops.isEmpty) return null;
     final arr = await arrivals(stops.first);
