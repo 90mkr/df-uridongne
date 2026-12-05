@@ -936,14 +936,14 @@ object Transit {
         if (r.isNotEmpty()) {
             val mine = list.filter { it.optString("r") == r }
             return Bus(stop, w, e.optString("no"),
-                mine.getOrNull(0)?.let { t(it.optInt("s"), it.optInt("l")) } ?: "도착 정보 없음",
+                mine.getOrNull(0)?.let { t(it.optInt("s"), it.optInt("l")) } ?: (if (at == 0L) "↻ 눌러 받기" else "도착 정보 없음"),
                 mine.getOrNull(1)?.let { t(it.optInt("s"), it.optInt("l")) } ?: "", at, true)
         }
         val firsts = list.distinctBy { it.optString("r") }
         val f1 = firsts.getOrNull(0)
         val f2 = firsts.getOrNull(1)
         return Bus(stop, w, f1?.optString("no") ?: "",
-            f1?.let { t(it.optInt("s"), it.optInt("l")) } ?: "도착 정보 없음",
+            f1?.let { t(it.optInt("s"), it.optInt("l")) } ?: (if (at == 0L) "↻ 눌러 받기" else "도착 정보 없음"),
             f2?.let { "${it.optString("no")}  ${t(it.optInt("s"), it.optInt("l"))}" } ?: "", at, false)
     }
 
@@ -1040,6 +1040,11 @@ object Transit {
         } catch (e: Exception) {}
     }
 
+    fun kick(ctx: Context) {
+        if (System.currentTimeMillis() - newest(ctx) < 110_000L) return
+        try { ctx.sendBroadcast(Intent(ctx, BusWidget::class.java).setAction(REFRESH)) } catch (e: Exception) {}
+    }
+
     fun tick(r: AppWidgetProvider, ctx: Context) {
         if (!hasTransit(ctx)) return
         val age = System.currentTimeMillis() - newest(ctx)
@@ -1085,7 +1090,7 @@ class GoWidget : AppWidgetProvider() {
             v.setOnClickPendingIntent(R.id.df_go_logo, Transit.open(ctx, "home", 10))
             v.setOnClickPendingIntent(R.id.df_go_bus, Transit.open(ctx, "bus", 12))
             v.setOnClickPendingIntent(R.id.df_go_sub, Transit.open(ctx, "subway", 13))
-            v.setOnClickPendingIntent(R.id.df_go_car, Transit.car(ctx, 14))
+            v.setOnClickPendingIntent(R.id.df_go_car, Transit.open(ctx, "car", 14)) // 12-05: 앱 「여기 세웠어요」 창 바로
             return v
         }
     }
@@ -1105,6 +1110,7 @@ class BusWidget : AppWidgetProvider() {
         val v = views(ctx, false)
         for (id in ids) mgr.updateAppWidget(id, v)
         Transit.schedule(ctx)
+        Transit.kick(ctx) // 붙이자마자·앱을 새로 깐 뒤 자료가 오래됐으면 바로 새로 받기
     }
 
     companion object {
@@ -1148,6 +1154,7 @@ class ListWidget : AppWidgetProvider() {
         val v = views(ctx, false)
         for (id in ids) mgr.updateAppWidget(id, v)
         Transit.schedule(ctx)
+        Transit.kick(ctx) // 붙이자마자·앱을 새로 깐 뒤 자료가 오래됐으면 바로 새로 받기
     }
 
     companion object {
