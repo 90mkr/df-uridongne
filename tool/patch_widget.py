@@ -476,7 +476,7 @@ class CarActionActivity : Activity() {
     // ---------- 사진 크게 보기 ----------
     private fun viewer() {
         val car = CarStore.read(this) ?: run { toast("저장된 주차 기록이 없어요"); finish(); return }
-        val root = FrameLayout(this).apply { setBackgroundColor(0xF2000000.toInt()) }
+        val root = FrameLayout(this).apply { setBackgroundColor(0xFF0E0F12.toInt()) }
         val bmp = CarStore.photo(this, 1600)
         if (bmp != null) {
             root.addView(ImageView(this).apply {
@@ -494,7 +494,7 @@ class CarActionActivity : Activity() {
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(16), dp(20), dp(30))
-            setBackgroundColor(0xD9000000.toInt())
+            setBackgroundColor(0xFF0E0F12.toInt())
         }
         bar.addView(TextView(this).apply {
             text = CarStore.time(car)
@@ -526,6 +526,13 @@ class CarActionActivity : Activity() {
         row.addView(btn("닫기", false) { finish() }, lp(false))
         bar.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12) })
         root.addView(bar, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
+        // 아래 단추가 휴대폰 아래 막대(뒤로·홈)에 가려 잘리던 것 (대표님 12-05): 그 높이만큼 띄움
+        root.setOnApplyWindowInsetsListener { _, ins ->
+            @Suppress("DEPRECATION")
+            val bottom = if (Build.VERSION.SDK_INT >= 30) ins.getInsets(android.view.WindowInsets.Type.systemBars()).bottom else ins.systemWindowInsetBottom
+            bar.setPadding(dp(20), dp(16), dp(20), dp(22) + bottom)
+            ins
+        }
         setContentView(root)
     }
 
