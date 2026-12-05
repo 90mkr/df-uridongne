@@ -39,11 +39,28 @@ pbx = root / "Runner.xcodeproj" / "project.pbxproj"
 p = pbx.read_text(encoding="utf-8")
 p = re.sub(r"PRODUCT_BUNDLE_IDENTIFIER = kr\.designfeel\.dongne(?!\.RunnerTests)[^;]*;", "PRODUCT_BUNDLE_IDENTIFIER = kr.designfeel.dongne;", p)
 p = re.sub(r"IPHONEOS_DEPLOYMENT_TARGET = [0-9.]+;", "IPHONEOS_DEPLOYMENT_TARGET = 15.0;", p)
-# 애플 팀(개인 가입 Won O Park, 12-05) — 서명은 앱스토어 커넥트 키로 자동
+# 애플 팀(개인 가입 Won O Park, 12-05) + 배포 서명(tool/ios_sign.py 가 만드는 프로필) — Runner 에만
 team = "A3M6NQ79RS"
 if "DEVELOPMENT_TEAM" not in p:
-    p = p.replace("PRODUCT_BUNDLE_IDENTIFIER = kr.designfeel.dongne;", f"PRODUCT_BUNDLE_IDENTIFIER = kr.designfeel.dongne;\n\t\t\t\tDEVELOPMENT_TEAM = {team};\n\t\t\t\tCODE_SIGN_STYLE = Automatic;")
+    p = p.replace("PRODUCT_BUNDLE_IDENTIFIER = kr.designfeel.dongne;",
+        "PRODUCT_BUNDLE_IDENTIFIER = kr.designfeel.dongne;\n\t\t\t\tDEVELOPMENT_TEAM = " + team + ";"
+        "\n\t\t\t\tCODE_SIGN_STYLE = Manual;\n\t\t\t\t\"CODE_SIGN_IDENTITY[sdk=iphoneos*]\" = \"Apple Distribution\";"
+        "\n\t\t\t\tPROVISIONING_PROFILE_SPECIFIER = \"dongne appstore ci\";"
+        "\n\t\t\t\tCODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;")
 pbx.write_text(p, encoding="utf-8")
+
+# 애플 로그인 + 푸시 알림 권한 (App ID 에서 켜 둔 것과 같게)
+(root / "Runner" / "Runner.entitlements").write_text("""<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>com.apple.developer.applesignin</key>
+	<array><string>Default</string></array>
+	<key>aps-environment</key>
+	<string>production</string>
+</dict>
+</plist>
+""", encoding="utf-8")
 
 pod = root / "Podfile"
 if pod.exists():

@@ -61,11 +61,11 @@ jobs:
           # 판 번호는 실행 번호로 (테스트플라이트는 같은 번호를 두 번 받지 않음)
           flutter build ios --release --no-codesign --build-number=${{ github.run_number }} $DEFS
           KEY=~/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8
+          pip3 install --break-system-packages -q pyjwt cryptography
+          python3 tool/ios_sign.py make
+          trap 'python3 tool/ios_sign.py clean' EXIT
           xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release \
-            -archivePath build/Runner.xcarchive -destination 'generic/platform=iOS' archive \
-            DEVELOPMENT_TEAM=$APPLE_TEAM_ID CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- \
-            CODE_SIGNING_REQUIRED=NO PROVISIONING_PROFILE_SPECIFIER=
-          # 개발용 기기가 없어서 묶을 때는 임시 서명(-)만, 내보낼 때 배포용으로 다시 서명 (애플 클라우드 서명)
+            -archivePath build/Runner.xcarchive -destination 'generic/platform=iOS' archive
           cat > build/export.plist <<PL
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -73,13 +73,14 @@ jobs:
             <key>method</key><string>app-store-connect</string>
             <key>destination</key><string>upload</string>
             <key>teamID</key><string>$APPLE_TEAM_ID</string>
-            <key>signingStyle</key><string>automatic</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
+            <key>provisioningProfiles</key><dict><key>kr.designfeel.dongne</key><string>dongne appstore ci</string></dict>
             <key>manageAppVersionAndBuildNumber</key><false/>
           </dict></plist>
           PL
-          sed -i '' 's/^          //' build/export.plist
           # 내보내면서 바로 앱스토어 커넥트(테스트플라이트)로 올림
           xcodebuild -exportArchive -archivePath build/Runner.xcarchive -exportOptionsPlist build/export.plist \
-            -exportPath build/ipa -allowProvisioningUpdates -authenticationKeyPath "$KEY" \
+            -exportPath build/ipa -authenticationKeyPath "$KEY" \
             -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
           echo "테스트플라이트로 올림 — 판 번호 ${{ github.run_number }}"
