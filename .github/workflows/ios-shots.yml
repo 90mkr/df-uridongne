@@ -7,7 +7,7 @@ on:
     inputs:
       shots:
         description: '찍을 화면 (쉼표로, home = 첫 화면)'
-        default: 'home,trash,pharmacy,bus,gas,weather'
+        default: 'home,trash,pharmacy,gas,weather,phonebook,toilet'
 
 permissions:
   contents: write
@@ -39,6 +39,10 @@ jobs:
           echo "UDID=$UDID" >> $GITHUB_ENV
           xcrun simctl boot $UDID
           xcrun simctl bootstatus $UDID -b
+          # 한국어·한국 지역으로 (허용 창 등 시스템 글자가 영어로 나오지 않게)
+          xcrun simctl spawn $UDID defaults write -g AppleLanguages -array ko-KR
+          xcrun simctl spawn $UDID defaults write -g AppleLocale -string ko_KR
+          xcrun simctl shutdown $UDID && xcrun simctl boot $UDID && xcrun simctl bootstatus $UDID -b
           xcrun simctl status_bar $UDID override --time 9:41 --dataNetwork wifi --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
           xcrun simctl location $UDID set 37.396735,126.637689
 

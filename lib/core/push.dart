@@ -28,7 +28,7 @@ Future<bool> pushOn(String key) async {
 }
 
 Future<bool> _ready() async {
-  if (kIsWeb) return false;
+  if (kIsWeb || const bool.fromEnvironment('SHOT')) return false; // 스크린샷 촬영 때는 알림 허용 창을 띄우지 않음
   if (!await fbReady()) return false;
   try {
     final s = await FirebaseMessaging.instance.requestPermission();
