@@ -22,6 +22,8 @@ def put(key, val, kind="string"):
 put("CFBundleDisplayName", name)
 put("CFBundleName", name)
 put("NSLocationWhenInUseUsageDescription", "내 주변 약국·화장실·주유소 등 가까운 곳을 보여 드리려고 현재 위치를 사용해요.")
+# 위치 라이브러리가 「항상 허용」 기능도 품고 있어서 문구가 없으면 애플이 경고함 (12-06 ITMS-90683) — 앱은 사용 중에만 씀
+put("NSLocationAlwaysAndWhenInUseUsageDescription", "내 주변 약국·화장실·주유소 등 가까운 곳을 보여 드리려고 위치를 사용해요. 앱을 쓰는 동안에만 사용해요.")
 put("NSCameraUsageDescription", "주차 위치 사진을 찍고 바코드·QR을 읽으려고 카메라를 사용해요.")
 put("NSPhotoLibraryUsageDescription", "게시글에 사진을 올리려고 사진 보관함을 사용해요.")
 put("NSPhotoLibraryAddUsageDescription", "찍은 주차 사진을 사진 보관함에 저장해요.")
