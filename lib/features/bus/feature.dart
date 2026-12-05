@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import '../../core/data.dart';
 import '../../core/feature.dart';
 import '../../core/here.dart';
+import '../../core/home_widget.dart';
 import '../../core/icons.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
@@ -42,9 +43,13 @@ class BusFeature extends Feature {
   @override
   Widget page(BuildContext context, Complex c) => BusPage(complex: c);
 
-  // 「지금 우리 단지」 카드: 출퇴근 시간에 높게, 곧 오는 버스 두 대
+  // 「지금 우리 단지」 카드: 12-05 대표님 「버스는 거기서 빼야 함」 — 버스는 아래 「단지 앞 버스」 카드가 따로 있어 겹침.
+  //  (다시 넣으려면 아래 _brief 를 brief 로 되돌리면 됨 · 날씨 방이 대표님 지시로 한 줄만 바꿈)
   @override
-  Future<Brief?> brief(Complex c, DateTime now) async {
+  Future<Brief?> brief(Complex c, DateTime now) async => null;
+
+  // ignore: unused_element
+  Future<Brief?> _brief(Complex c, DateTime now) async {
     final stops = await stopsFor(c);
     if (stops.isEmpty) return null;
     final arr = await arrivals(stops.first);
@@ -167,9 +172,17 @@ class _HomeCardState extends State<_HomeCard> {
         for (final f in favs.take(4))
           (f.$1, f.$2, (byStop[f.$2.id] ?? const <Arrival>[]).where((a) => a.routeId == f.$1['r']).firstOrNull),
       ];
+      // 바탕화면 위젯 (12-05)
+      setWidgetPlan('bus', [
+        for (final f in favs.take(2))
+          {'s': f.$2.toJson(), 'w': towardCached(f.$2) ?? '', 'r': f.$1['r'], 'no': f.$1['no'], ..._wArr(byStop[f.$2.id])},
+      ]);
     } else {
       favRows = [];
       if (s != null) arr = await arrivals(s);
+      setWidgetPlan('bus', [
+        if (s != null) {'s': s.toJson(), 'w': towardCached(s) ?? '', ..._wArr(arr)},
+      ]);
     }
     if (!mounted) return;
     setState(() => loading = false);
@@ -185,6 +198,12 @@ class _HomeCardState extends State<_HomeCard> {
   }
 
   var _retry = 0;
+
+  // 위젯에 넘길 도착 (못 받았으면 시각 0 — 위젯이 새로 받은 것을 씀)
+  Map<String, dynamic> _wArr(List<Arrival>? l) => {
+        'at': l == null ? 0 : DateTime.now().millisecondsSinceEpoch,
+        'a': [for (final a in l ?? const <Arrival>[]) {'r': a.routeId, 'no': a.routeNo, 's': a.secs, 'l': a.left}],
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -305,7 +324,7 @@ class _Row extends StatelessWidget {
     final a = r.first, n = r.next;
     final col = _typeColor(a.type);
     return SizedBox(
-      height: hot ? 50 : 43, // 12-01: 첫 줄만 조금 높게 (큰 도착 시간)
+      height: 43, // 12-05 대표님: 첫 줄 초록 알약도 아래 회색과 같은 크기
       child: Row(children: [
         // 노선 번호: 종류 색 작은 버스 모양 + 흰 글자
         _BusBadge(a.routeNo, col),
@@ -314,12 +333,16 @@ class _Row extends StatelessWidget {
           child: Text(n == null ? a.leftText : '${a.leftText} · 다음 ${n.minsText}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: Color(0xFF4A5468))),
         ),
         // 도착 시간: 옅은 녹색 알약 + 버스 아이콘
+        // 12-05 대표님: 도착 시간 알약은 「3분 전」·「12분 전」·「곧 도착」 모두 같은 폭
         Container(
-          padding: EdgeInsets.fromLTRB(hot ? 11 : 9, hot ? 5 : 3, hot ? 12 : 10, hot ? 5 : 3),
+          width: 70,
+          alignment: Alignment.center,
+          padding: const EdgeInsets.fromLTRB(6, 3, 6, 3),
           decoration: BoxDecoration(color: hot ? kBlue : const Color(0xFFF2F5F3), borderRadius: BorderRadius.circular(5)),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Text(_ago(a.minsText), style: TextStyle(fontSize: hot ? 17 : 13.5, fontWeight: FontWeight.w800, letterSpacing: -0.4, color: hot ? Colors.white : kInk)),
-          ]),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(_ago(a.minsText), maxLines: 1, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, letterSpacing: -0.4, fontFeatures: const [FontFeature.tabularFigures()], color: hot ? Colors.white : kInk)),
+          ),
         ),
       ]),
     );
@@ -348,11 +371,14 @@ class _FavRow extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         Container(
-          padding: EdgeInsets.fromLTRB(hot ? 11 : 9, hot ? 5 : 3, hot ? 12 : 10, hot ? 5 : 3),
+          width: hot ? 84 : 70, // 12-05 대표님: 도착 시간 알약 같은 폭
+          alignment: Alignment.center,
+          padding: EdgeInsets.symmetric(horizontal: 6, vertical: hot ? 5 : 3),
           decoration: BoxDecoration(color: hot && a != null ? kBlue : const Color(0xFFF2F5F3), borderRadius: BorderRadius.circular(5)),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Text(a == null ? '–' : _ago(a!.minsText), style: TextStyle(fontSize: hot && a != null ? 17 : 13.5, fontWeight: FontWeight.w800, letterSpacing: -0.4, color: hot && a != null ? Colors.white : kInk)),
-          ]),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(a == null ? '–' : _ago(a!.minsText), maxLines: 1, style: TextStyle(fontSize: hot && a != null ? 17 : 13.5, fontWeight: FontWeight.w800, letterSpacing: -0.4, fontFeatures: const [FontFeature.tabularFigures()], color: hot && a != null ? Colors.white : kInk)),
+          ),
         ),
       ]),
     );

@@ -30,6 +30,10 @@ class ScheduleFeature extends Feature {
   @override
   Widget page(BuildContext context, Complex c) => const SchedulePage();
 
+  // 홈 「달력·일정」 칸 (대표님 12-05): 왼쪽 반은 작은 달력(일정 있는 날 점), 오른쪽은 고른 날 일정 — 일정 없어도 달력으로 씀
+  @override
+  Widget? mainCard(BuildContext context, Complex c) => const _CalCard();
+
   // 첫 화면 소식 맨 위: 일주일 안에 다가온 일정 (가장 가까운 것 하나)
   @override
   Future<Brief?> brief(Complex c, DateTime now) async {
@@ -258,6 +262,195 @@ class _SchedFormState extends State<_SchedForm> {
               }),
             ),
           ]),
+        ]),
+      ),
+    );
+  }
+}
+
+
+// ---------------- 홈 「달력·일정」 칸 ----------------
+class _CalCard extends StatefulWidget {
+  const _CalCard();
+  @override
+  State<_CalCard> createState() => _CalCardState();
+}
+
+class _CalCardState extends State<_CalCard> {
+  late DateTime month = DateTime(DateTime.now().year, DateTime.now().month);
+  late DateTime sel = _today();
+
+  static DateTime _today() {
+    final n = DateTime.now();
+    return DateTime(n.year, n.month, n.day);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    loadScheds().whenComplete(() {
+      if (mounted) setState(() {});
+    });
+  }
+
+  Future<void> _add() async {
+    await editSched(context, date: sel);
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _edit(Sched s) async {
+    await editSched(context, s: s);
+    if (mounted) setState(() {});
+  }
+
+  Widget _cal() {
+    final today = _today();
+    final first = DateTime(month.year, month.month, 1);
+    final lead = first.weekday % 7; // 일요일 시작
+    final days = DateTime(month.year, month.month + 1, 0).day;
+    final has = {
+      for (final s in schedules.value)
+        if (s.date.year == month.year && s.date.month == month.month) s.date.day,
+    };
+    final cells = <Widget>[];
+    for (var i = 0; i < 42; i++) {
+      final d = i - lead + 1;
+      if (d < 1 || d > days) {
+        cells.add(const SizedBox());
+        continue;
+      }
+      final date = DateTime(month.year, month.month, d);
+      final isToday = date == today, isSel = date == sel;
+      final sun = i % 7 == 0, sat = i % 7 == 6;
+      cells.add(GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => setState(() => sel = date),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Container(
+            width: 21,
+            height: 21,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: isToday ? kBlue : (isSel ? const Color(0xFFE9EEEA) : null),
+            ),
+            child: Text('$d',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: isToday || isSel ? FontWeight.w800 : FontWeight.w500,
+                  color: isToday ? Colors.white : (sun ? const Color(0xFFD9534F) : (sat ? const Color(0xFF3B7BD1) : kInk)),
+                )),
+          ),
+          Container(width: 4, height: 4, margin: const EdgeInsets.only(top: 1), decoration: BoxDecoration(shape: BoxShape.circle, color: has.contains(d) ? kBlue : Colors.transparent)),
+        ]),
+      ));
+    }
+    final rows = (lead + days + 6) ~/ 7;
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      Row(children: [
+        Text('${month.month}월', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: kInk, letterSpacing: -0.4)),
+        if (month.year != DateTime.now().year) Text(' ${month.year}', style: T.tiny),
+        const Spacer(),
+        _nav(Icons.chevron_left_rounded, () => setState(() => month = DateTime(month.year, month.month - 1))),
+        _nav(Icons.chevron_right_rounded, () => setState(() => month = DateTime(month.year, month.month + 1))),
+      ]),
+      const SizedBox(height: 4),
+      Row(children: [
+        for (var i = 0; i < 7; i++)
+          Expanded(
+            child: Text('일월화수목금토'[i],
+                textAlign: TextAlign.center, style: TextStyle(fontSize: 10, color: i == 0 ? const Color(0xFFD9534F) : (i == 6 ? const Color(0xFF3B7BD1) : kMute))),
+          ),
+      ]),
+      const SizedBox(height: 2),
+      for (var r = 0; r < rows; r++)
+        SizedBox(height: 27, child: Row(children: [for (var c = 0; c < 7; c++) Expanded(child: cells[r * 7 + c])])),
+    ]);
+  }
+
+  Widget _nav(IconData i, VoidCallback f) => InkWell(
+        onTap: f,
+        borderRadius: BorderRadius.circular(4),
+        child: Padding(padding: const EdgeInsets.all(2), child: Icon(i, size: 20, color: kSub)),
+      );
+
+  // 일정 한 줄 (그날 일정은 진한 초록 막대, 다가오는 일정은 옅은 막대)
+  Widget _row(Sched s, String sub, bool on) => GestureDetector(
+        onTap: () => _edit(s),
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 9),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(width: 3, height: 30, margin: const EdgeInsets.only(right: 8), decoration: BoxDecoration(color: on ? kBlue : const Color(0xFFCFE6D8), borderRadius: BorderRadius.circular(2))),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(s.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: kInk)),
+                Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: kSub)),
+              ]),
+            ),
+          ]),
+        ),
+      );
+
+  // 다가오는 일정 날짜: 내일 / 12월 9일 (화) · 14:00
+  String _when(Sched s) {
+    final n = s.date.difference(_today()).inDays;
+    final d = n == 1 ? '내일' : (n == 2 ? '모레' : '${s.date.month}월 ${s.date.day}일 (${_wd[s.date.weekday - 1]})');
+    return s.time.isEmpty ? d : '$d · ${s.time}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final list = schedOn(sel);
+    final today = _today();
+    // 고른 날 다음부터 다가오는 일정 — 오른쪽 칸이 넘치지 않게 그날 일정과 합쳐 4개까지
+    final room = list.length >= 3 ? 0 : (list.isEmpty ? 3 : 4 - list.length - 1);
+    final more = room <= 0 ? const <Sched>[] : upcomingScheds(sel.add(const Duration(days: 1))).take(room).toList();
+    final n = sel.difference(today).inDays;
+    final head = n == 0 ? '오늘' : (n == 1 ? '내일' : '${sel.month}월 ${sel.day}일');
+    return Container(
+      decoration: cardBox(),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      child: IntrinsicHeight(
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Expanded(child: _cal()),
+          Container(width: 1, margin: const EdgeInsets.symmetric(horizontal: 12), color: const Color(0xFFEEF0F2)),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Text(head, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: kInk)),
+                Text(' ${_wd[sel.weekday - 1]}요일', style: const TextStyle(fontSize: 12, color: kSub)),
+                const Spacer(),
+                InkWell(
+                  onTap: _add,
+                  borderRadius: BorderRadius.circular(4),
+                  child: const Padding(padding: EdgeInsets.all(2), child: Icon(Icons.add_rounded, size: 21, color: kBlue)),
+                ),
+              ]),
+              const SizedBox(height: 8),
+              // 12-05 대표님: 그날 일정이 없으면 늘 비어 보임 → 아래에 다가오는 일정 몇 개
+              if (list.isEmpty && more.isEmpty)
+                Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: _add,
+                    child: const Align(
+                      alignment: Alignment.topLeft,
+                      child: Text('일정이 없어요\n＋ 로 등록', style: TextStyle(fontSize: 12, color: kMute, height: 1.4)),
+                    ),
+                  ),
+                )
+              else ...[
+                for (final s in list.take(4)) _row(s, s.time.isEmpty ? '하루 종일' : s.time, true),
+                if (list.length > 4) Text('외 ${list.length - 4}개', style: T.tiny),
+                if (more.isNotEmpty) ...[
+                  if (list.isNotEmpty) const SizedBox(height: 4),
+                  Text(list.isEmpty ? '일정 없음 · 다가오는 일정' : '다가오는 일정', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: kSub)),
+                  const SizedBox(height: 7),
+                  for (final s in more) _row(s, _when(s), false),
+                ],
+              ],
+            ]),
+          ),
         ]),
       ),
     );

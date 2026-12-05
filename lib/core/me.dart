@@ -10,6 +10,7 @@ import 'fb.dart';
 import 'guide.dart';
 import 'home.dart';
 import 'icons.dart';
+import 'loc_ask.dart';
 import 'theme.dart';
 import 'ui.dart';
 import '../features/board/noti.dart';
@@ -72,6 +73,10 @@ class MeTab extends StatelessWidget {
                       if (c != null) _row('홈 편집', '순서 · 보일 카드', () => openHomeEditFor(context, c)),
                       if (c != null) _row('알림 설정', '게시판 · 댓글', () => Navigator.push(context, MaterialPageRoute(builder: (_) => BoardNotiPage(c: c)))),
                       ValueListenableBuilder<int>(valueListenable: fontStep, builder: (_, __, ___) => _row('글자 크기', fontStepName(), () => pickFontStep(context))),
+                      FutureBuilder<bool>(
+                        future: locationOk(),
+                        builder: (_, snap) => _row('위치 사용', snap.data == true ? '허용됨' : '꺼져 있음 · 켜기', () => turnOnLocation(context)),
+                      ),
                       _row('사용 방법', '처음 안내 · 기능 설명', () => openGuide(context)),
                       _row('오류 신고 · 개선 제안', '적극 반영해 드려요', () => openFeedback(context, area: c?.areaId ?? '')),
                       if (isAdmin) _row('받은 의견 (관리자)', '', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FeedbackAdminPage()))),
@@ -267,6 +272,26 @@ class _LoginState extends State<_Login> {
           const SizedBox(height: 4),
           const Text('콕플 계정이 있으면 그대로 쓸 수 있어요. 로그인하면 우리 단지·홈 배치·내 기록이 저장돼 다시 깔아도 그대로예요', style: T.small),
           const SizedBox(height: 16),
+          // 애플 로그인 (아이폰에서만, 애플 규칙상 맨 위 같은 크기로)
+          if (canApple) ...[
+            Material(
+              color: Colors.black,
+              borderRadius: BorderRadius.circular(5),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(5),
+                onTap: busy ? null : () => run(signInApple),
+                child: const SizedBox(
+                  height: 46,
+                  child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Icon(Icons.apple, size: 20, color: Colors.white),
+                    SizedBox(width: 6),
+                    Text('Apple로 계속하기', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
+                  ]),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
           Material(
             color: const Color(0xFFFEE500),
             borderRadius: BorderRadius.circular(5),

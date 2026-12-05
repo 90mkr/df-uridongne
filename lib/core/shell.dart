@@ -6,11 +6,16 @@ import 'package:flutter/material.dart';
 import 'package:quick_actions/quick_actions.dart';
 
 import '../features/registry.dart';
+import '../features/bus/go_page.dart' show GoPage;
+import '../features/parking/car.dart' show parkHere;
+import '../features/parking/data.dart' show lotsNear;
 import 'complex_pick.dart';
 import 'data.dart';
 import 'fb.dart';
 import 'feature.dart';
 import 'home.dart';
+import 'home_widget.dart';
+import 'loc_ask.dart';
 import 'here.dart';
 import 'home_layout.dart';
 import 'map_tab.dart';
@@ -62,7 +67,9 @@ class _ShellState extends State<Shell> {
 
   Future<void> _boot() async {
     fbReady();
-    await Future.wait([loadAreas(), loadSavedComplex(), Future.delayed(const Duration(milliseconds: 1900))]);
+    // 바탕화면 위젯을 눌러 켠 경우: 시작 화면 움직임을 건너뛰고 그 화면으로 바로 (대표님 12-05)
+    final fromWidget = await takeWidgetLaunch();
+    await Future.wait([loadAreas(), loadSavedComplex(), Future.delayed(Duration(milliseconds: fromWidget != null ? 0 : 1900))]);
     myLocation(ask: false);
     startSettingsSync();
     startHereWatch(); // 앱 전체 「우리 집 | 지금 여기」 기준 (11-28)
@@ -70,6 +77,8 @@ class _ShellState extends State<Shell> {
     if (!mounted) return;
     setState(() => booting = false);
     _shortcuts();
+    onWidgetOpen(_openFromWidget);
+    if (fromWidget != null) WidgetsBinding.instance.addPostFrameCallback((_) => _openFromWidget(fromWidget));
     // 게시판 알림 주제: 앱 켤 때와 단지를 바꿀 때 다시 맞추기
     final c0 = complex.value;
     if (c0 != null) syncPush(c0);
@@ -85,8 +94,32 @@ class _ShellState extends State<Shell> {
     // 처음 설치하고 켜면 1·2·3단계 안내 → 그다음 우리 단지 고르기 (대표님 11-27)
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await showIntroIfNew(context);
-      if (mounted && complex.value == null) pickComplex(context, first: true);
+      if (mounted && complex.value == null) await pickComplex(context, first: true);
+      // 위치는 처음 한 번 이유를 보여 주고 바로 허용 창 (대표님 12-05: 허용하라는데 설명도 방법도 없음)
+      if (mounted) await askLocationOnce(context);
     });
+  }
+
+  // 바탕화면 위젯에서 연 화면 (bus · subway · go)
+  void _openFromWidget(String id) {
+    final c = complex.value;
+    if (c == null || !mounted) return;
+    final nav = Navigator.of(context);
+    nav.popUntil((r) => r.isFirst);
+    if (id == 'go') {
+      nav.push(MaterialPageRoute(builder: (_) => GoPage(c: c)));
+      return;
+    }
+    // 바로가기 위젯 「내 차」 → 앱 「여기 세웠어요」 창 바로 (대표님 12-05)
+    if (id == 'car') {
+      lotsNear(c.pos, km: 2).then((lots) {
+        if (mounted) parkHere(context, lots);
+      });
+      return;
+    }
+    final f = featureById(id);
+    if (f == null) return;
+    nav.push(MaterialPageRoute(builder: (ctx) => featurePage(ctx, f.id, c, f.page)));
   }
 
   // 앱 아이콘을 길게 누르면 나오는 바로가기 (대표님 11-25: 급할 때 화장실 바로)

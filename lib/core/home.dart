@@ -492,8 +492,9 @@ class _Header extends StatelessWidget {
                 builder: (context, _, __) {
                   final here = c != null && useHereFor(c!);
                   final town = here ? (areaAt(myPos.value!)?.name ?? '') : '';
-                  return Text(here ? '지금 ${town.isEmpty ? '현재 위치' : town} 기준으로 보는 중' : (c?.isHome == true ? '우리 집' : '우리 단지'),
-                      style: here ? T.tiny.copyWith(color: kBlue, fontWeight: FontWeight.w700) : T.tiny);
+                  // 12-05 대표님: 집 쪽도 글로 「기준으로 보는 중」을 보여 줘 단추를 못 읽어도 알게
+                  return Text(here ? '지금 ${town.isEmpty ? '현재 위치' : town} 기준으로 보는 중' : (c?.isHome == true ? '우리 집 기준으로 보는 중' : '우리 단지 기준으로 보는 중'),
+                      style: T.tiny.copyWith(color: kBlue, fontWeight: FontWeight.w700));
                 },
               ),
               const SizedBox(height: 1),
@@ -673,7 +674,7 @@ class _TodayHeroState extends State<TodayHero> {
       onTap: () => openFeature(context, f),
       child: Padding(
         // 12-01 대표님: 위 줄(버스 정보)은 글자 높이만큼 내리고 큰 글은 올려서 둘 사이를 붙임, 아래 빈 곳도 줄임
-        padding: widget.bare ? const EdgeInsets.fromLTRB(20, 30, 16, 8) : const EdgeInsets.fromLTRB(20, 18, 16, 16),
+        padding: widget.bare ? const EdgeInsets.fromLTRB(20, 30, 16, 0) : const EdgeInsets.fromLTRB(20, 18, 16, 16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Container(
@@ -700,7 +701,7 @@ class _TodayHeroState extends State<TodayHero> {
           ),
           const SizedBox(height: 4),
           Text(b.sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: kSub)),
-          const SizedBox(height: 4),
+          if (!widget.bare) const SizedBox(height: 4),
         ]),
       ),
     );
@@ -712,7 +713,7 @@ class _TodayHeroState extends State<TodayHero> {
     final greet = h < 6 ? '늦은 밤이에요' : h < 11 ? '좋은 아침이에요' : h < 17 ? '좋은 오후예요' : '편안한 저녁이에요';
     final bare = widget.bare;
     return Container(
-      height: bare ? 126 : 168,
+      height: bare ? 130 : 168, // 12-05 대표님: 아래 카드와 간격이 두 배 → 줄임 / 바탕형(bare)은 아래 글과 상자가 붙어 10 늘림 (12-05 저녁)
       decoration: bare
           ? null
           : BoxDecoration(

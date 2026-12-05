@@ -327,3 +327,11 @@ Future<Map<String, List<(String, String)>>> _metroTT(String city, String name0, 
     return const {};
   }
 }
+
+
+// ---------------- 바탕화면 위젯용 (12-05) ----------------
+/// 서울시 실시간 도착에 쓰는 역 이름 (괄호 붙은 이름)
+Future<String> seoulStationName(String name) => _seoulName(name);
+
+/// 이 노선과 다른 노선 번호 (실시간 도착에서 걸러 낼 것)
+List<String> swOtherLines(String line) => [for (final e in _swLine.entries) if (!_sameLine(e.value, line)) e.key];

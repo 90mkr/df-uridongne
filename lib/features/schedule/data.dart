@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 
 import '../../core/data.dart';
+import '../../core/home_widget.dart';
 
 class Sched {
   final int id;
@@ -42,6 +43,7 @@ Future<List<Sched>> loadScheds() async {
 Future<void> saveScheds(List<Sched> l) async {
   schedules.value = List.unmodifiable(l);
   await prefSet('sched.list', jsonEncode([for (final s in l) s.toJson()]));
+  paintWidgets(); // 바탕화면 「일정」 위젯 (12-05)
 }
 
 /// 그날의 일정 (시각순)
