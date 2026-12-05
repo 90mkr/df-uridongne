@@ -3,6 +3,7 @@
 // 근처를 찾는 기능 화면에 작은 알약 단추를 띄우고, 단지에서 멀리 나와 있으면 저절로 「지금 내 위치」로 연다.
 // 기능 방은 따로 고칠 것 없음: 화면에 넘겨주는 단지(Complex)를 「지금 내 위치」 가상 단지로 바꿔 준다.
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
@@ -19,8 +20,30 @@ const _farM = 1500.0;
 
 // 이번에 앱을 켜 있는 동안 고른 기준 (null = 저절로: 멀면 내 위치)
 final hereChoice = ValueNotifier<bool?>(null);
-// 그 기준을 고른 곳 — 거기서 1.5km 넘게 움직이면 고른 것을 잊고 다시 저절로 (대표님 11-27: 송도에서 「우리 단지로」 눌러 둔 채 용인 가면 계속 송도)
+// 그 기준을 고른 곳 — 거기서 10km 넘게 움직이면 고른 것을 잊고 다시 저절로 (대표님 11-27: 송도에서 「우리 단지로」 눌러 둔 채 용인 가면 계속 송도)
+// 12-05 대표님 제보 「집으로 바꿔도 현위치로 나옴」: 1.5km 는 차로 잠깐·실내 위치 튐에도 풀려서 10km 로 늘림, 껐다 켜도 기억
 LatLng? _choiceAt;
+const _keepM = 10000.0;
+const _prefKey = 'here.choice';
+
+void _saveChoice() {
+  final v = hereChoice.value;
+  prefSet(_prefKey, v == null ? '' : jsonEncode({'v': v, if (_choiceAt != null) 'lat': _choiceAt!.latitude, if (_choiceAt != null) 'lng': _choiceAt!.longitude}));
+}
+
+Future<void> _loadChoice() async {
+  try {
+    final t = await prefGet(_prefKey);
+    if (t == null || t.isEmpty || hereChoice.value != null) return;
+    final j = jsonDecode(t);
+    if (j is! Map || j['v'] is! bool) return;
+    final lat = (j['lat'] as num?)?.toDouble(), lng = (j['lng'] as num?)?.toDouble();
+    _choiceAt = lat != null && lng != null ? LatLng(lat, lng) : null;
+    hereChoice.value = j['v'] as bool;
+    baseTick.value++;
+    _onMyPos(); // 이미 위치를 알면 바로 10km 검사
+  } catch (_) {}
+}
 
 // 지금 위치에 세운 가상 단지 (id 'here_…' — 단지 게시판·단지별 저장과 섞이지 않게)
 Complex hereComplex(LatLng p, Complex home) {
@@ -58,16 +81,23 @@ Complex baseFor(Complex home, String featureId) =>
 void setHereChoice(bool? v) {
   hereChoice.value = v;
   _choiceAt = v == null ? null : myPos.value;
+  _saveChoice();
   baseTick.value++;
 }
 
 void _onMyPos() {
   final p = myPos.value;
   if (p == null) return;
-  // 고른 곳에서 1.5km 넘게 움직이면 고른 것을 잊고 다시 저절로
-  if (_choiceAt != null && meters(p, _choiceAt!) > _farM) {
+  // 고른 곳에서 10km 넘게 움직이면 고른 것을 잊고 다시 저절로
+  // 고른 자리를 모르면(위치 없이 고름) 처음 받은 위치를 고른 자리로
+  if (hereChoice.value != null && _choiceAt == null) {
+    _choiceAt = p;
+    _saveChoice();
+  }
+  if (_choiceAt != null && meters(p, _choiceAt!) > _keepM) {
     hereChoice.value = null;
     _choiceAt = null;
+    _saveChoice();
     _tickAt = p;
     baseTick.value++;
     return;
@@ -94,6 +124,7 @@ void startHereWatch() {
   _watching = true;
   myPos.addListener(_onMyPos);
   WidgetsBinding.instance.addObserver(_HereWatch());
+  _loadChoice();
   myLocation(ask: false);
   Timer.periodic(const Duration(minutes: 3), (_) => myLocation(ask: false));
 }
