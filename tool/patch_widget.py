@@ -516,13 +516,14 @@ class CarActionActivity : Activity() {
             setOnClickListener { f() }
         }
         fun lp(first: Boolean) = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { if (!first) marginStart = dp(10) }
-        row.addView(btn("다 찾았어요", true) {
+        // 12-05 대표님: 「다 찾았어요」는 뜻이 안 와닿음 → 앱과 같은 「출차 완료」, 찾아가기를 앞으로
+        row.addView(btn("찾아가기", true) { find(); finish() }, lp(true))
+        row.addView(btn("출차 완료", false) {
             CarStore.clear(this)
             CarWidget.refresh(this)
-            toast("주차 기록을 지웠어요")
+            toast("출차 완료. 저장한 주차 위치를 지웠어요")
             finish()
-        }, lp(true))
-        row.addView(btn("찾아가기", false) { find(); finish() }, lp(false))
+        }, lp(false))
         row.addView(btn("닫기", false) { finish() }, lp(false))
         bar.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12) })
         root.addView(bar, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
