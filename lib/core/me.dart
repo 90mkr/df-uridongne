@@ -14,6 +14,8 @@ import 'loc_ask.dart';
 import 'theme.dart';
 import 'ui.dart';
 import '../features/board/noti.dart';
+import '../features/board/data.dart' show myAvatar, myAvatarTick;
+import '../features/board/page.dart' show Avatar, pickAvatar;
 
 class MeTab extends StatelessWidget {
   const MeTab({super.key});
@@ -39,8 +41,32 @@ class MeTab extends StatelessWidget {
                       decoration: cardBox(),
                       padding: const EdgeInsets.all(16),
                       child: Row(children: [
-                        const LineIcon('me', size: 40),
-                        const SizedBox(width: 12),
+                        // 12-05 대표님: 고른 프로필 그림이 여기에도 (누르면 바꾸기)
+                        if (u == null)
+                          const LineIcon('me', size: 44)
+                        else
+                          GestureDetector(
+                            onTap: () => pickAvatar(context),
+                            child: Stack(clipBehavior: Clip.none, children: [
+                              FutureBuilder<int>(
+                                future: myAvatar(),
+                                builder: (_, __) => ValueListenableBuilder<int>(
+                                  valueListenable: myAvatarTick,
+                                  builder: (_, v, __) => Avatar(av: v, uid: u.uid, size: 52),
+                                ),
+                              ),
+                              Positioned(
+                                right: -2,
+                                bottom: -2,
+                                child: Container(
+                                  padding: const EdgeInsets.all(3),
+                                  decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, border: Border.all(color: const Color(0xFFE3E7EA))),
+                                  child: const Icon(Icons.edit_rounded, size: 11, color: kSub),
+                                ),
+                              ),
+                            ]),
+                          ),
+                        const SizedBox(width: 13),
                         Expanded(
                           child: u == null
                               ? const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -68,22 +94,59 @@ class MeTab extends StatelessWidget {
                       ]),
                     ),
                     const SizedBox(height: 12),
+                    // 12-05 대표님: 홈 편집은 눈에 띄게 따로
+                    if (c != null) ...[
+                      Material(
+                        color: Colors.white,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(kRadius), side: BorderSide(color: kBlue.withValues(alpha: 0.55))),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(kRadius),
+                          onTap: () => openHomeEditFor(context, c),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+                            child: Row(children: [
+                              const Icon(Icons.dashboard_customize_outlined, size: 26, color: kBlue),
+                              const SizedBox(width: 12),
+                              const Expanded(
+                                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                  Text('홈 편집', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: kInk)),
+                                  SizedBox(height: 1),
+                                  Text('내 홈에 보일 칸 켜고 끄기 · 순서 바꾸기', style: TextStyle(fontSize: 12, color: kSub)),
+                                ]),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                decoration: BoxDecoration(color: kBlue, borderRadius: BorderRadius.circular(20)),
+                                child: const Text('편집하기', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Colors.white)),
+                              ),
+                            ]),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    _label('설정'),
                     _group([
-                      _row('우리 단지', c?.name ?? '고르기', () => pickComplex(context)),
-                      if (c != null) _row('홈 편집', '순서 · 보일 카드', () => openHomeEditFor(context, c)),
-                      if (c != null) _row('알림 설정', '게시판 · 댓글', () => Navigator.push(context, MaterialPageRoute(builder: (_) => BoardNotiPage(c: c)))),
-                      ValueListenableBuilder<int>(valueListenable: fontStep, builder: (_, __, ___) => _row('글자 크기', fontStepName(), () => pickFontStep(context))),
+                      _row(Icons.apartment_rounded, '우리 단지', c?.name ?? '고르기', () => pickComplex(context)),
+                      if (c != null) _row(Icons.notifications_none_rounded, '알림 설정', '게시판 · 댓글', () => Navigator.push(context, MaterialPageRoute(builder: (_) => BoardNotiPage(c: c)))),
+                      ValueListenableBuilder<int>(valueListenable: fontStep, builder: (_, __, ___) => _row(Icons.format_size_rounded, '글자 크기', fontStepName(), () => pickFontStep(context))),
                       FutureBuilder<bool>(
                         future: locationOk(),
-                        builder: (_, snap) => _row('위치 사용', snap.data == true ? '허용됨' : '꺼져 있음 · 켜기', () => turnOnLocation(context)),
+                        builder: (_, snap) => _row(Icons.my_location_rounded, '위치 사용', snap.data == true ? '허용됨' : '꺼져 있음 · 켜기', () => turnOnLocation(context)),
                       ),
-                      _row('사용 방법', '처음 안내 · 기능 설명', () => openGuide(context)),
-                      _row('오류 신고 · 개선 제안', '적극 반영해 드려요', () => openFeedback(context, area: c?.areaId ?? '')),
-                      if (isAdmin) _row('받은 의견 (관리자)', '', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FeedbackAdminPage()))),
-                      _row('개인정보처리방침', '', () => openUrl('${kSiteUrl}policy/privacy.html', inApp: true)),
-                      _row('이용약관', '', () => openUrl('${kSiteUrl}policy/terms.html', inApp: true)),
-                      _row('정보 출처 · 안내', '공공데이터 출처', () => openUrl('${kSiteUrl}policy/sources.html', inApp: true)), // 플레이 정책: 정부 정보 출처·면책 (12-02)
-                      if (u != null) _row('회원 탈퇴', '', () => _leave(context)), // 앱 안에서 바로 (대표님 11-28 플레이 출시)
+                    ]),
+                    _label('도움'),
+                    _group([
+                      _row(Icons.help_outline_rounded, '사용 방법', '처음 안내 · 기능 설명', () => openGuide(context)),
+                      _row(Icons.campaign_outlined, '오류 신고 · 개선 제안', '적극 반영해 드려요', () => openFeedback(context, area: c?.areaId ?? '')),
+                      if (isAdmin) _row(Icons.inbox_outlined, '받은 의견 (관리자)', '', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FeedbackAdminPage()))),
+                    ]),
+                    _label('안내'),
+                    _group([
+                      _row(null, '개인정보처리방침', '', () => openUrl('${kSiteUrl}policy/privacy.html', inApp: true), small: true),
+                      _row(null, '이용약관', '', () => openUrl('${kSiteUrl}policy/terms.html', inApp: true), small: true),
+                      _row(null, '정보 출처 · 안내', '공공데이터 출처', () => openUrl('${kSiteUrl}policy/sources.html', inApp: true), small: true), // 플레이 정책: 정부 정보 출처·면책 (12-02)
+                      if (u != null) _row(null, '회원 탈퇴', '', () => _leave(context), small: true), // 앱 안에서 바로 (대표님 11-28 플레이 출시)
                     ]),
                     const SizedBox(height: 20),
                     const Text('니즈콕 · 디자인필', style: T.tiny),
@@ -104,14 +167,22 @@ class MeTab extends StatelessWidget {
         ]),
       );
 
-  Widget _row(String k, String v, VoidCallback f) => InkWell(
+  Widget _label(String t) => Padding(
+        padding: const EdgeInsets.fromLTRB(4, 14, 0, 7),
+        child: Text(t, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kSub)),
+      );
+
+  // 12-05 대표님: 너무 하얘서 구분이 안 됨 → 왼쪽 아이콘·진한 제목, 오른쪽 옅은 값으로 대비
+  Widget _row(IconData? icon, String k, String v, VoidCallback f, {bool small = false}) => InkWell(
         onTap: f,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          padding: EdgeInsets.symmetric(horizontal: 16, vertical: small ? 12 : 14),
           child: Row(children: [
-            Text(k, style: const TextStyle(fontSize: 14)),
-            const Spacer(),
-            if (v.isNotEmpty) Text(v, style: T.small),
+            if (icon != null) ...[Icon(icon, size: 21, color: kBlue), const SizedBox(width: 12)],
+            Text(k, style: TextStyle(fontSize: small ? 13.5 : 15, fontWeight: small ? FontWeight.w500 : FontWeight.w700, color: small ? kSub : kInk)),
+            const SizedBox(width: 12),
+            Expanded(child: Text(v, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.right, style: const TextStyle(fontSize: 12.5, color: kMute))),
+            const SizedBox(width: 2),
             const Icon(Icons.chevron_right_rounded, size: 19, color: kMute),
           ]),
         ),
