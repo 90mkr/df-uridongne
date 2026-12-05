@@ -5,6 +5,7 @@
 //  ② 단지 앞 버스   (4×1) : 자주 타는 버스(없으면 가장 가까운 정류장) 도착
 //  ③ 버스·지하철 도착 (4×2) : 버스 정류장 + 가까운 역
 //  ④ 내 차 주차     (2×1) : 기둥 사진 (parking/car.dart)
+//  ⑤ 일정          (4×2) : 다가오는 일정 (schedule — sched.list 를 위젯이 바로 읽음)
 //
 // 기능 방은 setWidgetPlan('bus' | 'sub', 값) 으로 위젯에 보일 자료만 넘긴다.
 // 위젯의 ↻ 는 안드로이드가 직접 중간 다리(kDataProxy)로 새로 받는다.
@@ -57,4 +58,11 @@ Future<void> setWidgetPlan(String part, Object? value) async {
   } catch (_) {}
   _paint?.cancel();
   _paint = Timer(const Duration(seconds: 2), () => _ch.invokeMethod('paint').catchError((_) => null));
+}
+
+/// 위젯 다시 그리기만 (자료는 위젯이 바로 읽는 경우 — 일정 등)
+void paintWidgets() {
+  if (kIsWeb) return;
+  _paint?.cancel();
+  _paint = Timer(const Duration(milliseconds: 500), () => _ch.invokeMethod('paint').catchError((_) => null));
 }
