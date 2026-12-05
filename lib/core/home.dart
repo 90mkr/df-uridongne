@@ -492,8 +492,9 @@ class _Header extends StatelessWidget {
                 builder: (context, _, __) {
                   final here = c != null && useHereFor(c!);
                   final town = here ? (areaAt(myPos.value!)?.name ?? '') : '';
-                  return Text(here ? '지금 ${town.isEmpty ? '현재 위치' : town} 기준으로 보는 중' : (c?.isHome == true ? '우리 집' : '우리 단지'),
-                      style: here ? T.tiny.copyWith(color: kBlue, fontWeight: FontWeight.w700) : T.tiny);
+                  // 12-05 대표님: 집 쪽도 글로 「기준으로 보는 중」을 보여 줘 단추를 못 읽어도 알게
+                  return Text(here ? '지금 ${town.isEmpty ? '현재 위치' : town} 기준으로 보는 중' : (c?.isHome == true ? '우리 집 기준으로 보는 중' : '우리 단지 기준으로 보는 중'),
+                      style: T.tiny.copyWith(color: kBlue, fontWeight: FontWeight.w700));
                 },
               ),
               const SizedBox(height: 1),

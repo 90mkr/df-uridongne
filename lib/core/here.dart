@@ -162,22 +162,21 @@ class _BaseSwitchState extends State<BaseSwitch> {
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 180),
                     height: cp ? 22 : 34,
+                    // 12-05 대표님: 「어느 게 선택인지 헷갈린다」 → 고른 쪽만 초록으로 칠함 (바탕은 옅은 회색)
                     decoration: BoxDecoration(
-                      color: on ? Colors.white : Colors.transparent,
+                      color: on ? kBlue : Colors.transparent,
                       borderRadius: BorderRadius.circular(9),
-                      border: on && !cp ? Border.all(color: const Color(0xFFD0F4DF)) : null,
-                      boxShadow: on && !cp ? const [BoxShadow(color: Color(0x1417472B), blurRadius: 8)] : null,
                     ),
                     padding: EdgeInsets.symmetric(horizontal: cp ? 3 : 8),
                     child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Icon(ic, size: cp ? 10 : 15, color: on ? kBlue : Colors.white),
+                      Icon(ic, size: cp ? 10 : 15, color: on ? Colors.white : kSub),
                       SizedBox(width: cp ? 2 : 5),
                       Flexible(
                         child: Text(t,
                             maxLines: 1,
                             softWrap: false,
                             overflow: cp ? TextOverflow.visible : TextOverflow.ellipsis, // 머리 단추는 「…」 없이 고정 (대표님 11-28)
-                            style: TextStyle(fontSize: cp ? 10 : 12.5, fontWeight: on ? FontWeight.w800 : FontWeight.w600, color: on ? (cp ? kBlue : kInk) : Colors.white, letterSpacing: -0.3)),
+                            style: TextStyle(fontSize: cp ? 10 : 12.5, fontWeight: on ? FontWeight.w800 : FontWeight.w600, color: on ? Colors.white : kSub, letterSpacing: -0.3)),
                       ),
                     ]),
                   ),
@@ -199,7 +198,7 @@ class _BaseSwitchState extends State<BaseSwitch> {
             child: Container(
             width: cp ? 112 : 260,
             padding: EdgeInsets.all(cp ? 2 : 3),
-            decoration: BoxDecoration(color: kBlue, borderRadius: BorderRadius.circular(10), boxShadow: cp ? null : const [BoxShadow(color: Color(0x331CAF59), blurRadius: 14)]), // 파란 바탕 + 흰 글씨, 머리 단추는 3분의 2 크기 (대표님 11-28)
+            decoration: BoxDecoration(color: const Color(0xFFF1F3F5), borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFE3E6EA))), // 옅은 회색 바탕 + 고른 쪽만 초록 (대표님 12-05), 머리 단추는 3분의 2 크기 (11-28)
             child: row,
           ),
           );
