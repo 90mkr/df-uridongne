@@ -872,7 +872,27 @@ class _WritePageState extends State<_WritePage> {
           titleSpacing: 0,
           title: Text(widget.nation ? '글쓰기 · 전국톡' : widget.town ? '글쓰기 · 우리 동네' : '글쓰기 · 우리 단지', style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
           actions: [
-            TextButton(onPressed: busy ? null : _send, child: Text(busy ? '올리는 중' : '올리기', style: const TextStyle(color: kBlue, fontWeight: FontWeight.w800, fontSize: 15))),
+            // 12-05 대표님: 글자만 있으니 안 보임 → 녹색 바탕 알약 단추
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: FilledButton.icon(
+                onPressed: busy ? null : _send,
+                style: FilledButton.styleFrom(
+                  backgroundColor: kBlue,
+                  foregroundColor: Colors.white,
+                  disabledBackgroundColor: kBlue.withValues(alpha: 0.5),
+                  disabledForegroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                  minimumSize: const Size(0, 40),
+                  shape: const StadiumBorder(),
+                  elevation: 0,
+                ),
+                icon: busy
+                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    : const Icon(Icons.send_rounded, size: 17),
+                label: Text(busy ? '올리는 중' : '올리기', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+              ),
+            ),
           ],
         ),
         body: ListView(padding: const EdgeInsets.fromLTRB(kPad, 4, kPad, 40), children: [
