@@ -31,6 +31,7 @@ jobs:
         run: |
           flutter create --org kr.designfeel --project-name dongne --platforms ios .
           python3 tool/patch_ios.py "니즈콕"
+          python3 tool/brand.py ios
 
       - name: 앱스토어 키 넣기
         env:
