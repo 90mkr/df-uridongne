@@ -177,9 +177,8 @@ class CarActionActivity : Activity() {
 
     private fun park() {
         if (!granted(Manifest.permission.ACCESS_FINE_LOCATION) && !granted(Manifest.permission.ACCESS_COARSE_LOCATION)) {
-            toast("니즈콕에서 위치 사용을 허용해 주세요")
-            packageManager.getLaunchIntentForPackage(packageName)?.let { startActivity(it) }
-            finish()
+            // 위치 허용 창을 바탕화면 위에 바로 띄움 (12-05 대표님: 허용을 어디서 하는지 몰라서)
+            requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), 7)
             return
         }
         val m = getSystemService(Context.LOCATION_SERVICE) as LocationManager
@@ -261,6 +260,17 @@ class CarActionActivity : Activity() {
             main.postDelayed({ try { if (d.isShowing) d.dismiss() } catch (e: Exception) {} }, 8000)
         } catch (e: Exception) {
             toast("주차 위치를 저장했어요")
+            finish()
+        }
+    }
+
+    override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, res: IntArray) {
+        super.onRequestPermissionsResult(code, perms, res)
+        if (code != 7) return
+        if (res.any { it == PackageManager.PERMISSION_GRANTED }) {
+            park()
+        } else {
+            toast("위치를 허용해야 주차 위치를 저장할 수 있어요")
             finish()
         }
     }
