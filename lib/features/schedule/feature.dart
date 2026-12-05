@@ -374,10 +374,37 @@ class _CalCardState extends State<_CalCard> {
         child: Padding(padding: const EdgeInsets.all(2), child: Icon(i, size: 20, color: kSub)),
       );
 
+  // 일정 한 줄 (그날 일정은 진한 초록 막대, 다가오는 일정은 옅은 막대)
+  Widget _row(Sched s, String sub, bool on) => GestureDetector(
+        onTap: () => _edit(s),
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 9),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(width: 3, height: 30, margin: const EdgeInsets.only(right: 8), decoration: BoxDecoration(color: on ? kBlue : const Color(0xFFCFE6D8), borderRadius: BorderRadius.circular(2))),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(s.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: kInk)),
+                Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: kSub)),
+              ]),
+            ),
+          ]),
+        ),
+      );
+
+  // 다가오는 일정 날짜: 내일 / 12월 9일 (화) · 14:00
+  String _when(Sched s) {
+    final n = s.date.difference(_today()).inDays;
+    final d = n == 1 ? '내일' : (n == 2 ? '모레' : '${s.date.month}월 ${s.date.day}일 (${_wd[s.date.weekday - 1]})');
+    return s.time.isEmpty ? d : '$d · ${s.time}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final list = schedOn(sel);
     final today = _today();
+    // 고른 날 다음부터 다가오는 일정 — 오른쪽 칸이 넘치지 않게 그날 일정과 합쳐 4개까지
+    final room = list.length >= 3 ? 0 : (list.isEmpty ? 3 : 4 - list.length - 1);
+    final more = room <= 0 ? const <Sched>[] : upcomingScheds(sel.add(const Duration(days: 1))).take(room).toList();
     final n = sel.difference(today).inDays;
     final head = n == 0 ? '오늘' : (n == 1 ? '내일' : '${sel.month}월 ${sel.day}일');
     return Container(
@@ -400,7 +427,8 @@ class _CalCardState extends State<_CalCard> {
                 ),
               ]),
               const SizedBox(height: 8),
-              if (list.isEmpty)
+              // 12-05 대표님: 그날 일정이 없으면 늘 비어 보임 → 아래에 다가오는 일정 몇 개
+              if (list.isEmpty && more.isEmpty)
                 Expanded(
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
@@ -411,26 +439,16 @@ class _CalCardState extends State<_CalCard> {
                     ),
                   ),
                 )
-              else
-                ...[
-                    for (final s in list.take(4))
-                      GestureDetector(
-                        onTap: () => _edit(s),
-                        child: Padding(
-                          padding: const EdgeInsets.only(bottom: 9),
-                          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Container(width: 3, height: 30, margin: const EdgeInsets.only(right: 8), decoration: BoxDecoration(color: kBlue, borderRadius: BorderRadius.circular(2))),
-                            Expanded(
-                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                Text(s.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: kInk)),
-                                Text(s.time.isEmpty ? '하루 종일' : s.time, style: const TextStyle(fontSize: 11, color: kSub)),
-                              ]),
-                            ),
-                          ]),
-                        ),
-                      ),
-                    if (list.length > 4) Text('외 ${list.length - 4}개', style: T.tiny),
-                  ],
+              else ...[
+                for (final s in list.take(4)) _row(s, s.time.isEmpty ? '하루 종일' : s.time, true),
+                if (list.length > 4) Text('외 ${list.length - 4}개', style: T.tiny),
+                if (more.isNotEmpty) ...[
+                  if (list.isNotEmpty) const SizedBox(height: 4),
+                  Text(list.isEmpty ? '일정 없음 · 다가오는 일정' : '다가오는 일정', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: kSub)),
+                  const SizedBox(height: 7),
+                  for (final s in more) _row(s, _when(s), false),
+                ],
+              ],
             ]),
           ),
         ]),
