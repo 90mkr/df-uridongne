@@ -13,6 +13,7 @@ import '../../core/theme.dart';
 import '../../core/remote.dart';
 import '../../core/ui.dart';
 import 'api.dart';
+import 'radar_view.dart';
 import 'sky.dart';
 
 class WeatherFeature extends Feature {
@@ -27,7 +28,7 @@ class WeatherFeature extends Feature {
   @override
   int get order => 10;
   @override
-  String get version => '0.4.0';
+  String get version => '0.4.1';
   @override
   bool get ready => true;
   @override
@@ -285,9 +286,15 @@ class _WeatherPageState extends State<_WeatherPage> {
                   if (w!.alert != null) ...[_AlertBar(a: w!.alert!), const SizedBox(height: 14)],
                   _Now(w: w!, c: widget.c),
                   const SizedBox(height: 14),
-                  if (_RainCard.show(w!)) ...[_RainCard(w: w!), const SizedBox(height: 12)],
+                  if (_RainCard.show(w!)) ...[
+                    _RainCard(w: w!),
+                    const SizedBox(height: 12),
+                    RadarCard(c: widget.c, wet: true),
+                    const SizedBox(height: 12),
+                  ],
                   if (w!.hours.isNotEmpty) ...[_HoursCard(hours: _withNow(w!)), const SizedBox(height: 12)],
                   if (w!.days.length > 1) ...[_DaysCard(days: w!.days), const SizedBox(height: 12)],
+                  if (!_RainCard.show(w!)) ...[RadarCard(c: widget.c), const SizedBox(height: 12)],
                   if (w!.dust != null || w!.dustDays.isNotEmpty) ...[_DustCard(d: w!.dust, days: w!.dustDays), const SizedBox(height: 12)],
                   _LifeCard(w: w!),
                   const SizedBox(height: 12),
