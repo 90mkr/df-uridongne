@@ -1,0 +1,34 @@
+[폰 콘솔] Failed to load resource: the server responded with a status of 404 ()
+사진 폰_01_홈
+사진 폰_02_날씨1
+사진 폰_03_날씨2
+사진 폰_04_날씨3
+[폰 콘솔] Failed to load resource: the server responded with a status of 401 (Unauthorized)
+사진 폰_05_날씨4
+사진 폰_06_날씨5
+사진 폰_07_날씨6
+사진 폰_08_날씨7
+사진 폰_09_날씨8
+[폰작은 콘솔] Failed to load resource: the server responded with a status of 404 ()
+사진 폰작은_01_홈
+사진 폰작은_02_날씨1
+사진 폰작은_03_날씨2
+사진 폰작은_04_날씨3
+사진 폰작은_05_날씨4
+[폰작은 콘솔] Failed to load resource: the server responded with a status of 401 (Unauthorized)
+사진 폰작은_06_날씨5
+사진 폰작은_07_날씨6
+사진 폰작은_08_날씨7
+사진 폰작은_09_날씨8
+[탭 콘솔] Failed to load resource: the server responded with a status of 404 ()
+사진 탭_01_홈
+[탭 콘솔] Failed to load resource: net::ERR_TIMED_OUT
+사진 탭_02_날씨1
+사진 탭_03_날씨2
+[탭 콘솔] Failed to load resource: the server responded with a status of 401 (Unauthorized)
+사진 탭_04_날씨3
+사진 탭_05_날씨4
+사진 탭_06_날씨5
+사진 탭_07_날씨6
+사진 탭_08_날씨7
+사진 탭_09_날씨8
