@@ -1571,3 +1571,13 @@ if "SchedWidget" not in s:
     </application>""", 1)
     open(MANIFEST, "w", encoding="utf-8").write(s)
 print("일정 위젯 넣음")
+
+# 휴대폰 자동 백업 끄기 (대표님 12-05: 지웠다 다시 깔면 예전 설정이 되살아나 처음 안내·단지 고르기·위치 안내가 안 나옴)
+# 휴대폰을 바꿨을 때 되살리기는 로그인 백업(settings_sync)이 맡는다.
+s = open(MANIFEST, encoding="utf-8").read()
+if 'android:allowBackup="false"' not in s:
+    if 'xmlns:tools=' not in s:
+        s = s.replace('<manifest xmlns:android="http://schemas.android.com/apk/res/android"', '<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"', 1)
+    s = s.replace("<application", '<application android:allowBackup="false" android:fullBackupContent="false" tools:replace="android:allowBackup"', 1)
+    open(MANIFEST, "w", encoding="utf-8").write(s)
+print("자동 백업 끔")
