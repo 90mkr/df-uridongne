@@ -1,0 +1,22 @@
+name: 아이폰 스토어 자료 올리기
+
+# store/ios/*.png 스크린샷을 앱스토어 커넥트에 올림 (손으로만, 12-06)
+on:
+  workflow_dispatch:
+
+jobs:
+  store:
+    runs-on: ubuntu-latest
+    env:
+      ASC_KEY_ID: NH4872RFG8
+      ASC_ISSUER_ID: d2996bef-c506-4507-bb4b-c41b47adb56d
+    steps:
+      - uses: actions/checkout@v4
+      - name: 스크린샷 올리기
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          printf '%s\n' "$ASC_KEY_P8" > ~/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8
+          pip3 install -q pyjwt cryptography
+          python3 tool/asc_store.py

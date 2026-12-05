@@ -60,7 +60,7 @@ jobs:
             exit 0
           fi
           # 판 번호는 실행 번호로 (테스트플라이트는 같은 번호를 두 번 받지 않음)
-          flutter build ios --release --no-codesign --build-number=${{ github.run_number }} $DEFS
+          flutter build ios --release --no-codesign --build-name=1.0.0 --build-number=${{ github.run_number }} $DEFS
           KEY=~/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8
           pip3 install --break-system-packages -q pyjwt cryptography
           python3 tool/ios_sign.py make
