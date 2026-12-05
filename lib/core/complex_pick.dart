@@ -138,7 +138,7 @@ class _ComplexPickPageState extends State<ComplexPickPage> {
               decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(5), border: Border.all(color: kLine)),
               clipBehavior: Clip.antiAlias,
               child: Row(children: [
-                for (final (i, t) in [(false, '아파트·오피스텔'), (true, '주택·빌라 (단지 아님)')].indexed) ...[
+                for (final (i, t) in [(false, '아파트·오피스텔'), (true, '주택·빌라 (도로명)')].indexed) ...[
                   if (i > 0) const VerticalDivider(width: 1, color: kLine),
                   Expanded(
                     child: InkWell(
