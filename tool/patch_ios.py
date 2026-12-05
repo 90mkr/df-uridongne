@@ -39,6 +39,10 @@ pbx = root / "Runner.xcodeproj" / "project.pbxproj"
 p = pbx.read_text(encoding="utf-8")
 p = re.sub(r"PRODUCT_BUNDLE_IDENTIFIER = kr\.designfeel\.dongne(?!\.RunnerTests)[^;]*;", "PRODUCT_BUNDLE_IDENTIFIER = kr.designfeel.dongne;", p)
 p = re.sub(r"IPHONEOS_DEPLOYMENT_TARGET = [0-9.]+;", "IPHONEOS_DEPLOYMENT_TARGET = 15.0;", p)
+# 애플 팀(개인 가입 Won O Park, 12-05) — 서명은 앱스토어 커넥트 키로 자동
+team = "A3M6NQ79RS"
+if "DEVELOPMENT_TEAM" not in p:
+    p = p.replace("PRODUCT_BUNDLE_IDENTIFIER = kr.designfeel.dongne;", f"PRODUCT_BUNDLE_IDENTIFIER = kr.designfeel.dongne;\n\t\t\t\tDEVELOPMENT_TEAM = {team};\n\t\t\t\tCODE_SIGN_STYLE = Automatic;")
 pbx.write_text(p, encoding="utf-8")
 
 pod = root / "Podfile"
