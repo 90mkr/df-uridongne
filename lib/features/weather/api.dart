@@ -568,6 +568,23 @@ Weather? cachedWeather(Complex c) {
   return _cache['${g.nx}_${g.ny}'];
 }
 
+// 기본 날씨(기온·하늘·미세먼지)만 먼저 — 특보·10일 등 덧붙는 자료는 안 기다림.
+// 12-05: 단지 홈 「지금 우리 단지」는 8초 안에 답해야 해서, 덧붙는 자료를 기다리다 날씨 한마디가 통째로 빠지던 것 고침
+final Map<String, Weather> _early = {};
+Future<Weather?> weatherQuick(Complex c, {Duration wait = const Duration(milliseconds: 6500)}) async {
+  final g = kmaGrid(c.lat, c.lng);
+  final k = '${g.nx}_${g.ny}';
+  final full = weatherFor(c);
+  final end = DateTime.now().add(wait);
+  while (DateTime.now().isBefore(end)) {
+    final done = await full.timeout(const Duration(milliseconds: 300), onTimeout: () => null);
+    if (done != null) return done;
+    final e = _early[k];
+    if (e != null) return e;
+  }
+  return _early[k] ?? _cache[k];
+}
+
 String lastWeatherError = '';
 
 Future<Weather?> _fetchSafe(Complex c) async {
@@ -609,6 +626,8 @@ Future<Weather?> _fetch(Complex c) async {
   if (w == null) return null;
   if (d == null && kIsWeb && w.source == '기상청') d = (await _openMeteo(p))?.dust;
   w.dust = d;
+  final g = kmaGrid(c.lat, c.lng);
+  _early['${g.nx}_${g.ny}'] = w;
   try {
     await _attachExtras(w, c).timeout(const Duration(seconds: 25));
   } catch (e) {

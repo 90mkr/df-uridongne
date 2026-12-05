@@ -44,7 +44,7 @@ class WeatherFeature extends Feature {
   //  특보 > 지금 비·눈 > 곧 비 > 미세먼지 > 강추위·무더위 > 큰 일교차 > 좋은 날 > 기본
   @override
   Future<Brief?> brief(Complex c, DateTime now) async {
-    final w = await weatherFor(c);
+    final w = await weatherQuick(c);
     if (w == null || w.temp == null) return null;
     return weatherBrief(w, now);
   }
