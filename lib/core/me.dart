@@ -10,6 +10,7 @@ import 'fb.dart';
 import 'guide.dart';
 import 'home.dart';
 import 'icons.dart';
+import 'loc_ask.dart';
 import 'theme.dart';
 import 'ui.dart';
 import '../features/board/noti.dart';
@@ -72,6 +73,10 @@ class MeTab extends StatelessWidget {
                       if (c != null) _row('홈 편집', '순서 · 보일 카드', () => openHomeEditFor(context, c)),
                       if (c != null) _row('알림 설정', '게시판 · 댓글', () => Navigator.push(context, MaterialPageRoute(builder: (_) => BoardNotiPage(c: c)))),
                       ValueListenableBuilder<int>(valueListenable: fontStep, builder: (_, __, ___) => _row('글자 크기', fontStepName(), () => pickFontStep(context))),
+                      FutureBuilder<bool>(
+                        future: locationOk(),
+                        builder: (_, snap) => _row('위치 사용', snap.data == true ? '허용됨' : '꺼져 있음 · 켜기', () => turnOnLocation(context)),
+                      ),
                       _row('사용 방법', '처음 안내 · 기능 설명', () => openGuide(context)),
                       _row('오류 신고 · 개선 제안', '적극 반영해 드려요', () => openFeedback(context, area: c?.areaId ?? '')),
                       if (isAdmin) _row('받은 의견 (관리자)', '', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FeedbackAdminPage()))),
