@@ -67,24 +67,7 @@ def main():
     print(f"날씨: 측정소 {len(out)}곳 저장")
 
 
-def fetch_art():
-    """(임시) 생활 지수 입체 그림 받아 두기 — 받은 뒤 앱 그림 폴더로 옮김"""
-    arts = {
-        "tip_laundry.png": "https://d8j0ntlcm91z4.cloudfront.net/user_3Mh8NDdSOu4pV2ngA5DPAqDOygz/hf_20261205_115947_e04bbb86-5f62-4f6c-94e7-e37321b8bf98.png",
-        "tip_car.png": "https://d8j0ntlcm91z4.cloudfront.net/user_3Mh8NDdSOu4pV2ngA5DPAqDOygz/hf_20261205_115947_28c722ea-fac1-49db-b201-0af9d56b47b3.png",
-    }
-    os.makedirs(os.path.join(OUT, "art"), exist_ok=True)
-    for name, url in arts.items():
-        try:
-            with urllib.request.urlopen(url, timeout=30) as r:
-                open(os.path.join(OUT, "art", name), "wb").write(r.read())
-            print("[그림]", name)
-        except Exception as e:
-            print("[그림] 실패", name, e)
-
-
 if __name__ == "__main__":
-    fetch_art()
     try:
         main()
     except Exception as e:  # 실패해도 다른 기능은 계속
