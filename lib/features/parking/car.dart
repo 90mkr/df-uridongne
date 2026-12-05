@@ -5,8 +5,10 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/here.dart';
 import '../../core/data.dart';
@@ -91,7 +93,33 @@ Future<MyCar?> loadCar() async {
     if (ph != null && ph.isNotEmpty) carPhoto.value = base64Decode(ph);
   } catch (_) {}
   _watch();
+  // 바탕화면 위젯으로 저장한 것은 앱이 꺼져 있는 동안 바뀌므로, 앱으로 돌아올 때마다 다시 읽음 (12-05)
+  if (!kIsWeb) _life ??= AppLifecycleListener(onResume: _reloadCar);
   return myCar.value;
+}
+
+AppLifecycleListener? _life;
+
+Future<void> _reloadCar() async {
+  try {
+    final sp = await SharedPreferences.getInstance();
+    await sp.reload();
+    final s = sp.getString('parking.car');
+    final c = (s == null || s.isEmpty) ? null : MyCar.fromJson(jsonDecode(s));
+    final old = myCar.value;
+    if (c?.at != old?.at || c?.memo != old?.memo || c?.lat != old?.lat) {
+      myCar.value = c;
+      final ph = sp.getString('parking.carPhoto');
+      carPhoto.value = (ph == null || ph.isEmpty) ? null : base64Decode(ph);
+      _watch();
+    }
+  } catch (_) {}
+}
+
+// 바탕화면 위젯 「내 차 주차」 다시 그리기 (안드로이드만)
+void _widgetRefresh() {
+  if (kIsWeb) return;
+  const MethodChannel('dongne/widget').invokeMethod('refresh').catchError((_) => null);
 }
 
 Future<void> saveCar(MyCar? c) async {
@@ -99,6 +127,7 @@ Future<void> saveCar(MyCar? c) async {
   if (c == null) await saveCarPhoto(null);
   await prefSet('parking.car', c == null ? '' : jsonEncode(c.toJson()));
   _watch();
+  _widgetRefresh();
 }
 
 // 무료 시간 끝나기 10분 전 알림 — 지금은 앱이 켜져 있는 동안만 (휴대폰 알림 공용 부품은 본부에 요청)
