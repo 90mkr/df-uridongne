@@ -226,6 +226,7 @@ jobs:
         run: |
           flutter create --org kr.designfeel --project-name dongne --platforms android,ios,web .
           python3 tool/patch_android.py "니즈콕"
+          python3 tool/patch_widget.py
           python3 tool/brand.py android web
 
       - name: 앱 서명 키 넣기

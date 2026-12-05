@@ -1,0 +1,32 @@
+name: 안드로이드 점검
+
+# check-android 갈래에 올리면 안드로이드 설치 파일까지 실제로 만들어 본다 (배포 안 함)
+#  — 바탕화면 위젯처럼 안드로이드 쪽(코틀린) 코드를 고쳤을 때 main 제작이 깨지지 않게 먼저 확인 (12-05)
+on:
+  push:
+    branches: [ check-android ]
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: 만들기
+        env:
+          ONLY_ARM64: '1'
+        run: |
+          flutter create --org kr.designfeel --project-name dongne --platforms android,web . > /dev/null
+          python3 tool/patch_android.py "니즈콕"
+          python3 tool/patch_widget.py
+          python3 tool/brand.py android web
+          flutter pub get > /dev/null
+          flutter build apk --debug --target-platform android-arm64
