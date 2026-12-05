@@ -41,7 +41,7 @@ if ('serviceWorker' in navigator) {
   function fit() {
     var ph = document.getElementById('nk-phone');
     if (!ph) return;
-    var h = Math.min(860, window.innerHeight - 64);
+    var h = Math.min(860, window.innerHeight - 72);
     var s = Math.max(0.6, h / 860);
     ph.style.transform = 'scale(' + s + ')';
     document.getElementById('nk-phone-wrap').style.width = Math.round(412 * s) + 'px';
@@ -49,16 +49,16 @@ if ('serviceWorker' in navigator) {
   }
 
   function landing() {
-    var A = 'assets/assets/art/';
+    var A = 'assets/assets/icons/';
     var feats = [
-      ['wx_sun_cloud.png', '날씨·미세먼지'],
+      ['weather.png', '날씨·미세먼지'],
       ['bus.png', '단지 앞 버스'],
-      ['tg_plastic.png', '분리수거 요일'],
+      ['recycle.png', '분리수거 요일'],
       ['pharm.png', '문 연 약국'],
-      ['gas_pump.png', '싼 주유소'],
+      ['parking.png', '공영주차장'],
       ['deals.png', '단지 실거래'],
-      ['sp_paw.png', '반려동물'],
-      ['tip_umbrella.png', '생활 지수']
+      ['toilet.png', '가까운 화장실'],
+      ['pet.png', '반려동물']
     ];
     var icons = feats.map(function (f) {
       return '<li><img src="' + A + f[0] + '" alt=""><span>' + f[1] + '</span></li>';
@@ -87,7 +87,7 @@ if ('serviceWorker' in navigator) {
       '#nk ul{list-style:none;padding:0;margin:44px 0 0;display:grid;grid-template-columns:repeat(4,1fr);gap:22px 10px;max-width:470px;}' +
       '#nk li{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px;color:#4A4E57;letter-spacing:-.3px;transition:transform .25s;}' +
       '#nk li:hover{transform:translateY(-4px);}' +
-      '#nk li img{width:56px;height:56px;object-fit:contain;}' +
+      '#nk li img{width:52px;height:52px;object-fit:contain;}' +
       '#nk .more{margin:18px 0 0;font-size:13px;color:#9A9EA8;}' +
       '#nk .store{display:flex;gap:10px;margin-top:44px;}' +
       '#nk .store a,#nk .store span{display:inline-flex;align-items:center;gap:10px;height:54px;padding:0 24px;border-radius:12px;' +
@@ -104,7 +104,6 @@ if ('serviceWorker' in navigator) {
       '#nk-phone{position:absolute;left:0;top:0;width:412px;height:860px;transform-origin:0 0;box-sizing:border-box;' +
       'background:#111214;border-radius:62px;padding:13px;' +
       'box-shadow:0 0 0 2px #2A2C31,0 30px 80px rgba(20,41,29,.18),0 8px 24px rgba(0,0,0,.10);}' +
-      '#nk-phone:before{content:"";position:absolute;left:50%;top:24px;width:108px;height:30px;margin-left:-54px;border-radius:20px;background:#000;z-index:2;}' +
       '#nk-phone iframe{display:block;width:100%;height:100%;border:0;border-radius:50px;background:#fff;}' +
       '#nk .hint{position:absolute;left:0;right:0;bottom:-34px;text-align:center;font-size:12px;color:#A3A7B0;white-space:nowrap;}' +
       '@media (max-width:1120px){#nk h1 .l{font-size:42px}#nk h1 .b{font-size:58px}#nk .in{padding:32px 40px;gap:36px}}' +
@@ -131,8 +130,7 @@ if ('serviceWorker' in navigator) {
         '</div>' +
         '<p class="foot">© 디자인필<a href="policy/privacy.html" target="_blank">개인정보처리방침</a><a href="policy/terms.html" target="_blank">이용약관</a></p>' +
       '</div>' +
-      '<div id="nk-phone-wrap"><div id="nk-phone"><iframe src="' + src + '" title="니즈콕 앱 화면" allow="geolocation; clipboard-write"></iframe></div>' +
-        '<div class="hint">마우스로 바로 눌러 볼 수 있어요</div></div>' +
+      '<div id="nk-phone-wrap"><div id="nk-phone"><iframe src="' + src + '" title="니즈콕 앱 화면" allow="geolocation; clipboard-write"></iframe></div>' + '</div>' +
     '</div>';
 
     var st = document.createElement('style');
