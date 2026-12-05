@@ -7,6 +7,8 @@ import 'package:quick_actions/quick_actions.dart';
 
 import '../features/registry.dart';
 import '../features/bus/go_page.dart' show GoPage;
+import '../features/parking/car.dart' show parkHere;
+import '../features/parking/data.dart' show lotsNear;
 import 'complex_pick.dart';
 import 'data.dart';
 import 'fb.dart';
@@ -106,6 +108,13 @@ class _ShellState extends State<Shell> {
     nav.popUntil((r) => r.isFirst);
     if (id == 'go') {
       nav.push(MaterialPageRoute(builder: (_) => GoPage(c: c)));
+      return;
+    }
+    // 바로가기 위젯 「내 차」 → 앱 「여기 세웠어요」 창 바로 (대표님 12-05)
+    if (id == 'car') {
+      lotsNear(c.pos, km: 2).then((lots) {
+        if (mounted) parkHere(context, lots);
+      });
       return;
     }
     final f = featureById(id);

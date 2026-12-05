@@ -43,9 +43,13 @@ class BusFeature extends Feature {
   @override
   Widget page(BuildContext context, Complex c) => BusPage(complex: c);
 
-  // 「지금 우리 단지」 카드: 출퇴근 시간에 높게, 곧 오는 버스 두 대
+  // 「지금 우리 단지」 카드: 12-05 대표님 「버스는 거기서 빼야 함」 — 버스는 아래 「단지 앞 버스」 카드가 따로 있어 겹침.
+  //  (다시 넣으려면 아래 _brief 를 brief 로 되돌리면 됨 · 날씨 방이 대표님 지시로 한 줄만 바꿈)
   @override
-  Future<Brief?> brief(Complex c, DateTime now) async {
+  Future<Brief?> brief(Complex c, DateTime now) async => null;
+
+  // ignore: unused_element
+  Future<Brief?> _brief(Complex c, DateTime now) async {
     final stops = await stopsFor(c);
     if (stops.isEmpty) return null;
     final arr = await arrivals(stops.first);
@@ -329,12 +333,16 @@ class _Row extends StatelessWidget {
           child: Text(n == null ? a.leftText : '${a.leftText} · 다음 ${n.minsText}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: Color(0xFF4A5468))),
         ),
         // 도착 시간: 옅은 녹색 알약 + 버스 아이콘
+        // 12-05 대표님: 도착 시간 알약은 「3분 전」·「12분 전」·「곧 도착」 모두 같은 폭
         Container(
-          padding: const EdgeInsets.fromLTRB(9, 3, 10, 3),
+          width: 70,
+          alignment: Alignment.center,
+          padding: const EdgeInsets.fromLTRB(6, 3, 6, 3),
           decoration: BoxDecoration(color: hot ? kBlue : const Color(0xFFF2F5F3), borderRadius: BorderRadius.circular(5)),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Text(_ago(a.minsText), style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, letterSpacing: -0.4, color: hot ? Colors.white : kInk)),
-          ]),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(_ago(a.minsText), maxLines: 1, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, letterSpacing: -0.4, fontFeatures: const [FontFeature.tabularFigures()], color: hot ? Colors.white : kInk)),
+          ),
         ),
       ]),
     );
@@ -363,11 +371,14 @@ class _FavRow extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         Container(
-          padding: EdgeInsets.fromLTRB(hot ? 11 : 9, hot ? 5 : 3, hot ? 12 : 10, hot ? 5 : 3),
+          width: hot ? 84 : 70, // 12-05 대표님: 도착 시간 알약 같은 폭
+          alignment: Alignment.center,
+          padding: EdgeInsets.symmetric(horizontal: 6, vertical: hot ? 5 : 3),
           decoration: BoxDecoration(color: hot && a != null ? kBlue : const Color(0xFFF2F5F3), borderRadius: BorderRadius.circular(5)),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Text(a == null ? '–' : _ago(a!.minsText), style: TextStyle(fontSize: hot && a != null ? 17 : 13.5, fontWeight: FontWeight.w800, letterSpacing: -0.4, color: hot && a != null ? Colors.white : kInk)),
-          ]),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(a == null ? '–' : _ago(a!.minsText), maxLines: 1, style: TextStyle(fontSize: hot && a != null ? 17 : 13.5, fontWeight: FontWeight.w800, letterSpacing: -0.4, fontFeatures: const [FontFeature.tabularFigures()], color: hot && a != null ? Colors.white : kInk)),
+          ),
         ),
       ]),
     );

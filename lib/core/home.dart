@@ -713,7 +713,7 @@ class _TodayHeroState extends State<TodayHero> {
     final greet = h < 6 ? '늦은 밤이에요' : h < 11 ? '좋은 아침이에요' : h < 17 ? '좋은 오후예요' : '편안한 저녁이에요';
     final bare = widget.bare;
     return Container(
-      height: bare ? 120 : 168, // 12-05 대표님: 아래 카드와 간격이 두 배 → 줄임
+      height: bare ? 130 : 168, // 12-05 대표님: 아래 카드와 간격이 두 배 → 줄임 / 바탕형(bare)은 아래 글과 상자가 붙어 10 늘림 (12-05 저녁)
       decoration: bare
           ? null
           : BoxDecoration(

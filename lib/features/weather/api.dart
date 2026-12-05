@@ -97,6 +97,8 @@ class Weather {
   int? uv; // 오늘 자외선 지수 최고
   int? freeze; // 동파 가능 지수 (25 낮음 ~ 100 매우높음)
   List<DustDay> dustDays = []; // 요일별 미세먼지 예보
+  double? vsYesterday; // 어제 같은 시각보다 몇 도 높은지 (- 면 낮음)
+  bool fine = false; // 앞 6시간을 초단기예보(1시간 단위)로 다듬었는지
   Weather({
     this.temp,
     this.sky = Sky.clear,
@@ -241,13 +243,21 @@ Future<Weather?> _kma(LatLng p) async {
   // 오늘 최저·최고는 새벽 2시 발표에만 다 들어 있어 따로 받는다
   final needEarly = now.hour >= 3 && !(fb.date == _ymd(now) && fb.time == '0200');
 
+  // 어제: 실황은 「최근 1일」만 주므로 23시간 전(= 어제 한 시간 뒤) 실황을 받아, 오늘 같은 시각(초단기예보)과 비교
+  final yt = nt.subtract(const Duration(hours: 23));
+  // 초단기예보: 매시 30분 발표, 앞 6시간을 1시간 단위로 (45분쯤 나옴)
+  final ut = now.subtract(const Duration(minutes: 45));
   final res = await Future.wait([
     _get(q('getUltraSrtNcst', _ymd(nt), '${_2(nt.hour)}00', 20)),
     _get(q('getVilageFcst', fb.date, fb.time, 1000)),
+    _get(q('getUltraSrtNcst', _ymd(yt), '${_2(yt.hour)}00', 20)),
+    _get(q('getUltraSrtFcst', _ymd(ut), '${_2(ut.hour)}30', 60)),
     if (needEarly) _get(q('getVilageFcst', _ymd(now), '0200', 1000)),
   ]);
   final ncst = _items(res[0]);
   final fc = _items(res[1]);
+  final yest = <String, double?>{for (final x in _items(res[2])) '${x['category']}': _num(x['obsrValue'])};
+  final ultra = _items(res[3]);
   if (ncst.isEmpty && fc.isEmpty) return null;
 
   // 지금
@@ -262,7 +272,7 @@ Future<Weather?> _kma(LatLng p) async {
     }
   }
 
-  if (res.length > 2) put(_items(res[2])); // 새벽 발표 먼저, 최신 발표가 덮게
+  if (res.length > 4) put(_items(res[4])); // 새벽 발표 먼저, 최신 발표가 덮게
   put(fc);
 
   DateTime parse(String k) => DateTime(int.parse(k.substring(0, 4)), int.parse(k.substring(4, 6)), int.parse(k.substring(6, 8)), int.parse(k.substring(8, 10)));
@@ -299,7 +309,39 @@ Future<Weather?> _kma(LatLng p) async {
     d.min ??= ts.reduce(math.min);
     d.max ??= ts.reduce(math.max);
   }
-  final dl = days.values.where((d) => !d.date.isBefore(DateTime(now.year, now.month, now.day))).take(3).toList();
+  final dl = days.values.where((d) => !d.date.isBefore(DateTime(now.year, now.month, now.day))).take(4).toList(); // 12-05: 단기예보는 글피(+3일)까지 줌
+
+  // 앞 6시간은 초단기예보(1시간 단위, 더 정확)로 덮기 — 기온·하늘·비 모양·강수량
+  final us = <String, Map<String, String>>{};
+  for (final x in ultra) {
+    (us['${x['fcstDate']}${x['fcstTime']}'] ??= {})['${x['category']}'] = '${x['fcstValue']}';
+  }
+  var fine = false;
+  for (var i = 0; i < hours.length; i++) {
+    final h = hours[i];
+    final u = us['${_ymd(h.t)}${_2(h.t.hour)}00'];
+    if (u == null) continue;
+    fine = true;
+    final rn = u['RN1'] ?? '';
+    final pty = int.tryParse(u['PTY'] ?? '');
+    hours[i] = Hour(h.t,
+        temp: _num(u['T1H']) ?? h.temp,
+        sky: _sky(int.tryParse(u['SKY'] ?? '') ?? (h.sky == Sky.clear ? 1 : 3), pty ?? 0),
+        pop: (pty ?? 0) > 0 ? math.max(h.pop ?? 0, 80) : h.pop,
+        rain: rn.contains('없음') ? '' : rn,
+        hum: int.tryParse(u['REH'] ?? '') ?? h.hum,
+        wind: _num(u['WSD']) ?? h.wind);
+  }
+
+  // 어제와 비교 (어제 H+1시 실황 vs 오늘 H+1시 초단기예보, 없으면 단기예보)
+  double? vsY;
+  final yT = yest['T1H'];
+  if (yT != null) {
+    final at = DateTime(yt.year, yt.month, yt.day, yt.hour).add(const Duration(days: 1));
+    final u = us['${_ymd(at)}${_2(at.hour)}00'];
+    final tT = _num(u?['T1H']) ?? hours.where((h) => h.t == at).firstOrNull?.temp;
+    if (tT != null) vsY = tT - yT;
+  }
 
   final first = hours.isEmpty ? null : hours.first;
   final ptyNow = n['PTY']?.round() ?? 0;
@@ -315,7 +357,9 @@ Future<Weather?> _kma(LatLng p) async {
     hours: hours,
     days: dl,
     at: now,
-  );
+  )
+    ..vsYesterday = vsY
+    ..fine = fine;
 }
 
 // ---------------- 에어코리아 ----------------

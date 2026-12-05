@@ -272,8 +272,10 @@ Future<List<Day>> _omDays(LatLng p) async {
 // ---------------- 붙이기 ----------------
 
 Future<void> _attachExtras(Weather w, Complex c) async {
-  final sido = _sidoShort(c.area?.sido ?? '');
-  final gu = c.area?.gu ?? '';
+  // 12-05: 지역(area)이 없는 단지(주택·빌라 등)는 주소 앞머리로 시·도를 잡음 — 이게 비면 중기예보·특보가 통째로 빠짐
+  final ws = c.addr.trim().split(RegExp(r'\s+'));
+  final sido = _sidoShort((c.area?.sido ?? '').isNotEmpty ? c.area!.sido : ws.first);
+  final gu = (c.area?.gu ?? '').isNotEmpty ? c.area!.gu : (ws.length > 1 ? ws[1] : '');
   final r = await Future.wait<Object?>([
     _mid(sido),
     _alert(sido, gu),
@@ -289,8 +291,9 @@ Future<void> _attachExtras(Weather w, Complex c) async {
   if (w.days.length < 10) {
     final om = await _omDays(c.pos);
     final have2 = {for (final d in w.days) _ymd(d.date)};
-    final last = w.days.isEmpty ? DateTime(2000) : w.days.last.date;
-    w.days = [...w.days, ...om.where((d) => !have2.contains(_ymd(d.date)) && d.date.isAfter(last))]..sort((a, b) => a.date.compareTo(b.date));
+    // 빈 날(단기와 중기 사이 하루 등)도 채움
+    final first = w.days.isEmpty ? DateTime(2000) : w.days.first.date;
+    w.days = [...w.days, ...om.where((d) => !have2.contains(_ymd(d.date)) && !d.date.isBefore(first))]..sort((a, b) => a.date.compareTo(b.date));
   }
   if (w.days.length > 10) w.days = w.days.take(10).toList();
   w.alert = r[1] as Alert?;

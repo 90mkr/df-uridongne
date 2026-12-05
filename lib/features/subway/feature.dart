@@ -229,7 +229,7 @@ class StationPeanut extends StatelessWidget {
                   child: Row(children: [
                     Expanded(child: Text(dest, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: narrow ? 12 : 13, color: const Color(0xFF3F4756)))),
                     const SizedBox(width: 6),
-                    Text(d.mins <= 1 ? '곧 도착' : d.minsText, style: TextStyle(fontSize: narrow ? 13 : 14, fontWeight: FontWeight.w800, color: const Color(0xFFE5484D))),
+                    SizedBox(width: narrow ? 48 : 54, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: Text(d.mins <= 1 ? '곧 도착' : d.minsText, maxLines: 1, style: TextStyle(fontSize: narrow ? 13 : 14, fontWeight: FontWeight.w800, fontFeatures: const [FontFeature.tabularFigures()], color: const Color(0xFFE5484D))))), // 12-05 대표님: 도착 시간 같은 폭
                   ]),
                 ),
           ]),
