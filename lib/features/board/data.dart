@@ -98,7 +98,7 @@ Future<void> setMyDong(Complex c, String d) => prefSet('board.dong.${c.id}', d);
 
 // ---------------- 공감 (감정 아이콘) ----------------
 // (id, 이름, 그림) — 멍냥 소통방 감정 그림을 함께 씀
-const kReacts = [('like', '좋아요', 'pet_emo_d_love'), ('lol', '웃겨요', 'pet_emo_c_lol'), ('wow', '놀라워요', 'pet_emo_d_wow'), ('sad', '슬퍼요', 'pet_emo_c_sad'), ('cheer', '응원해요', 'pet_emo_d_party')];
+const kReacts = [('like', '좋아요', 'rx_love'), ('lol', '웃겨요', 'rx_lol'), ('wow', '놀라워요', 'rx_wow'), ('sad', '슬퍼요', 'rx_sad'), ('cheer', '응원해요', 'rx_cheer')]; // 12-05 대표님: 반려동물 그림은 감정이 안 보여 → 만화식 표정 얼굴
 
 class Comment {
   final String id, body, uid, name;
