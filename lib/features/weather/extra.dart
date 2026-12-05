@@ -241,6 +241,34 @@ Future<List<DustDay>> _dustDays(String sido) async {
   }) ?? const [];
 }
 
+// ---------------- 10일 예보 채우기 (Open-Meteo, 열쇠 없음) ----------------
+
+Future<List<Day>> _omDays(LatLng p) async {
+  final lat = p.latitude.toStringAsFixed(2), lng = p.longitude.toStringAsFixed(2);
+  return await _memo<List<Day>>('om10_${lat}_$lng', const Duration(hours: 3), () async {
+    final j = await _get('https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lng&timezone=Asia%2FSeoul&forecast_days=10'
+        '&daily=weather_code,temperature_2m_min,temperature_2m_max,precipitation_probability_max');
+    if (j is! Map || j['daily'] is! Map) return null;
+    final d = j['daily'] as Map;
+    final t = (d['time'] as List?) ?? const [];
+    final out = <Day>[];
+    for (var i = 0; i < t.length; i++) {
+      final dt = DateTime.parse('${t[i]}');
+      final sky = _wmo(((d['weather_code'] as List?)?[i] as num?)?.toInt());
+      final pop = ((d['precipitation_probability_max'] as List?)?[i] as num?)?.round() ?? 0;
+      out.add(Day(DateTime(dt.year, dt.month, dt.day))
+        ..mid = true
+        ..am = sky
+        ..pm = sky
+        ..popAm = pop
+        ..popPm = pop
+        ..min = ((d['temperature_2m_min'] as List?)?[i] as num?)?.toDouble()
+        ..max = ((d['temperature_2m_max'] as List?)?[i] as num?)?.toDouble());
+    }
+    return out.isEmpty ? null : out;
+  }) ?? const [];
+}
+
 // ---------------- 붙이기 ----------------
 
 Future<void> _attachExtras(Weather w, Complex c) async {
@@ -257,6 +285,13 @@ Future<void> _attachExtras(Weather w, Complex c) async {
   final have = {for (final d in w.days) _ymd(d.date)};
   w.days = [...w.days, ...mid.where((d) => !have.contains(_ymd(d.date)) && d.date.isAfter(w.days.isEmpty ? DateTime(2000) : w.days.last.date))]
     ..sort((a, b) => a.date.compareTo(b.date));
+  // 기상청 중기예보가 비어 3일만 보이던 문제 (대표님 12-05): 모자란 날은 Open-Meteo 일별 예보로 10일까지 채움
+  if (w.days.length < 10) {
+    final om = await _omDays(c.pos);
+    final have2 = {for (final d in w.days) _ymd(d.date)};
+    final last = w.days.isEmpty ? DateTime(2000) : w.days.last.date;
+    w.days = [...w.days, ...om.where((d) => !have2.contains(_ymd(d.date)) && d.date.isAfter(last))]..sort((a, b) => a.date.compareTo(b.date));
+  }
   if (w.days.length > 10) w.days = w.days.take(10).toList();
   w.alert = r[1] as Alert?;
   w.uv = r[2] as int?;
