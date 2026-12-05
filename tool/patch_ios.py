@@ -29,6 +29,9 @@ put("ITSAppUsesNonExemptEncryption", "", "false")
 put("LSApplicationQueriesSchemes", "", "array")  # 아래에서 채움
 s = s.replace("<key>LSApplicationQueriesSchemes</key>\n\t<array/>",
               "<key>LSApplicationQueriesSchemes</key>\n\t<array>\n\t\t<string>tel</string>\n\t\t<string>kakaomap</string>\n\t\t<string>nmap</string>\n\t\t<string>tmap</string>\n\t</array>")
+# 구글·카카오·애플 로그인(파이어베이스 웹 로그인 창)이 앱으로 돌아오는 주소 — 파이어베이스 아이폰 앱 ID를 바꾼 꼴
+if "CFBundleURLTypes" not in s:
+    s = s.replace("<dict>", "<dict>\n\t<key>CFBundleURLTypes</key>\n\t<array>\n\t\t<dict>\n\t\t\t<key>CFBundleURLSchemes</key>\n\t\t\t<array>\n\t\t\t\t<string>app-1-233879188710-ios-545ef5e2da4ce81385f727</string>\n\t\t\t</array>\n\t\t</dict>\n\t</array>", 1)
 plist.write_text(s, encoding="utf-8")
 
 # 묶음 이름 + 최소 버전
