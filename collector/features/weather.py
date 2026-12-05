@@ -79,14 +79,9 @@ def probe():
             return f"실패 {e}"
     base = "https://apis.data.go.kr/1360000"
     k = urllib.parse.quote(KEY, safe="") if "%" not in KEY else KEY
-    for hrs in (24, 23):
-        t = now - timedelta(hours=hrs, minutes=45)
-        print(f"[점검] 실황 {hrs}시간 전:", get(f"{base}/VilageFcstInfoService_2.0/getUltraSrtNcst?serviceKey={k}&pageNo=1&numOfRows=20&dataType=JSON&base_date={t:%Y%m%d}&base_time={t:%H}00&nx=60&ny=127", 600))
-    t = now - timedelta(minutes=45)
-    print("[점검] 초단기예보:", get(f"{base}/VilageFcstInfoService_2.0/getUltraSrtFcst?serviceKey={k}&pageNo=1&numOfRows=60&dataType=JSON&base_date={t:%Y%m%d}&base_time={t:%H}30&nx=60&ny=127", 400))
-    print("[점검] 레이더:", get(f"{base}/RadarImgInfoService/getCmpImg?serviceKey={k}&pageNo=1&numOfRows=10&dataType=JSON&data=CMP_WRC&time={now:%Y%m%d}", 900))
-    print("[점검] 위성:", get(f"{base}/SatlitImgInfoService/getInsightSatlit?serviceKey={k}&pageNo=1&numOfRows=10&dataType=JSON&sat=G2&data=ir105&area=ko&time={now:%Y%m%d}", 300))
-    print("[점검] 레인뷰어:", get("https://api.rainviewer.com/public/weather-maps.json", 900))
+    fc = now.replace(hour=18 if now.hour >= 18 else 6, minute=0)
+    for op, reg in (("getMidLandFcst", "11B00000"), ("getMidTa", "11B10101")):
+        print(f"[점검] 중기 {op}:", get(f"{base}/MidFcstInfoService/{op}?serviceKey={k}&pageNo=1&numOfRows=10&dataType=JSON&regId={reg}&tmFc={fc:%Y%m%d%H}00", 1500))
 
 
 if __name__ == "__main__":
