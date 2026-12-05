@@ -13,6 +13,7 @@ import 'fb.dart';
 import 'feature.dart';
 import 'home.dart';
 import 'home_widget.dart';
+import 'loc_ask.dart';
 import 'here.dart';
 import 'home_layout.dart';
 import 'map_tab.dart';
@@ -91,7 +92,9 @@ class _ShellState extends State<Shell> {
     // 처음 설치하고 켜면 1·2·3단계 안내 → 그다음 우리 단지 고르기 (대표님 11-27)
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await showIntroIfNew(context);
-      if (mounted && complex.value == null) pickComplex(context, first: true);
+      if (mounted && complex.value == null) await pickComplex(context, first: true);
+      // 위치는 처음 한 번 이유를 보여 주고 바로 허용 창 (대표님 12-05: 허용하라는데 설명도 방법도 없음)
+      if (mounted) await askLocationOnce(context);
     });
   }
 
