@@ -67,7 +67,33 @@ def main():
     print(f"날씨: 측정소 {len(out)}곳 저장")
 
 
+def probe():
+    """(임시) 새 기능에 쓸 서비스가 열려 있는지 확인해 기록만 남긴다."""
+    now = datetime.now(KST)
+    def get(url, n=300):
+        try:
+            with urllib.request.urlopen(url, timeout=20) as r:
+                b = r.read()
+                return f"{r.status} {len(b)}B {b[:n].decode('utf-8', 'replace')}"
+        except Exception as e:
+            return f"실패 {e}"
+    base = "https://apis.data.go.kr/1360000"
+    k = urllib.parse.quote(KEY, safe="") if "%" not in KEY else KEY
+    for hrs in (24, 23):
+        t = now - timedelta(hours=hrs, minutes=45)
+        print(f"[점검] 실황 {hrs}시간 전:", get(f"{base}/VilageFcstInfoService_2.0/getUltraSrtNcst?serviceKey={k}&pageNo=1&numOfRows=20&dataType=JSON&base_date={t:%Y%m%d}&base_time={t:%H}00&nx=60&ny=127", 600))
+    t = now - timedelta(minutes=45)
+    print("[점검] 초단기예보:", get(f"{base}/VilageFcstInfoService_2.0/getUltraSrtFcst?serviceKey={k}&pageNo=1&numOfRows=60&dataType=JSON&base_date={t:%Y%m%d}&base_time={t:%H}30&nx=60&ny=127", 400))
+    print("[점검] 레이더:", get(f"{base}/RadarImgInfoService/getCmpImg?serviceKey={k}&pageNo=1&numOfRows=10&dataType=JSON&data=CMP_WRC&time={now:%Y%m%d}", 900))
+    print("[점검] 위성:", get(f"{base}/SatlitImgInfoService/getInsightSatlit?serviceKey={k}&pageNo=1&numOfRows=10&dataType=JSON&sat=G2&data=ir105&area=ko&time={now:%Y%m%d}", 300))
+    print("[점검] 레인뷰어:", get("https://api.rainviewer.com/public/weather-maps.json", 900))
+
+
 if __name__ == "__main__":
+    try:
+        probe()
+    except Exception as e:
+        print("[점검] 실패", e)
     try:
         main()
     except Exception as e:  # 실패해도 다른 기능은 계속
