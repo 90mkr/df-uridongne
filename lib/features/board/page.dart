@@ -1,5 +1,6 @@
 // 우리 단지 게시판 화면: 위 분류 칸 · 한 줄 목록(사진 없이) · 글쓰기 · 글 보기(사진·댓글)
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
@@ -122,7 +123,7 @@ class _BoardPageState extends State<BoardPage> {
           IconButton(tooltip: '내 프로필 그림', icon: const _MyAvatar(size: 28), onPressed: () => pickAvatar(context)),
           IconButton(
             tooltip: '알림 설정',
-            icon: const Icon(Icons.notifications_none_rounded),
+            icon: const _RingBell(size: 30), // 12-05 대표님: 홈과 같은 입체 종
             onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BoardNotiPage(c: widget.c))),
           ),
         ],
@@ -960,5 +961,38 @@ class _WritePageState extends State<_WritePage> {
             ]),
           ),
         ]),
+      );
+}
+
+
+// 홈 맨 위와 같은 입체 종 — 5초마다 한 번 「따르릉」 좌우로 떨림 (12-05 대표님: 홈과 다르다고)
+class _RingBell extends StatefulWidget {
+  final double size;
+  const _RingBell({required this.size});
+  @override
+  State<_RingBell> createState() => _RingBellState();
+}
+
+class _RingBellState extends State<_RingBell> with SingleTickerProviderStateMixin {
+  late final AnimationController a = AnimationController(vsync: this, duration: const Duration(milliseconds: 5000))..repeat();
+  @override
+  void dispose() {
+    a.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: a,
+        builder: (_, child) {
+          final t = a.value * 5000;
+          var ang = 0.0;
+          if (t < 900) {
+            final k = t / 900;
+            ang = math.sin(k * math.pi * 9) * 0.38 * (1 - k);
+          }
+          return Transform.rotate(angle: ang, alignment: const Alignment(0, -0.85), child: child);
+        },
+        child: Image.asset('assets/art/tip_bell.png', width: widget.size, height: widget.size, filterQuality: FilterQuality.medium),
       );
 }
