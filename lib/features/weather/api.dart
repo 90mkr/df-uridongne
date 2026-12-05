@@ -247,7 +247,8 @@ Future<Weather?> _kma(LatLng p) async {
   final needEarly = now.hour >= 3 && !(fb.date == _ymd(now) && fb.time == '0200');
 
   // 어제: 실황은 「최근 1일」만 주므로 23시간 전(= 어제 한 시간 뒤) 실황을 받아, 오늘 같은 시각(초단기예보)과 비교
-  final yt = nt.subtract(const Duration(hours: 23));
+  // (12-05 고침: 「최근 24시간」 안이어야 해서, 지금이 20:42면 어제 21:00 실황 ↔ 오늘 21:00 예보로 비교)
+  final yt = DateTime(now.year, now.month, now.day, now.hour).add(const Duration(hours: 1)).subtract(const Duration(days: 1));
   // 초단기예보: 매시 30분 발표, 앞 6시간을 1시간 단위로 (45분쯤 나옴)
   final ut = now.subtract(const Duration(minutes: 45));
   final res = await Future.wait([

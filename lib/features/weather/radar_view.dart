@@ -344,7 +344,7 @@ class _WebRaw extends StatelessWidget {
   Widget build(BuildContext context) {
     final (px, py) = radarPx(me.latitude, me.longitude);
     return LayoutBuilder(builder: (_, box) {
-      const span = 230.0; // 영상 칸 수(가로)
+      const span = 320.0; // 영상 칸 수(가로)
       final s = box.maxWidth / span;
       final left = -(px - span / 2) * s, top = -(py - box.maxHeight / s / 2) * s;
       return ClipRect(
