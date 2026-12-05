@@ -576,7 +576,7 @@ if "dongne/widget" not in mk:
             it.setMethodCallHandler { call, result ->
                 when (call.method) {
                     "refresh" -> { CarWidget.refresh(applicationContext); result.success(null) }
-                    "paint" -> { CarWidget.refresh(applicationContext); Transit.paintAll(applicationContext); result.success(null) }
+                    "paint" -> { CarWidget.refresh(applicationContext); Transit.paintAll(applicationContext); Transit.schedule(applicationContext); result.success(null) }
                     "takeLaunch" -> { val v = widgetOpen; widgetOpen = null; result.success(v) }
                     else -> result.notImplemented()
                 }
@@ -903,7 +903,7 @@ object Transit {
     }
 
     // ---------- 보여 줄 글 ----------
-    private fun t(sec: Int, left: Int) = if (sec <= 120 || left <= 1) "곧 도착" else "${(sec + 59) / 60}분"
+    private fun t(sec: Int, left: Int) = if (sec <= 90 || (left <= 1 && sec <= 180)) "곧 도착" else "${(sec + 59) / 60}분"
 
     fun hm(ms: Long): String {
         val c = Calendar.getInstance().apply { timeInMillis = ms }
@@ -923,7 +923,12 @@ object Transit {
                 if (o.optLong("at") > at) { at = o.optLong("at"); a = o.optJSONArray("a") }
             } catch (x: Exception) {}
         }
-        val list = (0 until (a?.length() ?: 0)).mapNotNull { a!!.optJSONObject(it) }.sortedBy { it.optInt("s") }
+        // 받은 뒤 흐른 시간만큼 빼서 보여 줌 — 이미 지나간 버스는 뺌 (대표님 12-05: 시간 차이)
+        val gone = if (at > 0) ((System.currentTimeMillis() - at) / 1000).toInt() else 0
+        val list = (0 until (a?.length() ?: 0)).mapNotNull { a!!.optJSONObject(it) }
+            .map { JSONObject(it.toString()).put("s", it.optInt("s") - gone) }
+            .filter { it.optInt("s") > -20 }
+            .sortedBy { it.optInt("s") }
         val stop = s?.optString("n") ?: ""
         val w = e.optString("w")
         val r = e.optString("r")
@@ -1016,6 +1021,38 @@ object Transit {
         }
     }
 
+    const val TICK = "PKG.TRANSIT_TICK"
+
+    private fun hasTransit(ctx: Context): Boolean {
+        val mgr = AppWidgetManager.getInstance(ctx)
+        return mgr.getAppWidgetIds(ComponentName(ctx, BusWidget::class.java)).isNotEmpty() ||
+            mgr.getAppWidgetIds(ComponentName(ctx, ListWidget::class.java)).isNotEmpty()
+    }
+
+    // 1분마다 다시 그림 — 화면이 꺼져 있으면 깨우지 않고, 켜는 순간 바로 이어서 받음 (전지·조회 한도 아낌)
+    fun schedule(ctx: Context) {
+        try {
+            val am = ctx.getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager
+            val pi = PendingIntent.getBroadcast(ctx, 90, Intent(ctx, BusWidget::class.java).setAction(TICK), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            if (!hasTransit(ctx)) { am.cancel(pi); return }
+            am.set(android.app.AlarmManager.RTC, System.currentTimeMillis() + 60_000L, pi)
+        } catch (e: Exception) {}
+    }
+
+    fun tick(r: AppWidgetProvider, ctx: Context) {
+        if (!hasTransit(ctx)) return
+        val age = System.currentTimeMillis() - newest(ctx)
+        if (age >= 110_000L) refreshAsync(r, ctx) else paintAll(ctx)
+        schedule(ctx)
+    }
+
+    private fun newest(ctx: Context): Long {
+        var at = cache(ctx).getLong("at", 0L)
+        val b = plan(ctx).optJSONArray("bus")
+        for (i in 0 until (b?.length() ?: 0)) at = maxOf(at, b!!.optJSONObject(i)?.optLong("at") ?: 0L)
+        return at
+    }
+
     // 「받는 중」 표시 → 받기 → 다시 그리기 (위젯 쪽 일 처리 시간 안에)
     fun refreshAsync(r: AppWidgetProvider, ctx: Context) {
         val mgr = AppWidgetManager.getInstance(ctx)
@@ -1057,12 +1094,16 @@ class GoWidget : AppWidgetProvider() {
 class BusWidget : AppWidgetProvider() {
     override fun onReceive(ctx: Context, intent: Intent) {
         super.onReceive(ctx, intent)
-        if (intent.action == Transit.REFRESH) Transit.refreshAsync(this, ctx)
+        when (intent.action) {
+            Transit.REFRESH -> { Transit.refreshAsync(this, ctx); Transit.schedule(ctx) }
+            Transit.TICK -> Transit.tick(this, ctx)
+        }
     }
 
     override fun onUpdate(ctx: Context, mgr: AppWidgetManager, ids: IntArray) {
         val v = views(ctx, false)
         for (id in ids) mgr.updateAppWidget(id, v)
+        Transit.schedule(ctx)
     }
 
     companion object {
@@ -1096,12 +1137,16 @@ class BusWidget : AppWidgetProvider() {
 class ListWidget : AppWidgetProvider() {
     override fun onReceive(ctx: Context, intent: Intent) {
         super.onReceive(ctx, intent)
-        if (intent.action == Transit.REFRESH) Transit.refreshAsync(this, ctx)
+        when (intent.action) {
+            Transit.REFRESH -> { Transit.refreshAsync(this, ctx); Transit.schedule(ctx) }
+            Transit.TICK -> Transit.tick(this, ctx)
+        }
     }
 
     override fun onUpdate(ctx: Context, mgr: AppWidgetManager, ids: IntArray) {
         val v = views(ctx, false)
         for (id in ids) mgr.updateAppWidget(id, v)
+        Transit.schedule(ctx)
     }
 
     companion object {
@@ -1235,12 +1280,12 @@ def go_btn(bid, iid, src, text):
 
 
 def bar():
-    return '\n        <View android:layout_width="1dp" android:layout_height="14dp" android:background="#3A3C43" />'
+    return '\n        <TextView android:layout_width="1dp" android:layout_height="14dp" android:background="#3A3C43" />'
 
 
 def list_row(n):
     return f'''
-    <LinearLayout android:id="@+id/df_l_r{n}" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="5dp"
+    <LinearLayout android:id="@+id/df_l_r{n}" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:paddingTop="10dp" android:paddingBottom="10dp"
         android:background="@drawable/df_w_row" android:orientation="vertical" android:gravity="center_vertical" android:paddingStart="12dp" android:paddingEnd="12dp">
         <TextView android:id="@+id/df_l_r{n}t" {TV} android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" />
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:orientation="horizontal">
@@ -1373,7 +1418,7 @@ files3 = {
         <TextView android:id="@+id/df_s_count" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="8dp" android:textColor="#8E9098" android:textSize="11sp" />
         <ImageView android:id="@+id/df_s_add" android:layout_width="32dp" android:layout_height="32dp" android:padding="5dp" android:src="@drawable/df_w_add" android:contentDescription="일정 등록" />
     </LinearLayout>
-    <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="4dp" android:background="#2A2C33" />
+    <TextView android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="4dp" android:background="#2A2C33" />
     <TextView android:id="@+id/df_s_empty" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:text="다가오는 일정이 없어요 · ＋ 를 눌러 등록" android:textColor="#9A9CA4" android:textSize="12sp" android:visibility="gone" />{sched_row(1)}{sched_row(2)}{sched_row(3)}{sched_row(4)}
 </LinearLayout>
 """,
