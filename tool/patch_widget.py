@@ -1,7 +1,7 @@
 """바탕화면 위젯 「내 차 주차」 (대표님 12-05)
 
 아파트 지하 주차 기준: 위치(GPS)보다 「기둥 사진·층」이 핵심 — 차에서 내리며 위젯 누르고 찰칵, 두 번이면 끝.
- - 주차 전 : [카메라] 주차 사진 찍기 / 누르면 카메라가 바로 열려요        [층만]
+ - 주차 전 : [카메라] 주차 사진 찍기 / 카메라로 바로 저장        [층만]
  - 주차 중 : [찍은 사진] 08:32 주차 · B2 / 눌러서 사진 크게 보기          [새로 찍기]
    누르면 사진 크게 보기 화면 (다 찾았어요 · 찾아가기 · 닫기)
  - 「층만」: 사진 없이 위치 + 층(B1~B5·지상)만 저장
@@ -205,7 +205,7 @@ class CarWidget : AppWidgetProvider() {
                 v.setViewVisibility(R.id.df_car_photo, View.GONE)
                 v.setImageViewResource(R.id.df_car_icon, R.drawable.df_car_cam)
                 v.setTextViewText(R.id.df_car_title, "주차 사진 찍기")
-                v.setTextViewText(R.id.df_car_sub, "누르면 카메라가 바로 열려요")
+                v.setTextViewText(R.id.df_car_sub, "카메라로 바로 저장")
                 v.setTextViewText(R.id.df_car_again, "층만")
                 v.setOnClickPendingIntent(R.id.df_car_root, tap(ctx, SHOOT, 1))
                 v.setOnClickPendingIntent(R.id.df_car_again, tap(ctx, FLOOR, 2))
@@ -695,7 +695,7 @@ files = {
             android:layout_marginTop="1dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="누르면 카메라가 바로 열려요"
+            android:text="카메라로 바로 저장"
             android:textColor="#A9ABB2"
             android:textSize="11.5sp" />
     </LinearLayout>
