@@ -30,6 +30,10 @@ class ScheduleFeature extends Feature {
   @override
   Widget page(BuildContext context, Complex c) => const SchedulePage();
 
+  // 홈 「달력·일정」 칸 (대표님 12-05): 왼쪽 반은 작은 달력(일정 있는 날 점), 오른쪽은 고른 날 일정 — 일정 없어도 달력으로 씀
+  @override
+  Widget? mainCard(BuildContext context, Complex c) => const _CalCard();
+
   // 첫 화면 소식 맨 위: 일주일 안에 다가온 일정 (가장 가까운 것 하나)
   @override
   Future<Brief?> brief(Complex c, DateTime now) async {
@@ -258,6 +262,177 @@ class _SchedFormState extends State<_SchedForm> {
               }),
             ),
           ]),
+        ]),
+      ),
+    );
+  }
+}
+
+
+// ---------------- 홈 「달력·일정」 칸 ----------------
+class _CalCard extends StatefulWidget {
+  const _CalCard();
+  @override
+  State<_CalCard> createState() => _CalCardState();
+}
+
+class _CalCardState extends State<_CalCard> {
+  late DateTime month = DateTime(DateTime.now().year, DateTime.now().month);
+  late DateTime sel = _today();
+
+  static DateTime _today() {
+    final n = DateTime.now();
+    return DateTime(n.year, n.month, n.day);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    loadScheds().whenComplete(() {
+      if (mounted) setState(() {});
+    });
+  }
+
+  Future<void> _add() async {
+    await editSched(context, date: sel);
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _edit(Sched s) async {
+    await editSched(context, s: s);
+    if (mounted) setState(() {});
+  }
+
+  Widget _cal() {
+    final today = _today();
+    final first = DateTime(month.year, month.month, 1);
+    final lead = first.weekday % 7; // 일요일 시작
+    final days = DateTime(month.year, month.month + 1, 0).day;
+    final has = {
+      for (final s in schedules.value)
+        if (s.date.year == month.year && s.date.month == month.month) s.date.day,
+    };
+    final cells = <Widget>[];
+    for (var i = 0; i < 42; i++) {
+      final d = i - lead + 1;
+      if (d < 1 || d > days) {
+        cells.add(const SizedBox());
+        continue;
+      }
+      final date = DateTime(month.year, month.month, d);
+      final isToday = date == today, isSel = date == sel;
+      final sun = i % 7 == 0, sat = i % 7 == 6;
+      cells.add(GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => setState(() => sel = date),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Container(
+            width: 21,
+            height: 21,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: isToday ? kBlue : (isSel ? const Color(0xFFE9EEEA) : null),
+            ),
+            child: Text('$d',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: isToday || isSel ? FontWeight.w800 : FontWeight.w500,
+                  color: isToday ? Colors.white : (sun ? const Color(0xFFD9534F) : (sat ? const Color(0xFF3B7BD1) : kInk)),
+                )),
+          ),
+          Container(width: 4, height: 4, margin: const EdgeInsets.only(top: 1), decoration: BoxDecoration(shape: BoxShape.circle, color: has.contains(d) ? kBlue : Colors.transparent)),
+        ]),
+      ));
+    }
+    final rows = (lead + days + 6) ~/ 7;
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      Row(children: [
+        Text('${month.month}월', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: kInk, letterSpacing: -0.4)),
+        if (month.year != DateTime.now().year) Text(' ${month.year}', style: T.tiny),
+        const Spacer(),
+        _nav(Icons.chevron_left_rounded, () => setState(() => month = DateTime(month.year, month.month - 1))),
+        _nav(Icons.chevron_right_rounded, () => setState(() => month = DateTime(month.year, month.month + 1))),
+      ]),
+      const SizedBox(height: 4),
+      Row(children: [
+        for (var i = 0; i < 7; i++)
+          Expanded(
+            child: Text('일월화수목금토'[i],
+                textAlign: TextAlign.center, style: TextStyle(fontSize: 10, color: i == 0 ? const Color(0xFFD9534F) : (i == 6 ? const Color(0xFF3B7BD1) : kMute))),
+          ),
+      ]),
+      const SizedBox(height: 2),
+      for (var r = 0; r < rows; r++)
+        SizedBox(height: 27, child: Row(children: [for (var c = 0; c < 7; c++) Expanded(child: cells[r * 7 + c])])),
+    ]);
+  }
+
+  Widget _nav(IconData i, VoidCallback f) => InkWell(
+        onTap: f,
+        borderRadius: BorderRadius.circular(4),
+        child: Padding(padding: const EdgeInsets.all(2), child: Icon(i, size: 20, color: kSub)),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final list = schedOn(sel);
+    final today = _today();
+    final n = sel.difference(today).inDays;
+    final head = n == 0 ? '오늘' : (n == 1 ? '내일' : '${sel.month}월 ${sel.day}일');
+    return Container(
+      decoration: cardBox(),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      child: IntrinsicHeight(
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Expanded(child: _cal()),
+          Container(width: 1, margin: const EdgeInsets.symmetric(horizontal: 12), color: const Color(0xFFEEF0F2)),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Text(head, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: kInk)),
+                Text(' ${_wd[sel.weekday - 1]}요일', style: const TextStyle(fontSize: 12, color: kSub)),
+                const Spacer(),
+                InkWell(
+                  onTap: _add,
+                  borderRadius: BorderRadius.circular(4),
+                  child: const Padding(padding: EdgeInsets.all(2), child: Icon(Icons.add_rounded, size: 21, color: kBlue)),
+                ),
+              ]),
+              const SizedBox(height: 8),
+              if (list.isEmpty)
+                Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: _add,
+                    child: const Align(
+                      alignment: Alignment.topLeft,
+                      child: Text('일정이 없어요\n＋ 로 등록', style: TextStyle(fontSize: 12, color: kMute, height: 1.4)),
+                    ),
+                  ),
+                )
+              else
+                ...[
+                    for (final s in list.take(4))
+                      GestureDetector(
+                        onTap: () => _edit(s),
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 9),
+                          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Container(width: 3, height: 30, margin: const EdgeInsets.only(right: 8), decoration: BoxDecoration(color: kBlue, borderRadius: BorderRadius.circular(2))),
+                            Expanded(
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                Text(s.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: kInk)),
+                                Text(s.time.isEmpty ? '하루 종일' : s.time, style: const TextStyle(fontSize: 11, color: kSub)),
+                              ]),
+                            ),
+                          ]),
+                        ),
+                      ),
+                    if (list.length > 4) Text('외 ${list.length - 4}개', style: T.tiny),
+                  ],
+            ]),
+          ),
         ]),
       ),
     );

@@ -154,7 +154,7 @@ class _RowCard extends StatelessWidget {
 const _topMain = {'pet'};
 
 // 본문 큰 카드 이름 (mainCard 는 기능 이름과 다르게 부름)
-const _mainNames = {'parking': '내 차 어디 댔지', 'charger': '충전소 찾기', 'gas': '제일 싼 주유소', 'anniv': '다가오는 기념일', 'school': '우리 아이 학교 급식', 'events': '주변 행사·축제', 'board': '우리 단지 이야기', 'pet': '오늘의 반려 생활', 'subway': '지하철 노선도'};
+const _mainNames = {'parking': '내 차 어디 댔지', 'charger': '충전소 찾기', 'gas': '제일 싼 주유소', 'anniv': '다가오는 기념일', 'school': '우리 아이 학교 급식', 'events': '주변 행사·축제', 'board': '우리 단지 이야기', 'pet': '오늘의 반려 생활', 'subway': '지하철 노선도', 'schedule': '달력·일정'};
 // 같은 기능이 큰 카드·한 줄 카드 둘로 나올 때 홈 편집에서 헷갈리지 않게 (대표님 11-30 「지하철이 두 개」)
 const _cardNames = {'subway': '지하철 시간표'};
 

@@ -1191,67 +1191,144 @@ class ListWidget : AppWidgetProvider() {
     }
 }
 
-// ⑤ 일정 — 앱의 「일정 관리」(sched.list)를 바로 읽음 (대표님 12-05)
+// ⑤ 달력·일정 (대표님 12-05): 왼쪽 반 작은 월 달력(오늘 초록, 일정 있는 날 초록 테두리), 오른쪽 고른 날 일정 — 일정 없어도 달력으로 씀
 class SchedWidget : AppWidgetProvider() {
+    override fun onReceive(ctx: Context, intent: Intent) {
+        super.onReceive(ctx, intent)
+        val sp = ctx.getSharedPreferences("df_widget", Context.MODE_PRIVATE)
+        when (intent.action) {
+            PREV, NEXT -> {
+                val m = month(ctx)
+                m.add(Calendar.MONTH, if (intent.action == PREV) -1 else 1)
+                sp.edit().putString("cal_m", "${m.get(Calendar.YEAR)}-${m.get(Calendar.MONTH)}").putString("cal_on", key(Calendar.getInstance())).commit()
+                repaint(ctx)
+            }
+            PICK -> {
+                sp.edit().putString("cal_sel", intent.getStringExtra("d") ?: "").putString("cal_on", key(Calendar.getInstance())).commit()
+                repaint(ctx)
+            }
+        }
+    }
+
     override fun onUpdate(ctx: Context, mgr: AppWidgetManager, ids: IntArray) {
         val v = views(ctx)
         for (id in ids) mgr.updateAppWidget(id, v)
     }
 
     companion object {
-        private val rows = listOf(
-            intArrayOf(R.id.df_s_r1, R.id.df_s_r1d, R.id.df_s_r1t),
-            intArrayOf(R.id.df_s_r2, R.id.df_s_r2d, R.id.df_s_r2t),
-            intArrayOf(R.id.df_s_r3, R.id.df_s_r3d, R.id.df_s_r3t),
-            intArrayOf(R.id.df_s_r4, R.id.df_s_r4d, R.id.df_s_r4t),
-        )
+        const val PREV = "PKG.CAL_PREV"
+        const val NEXT = "PKG.CAL_NEXT"
+        const val PICK = "PKG.CAL_PICK"
         private val wd = arrayOf("일", "월", "화", "수", "목", "금", "토")
+
+        fun key(c: Calendar) = "${c.get(Calendar.YEAR)}-${c.get(Calendar.MONTH) + 1}-${c.get(Calendar.DAY_OF_MONTH)}"
+
+        private fun sp(ctx: Context) = ctx.getSharedPreferences("df_widget", Context.MODE_PRIVATE)
+
+        // 날이 바뀌면 이번 달·오늘로 돌아옴
+        private fun fresh(ctx: Context) = sp(ctx).getString("cal_on", "") == key(Calendar.getInstance())
+
+        fun month(ctx: Context): Calendar {
+            val c = Calendar.getInstance().apply { set(Calendar.DAY_OF_MONTH, 1); set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }
+            if (!fresh(ctx)) return c
+            val p = (sp(ctx).getString("cal_m", "") ?: "").split("-")
+            if (p.size == 2) { p[0].toIntOrNull()?.let { c.set(Calendar.YEAR, it) }; p[1].toIntOrNull()?.let { c.set(Calendar.MONTH, it) } }
+            return c
+        }
+
+        fun repaint(ctx: Context) {
+            try {
+                val mgr = AppWidgetManager.getInstance(ctx)
+                val ids = mgr.getAppWidgetIds(ComponentName(ctx, SchedWidget::class.java))
+                if (ids.isEmpty()) return
+                val v = views(ctx)
+                for (id in ids) mgr.updateAppWidget(id, v)
+            } catch (e: Exception) {}
+        }
+
+        private fun bc(ctx: Context, action: String, req: Int, d: String = ""): PendingIntent {
+            val i = Intent(ctx, SchedWidget::class.java).setAction(action).putExtra("d", d).setData(Uri.parse("dfcal://$action/$d"))
+            return PendingIntent.getBroadcast(ctx, req, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        }
 
         fun views(ctx: Context): RemoteViews {
             val v = RemoteViews(ctx.packageName, R.layout.df_sched_widget)
-            v.setInt(R.id.df_s_add, "setColorFilter", Transit.GREEN)
-            v.setOnClickPendingIntent(R.id.df_s_root, Transit.open(ctx, "schedule", 51))
-            v.setOnClickPendingIntent(R.id.df_s_add, Transit.open(ctx, "schedule", 52))
-            val raw = ctx.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE).getString("flutter.sched.list", null) ?: "[]"
             val now = Calendar.getInstance()
-            val today = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }
-            val hm = String.format("%02d:%02d", now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE))
-            val list = ArrayList<Triple<Calendar, String, String>>()
+            val todayKey = key(now)
+            val selKey = if (fresh(ctx)) (sp(ctx).getString("cal_sel", "") ?: "").ifEmpty { todayKey } else todayKey
+            // 일정 (앱 「일정 관리」 sched.list)
+            val byDay = HashMap<String, MutableList<Pair<String, String>>>()
             try {
-                val a = JSONArray(raw)
+                val a = JSONArray(ctx.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE).getString("flutter.sched.list", null) ?: "[]")
                 for (i in 0 until a.length()) {
                     val o = a.optJSONObject(i) ?: continue
-                    val p = o.optString("d").split("-")
-                    if (p.size != 3) continue
-                    val c = Calendar.getInstance().apply { clear(); set(p[0].toInt(), p[1].toInt() - 1, p[2].toInt()) }
-                    if (c.before(today)) continue
-                    val tm = o.optString("tm")
-                    if (c.timeInMillis == today.timeInMillis && tm.isNotEmpty() && tm < hm) continue // 오늘 지난 일정은 뺌
-                    list.add(Triple(c, tm, o.optString("t")))
+                    byDay.getOrPut(o.optString("d")) { ArrayList() }.add(Pair(o.optString("tm"), o.optString("t")))
                 }
             } catch (e: Exception) {}
-            list.sortWith(compareBy({ it.first.timeInMillis }, { it.second }))
-            for ((i, r) in rows.withIndex()) {
-                val d = list.getOrNull(i)
-                if (d == null) {
-                    v.setViewVisibility(r[0], View.GONE)
+            // 달력
+            val m = month(ctx)
+            v.setTextViewText(R.id.df_c_title, "${m.get(Calendar.MONTH) + 1}월" + if (m.get(Calendar.YEAR) != now.get(Calendar.YEAR)) "  ${m.get(Calendar.YEAR)}" else "")
+            v.setOnClickPendingIntent(R.id.df_c_prev, bc(ctx, PREV, 301))
+            v.setOnClickPendingIntent(R.id.df_c_next, bc(ctx, NEXT, 302))
+            val lead = m.get(Calendar.DAY_OF_WEEK) - 1
+            val days = m.getActualMaximum(Calendar.DAY_OF_MONTH)
+            val rows = (lead + days + 6) / 7
+            val cellIds = CELLS
+            for (r in 0 until 6) v.setViewVisibility(ROWS[r], if (r < rows) View.VISIBLE else View.GONE)
+            for (i in 0 until 42) {
+                val id = cellIds[i]
+                val d = i - lead + 1
+                if (d < 1 || d > days) {
+                    v.setTextViewText(id, "")
+                    v.setInt(id, "setBackgroundResource", 0)
                     continue
                 }
-                v.setViewVisibility(r[0], View.VISIBLE)
-                val days = ((d.first.timeInMillis - today.timeInMillis) / 86400000L).toInt()
-                val day = when (days) {
-                    0 -> "오늘"
-                    1 -> "내일"
-                    else -> "${d.first.get(Calendar.MONTH) + 1}.${d.first.get(Calendar.DAY_OF_MONTH)} (${wd[d.first.get(Calendar.DAY_OF_WEEK) - 1]})"
-                }
-                v.setTextViewText(r[1], if (d.second.isEmpty()) day else "$day  ${d.second}")
-                v.setTextColor(r[1], if (days == 0) Transit.GREEN else 0xFFA9ABB2.toInt())
-                v.setTextViewText(r[2], d.third)
+                val k = "${m.get(Calendar.YEAR)}-${m.get(Calendar.MONTH) + 1}-$d"
+                val isToday = k == todayKey
+                val isSel = k == selKey
+                val has = byDay.containsKey(k)
+                v.setTextViewText(id, "$d")
+                v.setTextColor(id, when {
+                    isToday -> 0xFFFFFFFF.toInt()
+                    i % 7 == 0 -> 0xFFFF7B7B.toInt()
+                    i % 7 == 6 -> 0xFF7FB2FF.toInt()
+                    else -> 0xFFE6E7EA.toInt()
+                })
+                v.setInt(id, "setBackgroundResource", when {
+                    isToday -> R.drawable.df_cal_today
+                    isSel -> R.drawable.df_cal_sel
+                    has -> R.drawable.df_cal_has
+                    else -> 0
+                })
+                v.setOnClickPendingIntent(id, bc(ctx, PICK, 400 + i, k))
             }
-            v.setViewVisibility(R.id.df_s_empty, if (list.isEmpty()) View.VISIBLE else View.GONE)
-            v.setTextViewText(R.id.df_s_count, if (list.size > 4) "외 ${list.size - 4}개" else "")
+            // 오른쪽: 고른 날 일정
+            val p = selKey.split("-")
+            val sc = Calendar.getInstance().apply { clear(); set(p[0].toInt(), p[1].toInt() - 1, p[2].toInt()) }
+            val t0 = Calendar.getInstance().apply { clear(); set(now.get(Calendar.YEAR), now.get(Calendar.MONTH), now.get(Calendar.DAY_OF_MONTH)) }
+            val diff = ((sc.timeInMillis - t0.timeInMillis) / 86400000L).toInt()
+            val head = when (diff) { 0 -> "오늘"; 1 -> "내일"; -1 -> "어제"; else -> "${sc.get(Calendar.MONTH) + 1}월 ${sc.get(Calendar.DAY_OF_MONTH)}일" }
+            v.setTextViewText(R.id.df_c_head, head)
+            v.setTextViewText(R.id.df_c_wd, " ${wd[sc.get(Calendar.DAY_OF_WEEK) - 1]}요일")
+            val list = (byDay[selKey] ?: mutableListOf()).sortedBy { it.first.ifEmpty { "00:00" } }
+            for ((i, e) in ENTRIES.withIndex()) {
+                val x = list.getOrNull(i)
+                if (x == null) { v.setViewVisibility(e[0], View.GONE); continue }
+                v.setViewVisibility(e[0], View.VISIBLE)
+                v.setTextViewText(e[1], x.second)
+                v.setTextViewText(e[2], x.first.ifEmpty { "하루 종일" })
+            }
+            v.setViewVisibility(R.id.df_c_empty, if (list.isEmpty()) View.VISIBLE else View.GONE)
+            v.setTextViewText(R.id.df_c_more, if (list.size > 4) "외 ${list.size - 4}개" else "")
+            v.setInt(R.id.df_c_add, "setColorFilter", Transit.GREEN)
+            v.setOnClickPendingIntent(R.id.df_c_add, Transit.open(ctx, "schedule", 51))
+            v.setOnClickPendingIntent(R.id.df_c_right, Transit.open(ctx, "schedule", 52))
             return v
         }
+
+        private val CELLS = intArrayOf(R.id.df_c_0, R.id.df_c_1, R.id.df_c_2, R.id.df_c_3, R.id.df_c_4, R.id.df_c_5, R.id.df_c_6, R.id.df_c_7, R.id.df_c_8, R.id.df_c_9, R.id.df_c_10, R.id.df_c_11, R.id.df_c_12, R.id.df_c_13, R.id.df_c_14, R.id.df_c_15, R.id.df_c_16, R.id.df_c_17, R.id.df_c_18, R.id.df_c_19, R.id.df_c_20, R.id.df_c_21, R.id.df_c_22, R.id.df_c_23, R.id.df_c_24, R.id.df_c_25, R.id.df_c_26, R.id.df_c_27, R.id.df_c_28, R.id.df_c_29, R.id.df_c_30, R.id.df_c_31, R.id.df_c_32, R.id.df_c_33, R.id.df_c_34, R.id.df_c_35, R.id.df_c_36, R.id.df_c_37, R.id.df_c_38, R.id.df_c_39, R.id.df_c_40, R.id.df_c_41)
+        private val ROWS = intArrayOf(R.id.df_c_row0, R.id.df_c_row1, R.id.df_c_row2, R.id.df_c_row3, R.id.df_c_row4, R.id.df_c_row5)
+        private val ENTRIES = listOf(intArrayOf(R.id.df_c_er1, R.id.df_c_e1, R.id.df_c_e1t), intArrayOf(R.id.df_c_er2, R.id.df_c_e2, R.id.df_c_e2t), intArrayOf(R.id.df_c_er3, R.id.df_c_e3, R.id.df_c_e3t), intArrayOf(R.id.df_c_er4, R.id.df_c_e4, R.id.df_c_e4t))
     }
 }
 '''.replace("PKG", pkg)
@@ -1400,27 +1477,63 @@ if "GoWidget" not in s:
     open(MANIFEST, "w", encoding="utf-8").write(s)
 print("바로가기·버스·도착 목록 위젯 넣음")
 
-def sched_row(n):
-    return f"""
-    <LinearLayout android:id="@+id/df_s_r{n}" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="6dp" android:paddingEnd="6dp">
-        <TextView android:id="@+id/df_s_r{n}d" android:layout_width="92dp" android:layout_height="wrap_content" android:maxLines="1" android:textColor="#A9ABB2" android:textSize="12sp" android:textStyle="bold" />
-        <TextView android:id="@+id/df_s_r{n}t" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:maxLines="1" android:ellipsize="end" android:textColor="#FFFFFF" android:textSize="13.5sp" />
-    </LinearLayout>"""
+def cal_rows():
+    out = ""
+    for r in range(6):
+        cells = "".join(f"""
+            <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1">
+                <TextView android:id="@+id/df_c_{r * 7 + c}" android:layout_width="21dp" android:layout_height="21dp" android:layout_gravity="center" android:gravity="center" android:textColor="#E6E7EA" android:textSize="10.5sp" />
+            </FrameLayout>""" for c in range(7))
+        out += f"""
+        <LinearLayout android:id="@+id/df_c_row{r}" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal">{cells}
+        </LinearLayout>"""
+    return out
 
+
+def cal_entry(n):
+    return f"""
+        <LinearLayout android:id="@+id/df_c_er{n}" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="7dp" android:orientation="horizontal">
+            <TextView android:layout_width="3dp" android:layout_height="28dp" android:background="#2FBF71" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="7dp" android:orientation="vertical">
+                <TextView android:id="@+id/df_c_e{n}" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:textColor="#FFFFFF" android:textSize="12.5sp" android:textStyle="bold" />
+                <TextView android:id="@+id/df_c_e{n}t" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:textColor="#9A9CA4" android:textSize="10.5sp" />
+            </LinearLayout>
+        </LinearLayout>"""
+
+
+WDAYS = "".join(f'<TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="{d}" android:textColor="{c}" android:textSize="9.5sp" />'
+                for d, c in zip("일월화수목금토", ["#FF7B7B"] + ["#8E9098"] * 5 + ["#7FB2FF"]))
+
+OVAL = """<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">%s</shape>
+"""
 
 files3 = {
     "drawable/df_w_add.xml": ICON % "M19,13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z",
+    "drawable/df_cal_today.xml": OVAL % '<solid android:color="#17924F"/>',
+    "drawable/df_cal_sel.xml": OVAL % '<solid android:color="#3A3D45"/>',
+    "drawable/df_cal_has.xml": OVAL % '<stroke android:width="1dp" android:color="#2FBF71"/>',
     "layout/df_sched_widget.xml": f"""<?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/df_s_root" android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="@drawable/df_w_bg" android:orientation="vertical" android:padding="10dp">
-    <LinearLayout android:layout_width="match_parent" android:layout_height="30dp" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="6dp">
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="다가오는 " android:textColor="#C9CBD1" android:textSize="14sp" />
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="일정" android:textColor="#FFFFFF" android:textSize="14sp" android:textStyle="bold" />
-        <TextView android:id="@+id/df_s_count" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="8dp" android:textColor="#8E9098" android:textSize="11sp" />
-        <ImageView android:id="@+id/df_s_add" android:layout_width="32dp" android:layout_height="32dp" android:padding="5dp" android:src="@drawable/df_w_add" android:contentDescription="일정 등록" />
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/df_w_bg" android:orientation="horizontal" android:padding="12dp">
+    <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="24dp" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="4dp">
+            <TextView android:id="@+id/df_c_title" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:maxLines="1" android:textColor="#FFFFFF" android:textSize="14sp" android:textStyle="bold" />
+            <TextView android:id="@+id/df_c_prev" android:layout_width="26dp" android:layout_height="24dp" android:gravity="center" android:text="‹" android:textColor="#C9CBD1" android:textSize="18sp" />
+            <TextView android:id="@+id/df_c_next" android:layout_width="26dp" android:layout_height="24dp" android:gravity="center" android:text="›" android:textColor="#C9CBD1" android:textSize="18sp" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:orientation="horizontal">{WDAYS}</LinearLayout>{cal_rows()}
     </LinearLayout>
-    <TextView android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="4dp" android:background="#2A2C33" />
-    <TextView android:id="@+id/df_s_empty" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:text="다가오는 일정이 없어요 · ＋ 를 눌러 등록" android:textColor="#9A9CA4" android:textSize="12sp" android:visibility="gone" />{sched_row(1)}{sched_row(2)}{sched_row(3)}{sched_row(4)}
+    <TextView android:layout_width="1dp" android:layout_height="match_parent" android:layout_marginStart="10dp" android:layout_marginEnd="12dp" android:background="#2A2C33" />
+    <LinearLayout android:id="@+id/df_c_right" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="24dp" android:gravity="center_vertical" android:orientation="horizontal">
+            <TextView android:id="@+id/df_c_head" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="14sp" android:textStyle="bold" />
+            <TextView android:id="@+id/df_c_wd" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textColor="#9A9CA4" android:textSize="11.5sp" />
+            <ImageView android:id="@+id/df_c_add" android:layout_width="28dp" android:layout_height="28dp" android:padding="4dp" android:src="@drawable/df_w_add" android:contentDescription="일정 등록" />
+        </LinearLayout>
+        <TextView android:id="@+id/df_c_empty" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="일정이 없어요" android:textColor="#8E9098" android:textSize="12sp" android:visibility="gone" />{cal_entry(1)}{cal_entry(2)}{cal_entry(3)}{cal_entry(4)}
+        <TextView android:id="@+id/df_c_more" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textColor="#8E9098" android:textSize="10.5sp" />
+    </LinearLayout>
 </LinearLayout>
 """,
     "xml/df_sched_widget_info.xml": """<?xml version="1.0" encoding="utf-8"?>
@@ -1431,8 +1544,8 @@ files3 = {
 """,
     "values/df_sched_widget.xml": """<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="df_sched_label">일정</string>
-    <string name="df_sched_desc">니즈콕 일정 관리의 다가오는 일정을 보여 줘요</string>
+    <string name="df_sched_label">달력·일정</string>
+    <string name="df_sched_desc">작은 달력과 그날 일정 — 일정이 없어도 달력으로 써요</string>
 </resources>
 """,
 }
