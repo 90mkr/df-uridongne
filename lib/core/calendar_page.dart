@@ -138,7 +138,7 @@ class _CalendarPageState extends State<CalendarPage> {
         SizedBox(
           height: 118,
           child: Stack(clipBehavior: Clip.none, children: [
-            const Positioned(right: -4, top: -2, child: _HeadArt()),
+            Positioned(right: -6, top: -10, child: _HeadArt(month.month)),
             Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.end, children: [
               Text('${month.year}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: kMute, letterSpacing: 0.4)),
               Row(crossAxisAlignment: CrossAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
@@ -412,9 +412,10 @@ class _CalendarPageState extends State<CalendarPage> {
 }
 
 
-// 머리 오른쪽 입체 그림 묶음 (달력·케이크·별) — 둥실둥실
+// 머리 오른쪽 달별 계절 그림 (12-05 대표님: 평면 일러스트 12장, assets/art/cal_01~12) — 둥실둥실, 달 넘기면 바뀜
 class _HeadArt extends StatefulWidget {
-  const _HeadArt();
+  final int m;
+  const _HeadArt(this.m);
   @override
   State<_HeadArt> createState() => _HeadArtState();
 }
@@ -437,17 +438,20 @@ class _HeadArtState extends State<_HeadArt> with SingleTickerProviderStateMixin 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
         animation: _a,
-        builder: (_, __) {
-          final t = Curves.easeInOut.transform(_a.value);
-          return SizedBox(
-            width: 150,
-            height: 120,
-            child: Stack(children: [
-              Positioned(right: 18, top: 6 + t * 4, child: Transform.rotate(angle: 0.12, child: Image.asset('assets/icons/schedule.png', width: 92, height: 92))),
-              Positioned(left: 6, bottom: 4 - t * 3, child: Transform.rotate(angle: -0.18, child: Image.asset('assets/art/an_cake.png', width: 52, height: 52))),
-              Positioned(right: 0, top: -2 + t * 6, child: Image.asset('assets/art/an_star.png', width: 30, height: 30)),
-            ]),
-          );
-        },
+        builder: (_, child) => Transform.translate(
+          offset: Offset(0, -4 * Curves.easeInOut.transform(_a.value)),
+          child: Transform.rotate(angle: 0.03 - 0.06 * Curves.easeInOut.transform(_a.value), child: child),
+        ),
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 350),
+          transitionBuilder: (w, an) => FadeTransition(opacity: an, child: ScaleTransition(scale: Tween(begin: 0.92, end: 1.0).animate(an), child: w)),
+          child: Image.asset(
+            'assets/art/cal_${widget.m.toString().padLeft(2, '0')}.png',
+            key: ValueKey(widget.m),
+            width: 132,
+            height: 132,
+            filterQuality: FilterQuality.medium,
+          ),
+        ),
       );
 }
