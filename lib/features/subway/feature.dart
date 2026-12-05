@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/here.dart';
+import '../../core/home_widget.dart';
 import '../../core/data.dart';
 import '../../core/feature.dart';
 import '../../core/icons.dart';
@@ -72,7 +73,36 @@ class _HomeCardState extends State<_HomeCard> {
 
   void _load() => nearStations(widget.c).then((l) {
         if (mounted) setState(() => near = l);
+        _plan(l);
       });
+
+  // 바탕화면 위젯 「버스·지하철 도착」에 넘길 오늘 남은 열차 (12-05)
+  Future<void> _plan(List<Station> l) async {
+    if (l.isEmpty) {
+      await setWidgetPlan('sub', null);
+      return;
+    }
+    final s = l.firstWhere((x) => x.hasTable, orElse: () => l.first);
+    final now = DateTime.now();
+    final day = Station.dayCode(now);
+    final hm = now.hour * 100 + now.minute;
+    final live = s.id == 'sw';
+    await setWidgetPlan('sub', {
+      'n': s.name,
+      'l': s.line,
+      'live': live,
+      'sn': live ? await seoulStationName(s.name) : '',
+      'skip': live ? swOtherLines(s.line) : const <String>[],
+      'day': '${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}',
+      'tt': {
+        for (final ud in ['U', 'D'])
+          ud: [
+            for (final t in s.tt['$day$ud'] ?? const <(String, String)>[])
+              if ((int.tryParse(t.$1) ?? 0) >= hm - 1) [t.$1, t.$2],
+          ].take(30).toList(),
+      },
+    });
+  }
 
   @override
   void dispose() {

@@ -555,18 +555,40 @@ class CarActionActivity : Activity() {
 
 open(os.path.join(kdir, "CarWidget.kt"), "w", encoding="utf-8").write(CAR_KT)
 
-# 앱에서 저장·출차하면 위젯 다시 그리기
+# 앱 ↔ 위젯 채널 dongne/widget: refresh(내 차) · paint(전체 다시 그리기) · takeLaunch(위젯으로 켠 화면) / 앱으로: open
 mk = open(main_kt, encoding="utf-8").read()
 if "dongne/widget" not in mk:
     hook = "super.configureFlutterEngine(flutterEngine)\n"
-    add = hook + '''        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "dongne/widget").setMethodCallHandler { call, result ->
-            if (call.method == "refresh") { CarWidget.refresh(applicationContext); result.success(null) } else result.notImplemented()
+    add = hook + """        widgetCh = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "dongne/widget").also {
+            it.setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "refresh" -> { CarWidget.refresh(applicationContext); result.success(null) }
+                    "paint" -> { CarWidget.refresh(applicationContext); Transit.paintAll(applicationContext); result.success(null) }
+                    "takeLaunch" -> { val v = widgetOpen; widgetOpen = null; result.success(v) }
+                    else -> result.notImplemented()
+                }
+            }
         }
-'''
+        widgetOpen = intent?.getStringExtra("dn_open")
+        intent?.removeExtra("dn_open")
+"""
+    members = """
+    private var widgetCh: MethodChannel? = null
+    private var widgetOpen: String? = null
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        val v = intent.getStringExtra("dn_open") ?: return
+        intent.removeExtra("dn_open")
+        val ch = widgetCh
+        if (ch != null) ch.invokeMethod("open", v) else widgetOpen = v
+    }
+"""
     if hook in mk:
         if "import io.flutter.plugin.common.MethodChannel" not in mk:
             mk = mk.replace("import io.flutter.embedding.android.FlutterActivity", "import io.flutter.embedding.android.FlutterActivity\nimport io.flutter.plugin.common.MethodChannel", 1)
         mk = mk.replace(hook, add, 1)
+        mk = mk.replace("class MainActivity : FlutterActivity() {", "class MainActivity : FlutterActivity() {" + members, 1)
         open(main_kt, "w", encoding="utf-8").write(mk)
 
 # 그림·모양
@@ -733,3 +755,523 @@ if "CarWidget" not in s:
     s = s.replace("</application>", add + "    </application>", 1)
     open(MANIFEST, "w", encoding="utf-8").write(s)
 print("바탕화면 위젯(내 차 주차 · 사진) 넣음")
+
+
+# =====================================================================
+# 니즈콕 바로가기 · 단지 앞 버스 · 버스·지하철 도착 위젯 (대표님 12-05 「①②③ 다 만들어」)
+#  자료는 앱이 홈을 열 때 넘겨 둔 widget.plan (lib/core/home_widget.dart) — ↻ 를 누르면 중간 다리로 새로 받음
+# =====================================================================
+TRANSIT_KT = r'''package PKG
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.view.View
+import android.widget.RemoteViews
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.Calendar
+
+object Transit {
+    private const val FILE = "FlutterSharedPreferences"
+    private const val PLAN = "flutter.widget.plan"
+    const val REFRESH = "PKG.TRANSIT_REFRESH"
+    const val GREEN = 0xFF2FBF71.toInt()
+
+    fun plan(ctx: Context): JSONObject = try {
+        JSONObject(ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString(PLAN, null) ?: "{}")
+    } catch (e: Exception) {
+        JSONObject()
+    }
+
+    private fun cache(ctx: Context) = ctx.getSharedPreferences("df_widget", Context.MODE_PRIVATE)
+
+    // ---------- 받기 (중간 다리) ----------
+    private fun get(url: String): String? = try {
+        val c = URL(url).openConnection() as HttpURLConnection
+        c.connectTimeout = 8000
+        c.readTimeout = 8000
+        c.setRequestProperty("X-App", "dongne")
+        try {
+            if (c.responseCode != 200) null else c.inputStream.bufferedReader(Charsets.UTF_8).readText()
+        } finally {
+            c.disconnect()
+        }
+    } catch (e: Exception) {
+        null
+    }
+
+    private fun items(x: Any?): List<JSONObject> = when (x) {
+        is JSONArray -> (0 until x.length()).mapNotNull { x.optJSONObject(it) }
+        is JSONObject -> listOf(x)
+        else -> emptyList()
+    }
+
+    private fun fetchStop(px: String, s: JSONObject): JSONArray? {
+        val id = s.optString("i")
+        val city = s.optInt("c")
+        val out = JSONArray()
+        if (city == 1100) { // 서울
+            val body = get("$px/sb/stationinfo/getStationByUid?arsId=${Uri.encode(id)}&resultType=json&_c=30") ?: return null
+            val j = try { JSONObject(body) } catch (e: Exception) { return null }
+            for (x in items(j.optJSONObject("msgBody")?.opt("itemList"))) {
+                for (n in listOf("1", "2")) {
+                    val msg = x.optString("arrmsg$n")
+                    if (msg.contains("운행종료") || msg.contains("출발대기")) continue
+                    val sec = x.optString("traTime$n").toIntOrNull() ?: continue
+                    val left = Regex("""\[(\d+)번째""").find(msg)?.groupValues?.get(1)?.toIntOrNull() ?: (if (msg.contains("곧 도착")) 0 else 99)
+                    out.put(JSONObject().put("r", x.optString("busRouteId")).put("no", x.optString("rtNm")).put("s", sec).put("l", left))
+                }
+            }
+        } else {
+            val body = get("$px/dg/1613000/ArvlInfoInqireService/getSttnAcctoArvlPrearngeInfoList?_type=json&cityCode=$city&nodeId=${Uri.encode(id)}&numOfRows=60&pageNo=1&_c=30") ?: return null
+            val j = try { JSONObject(body) } catch (e: Exception) { return null }
+            val b = j.optJSONObject("response")?.optJSONObject("body") ?: return null
+            val its = b.opt("items")
+            for (x in if (its is JSONObject) items(its.opt("item")) else emptyList()) {
+                out.put(JSONObject().put("r", x.optString("routeid")).put("no", x.optString("routeno")).put("s", x.optInt("arrtime")).put("l", x.optInt("arrprevstationcnt")))
+            }
+        }
+        return out
+    }
+
+    private fun hhmm(ms: Long): String {
+        val c = Calendar.getInstance().apply { timeInMillis = ms }
+        return String.format("%02d%02d", c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE))
+    }
+
+    private fun fetchSub(px: String, sub: JSONObject, now: Long): JSONObject? {
+        val name = sub.optString("sn").ifEmpty { sub.optString("n") }
+        val body = get("$px/sw/${Uri.encode(name)}") ?: return null
+        val j = try { JSONObject(body) } catch (e: Exception) { return null }
+        val skipArr = sub.optJSONArray("skip")
+        val skip = (0 until (skipArr?.length() ?: 0)).map { skipArr!!.optString(it) }.toSet()
+        val u = ArrayList<Pair<Long, String>>()
+        val d = ArrayList<Pair<Long, String>>()
+        for (x in items(j.opt("realtimeArrivalList"))) {
+            if (x.optString("subwayId") in skip) continue
+            val ud = x.optString("updnLine")
+            var sec = x.optString("barvlDt").toIntOrNull() ?: 0
+            if (sec <= 0) sec = 60
+            val dest = x.optString("bstatnNm").replace("행", "").trim()
+            (if (ud.contains("상") || ud.contains("내")) u else d).add(Pair(now + sec * 1000L, dest))
+        }
+        fun arr(l: List<Pair<Long, String>>) = JSONArray().also { a -> l.sortedBy { it.first }.forEach { a.put(JSONArray().put(hhmm(it.first)).put(it.second)) } }
+        return JSONObject().put("U", arr(u)).put("D", arr(d))
+    }
+
+    fun fetchAll(ctx: Context) {
+        val p = plan(ctx)
+        val px = p.optString("px")
+        if (px.isEmpty()) return
+        val now = System.currentTimeMillis()
+        val ed = cache(ctx).edit()
+        val bus = p.optJSONArray("bus")
+        val done = HashSet<String>()
+        for (i in 0 until (bus?.length() ?: 0)) {
+            val s = bus!!.optJSONObject(i)?.optJSONObject("s") ?: continue
+            val id = s.optString("i")
+            if (!done.add(id)) continue
+            val a = fetchStop(px, s) ?: continue
+            ed.putString("b_$id", JSONObject().put("at", now).put("a", a).toString())
+        }
+        val sub = p.optJSONObject("sub")
+        if (sub != null && sub.optBoolean("live")) {
+            fetchSub(px, sub, now)?.let { ed.putString("sw", JSONObject().put("at", now).put("n", sub.optString("n")).put("tt", it).toString()) }
+        }
+        ed.putLong("at", now)
+        ed.commit()
+    }
+
+    // ---------- 보여 줄 글 ----------
+    private fun t(sec: Int, left: Int) = if (sec <= 120 || left <= 1) "곧 도착" else "${(sec + 59) / 60}분"
+
+    fun hm(ms: Long): String {
+        val c = Calendar.getInstance().apply { timeInMillis = ms }
+        return String.format("%02d:%02d", c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE))
+    }
+
+    class Bus(val stop: String, val toward: String, val no: String, val t1: String, val t2: String, val at: Long, val fav: Boolean)
+
+    private fun busOf(ctx: Context, e: JSONObject): Bus {
+        val s = e.optJSONObject("s")
+        val id = s?.optString("i") ?: ""
+        var at = e.optLong("at")
+        var a = e.optJSONArray("a")
+        cache(ctx).getString("b_$id", null)?.let {
+            try {
+                val o = JSONObject(it)
+                if (o.optLong("at") > at) { at = o.optLong("at"); a = o.optJSONArray("a") }
+            } catch (x: Exception) {}
+        }
+        val list = (0 until (a?.length() ?: 0)).mapNotNull { a!!.optJSONObject(it) }.sortedBy { it.optInt("s") }
+        val stop = s?.optString("n") ?: ""
+        val w = e.optString("w")
+        val r = e.optString("r")
+        if (r.isNotEmpty()) {
+            val mine = list.filter { it.optString("r") == r }
+            return Bus(stop, w, e.optString("no"),
+                mine.getOrNull(0)?.let { t(it.optInt("s"), it.optInt("l")) } ?: "도착 정보 없음",
+                mine.getOrNull(1)?.let { t(it.optInt("s"), it.optInt("l")) } ?: "", at, true)
+        }
+        val firsts = list.distinctBy { it.optString("r") }
+        val f1 = firsts.getOrNull(0)
+        val f2 = firsts.getOrNull(1)
+        return Bus(stop, w, f1?.optString("no") ?: "",
+            f1?.let { t(it.optInt("s"), it.optInt("l")) } ?: "도착 정보 없음",
+            f2?.let { "${it.optString("no")}  ${t(it.optInt("s"), it.optInt("l"))}" } ?: "", at, false)
+    }
+
+    fun buses(ctx: Context): List<Bus> {
+        val b = plan(ctx).optJSONArray("bus") ?: return emptyList()
+        return (0 until b.length()).mapNotNull { b.optJSONObject(it) }.map { busOf(ctx, it) }
+    }
+
+    class Sub(val title: String, val up: String, val down: String, val at: Long)
+
+    fun sub(ctx: Context): Sub? {
+        val s = plan(ctx).optJSONObject("sub") ?: return null
+        val now = Calendar.getInstance()
+        val today = String.format("%04d%02d%02d", now.get(Calendar.YEAR), now.get(Calendar.MONTH) + 1, now.get(Calendar.DAY_OF_MONTH))
+        var tt: JSONObject? = if (s.optString("day") == today) s.optJSONObject("tt") else null
+        var at = 0L
+        if (s.optBoolean("live")) {
+            cache(ctx).getString("sw", null)?.let {
+                try {
+                    val o = JSONObject(it)
+                    if (o.optString("n") == s.optString("n")) { tt = o.optJSONObject("tt"); at = o.optLong("at") }
+                } catch (x: Exception) {}
+            }
+        }
+        val mins = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
+        fun dir(ud: String): String {
+            val a = tt?.optJSONArray(ud) ?: return ""
+            val next = ArrayList<Pair<Int, String>>()
+            for (i in 0 until a.length()) {
+                val r = a.optJSONArray(i) ?: continue
+                val v = r.optString(0).toIntOrNull() ?: continue
+                val m = (v / 100) * 60 + v % 100 - mins
+                if (m >= 0) next.add(Pair(m, r.optString(1)))
+            }
+            if (next.isEmpty()) return ""
+            val dest = next[0].second
+            return (if (dest.isNotEmpty()) "${dest}행 " else "") + next.take(2).joinToString(" · ") { if (it.first <= 1) "곧" else "${it.first}분" }
+        }
+        val up = dir("U")
+        val down = dir("D")
+        return Sub("${s.optString("n")}역 · ${s.optString("l")}", up.ifEmpty { if (down.isEmpty()) "열차 정보 없음" else "" }, down, at)
+    }
+
+    // ---------- 누르기 ----------
+    fun open(ctx: Context, id: String, req: Int): PendingIntent {
+        val i = Intent(ctx, MainActivity::class.java).setAction("PKG.OPEN_$id").putExtra("dn_open", id)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        return PendingIntent.getActivity(ctx, req, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    }
+
+    fun car(ctx: Context, req: Int): PendingIntent {
+        val i = Intent(ctx, CarActionActivity::class.java).setAction(CarWidget.VIEW)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        return PendingIntent.getActivity(ctx, req, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    }
+
+    fun refreshTap(ctx: Context, cls: Class<*>, req: Int): PendingIntent {
+        val i = Intent(ctx, cls).setAction(REFRESH)
+        return PendingIntent.getBroadcast(ctx, req, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    }
+
+    fun paintAll(ctx: Context) {
+        val mgr = AppWidgetManager.getInstance(ctx)
+        for (cls in listOf(GoWidget::class.java, BusWidget::class.java, ListWidget::class.java)) {
+            try {
+                val ids = mgr.getAppWidgetIds(ComponentName(ctx, cls))
+                if (ids.isEmpty()) continue
+                val v = when (cls) {
+                    GoWidget::class.java -> GoWidget.views(ctx)
+                    BusWidget::class.java -> BusWidget.views(ctx, false)
+                    else -> ListWidget.views(ctx, false)
+                }
+                for (id in ids) mgr.updateAppWidget(id, v)
+            } catch (e: Exception) {}
+        }
+    }
+
+    // 「받는 중」 표시 → 받기 → 다시 그리기 (위젯 쪽 일 처리 시간 안에)
+    fun refreshAsync(r: AppWidgetProvider, ctx: Context) {
+        val mgr = AppWidgetManager.getInstance(ctx)
+        try {
+            for (id in mgr.getAppWidgetIds(ComponentName(ctx, BusWidget::class.java))) mgr.updateAppWidget(id, BusWidget.views(ctx, true))
+            for (id in mgr.getAppWidgetIds(ComponentName(ctx, ListWidget::class.java))) mgr.updateAppWidget(id, ListWidget.views(ctx, true))
+        } catch (e: Exception) {}
+        val pending = r.goAsync()
+        Thread {
+            try { fetchAll(ctx) } catch (e: Throwable) {}
+            paintAll(ctx)
+            pending.finish()
+        }.start()
+    }
+}
+
+// ① 니즈콕 바로가기
+class GoWidget : AppWidgetProvider() {
+    override fun onUpdate(ctx: Context, mgr: AppWidgetManager, ids: IntArray) {
+        val v = views(ctx)
+        for (id in ids) mgr.updateAppWidget(id, v)
+    }
+
+    companion object {
+        fun views(ctx: Context): RemoteViews {
+            val v = RemoteViews(ctx.packageName, R.layout.df_go_widget)
+            for (id in listOf(R.id.df_go_i_bus, R.id.df_go_i_sub, R.id.df_go_i_car, R.id.df_go_i_search)) v.setInt(id, "setColorFilter", Transit.GREEN)
+            v.setOnClickPendingIntent(R.id.df_go_search, Transit.open(ctx, "go", 11))
+            v.setOnClickPendingIntent(R.id.df_go_logo, Transit.open(ctx, "home", 10))
+            v.setOnClickPendingIntent(R.id.df_go_bus, Transit.open(ctx, "bus", 12))
+            v.setOnClickPendingIntent(R.id.df_go_sub, Transit.open(ctx, "subway", 13))
+            v.setOnClickPendingIntent(R.id.df_go_car, Transit.car(ctx, 14))
+            return v
+        }
+    }
+}
+
+// ② 단지 앞 버스 (하나)
+class BusWidget : AppWidgetProvider() {
+    override fun onReceive(ctx: Context, intent: Intent) {
+        super.onReceive(ctx, intent)
+        if (intent.action == Transit.REFRESH) Transit.refreshAsync(this, ctx)
+    }
+
+    override fun onUpdate(ctx: Context, mgr: AppWidgetManager, ids: IntArray) {
+        val v = views(ctx, false)
+        for (id in ids) mgr.updateAppWidget(id, v)
+    }
+
+    companion object {
+        fun views(ctx: Context, busy: Boolean): RemoteViews {
+            val v = RemoteViews(ctx.packageName, R.layout.df_bus_widget)
+            v.setInt(R.id.df_bus_icon, "setColorFilter", Transit.GREEN)
+            v.setOnClickPendingIntent(R.id.df_bus_root, Transit.open(ctx, "bus", 21))
+            v.setOnClickPendingIntent(R.id.df_bus_ref, Transit.refreshTap(ctx, BusWidget::class.java, 22))
+            val b = Transit.buses(ctx).firstOrNull()
+            if (b == null) {
+                v.setTextViewText(R.id.df_bus_stop, "단지 앞 버스")
+                v.setTextViewText(R.id.df_bus_no, "")
+                v.setTextViewText(R.id.df_bus_to, "니즈콕을 한 번 열면 우리 단지 버스가 나와요")
+                v.setTextViewText(R.id.df_bus_t1, "")
+                v.setTextViewText(R.id.df_bus_t2, "")
+                v.setTextViewText(R.id.df_bus_time, "")
+                return v
+            }
+            v.setTextViewText(R.id.df_bus_stop, b.stop)
+            v.setTextViewText(R.id.df_bus_no, b.no)
+            v.setTextViewText(R.id.df_bus_to, b.toward)
+            v.setTextViewText(R.id.df_bus_t1, b.t1)
+            v.setTextViewText(R.id.df_bus_t2, b.t2)
+            v.setTextViewText(R.id.df_bus_time, if (busy) "받는 중" else if (b.at > 0) Transit.hm(b.at) + " 기준" else "")
+            return v
+        }
+    }
+}
+
+// ③ 버스·지하철 도착 (목록)
+class ListWidget : AppWidgetProvider() {
+    override fun onReceive(ctx: Context, intent: Intent) {
+        super.onReceive(ctx, intent)
+        if (intent.action == Transit.REFRESH) Transit.refreshAsync(this, ctx)
+    }
+
+    override fun onUpdate(ctx: Context, mgr: AppWidgetManager, ids: IntArray) {
+        val v = views(ctx, false)
+        for (id in ids) mgr.updateAppWidget(id, v)
+    }
+
+    companion object {
+        private val rows = listOf(
+            intArrayOf(R.id.df_l_r1, R.id.df_l_r1t, R.id.df_l_r1a, R.id.df_l_r1b),
+            intArrayOf(R.id.df_l_r2, R.id.df_l_r2t, R.id.df_l_r2a, R.id.df_l_r2b),
+            intArrayOf(R.id.df_l_r3, R.id.df_l_r3t, R.id.df_l_r3a, R.id.df_l_r3b),
+        )
+
+        fun views(ctx: Context, busy: Boolean): RemoteViews {
+            val v = RemoteViews(ctx.packageName, R.layout.df_list_widget)
+            v.setOnClickPendingIntent(R.id.df_l_ref, Transit.refreshTap(ctx, ListWidget::class.java, 31))
+            v.setOnClickPendingIntent(R.id.df_l_head, Transit.open(ctx, "home", 32))
+            val out = ArrayList<Array<String>>()
+            var at = 0L
+            for (b in Transit.buses(ctx).take(2)) {
+                out.add(if (b.fav) arrayOf("${b.no}  ·  ${b.stop}", b.toward, listOf(b.t1, b.t2).filter { it.isNotEmpty() }.joinToString(" · "), "bus")
+                else arrayOf(b.stop, if (b.no.isEmpty()) b.t1 else "${b.no}  ${b.t1}", b.t2, "bus"))
+                at = maxOf(at, b.at)
+            }
+            Transit.sub(ctx)?.let {
+                out.add(arrayOf(it.title, it.up, it.down, "subway"))
+                at = maxOf(at, it.at)
+            }
+            for ((i, r) in rows.withIndex()) {
+                val d = out.getOrNull(i)
+                if (d == null) {
+                    v.setViewVisibility(r[0], View.GONE)
+                    continue
+                }
+                v.setViewVisibility(r[0], View.VISIBLE)
+                v.setTextViewText(r[1], d[0])
+                v.setTextViewText(r[2], d[1])
+                v.setTextViewText(r[3], d[2])
+                v.setOnClickPendingIntent(r[0], Transit.open(ctx, d[3], 40 + i))
+            }
+            v.setViewVisibility(R.id.df_l_empty, if (out.isEmpty()) View.VISIBLE else View.GONE)
+            v.setTextViewText(R.id.df_l_time, if (busy) "받는 중" else if (at > 0) Transit.hm(at) + " 기준" else "")
+            return v
+        }
+    }
+}
+'''.replace("PKG", pkg)
+open(os.path.join(kdir, "TransitWidget.kt"), "w", encoding="utf-8").write(TRANSIT_KT)
+
+for src, dst in (("assets/icons/w/bus.png", "df_w_bus.png"), ("assets/icons/w/subway.png", "df_w_sub.png")):
+    shutil.copy(src, os.path.join(RES, "drawable-nodpi", dst))
+
+ICON = '''<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFF" android:pathData="%s"/>
+</vector>
+'''
+BG = '''<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="%s"/>
+    <corners android:radius="%s"/>
+</shape>
+'''
+TV = 'android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end"'
+
+
+def go_btn(bid, iid, src, text):
+    return f'''
+        <LinearLayout android:id="@+id/{bid}" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="horizontal">
+            <ImageView android:id="@+id/{iid}" android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/{src}" />
+            <TextView {TV} android:layout_marginStart="6dp" android:text="{text}" android:textColor="#F2F3F5" android:textSize="13.5sp" />
+        </LinearLayout>'''
+
+
+def bar():
+    return '\n        <View android:layout_width="1dp" android:layout_height="14dp" android:background="#3A3C43" />'
+
+
+def list_row(n):
+    return f'''
+    <LinearLayout android:id="@+id/df_l_r{n}" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="5dp"
+        android:background="@drawable/df_w_row" android:orientation="vertical" android:gravity="center_vertical" android:paddingStart="12dp" android:paddingEnd="12dp">
+        <TextView android:id="@+id/df_l_r{n}t" {TV} android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:orientation="horizontal">
+            <TextView android:id="@+id/df_l_r{n}a" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:maxLines="1" android:ellipsize="end" android:textColor="#C9CBD1" android:textSize="11.5sp" />
+            <TextView android:id="@+id/df_l_r{n}b" {TV} android:layout_marginStart="8dp" android:textColor="#2FBF71" android:textSize="11.5sp" android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>'''
+
+
+files2 = {
+    "drawable/df_w_bg.xml": BG % ("#F2141519", "26dp"),
+    "drawable/df_w_pill.xml": BG % ("#2A2C33", "20dp"),
+    "drawable/df_w_row.xml": BG % ("#1F2127", "13dp"),
+    "drawable/df_w_search.xml": ICON % "M15.5,14h-0.79l-0.28,-0.27C15.41,12.59 16,11.11 16,9.5 16,5.91 13.09,3 9.5,3S3,5.91 3,9.5 5.91,16 9.5,16c1.61,0 3.09,-0.59 4.23,-1.57l0.27,0.28v0.79l5,4.99L20.49,19l-4.99,-5zM9.5,14C7.01,14 5,11.99 5,9.5S7.01,5 9.5,5 14,7.01 14,9.5 11.99,14 9.5,14z",
+    "drawable/df_w_refresh.xml": ICON % "M17.65,6.35C16.2,4.9 14.21,4 12,4c-4.42,0 -7.99,3.58 -7.99,8s3.57,8 7.99,8c3.73,0 6.84,-2.55 7.73,-6h-2.08c-0.82,2.33 -3.04,4 -5.65,4 -3.31,0 -6,-2.69 -6,-6s2.69,-6 6,-6c1.66,0 3.14,0.69 4.22,1.78L13,11h7V4l-2.35,2.35z",
+    "layout/df_go_widget.xml": f'''<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/df_w_bg" android:orientation="vertical" android:padding="10dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center_vertical" android:orientation="horizontal">
+        <LinearLayout android:id="@+id/df_go_logo" android:layout_width="wrap_content" android:layout_height="match_parent" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="4dp" android:paddingEnd="10dp">
+            <ImageView android:layout_width="26dp" android:layout_height="26dp" android:src="@mipmap/ic_launcher" />
+            <TextView {TV} android:layout_marginStart="7dp" android:text="니즈콕" android:textColor="#FFFFFF" android:textSize="15sp" android:textStyle="bold" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/df_go_search" android:layout_width="0dp" android:layout_height="36dp" android:layout_weight="1" android:background="@drawable/df_w_pill" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="14dp" android:paddingEnd="14dp">
+            <ImageView android:id="@+id/df_go_i_search" android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/df_w_search" />
+            <TextView {TV} android:layout_marginStart="8dp" android:text="어디 가세요?" android:textColor="#B5B7BE" android:textSize="14sp" />
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="8dp" android:background="@drawable/df_w_row" android:gravity="center_vertical" android:orientation="horizontal">{go_btn("df_go_bus", "df_go_i_bus", "df_w_bus", "버스")}{bar()}{go_btn("df_go_sub", "df_go_i_sub", "df_w_sub", "지하철")}{bar()}{go_btn("df_go_car", "df_go_i_car", "df_car_icon", "내 차")}
+    </LinearLayout>
+</LinearLayout>
+''',
+    "layout/df_bus_widget.xml": f'''<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/df_bus_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/df_w_bg" android:orientation="vertical" android:gravity="center_vertical" android:paddingStart="18dp" android:paddingEnd="12dp" android:paddingTop="8dp" android:paddingBottom="8dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+        <TextView android:id="@+id/df_bus_stop" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:maxLines="1" android:ellipsize="end" android:textColor="#FFFFFF" android:textSize="15sp" android:textStyle="bold" />
+        <TextView android:id="@+id/df_bus_time" {TV} android:textColor="#8E9098" android:textSize="11sp" />
+        <ImageView android:id="@+id/df_bus_ref" android:layout_width="32dp" android:layout_height="32dp" android:padding="6dp" android:src="@drawable/df_w_refresh" android:alpha="0.75" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:gravity="center_vertical" android:orientation="horizontal">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+            <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                <ImageView android:id="@+id/df_bus_icon" android:layout_width="17dp" android:layout_height="17dp" android:src="@drawable/df_w_bus" />
+                <TextView android:id="@+id/df_bus_no" {TV} android:layout_marginStart="6dp" android:textColor="#FFFFFF" android:textSize="15sp" android:textStyle="bold" />
+            </LinearLayout>
+            <TextView android:id="@+id/df_bus_to" {TV} android:layout_marginTop="1dp" android:textColor="#9A9CA4" android:textSize="11sp" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="end" android:orientation="vertical" android:paddingEnd="6dp">
+            <TextView android:id="@+id/df_bus_t1" {TV} android:textColor="#2FBF71" android:textSize="15sp" android:textStyle="bold" />
+            <TextView android:id="@+id/df_bus_t2" {TV} android:textColor="#C9CBD1" android:textSize="12sp" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>
+''',
+    "layout/df_list_widget.xml": f'''<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/df_w_bg" android:orientation="vertical" android:padding="10dp">
+    <LinearLayout android:id="@+id/df_l_head" android:layout_width="match_parent" android:layout_height="30dp" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="4dp">
+        <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@mipmap/ic_launcher" />
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="7dp" android:text="니즈콕 · 버스·지하철" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" android:maxLines="1" />
+        <TextView android:id="@+id/df_l_time" {TV} android:textColor="#8E9098" android:textSize="11sp" />
+        <ImageView android:id="@+id/df_l_ref" android:layout_width="30dp" android:layout_height="30dp" android:padding="6dp" android:src="@drawable/df_w_refresh" android:alpha="0.75" />
+    </LinearLayout>
+    <TextView android:id="@+id/df_l_empty" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:text="니즈콕을 한 번 열면 우리 단지 버스·지하철이 나와요" android:textColor="#9A9CA4" android:textSize="12sp" android:visibility="gone" />{list_row(1)}{list_row(2)}{list_row(3)}
+</LinearLayout>
+''',
+}
+
+
+def info(name, w, h, cw, ch, desc):
+    return f'''<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="{w}dp" android:minHeight="{h}dp" android:minResizeWidth="180dp" android:minResizeHeight="40dp"
+    android:targetCellWidth="{cw}" android:targetCellHeight="{ch}" android:resizeMode="horizontal|vertical" android:updatePeriodMillis="0"
+    android:initialLayout="@layout/{name}" android:previewLayout="@layout/{name}" android:description="@string/{desc}" android:widgetCategory="home_screen" />
+'''
+
+
+files2["xml/df_go_widget_info.xml"] = info("df_go_widget", 250, 90, 4, 1, "df_go_desc")
+files2["xml/df_bus_widget_info.xml"] = info("df_bus_widget", 250, 56, 4, 1, "df_bus_desc")
+files2["xml/df_list_widget_info.xml"] = info("df_list_widget", 250, 180, 4, 2, "df_list_desc")
+files2["values/df_transit_widgets.xml"] = '''<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="df_go_label">니즈콕 바로가기</string>
+    <string name="df_go_desc">어디 가세요? · 버스 · 지하철 · 내 차로 바로 들어가요</string>
+    <string name="df_bus_label">단지 앞 버스</string>
+    <string name="df_bus_desc">자주 타는 버스가 몇 분 뒤 오는지 보여 줘요</string>
+    <string name="df_list_label">버스·지하철 도착</string>
+    <string name="df_list_desc">우리 단지 버스와 가까운 역 열차를 한 번에 봐요</string>
+</resources>
+'''
+for name, body in files2.items():
+    open(os.path.join(RES, name), "w", encoding="utf-8").write(body if body.startswith("<?xml") else '<?xml version="1.0" encoding="utf-8"?>\n' + body)
+
+s = open(MANIFEST, encoding="utf-8").read()
+if "GoWidget" not in s:
+    rec = ""
+    for cls, label, info_name, extra in (("GoWidget", "df_go_label", "df_go_widget_info", ""),
+                                         ("BusWidget", "df_bus_label", "df_bus_widget_info", '\n                <action android:name="PKG.TRANSIT_REFRESH" />'),
+                                         ("ListWidget", "df_list_label", "df_list_widget_info", '\n                <action android:name="PKG.TRANSIT_REFRESH" />')):
+        rec += f'''
+        <receiver android:name=".{cls}" android:exported="false" android:label="@string/{label}">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />{extra}
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/{info_name}" />
+        </receiver>
+'''.replace("PKG", pkg)
+    s = s.replace("</application>", rec + "    </application>", 1)
+    open(MANIFEST, "w", encoding="utf-8").write(s)
+print("바로가기·버스·도착 목록 위젯 넣음")
