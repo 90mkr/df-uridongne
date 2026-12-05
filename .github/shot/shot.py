@@ -111,6 +111,9 @@ def session(b, tag, W, H, steps):
 
 
 
+ANNIV = [{'id': 1, 't': '기타', 'k': '기타', 'm': 11, 'd': 25, 'l': False, 'r': [0, 1]}, {'id': 2, 't': '성하 생일', 'k': '생일', 'm': 6, 'd': 16, 'l': False, 'y': 1990, 'r': [0, 1]}, {'id': 3, 't': '엄마 제사', 'k': '제사', 'm': 6, 'd': 25, 'l': True, 'r': [0, 1]}, {'id': 4, 't': '결혼기념일', 'k': '기념일', 'm': 11, 'd': 24, 'l': False, 'y': 2010, 'r': [0, 1]}]
+
+
 def weather(shot, tap, drag, sem, W, H):
     time.sleep(4)
     shot("홈")
