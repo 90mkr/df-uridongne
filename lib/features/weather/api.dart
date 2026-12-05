@@ -8,6 +8,7 @@
 //  ─ 크롬 미리보기(웹)에서 공공데이터 서버가 막히면 미리보기용 대체 자료(Open-Meteo)로 보여 준다.
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -17,6 +18,7 @@ import '../../core/data.dart';
 import '../../core/keys.dart';
 
 part 'extra.dart';
+part 'radar.dart';
 
 // ---------------- 모양 ----------------
 
@@ -244,7 +246,8 @@ Future<Weather?> _kma(LatLng p) async {
   final needEarly = now.hour >= 3 && !(fb.date == _ymd(now) && fb.time == '0200');
 
   // 어제: 실황은 「최근 1일」만 주므로 23시간 전(= 어제 한 시간 뒤) 실황을 받아, 오늘 같은 시각(초단기예보)과 비교
-  final yt = nt.subtract(const Duration(hours: 23));
+  // (12-05 고침: 「최근 24시간」 안이어야 해서, 지금이 20:42면 어제 21:00 실황 ↔ 오늘 21:00 예보로 비교)
+  final yt = DateTime(now.year, now.month, now.day, now.hour).add(const Duration(hours: 1)).subtract(const Duration(days: 1));
   // 초단기예보: 매시 30분 발표, 앞 6시간을 1시간 단위로 (45분쯤 나옴)
   final ut = now.subtract(const Duration(minutes: 45));
   final res = await Future.wait([
@@ -565,6 +568,23 @@ Weather? cachedWeather(Complex c) {
   return _cache['${g.nx}_${g.ny}'];
 }
 
+// 기본 날씨(기온·하늘·미세먼지)만 먼저 — 특보·10일 등 덧붙는 자료는 안 기다림.
+// 12-05: 단지 홈 「지금 우리 단지」는 8초 안에 답해야 해서, 덧붙는 자료를 기다리다 날씨 한마디가 통째로 빠지던 것 고침
+final Map<String, Weather> _early = {};
+Future<Weather?> weatherQuick(Complex c, {Duration wait = const Duration(milliseconds: 6500)}) async {
+  final g = kmaGrid(c.lat, c.lng);
+  final k = '${g.nx}_${g.ny}';
+  final full = weatherFor(c);
+  final end = DateTime.now().add(wait);
+  while (DateTime.now().isBefore(end)) {
+    final done = await full.timeout(const Duration(milliseconds: 300), onTimeout: () => null);
+    if (done != null) return done;
+    final e = _early[k];
+    if (e != null) return e;
+  }
+  return _early[k] ?? _cache[k];
+}
+
 String lastWeatherError = '';
 
 Future<Weather?> _fetchSafe(Complex c) async {
@@ -606,6 +626,8 @@ Future<Weather?> _fetch(Complex c) async {
   if (w == null) return null;
   if (d == null && kIsWeb && w.source == '기상청') d = (await _openMeteo(p))?.dust;
   w.dust = d;
+  final g = kmaGrid(c.lat, c.lng);
+  _early['${g.nx}_${g.ny}'] = w;
   try {
     await _attachExtras(w, c).timeout(const Duration(seconds: 25));
   } catch (e) {

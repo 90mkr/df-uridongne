@@ -18,17 +18,24 @@ const kFb = <String, String>{
   'messagingSenderId': '233879188710',
   'webAppId': '1:233879188710:web:543f8fd620c76f0685f727',
   'androidAppId': '1:233879188710:android:d370f784c3a7f72185f727',
+  // 아이폰 앱 「dongne ios」(kr.designfeel.dongne) — 12-05 파이어베이스 등록
+  'iosApiKey': 'AIzaSyAaBUwh062DG8K427ONUajKvjFUCzXUvuw',
+  'iosAppId': '1:233879188710:ios:545ef5e2da4ce81385f727',
 };
+
+bool get _ios => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
 const kAdminEmails = ['dfmail@naver.com', 'dfmail2580@gmail.com'];
 
 Future<bool>? _fbF;
 bool fbOn = false;
 Future<bool> fbReady() => _fbF ??= () async {
       try {
+        if (_ios && kFb['iosAppId']!.isEmpty) return fbOn = false;
         await fc.Firebase.initializeApp(
           options: fc.FirebaseOptions(
-            apiKey: kIsWeb ? kFb['apiKey']! : kFb['androidApiKey']!,
-            appId: kIsWeb ? kFb['webAppId']! : kFb['androidAppId']!,
+            apiKey: kIsWeb ? kFb['apiKey']! : (_ios ? kFb['iosApiKey']! : kFb['androidApiKey']!),
+            appId: kIsWeb ? kFb['webAppId']! : (_ios ? kFb['iosAppId']! : kFb['androidAppId']!),
+            iosBundleId: _ios ? 'kr.designfeel.dongne' : null,
             messagingSenderId: kFb['messagingSenderId']!,
             projectId: kFb['projectId']!,
             authDomain: kFb['authDomain'],
@@ -66,6 +73,21 @@ Future<String?> signInGoogle() => _run(() async {
       final c = kIsWeb ? await fa.FirebaseAuth.instance.signInWithPopup(p) : await fa.FirebaseAuth.instance.signInWithProvider(p);
       lastLoginNew = c.additionalUserInfo?.isNewUser ?? false;
     }, '구글 로그인을 마치지 못했어요');
+
+// 애플 로그인: 앱스토어 규칙 — 구글·카카오 로그인이 있으면 애플 로그인도 꼭 있어야 함 (12-05). 아이폰에서만 보임
+bool get canApple => _ios;
+Future<String?> signInApple() => _run(() async {
+      final p = fa.AppleAuthProvider()
+        ..addScope('email')
+        ..addScope('name');
+      final c = await fa.FirebaseAuth.instance.signInWithProvider(p);
+      lastLoginNew = c.additionalUserInfo?.isNewUser ?? false;
+      final u = c.user;
+      if (u != null && (u.displayName ?? '').isEmpty) {
+        await u.updateDisplayName('애플 회원');
+        await u.reload();
+      }
+    }, '애플 로그인을 마치지 못했어요');
 
 Future<String?> signInKakao() => _run(() async {
       final p = fa.OAuthProvider('oidc.kakao');

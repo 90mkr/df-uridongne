@@ -67,28 +67,7 @@ def main():
     print(f"날씨: 측정소 {len(out)}곳 저장")
 
 
-def probe():
-    """(임시) 새 기능에 쓸 서비스가 열려 있는지 확인해 기록만 남긴다."""
-    now = datetime.now(KST)
-    def get(url, n=300):
-        try:
-            with urllib.request.urlopen(url, timeout=20) as r:
-                b = r.read()
-                return f"{r.status} {len(b)}B {b[:n].decode('utf-8', 'replace')}"
-        except Exception as e:
-            return f"실패 {e}"
-    base = "https://apis.data.go.kr/1360000"
-    k = urllib.parse.quote(KEY, safe="") if "%" not in KEY else KEY
-    fc = now.replace(hour=18 if now.hour >= 18 else 6, minute=0)
-    for op, reg in (("getMidLandFcst", "11B00000"), ("getMidTa", "11B10101")):
-        print(f"[점검] 중기 {op}:", get(f"{base}/MidFcstInfoService/{op}?serviceKey={k}&pageNo=1&numOfRows=10&dataType=JSON&regId={reg}&tmFc={fc:%Y%m%d%H}00", 1500))
-
-
 if __name__ == "__main__":
-    try:
-        probe()
-    except Exception as e:
-        print("[점검] 실패", e)
     try:
         main()
     except Exception as e:  # 실패해도 다른 기능은 계속

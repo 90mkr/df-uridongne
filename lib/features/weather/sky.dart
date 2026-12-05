@@ -39,7 +39,7 @@ bool isNightHour(DateTime t) {
 
 // 미세먼지 등급 색 (우리나라 앱들이 흔히 쓰는 순서: 파랑·초록·주황·빨강) — 글자·점에만 옅게
 Color gradeColor(int g) => switch (g) {
-      1 => kBlue,
+      1 => const Color(0xFF2F7DD1), // 12-05: 강조색이 녹색으로 바뀌어 좋음·보통이 같은 색이던 것 → 좋음은 파랑
       2 => const Color(0xFF1F9D57),
       3 => const Color(0xFFE07A10),
       4 => const Color(0xFFD93A3A),

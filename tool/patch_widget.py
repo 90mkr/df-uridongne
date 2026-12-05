@@ -1,7 +1,7 @@
 """바탕화면 위젯 「내 차 주차」 (대표님 12-05)
 
 아파트 지하 주차 기준: 위치(GPS)보다 「기둥 사진·층」이 핵심 — 차에서 내리며 위젯 누르고 찰칵, 두 번이면 끝.
- - 주차 전 : [카메라] 주차 사진 찍기 / 누르면 카메라가 바로 열려요        [층만]
+ - 주차 전 : [카메라] 주차 사진 찍기 / 카메라로 바로 저장        [층만]
  - 주차 중 : [찍은 사진] 08:32 주차 · B2 / 눌러서 사진 크게 보기          [새로 찍기]
    누르면 사진 크게 보기 화면 (다 찾았어요 · 찾아가기 · 닫기)
  - 「층만」: 사진 없이 위치 + 층(B1~B5·지상)만 저장
@@ -205,7 +205,7 @@ class CarWidget : AppWidgetProvider() {
                 v.setViewVisibility(R.id.df_car_photo, View.GONE)
                 v.setImageViewResource(R.id.df_car_icon, R.drawable.df_car_cam)
                 v.setTextViewText(R.id.df_car_title, "주차 사진 찍기")
-                v.setTextViewText(R.id.df_car_sub, "누르면 카메라가 바로 열려요")
+                v.setTextViewText(R.id.df_car_sub, "카메라로 바로 저장")
                 v.setTextViewText(R.id.df_car_again, "층만")
                 v.setOnClickPendingIntent(R.id.df_car_root, tap(ctx, SHOOT, 1))
                 v.setOnClickPendingIntent(R.id.df_car_again, tap(ctx, FLOOR, 2))
@@ -695,7 +695,7 @@ files = {
             android:layout_marginTop="1dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="누르면 카메라가 바로 열려요"
+            android:text="카메라로 바로 저장"
             android:textColor="#A9ABB2"
             android:textSize="11.5sp" />
     </LinearLayout>
@@ -1450,9 +1450,10 @@ def info(name, w, h, cw, ch, desc):
 '''
 
 
-files2["xml/df_go_widget_info.xml"] = info("df_go_widget", 250, 100, 4, 1, "df_go_desc")
-files2["xml/df_bus_widget_info.xml"] = info("df_bus_widget", 250, 56, 4, 1, "df_bus_desc")
-files2["xml/df_list_widget_info.xml"] = info("df_list_widget", 250, 180, 4, 2, "df_list_desc")
+# 12-05 대표님: 처음 놓을 때 한 칸 더 크게 나와 줄여야 했음 → 칸 수 계산(70×칸−30dp)에 맞춰 높이를 줄임 (1칸=40, 2칸=110)
+files2["xml/df_go_widget_info.xml"] = info("df_go_widget", 250, 40, 4, 1, "df_go_desc")
+files2["xml/df_bus_widget_info.xml"] = info("df_bus_widget", 250, 40, 4, 1, "df_bus_desc")
+files2["xml/df_list_widget_info.xml"] = info("df_list_widget", 250, 110, 4, 2, "df_list_desc")
 files2["values/df_transit_widgets.xml"] = '''<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="df_go_label">니즈콕 바로가기</string>
@@ -1545,7 +1546,7 @@ files3 = {
 """,
     "xml/df_sched_widget_info.xml": """<?xml version="1.0" encoding="utf-8"?>
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-    android:minWidth="250dp" android:minHeight="180dp" android:minResizeWidth="180dp" android:minResizeHeight="90dp"
+    android:minWidth="250dp" android:minHeight="110dp" android:minResizeWidth="180dp" android:minResizeHeight="90dp"
     android:targetCellWidth="4" android:targetCellHeight="2" android:resizeMode="horizontal|vertical" android:updatePeriodMillis="3600000"
     android:initialLayout="@layout/df_sched_widget" android:previewLayout="@layout/df_sched_widget" android:description="@string/df_sched_desc" android:widgetCategory="home_screen" />
 """,

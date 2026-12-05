@@ -272,6 +272,26 @@ class _LoginState extends State<_Login> {
           const SizedBox(height: 4),
           const Text('콕플 계정이 있으면 그대로 쓸 수 있어요. 로그인하면 우리 단지·홈 배치·내 기록이 저장돼 다시 깔아도 그대로예요', style: T.small),
           const SizedBox(height: 16),
+          // 애플 로그인 (아이폰에서만, 애플 규칙상 맨 위 같은 크기로)
+          if (canApple) ...[
+            Material(
+              color: Colors.black,
+              borderRadius: BorderRadius.circular(5),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(5),
+                onTap: busy ? null : () => run(signInApple),
+                child: const SizedBox(
+                  height: 46,
+                  child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Icon(Icons.apple, size: 20, color: Colors.white),
+                    SizedBox(width: 6),
+                    Text('Apple로 계속하기', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
+                  ]),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
           Material(
             color: const Color(0xFFFEE500),
             borderRadius: BorderRadius.circular(5),
