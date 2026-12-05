@@ -320,7 +320,7 @@ class _Row extends StatelessWidget {
     final a = r.first, n = r.next;
     final col = _typeColor(a.type);
     return SizedBox(
-      height: hot ? 50 : 43, // 12-01: 첫 줄만 조금 높게 (큰 도착 시간)
+      height: 43, // 12-05 대표님: 첫 줄 초록 알약도 아래 회색과 같은 크기
       child: Row(children: [
         // 노선 번호: 종류 색 작은 버스 모양 + 흰 글자
         _BusBadge(a.routeNo, col),
@@ -330,10 +330,10 @@ class _Row extends StatelessWidget {
         ),
         // 도착 시간: 옅은 녹색 알약 + 버스 아이콘
         Container(
-          padding: EdgeInsets.fromLTRB(hot ? 11 : 9, hot ? 5 : 3, hot ? 12 : 10, hot ? 5 : 3),
+          padding: const EdgeInsets.fromLTRB(9, 3, 10, 3),
           decoration: BoxDecoration(color: hot ? kBlue : const Color(0xFFF2F5F3), borderRadius: BorderRadius.circular(5)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Text(_ago(a.minsText), style: TextStyle(fontSize: hot ? 17 : 13.5, fontWeight: FontWeight.w800, letterSpacing: -0.4, color: hot ? Colors.white : kInk)),
+                        Text(_ago(a.minsText), style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, letterSpacing: -0.4, color: hot ? Colors.white : kInk)),
           ]),
         ),
       ]),
