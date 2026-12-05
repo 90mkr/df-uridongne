@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import '../../core/data.dart';
 import '../../core/feature.dart';
 import '../../core/here.dart';
+import '../../core/home_widget.dart';
 import '../../core/icons.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
@@ -167,9 +168,17 @@ class _HomeCardState extends State<_HomeCard> {
         for (final f in favs.take(4))
           (f.$1, f.$2, (byStop[f.$2.id] ?? const <Arrival>[]).where((a) => a.routeId == f.$1['r']).firstOrNull),
       ];
+      // 바탕화면 위젯 (12-05)
+      setWidgetPlan('bus', [
+        for (final f in favs.take(2))
+          {'s': f.$2.toJson(), 'w': towardCached(f.$2) ?? '', 'r': f.$1['r'], 'no': f.$1['no'], ..._wArr(byStop[f.$2.id])},
+      ]);
     } else {
       favRows = [];
       if (s != null) arr = await arrivals(s);
+      setWidgetPlan('bus', [
+        if (s != null) {'s': s.toJson(), 'w': towardCached(s) ?? '', ..._wArr(arr)},
+      ]);
     }
     if (!mounted) return;
     setState(() => loading = false);
@@ -185,6 +194,12 @@ class _HomeCardState extends State<_HomeCard> {
   }
 
   var _retry = 0;
+
+  // 위젯에 넘길 도착 (못 받았으면 시각 0 — 위젯이 새로 받은 것을 씀)
+  Map<String, dynamic> _wArr(List<Arrival>? l) => {
+        'at': l == null ? 0 : DateTime.now().millisecondsSinceEpoch,
+        'a': [for (final a in l ?? const <Arrival>[]) {'r': a.routeId, 'no': a.routeNo, 's': a.secs, 'l': a.left}],
+      };
 
   @override
   Widget build(BuildContext context) {

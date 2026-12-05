@@ -6,11 +6,13 @@ import 'package:flutter/material.dart';
 import 'package:quick_actions/quick_actions.dart';
 
 import '../features/registry.dart';
+import '../features/bus/go_page.dart' show GoPage;
 import 'complex_pick.dart';
 import 'data.dart';
 import 'fb.dart';
 import 'feature.dart';
 import 'home.dart';
+import 'home_widget.dart';
 import 'here.dart';
 import 'home_layout.dart';
 import 'map_tab.dart';
@@ -62,7 +64,9 @@ class _ShellState extends State<Shell> {
 
   Future<void> _boot() async {
     fbReady();
-    await Future.wait([loadAreas(), loadSavedComplex(), Future.delayed(const Duration(milliseconds: 1900))]);
+    // 바탕화면 위젯을 눌러 켠 경우: 시작 화면 움직임을 건너뛰고 그 화면으로 바로 (대표님 12-05)
+    final fromWidget = await takeWidgetLaunch();
+    await Future.wait([loadAreas(), loadSavedComplex(), Future.delayed(Duration(milliseconds: fromWidget != null ? 0 : 1900))]);
     myLocation(ask: false);
     startSettingsSync();
     startHereWatch(); // 앱 전체 「우리 집 | 지금 여기」 기준 (11-28)
@@ -70,6 +74,8 @@ class _ShellState extends State<Shell> {
     if (!mounted) return;
     setState(() => booting = false);
     _shortcuts();
+    onWidgetOpen(_openFromWidget);
+    if (fromWidget != null) WidgetsBinding.instance.addPostFrameCallback((_) => _openFromWidget(fromWidget));
     // 게시판 알림 주제: 앱 켤 때와 단지를 바꿀 때 다시 맞추기
     final c0 = complex.value;
     if (c0 != null) syncPush(c0);
@@ -87,6 +93,21 @@ class _ShellState extends State<Shell> {
       await showIntroIfNew(context);
       if (mounted && complex.value == null) pickComplex(context, first: true);
     });
+  }
+
+  // 바탕화면 위젯에서 연 화면 (bus · subway · go)
+  void _openFromWidget(String id) {
+    final c = complex.value;
+    if (c == null || !mounted) return;
+    final nav = Navigator.of(context);
+    nav.popUntil((r) => r.isFirst);
+    if (id == 'go') {
+      nav.push(MaterialPageRoute(builder: (_) => GoPage(c: c)));
+      return;
+    }
+    final f = featureById(id);
+    if (f == null) return;
+    nav.push(MaterialPageRoute(builder: (ctx) => featurePage(ctx, f.id, c, f.page)));
   }
 
   // 앱 아이콘을 길게 누르면 나오는 바로가기 (대표님 11-25: 급할 때 화장실 바로)
