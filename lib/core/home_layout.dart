@@ -62,7 +62,8 @@ Future<void> applyHomeLayout(Map j) async {
 }
 
 // 11-26 홈 두 단계: 한 줄 카드(r:)도 처음부터 보임 — 대부분 아이콘 줄에 들어가 홈이 길어지지 않음
-const _defaultOff = {'m:school', 'm:pet'}; // 처음엔 꺼 둘 것 (학교: 아이 학교를 등록하면 저절로 켜짐 · 반려동물: 테마 첫 화면에서 켜거나 우리 아이를 등록하면 켜짐)
+// 12-05 대표님: 처음 깔면 열 수 있는 칸은 전부 켜 둠 (끄는 건 쉽고 여는 건 어려움 — 뭐가 있는지 처음부터 보이게)
+const _defaultOff = <String>{}; // 예전: 처음엔 꺼 둘 것 (학교: 아이 학교를 등록하면 저절로 켜짐 · 반려동물: 테마 첫 화면에서 켜거나 우리 아이를 등록하면 켜짐)
 bool isHidden(String id) => _hide.contains(id) || (_defaultOff.contains(id) && !_on.contains(id));
 
 // ---- 크게 보기 / 아이콘으로 (11-26) ----
@@ -72,7 +73,7 @@ bool isBig(String id) {
   if (!canBeBig(id)) return false;
   final u = _size[id];
   if (u != null) return u == 'big';
-  return id == 'today' || id == 'w:go' || kHomeBig.contains(id);
+  return true; // 12-05 대표님: 크게 볼 수 있는 칸은 처음부터 전부 크게(위젯으로) — 아이콘만 되는 칸(i:)은 아이콘 줄에
 }
 
 Future<void> setHomeSize(String id, bool big) async {

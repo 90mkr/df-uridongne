@@ -161,21 +161,8 @@ class _HomeTabState extends State<HomeTab> {
                 const SizedBox(height: 6),
                 ...kids,
                 const SizedBox(height: 18),
-                // 12-01 대표님: 둥근 단추가 위 카드들과 겹쳐 보여 처음처럼 글자 단추로(조금 크게), 광고 배너 위로 올림
-                Center(
-                  child: TextButton.icon(
-                    onPressed: () => setState(() => editing = true),
-                    style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10)),
-                    icon: const Icon(Icons.tune_rounded, size: 20, color: kSub),
-                    label: const Text.rich(
-                      TextSpan(children: [
-                        TextSpan(text: '홈 편집', style: TextStyle(fontWeight: FontWeight.w700)),
-                        TextSpan(text: '   카드 순서·켜고 끄기', style: TextStyle(fontSize: 13, color: Color(0xFF9AA39E))),
-                      ]),
-                      style: TextStyle(color: kSub, fontSize: 15, letterSpacing: -0.3),
-                    ),
-                  ),
-                ),
+                // 12-05 대표님: 홈 편집 단추가 잘 안 보임 → 색을 살리고 은은하게 숨 쉬는 움직임
+                Center(child: _EditBtn(onTap: () => setState(() => editing = true))),
                 const SizedBox(height: 4),
                 const Text('정보는 공공데이터·카카오 장소 정보를 바탕으로 해요. 방문 전 전화로 한 번 확인해 주세요.', textAlign: TextAlign.center, style: T.tiny),
                 const SizedBox(height: 34), // 광고 배너와는 떨어뜨림
@@ -842,5 +829,57 @@ class _RingBellState extends State<_RingBell> with SingleTickerProviderStateMixi
           return Transform.rotate(angle: ang, alignment: const Alignment(0, -0.85), child: child);
         },
         child: Image.asset('assets/art/tip_bell.png', width: widget.size, height: widget.size, filterQuality: FilterQuality.medium),
+      );
+}
+
+
+// 홈 편집 단추 — 초록 테두리 알약 + 은은한 숨쉬기(테두리 빛이 천천히 커졌다 작아짐)
+class _EditBtn extends StatefulWidget {
+  final VoidCallback onTap;
+  const _EditBtn({required this.onTap});
+  @override
+  State<_EditBtn> createState() => _EditBtnState();
+}
+
+class _EditBtnState extends State<_EditBtn> with SingleTickerProviderStateMixin {
+  late final AnimationController a = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600))..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    a.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: a,
+        builder: (_, child) {
+          final t = Curves.easeInOut.transform(a.value);
+          return Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(30),
+              boxShadow: [BoxShadow(color: kBlue.withValues(alpha: 0.10 + 0.16 * t), blurRadius: 6 + 10 * t, spreadRadius: 1 + 2 * t)],
+            ),
+            child: child,
+          );
+        },
+        child: Material(
+          color: const Color(0xFFF1F8F3),
+          shape: StadiumBorder(side: BorderSide(color: kBlue.withValues(alpha: 0.55))),
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: widget.onTap,
+            child: const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 20, vertical: 11),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.tune_rounded, size: 19, color: kBlue),
+                SizedBox(width: 7),
+                Text('홈 편집', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: kBlue, letterSpacing: -0.3)),
+                SizedBox(width: 8),
+                Text('카드 순서·켜고 끄기', style: TextStyle(fontSize: 12.5, color: kSub)),
+              ]),
+            ),
+          ),
+        ),
       );
 }
