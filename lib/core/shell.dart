@@ -79,6 +79,11 @@ class _ShellState extends State<Shell> {
     _shortcuts();
     onWidgetOpen(_openFromWidget);
     if (fromWidget != null) WidgetsBinding.instance.addPostFrameCallback((_) => _openFromWidget(fromWidget));
+    // 앱스토어 스크린샷 자동 촬영용 (ios-shots 제작에서만 SHOT=true, 12-06): 저장된 기능 화면을 바로 열기
+    if (const bool.fromEnvironment('SHOT')) {
+      final id = await prefGet('shot.open');
+      if (id != null && id.isNotEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => _openFromWidget(id));
+    }
     // 게시판 알림 주제: 앱 켤 때와 단지를 바꿀 때 다시 맞추기
     final c0 = complex.value;
     if (c0 != null) syncPush(c0);

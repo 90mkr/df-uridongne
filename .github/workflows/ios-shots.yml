@@ -1,0 +1,91 @@
+name: 아이폰 스크린샷 찍기
+
+# 앱스토어용 화면을 가상 아이폰(6.9인치, 1320×2868)에서 자동으로 찍어 shots 갈래에 올린다 (12-06)
+# 손으로만 돌림. 찍을 화면은 SHOTS (빈칸 = 홈)
+on:
+  workflow_dispatch:
+    inputs:
+      shots:
+        description: '찍을 화면 (쉼표로, home = 첫 화면)'
+        default: 'home,trash,pharmacy,bus,gas,weather'
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: 아이폰 기본 파일 채우기
+        run: |
+          flutter create --org kr.designfeel --project-name dongne --platforms ios .
+          python3 tool/patch_ios.py "니즈콕"
+          python3 tool/brand.py ios
+
+      - name: 가상 아이폰 켜기
+        run: |
+          xcrun simctl list devicetypes | grep -i "iphone" | tail -8
+          T=$(xcrun simctl list devicetypes | grep -E "iPhone 1[6-9] Pro Max" | tail -1 | sed -E 's/.*\((com[^)]*)\).*/\1/')
+          echo "기기: $T"
+          UDID=$(xcrun simctl create shot "$T")
+          echo "UDID=$UDID" >> $GITHUB_ENV
+          xcrun simctl boot $UDID
+          xcrun simctl bootstatus $UDID -b
+          xcrun simctl status_bar $UDID override --time 9:41 --dataNetwork wifi --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+          xcrun simctl location $UDID set 37.396735,126.637689
+
+      - name: 앱 만들기 (가상 아이폰용)
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          OPINET_KEY: ${{ secrets.OPINET_KEY }}
+          AIRKOREA_KEY: ${{ secrets.AIRKOREA_KEY }}
+          EV_KEY: ${{ secrets.EV_KEY }}
+        run: |
+          flutter pub get
+          flutter build ios --simulator --debug --dart-define=SHOT=true \
+            --dart-define=DATA_GO_KR_KEY="$DATA_GO_KR_KEY" --dart-define=OPINET_KEY="$OPINET_KEY" \
+            --dart-define=AIRKOREA_KEY="$AIRKOREA_KEY" --dart-define=EV_KEY="$EV_KEY"
+          xcrun simctl install $UDID build/ios/iphonesimulator/Runner.app
+          xcrun simctl privacy $UDID grant location kr.designfeel.dongne || true
+          xcrun simctl privacy $UDID grant location-always kr.designfeel.dongne || true
+          xcrun simctl privacy $UDID grant photos kr.designfeel.dongne || true
+
+      - name: 화면 찍기
+        env:
+          SHOTS: ${{ inputs.shots }}
+        run: |
+          mkdir -p shots
+          D="xcrun simctl spawn $UDID defaults write kr.designfeel.dongne"
+          # 샘플 단지(송도 더샵센트럴파크1차) · 처음 안내·위치 안내 건너뛰기
+          $D flutter.complex -string '{"id":"11361943","n":"더샵센트럴파크1차아파트","a":"인천 연수구 센트럴로 232","ar":"songdo","y":37.396735,"x":126.637689}'
+          $D flutter.intro.seen -string 1
+          $D flutter.loc.asked -string 1
+          # 첫 실행 한 번 (알림 허용 창 등 정리)
+          xcrun simctl launch $UDID kr.designfeel.dongne; sleep 40
+          xcrun simctl io $UDID screenshot shots/00-first.png
+          i=1
+          for s in $(echo "$SHOTS" | tr ',' ' '); do
+            xcrun simctl terminate $UDID kr.designfeel.dongne || true
+            if [ "$s" = home ]; then $D flutter.shot.open -string ''; else $D flutter.shot.open -string "$s"; fi
+            xcrun simctl launch $UDID kr.designfeel.dongne
+            sleep 25
+            xcrun simctl io $UDID screenshot "shots/$(printf %02d $i)-$s.png"
+            i=$((i+1))
+          done
+          ls -la shots
+
+      - name: shots 갈래에 올리기
+        run: |
+          cd shots
+          git init -q && git checkout -q -b shots
+          git config user.name "df-uridongne" && git config user.email "dfmail@naver.com"
+          git add . && git commit -q -m "아이폰 스크린샷 ${{ github.run_number }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" shots
