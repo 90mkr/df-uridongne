@@ -41,6 +41,8 @@ pbx = root / "Runner.xcodeproj" / "project.pbxproj"
 p = pbx.read_text(encoding="utf-8")
 p = re.sub(r"PRODUCT_BUNDLE_IDENTIFIER = kr\.designfeel\.dongne(?!\.RunnerTests)[^;]*;", "PRODUCT_BUNDLE_IDENTIFIER = kr.designfeel.dongne;", p)
 p = re.sub(r"IPHONEOS_DEPLOYMENT_TARGET = [0-9.]+;", "IPHONEOS_DEPLOYMENT_TARGET = 15.0;", p)
+# 아이폰 전용 (아이패드까지 켜 두면 아이패드 스크린샷도 내야 함, 12-06)
+p = re.sub(r'TARGETED_DEVICE_FAMILY = "?[0-9,]+"?;', 'TARGETED_DEVICE_FAMILY = 1;', p)
 # 애플 팀(개인 가입 Won O Park, 12-05) + 배포 서명(tool/ios_sign.py 가 만드는 프로필) — Runner 에만
 team = "A3M6NQ79RS"
 if "DEVELOPMENT_TEAM" not in p:
