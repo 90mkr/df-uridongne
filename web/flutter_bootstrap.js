@@ -8,4 +8,140 @@ if ('serviceWorker' in navigator) {
     list.forEach(function (r) { r.unregister(); });
   });
 }
-_flutter.loader.load();
+
+// ── PC 소개 화면 (12-06 대표님) ──────────────────────────────
+// 넓은 화면(PC)에서는 왼쪽에 니즈콕 소개, 오른쪽에 휴대폰 틀 안에 실제 앱을 띄운다.
+// 휴대폰 틀 안은 같은 주소를 ?in=1 로 다시 연 것이라 앱이 그대로 돈다.
+// 휴대폰·좁은 창, 또는 ?full=1 이면 예전처럼 앱만 바로 연다.
+(function () {
+  var WIDE = 900;
+  var q = location.search;
+  var inner = window.self !== window.top || /[?&]in=1/.test(q);
+  var full = /[?&]full=1/.test(q);
+  if (inner || full || window.innerWidth < WIDE) {
+    if (!inner && !full) watch(false);
+    _flutter.loader.load();
+    return;
+  }
+  landing();
+  watch(true);
+
+  // 창 크기가 기준을 넘나들면 알맞은 화면으로 다시 연다
+  function watch(isLanding) {
+    var t;
+    window.addEventListener('resize', function () {
+      clearTimeout(t);
+      t = setTimeout(function () {
+        if ((window.innerWidth >= WIDE) !== isLanding) location.reload();
+        else if (isLanding) fit();
+      }, 250);
+    });
+  }
+
+  function fit() {
+    var ph = document.getElementById('nk-phone');
+    if (!ph) return;
+    var h = Math.min(860, window.innerHeight - 64);
+    var s = Math.max(0.6, h / 860);
+    ph.style.transform = 'scale(' + s + ')';
+    document.getElementById('nk-phone-wrap').style.width = Math.round(412 * s) + 'px';
+    document.getElementById('nk-phone-wrap').style.height = Math.round(860 * s) + 'px';
+  }
+
+  function landing() {
+    var A = 'assets/assets/art/';
+    var feats = [
+      ['wx_sun_cloud.png', '날씨·미세먼지'],
+      ['bus.png', '단지 앞 버스'],
+      ['tg_plastic.png', '분리수거 요일'],
+      ['pharm.png', '문 연 약국'],
+      ['gas_pump.png', '싼 주유소'],
+      ['deals.png', '단지 실거래'],
+      ['sp_paw.png', '반려동물'],
+      ['tip_umbrella.png', '생활 지수']
+    ];
+    var icons = feats.map(function (f) {
+      return '<li><img src="' + A + f[0] + '" alt=""><span>' + f[1] + '</span></li>';
+    }).join('');
+    var src = location.pathname + (q ? q + '&' : '?') + 'in=1' + location.hash;
+
+    var css = '' +
+      '@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css");' +
+      'html,body{margin:0;height:100%;}' +
+      '#nk{position:fixed;inset:0;overflow:auto;font-family:"Pretendard Variable",Pretendard,-apple-system,sans-serif;color:#17181C;' +
+      'background:#fff;-webkit-font-smoothing:antialiased;}' +
+      '#nk:before{content:"";position:fixed;right:-12vw;top:50%;width:62vw;height:62vw;transform:translateY(-50%);border-radius:50%;' +
+      'background:radial-gradient(closest-side,rgba(23,146,79,.13),rgba(23,146,79,.05) 55%,rgba(255,255,255,0));pointer-events:none;}' +
+      '#nk .in{position:relative;box-sizing:border-box;min-height:100%;max-width:1240px;margin:0 auto;padding:32px 64px;' +
+      'display:flex;align-items:center;justify-content:space-between;gap:56px;}' +
+      '#nk .txt{flex:1;max-width:560px;}' +
+      '#nk .brand{display:flex;align-items:center;gap:10px;margin-bottom:56px;}' +
+      '#nk .brand img{width:40px;height:40px;border-radius:11px;}' +
+      '#nk .brand b{font-size:20px;font-weight:800;letter-spacing:-.4px;}' +
+      '#nk .kick{font-size:15px;font-weight:600;color:#17924F;letter-spacing:-.2px;margin:0 0 14px;}' +
+      '#nk h1{margin:0;letter-spacing:-2.2px;line-height:1.08;}' +
+      '#nk h1 .l{display:block;font-size:52px;font-weight:300;color:#3A3D45;}' +
+      '#nk h1 .b{display:block;font-size:74px;font-weight:800;}' +
+      '#nk h1 .b i{font-style:normal;color:#17924F;}' +
+      '#nk .sub{margin:22px 0 0;font-size:17px;line-height:1.55;color:#5E626C;letter-spacing:-.3px;}' +
+      '#nk ul{list-style:none;padding:0;margin:44px 0 0;display:grid;grid-template-columns:repeat(4,1fr);gap:22px 10px;max-width:470px;}' +
+      '#nk li{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px;color:#4A4E57;letter-spacing:-.3px;transition:transform .25s;}' +
+      '#nk li:hover{transform:translateY(-4px);}' +
+      '#nk li img{width:56px;height:56px;object-fit:contain;}' +
+      '#nk .more{margin:18px 0 0;font-size:13px;color:#9A9EA8;}' +
+      '#nk .store{display:flex;gap:10px;margin-top:44px;}' +
+      '#nk .store a,#nk .store span{display:inline-flex;align-items:center;gap:10px;height:54px;padding:0 24px;border-radius:12px;' +
+      'text-decoration:none;font-size:15px;font-weight:700;letter-spacing:-.3px;box-sizing:border-box;}' +
+      '#nk .store a{background:#17181C;color:#fff;transition:background .2s;}' +
+      '#nk .store a:hover{background:#17924F;}' +
+      '#nk .store a small,#nk .store span small{display:block;font-size:11px;font-weight:500;opacity:.7;margin-bottom:1px;}' +
+      '#nk .store span{border:1px solid #DDE2E8;color:#9A9EA8;}' +
+      '#nk .store svg{width:22px;height:22px;flex:none;}' +
+      '#nk .foot{margin-top:56px;font-size:12px;color:#A3A7B0;}' +
+      '#nk .foot a{color:#A3A7B0;text-decoration:none;margin-left:12px;}' +
+      '#nk .foot a:hover{color:#17181C;}' +
+      '#nk-phone-wrap{flex:none;position:relative;}' +
+      '#nk-phone{position:absolute;left:0;top:0;width:412px;height:860px;transform-origin:0 0;box-sizing:border-box;' +
+      'background:#111214;border-radius:62px;padding:13px;' +
+      'box-shadow:0 0 0 2px #2A2C31,0 30px 80px rgba(20,41,29,.18),0 8px 24px rgba(0,0,0,.10);}' +
+      '#nk-phone:before{content:"";position:absolute;left:50%;top:24px;width:108px;height:30px;margin-left:-54px;border-radius:20px;background:#000;z-index:2;}' +
+      '#nk-phone iframe{display:block;width:100%;height:100%;border:0;border-radius:50px;background:#fff;}' +
+      '#nk .hint{position:absolute;left:0;right:0;bottom:-34px;text-align:center;font-size:12px;color:#A3A7B0;white-space:nowrap;}' +
+      '@media (max-width:1120px){#nk h1 .l{font-size:42px}#nk h1 .b{font-size:58px}#nk .in{padding:32px 40px;gap:36px}}' +
+      '@keyframes nkUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}' +
+      '#nk .txt>*{animation:nkUp .7s both}#nk .txt>*:nth-child(2){animation-delay:.06s}#nk .txt>*:nth-child(3){animation-delay:.12s}' +
+      '#nk .txt>*:nth-child(4){animation-delay:.18s}#nk .txt>*:nth-child(5){animation-delay:.24s}#nk .txt>*:nth-child(6){animation-delay:.3s}';
+
+    var play = '<svg viewBox="0 0 24 24"><path fill="#34A853" d="M3.6 2.3 13.4 12l-9.8 9.7c-.3-.2-.5-.6-.5-1.1V3.4c0-.5.2-.9.5-1.1z"/>' +
+      '<path fill="#FBBC04" d="m16.7 15.3-3.3-3.3 3.3-3.3 3.8 2.2c1 .6 1 1.6 0 2.2z"/>' +
+      '<path fill="#EA4335" d="M13.4 12 3.6 21.7c.3.2.8.2 1.3-.1l11.8-6.3z"/>' +
+      '<path fill="#4285F4" d="M3.6 2.3c.3-.2.8-.2 1.3.1l11.8 6.3L13.4 12z"/></svg>';
+    var apple = '<svg viewBox="0 0 24 24" fill="#B4B8C0"><path d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.1-1.2 2.9-2.4.9-1.3 1.3-2.6 1.3-2.7 0 0-2.4-.9-2.4-4zM14 5.5c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg>';
+
+    var html = '<div class="in">' +
+      '<div class="txt">' +
+        '<div class="brand"><img src="icons/Icon-192.png" alt=""><b>니즈콕</b></div>' +
+        '<p class="kick">우리 동네 생활정보 앱</p>' +
+        '<h1><span class="l">우리 동네,</span><span class="b">필요한 것만 <i>콕</i></span></h1>' +
+        '<p class="sub">단지 앞 버스, 분리수거 요일, 지금 문 연 약국, 날씨까지.<br>매일 찾아보던 동네 정보를 한 앱에 모았어요.</p>' +
+        '<ul>' + icons + '</ul>' +
+        '<div class="store">' +
+          '<a href="https://play.google.com/store/apps/details?id=kr.designfeel.dongne" target="_blank" rel="noopener">' + play + '<div><small>지금 받기</small>Google Play</div></a>' +
+          '<span>' + apple + '<div><small>준비 중</small>App Store</div></span>' +
+        '</div>' +
+        '<p class="foot">© 디자인필<a href="policy/privacy.html" target="_blank">개인정보처리방침</a><a href="policy/terms.html" target="_blank">이용약관</a></p>' +
+      '</div>' +
+      '<div id="nk-phone-wrap"><div id="nk-phone"><iframe src="' + src + '" title="니즈콕 앱 화면" allow="geolocation; clipboard-write"></iframe></div>' +
+        '<div class="hint">마우스로 바로 눌러 볼 수 있어요</div></div>' +
+    '</div>';
+
+    var st = document.createElement('style');
+    st.textContent = css;
+    document.head.appendChild(st);
+    var box = document.createElement('div');
+    box.id = 'nk';
+    box.innerHTML = html;
+    document.body.appendChild(box);
+    fit();
+  }
+})();
