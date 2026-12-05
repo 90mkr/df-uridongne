@@ -79,10 +79,22 @@ def probe():
             return f"실패 {e}"
     base = "https://apis.data.go.kr/1360000"
     k = urllib.parse.quote(KEY, safe="") if "%" not in KEY else KEY
-    fc = now.replace(hour=18 if now.hour >= 18 else 6, minute=0)
-    for op, reg in (("getMidLandFcst", "11B00000"), ("getMidTa", "11B10101")):
-        print(f"[점검] 중기 {op}:", get(f"{base}/MidFcstInfoService/{op}?serviceKey={k}&pageNo=1&numOfRows=10&dataType=JSON&regId={reg}&tmFc={fc:%Y%m%d%H}00", 1500))
-
+    r = get(f"{base}/RadarImgInfoService/getCmpImg?serviceKey={k}&pageNo=1&numOfRows=10&dataType=JSON&data=CMP_WRC&time={now:%Y%m%d}", 3000)
+    print("[점검] 레이더:", r[:1500])
+    # 레이더 사진 한 장을 받아 두어 지도 맞춤(좌표)을 눈으로 잡는다
+    import re
+    urls = re.findall(r"https?://[^\"\\\]\[, ]+?\.(?:png|gif|jpg)", r)
+    if urls:
+        try:
+            with urllib.request.urlopen(urls[-1], timeout=30) as resp:
+                img = resp.read()
+            os.makedirs(os.path.join(OUT, "probe"), exist_ok=True)
+            ext = urls[-1].rsplit(".", 1)[1]
+            with open(os.path.join(OUT, "probe", "radar." + ext), "wb") as f:
+                f.write(img)
+            print("[점검] 레이더 사진", urls[-1], len(img))
+        except Exception as e:
+            print("[점검] 레이더 사진 실패", urls[-1], e)
 
 if __name__ == "__main__":
     try:
