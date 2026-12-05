@@ -132,7 +132,7 @@ jobs:
           python3 tool/brand.py web
           sed -i 's#<title>.*</title>#<title>니즈콕 – 필요한 걸 콕, 우리 동네 생활정보</title>#' web/index.html
           flutter pub get
-          flutter build web --release --base-href /df-uridongne/ \
+          flutter build web --release --base-href / \
             --dart-define=DATA_GO_KR_KEY="$DATA_GO_KR_KEY" --dart-define=OPINET_KEY="$OPINET_KEY" \
             --dart-define=AIRKOREA_KEY="$AIRKOREA_KEY" --dart-define=EV_KEY="$EV_KEY"
 
@@ -142,6 +142,8 @@ jobs:
           cp -r web/data/. build/web/data/
           cp web/postcode.html web/board.html build/web/
           cp web/policy/*.html build/web/policy/
+          # 자체 주소 needzkok.com (12-06 대표님)
+          echo needzkok.com > build/web/CNAME
           # 전국 점검표 (probe-check.yml 이 checkup 갈래에 올림) → /checkup/
           mkdir -p build/web/checkup
           (git fetch -q --depth=1 origin checkup && git archive origin/checkup | tar -x -C build/web/checkup) || echo "점검표 아직 없음"

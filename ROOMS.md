@@ -7,7 +7,7 @@
 공통으로 들어가는 말 (각 문구 안에 이미 들어 있음):
 - 저장소 https://github.com/90mkr/df-uridongne (깃허브 90mkr 계정, 공개) — 붙일 때 「쓰기(push)」 권한으로
 - 시작 전 `WORKRULES.md` · `board/` 를 읽고, 자기 폴더만 고침. 공통 변경은 `requests/` 에 요청
-- 작업판 https://90mkr.github.io/df-uridongne/board.html
+- 작업판 https://needzkok.com/board.html
 
 ---
 
