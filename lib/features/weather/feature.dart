@@ -12,6 +12,7 @@ import '../../core/theme.dart';
 import '../../core/remote.dart';
 import '../../core/ui.dart';
 import 'api.dart';
+import 'band.dart';
 import 'radar_view.dart';
 import 'sky.dart';
 
@@ -31,7 +32,7 @@ class WeatherFeature extends Feature {
   @override
   int get order => 10;
   @override
-  String get version => '0.5.0';
+  String get version => '0.6.0';
   @override
   bool get ready => true;
   @override
@@ -39,6 +40,11 @@ class WeatherFeature extends Feature {
 
   @override
   Widget? homeCard(BuildContext context, Complex c) => _HeadChip(key: ValueKey('wx_${c.id}'), c: c, onTap: () => openFeature(context, this));
+
+  // 12-06 대표님: 단지 홈 맨 위 고정 칸 = 날씨 하늘 띠 (「오늘 날씨」 카드 대신)
+  @override
+  Widget? homeTop(BuildContext context, Complex c, {required Widget place, required Widget message}) =>
+      WeatherBand(key: ValueKey('band_${c.id}'), c: c, place: place, message: message, onOpen: () => openFeature(context, this));
 
   @override
   Widget page(BuildContext context, Complex c) => _WeatherPage(c: c);

@@ -1,0 +1,651 @@
+// 단지 홈 맨 위 「날씨 하늘 띠」 (대표님 12-06)
+//  ─ 휴대폰 날씨 앱 윗부분처럼, 지금 시각(해 뜨고 지는 시각 기준)과 날씨에 맞춰 하늘이 바뀐다.
+//  ─ 그림은 앱이 직접 그림: 하늘색 → 해·달·별 → 말랑한 입체 구름 → 비·눈·번개 → 언덕과 불규칙한 나무.
+//  ─ 그림체는 앱의 다른 입체(점토풍) 그림과 맞춤. 아파트 그림은 넣지 않음 (대표님 12-06).
+//  ─ 위에 단지 이름 · 기온 옆 날씨 · 알림판 한 줄 · 작은 칩(미세먼지·자외선·일몰·강수).
+//  ─ 움직임은 화면이 보일 때만, 초당 30장으로 가볍게.
+import 'dart:async';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
+
+import '../../core/data.dart';
+import 'api.dart';
+
+const kBandHeight = 184.0;
+
+class WeatherBand extends StatefulWidget {
+  final Complex c;
+  final Widget place; // 단지 이름 줄 (누르면 단지 정보)
+  final Widget message; // 알림판 한 줄 (돌아가며)
+  final VoidCallback onOpen; // 날씨 화면 열기
+  const WeatherBand({super.key, required this.c, required this.place, required this.message, required this.onOpen});
+  @override
+  State<WeatherBand> createState() => _WeatherBandState();
+}
+
+class _WeatherBandState extends State<WeatherBand> with SingleTickerProviderStateMixin {
+  Weather? w;
+  late final Ticker _ticker;
+  final _clock = _Clock();
+  final _sky = _SkyModel();
+  Timer? _minute;
+
+  @override
+  void initState() {
+    super.initState();
+    w = cachedWeather(widget.c);
+    _apply();
+    weatherFor(widget.c).then((v) {
+      if (mounted && v != null) setState(() {
+        w = v;
+        _apply();
+      });
+    });
+    _ticker = createTicker((e) => _clock.tick(e))..start();
+    _minute = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (mounted) setState(_apply);
+    });
+  }
+
+  void _apply() {
+    final now = DateTime.now();
+    final sun = sunTimes(widget.c.lat, widget.c.lng, now);
+    _sky.sunrise = sun.$1;
+    _sky.sunset = sun.$2;
+    _sky.setHour(now.hour + now.minute / 60);
+    _sky.setWeather(w);
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    _minute?.cancel();
+    _clock.dispose();
+    super.dispose();
+  }
+
+  String _hm(double h) {
+    final m = (h * 60).round() % 1440;
+    return '${(m ~/ 60).toString().padLeft(2, '0')}:${(m % 60).toString().padLeft(2, '0')}';
+  }
+
+  List<(String, String)> _chips() {
+    final x = w;
+    if (x == null) return const [];
+    const gt = ['', '좋음', '보통', '나쁨', '매우 나쁨'];
+    final now = DateTime.now();
+    final h = now.hour + now.minute / 60;
+    final day = h >= _sky.sunrise && h < _sky.sunset;
+    final out = <(String, String)>[];
+    final g = x.dust?.worst ?? 0;
+    if (g > 0) out.add(('미세먼지', gt[g]));
+    if (day && x.uv != null) {
+      final u = x.uv!;
+      out.add(('자외선', u < 3 ? '낮음' : u < 6 ? '보통' : u < 8 ? '높음' : u < 11 ? '매우 높음' : '위험'));
+    }
+    if (!day) out.add(('일출', _hm(_sky.sunrise)));
+    if (day && h < _sky.sunset) out.add(('일몰', _hm(_sky.sunset)));
+    final tm = x.tomorrow;
+    if (tm != null && tm.min != null && tm.max != null && (!day || out.length < 3)) out.add(('내일', '${tm.max!.round()}° / ${tm.min!.round()}°'));
+    final td = x.today;
+    if (td != null) out.add(('강수', '${td.pop}%'));
+    return out;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final lite = _sky.lite;
+    final ink = lite ? const Color(0xFF17324D) : Colors.white;
+    final shadow = lite ? null : const [Shadow(color: Color(0x2E00304F), blurRadius: 8)];
+    final x = w;
+    final td = x?.today;
+    final hl = x == null
+        ? '날씨를 불러오고 있어요'
+        : [
+            if (td?.max != null) '최고 ${td!.max!.round()}°',
+            if (td?.min != null) '최저 ${td!.min!.round()}°',
+            if (x.feels != null) '체감 ${x.feels!.round()}°',
+          ].join(' · ').replaceFirst('° · 최저', '° / 최저');
+    final chipBg = lite ? Colors.white.withValues(alpha: 0.6) : const Color(0x2E14325A);
+    final chipLine = lite ? Colors.white.withValues(alpha: 0.9) : Colors.white.withValues(alpha: 0.35);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: widget.onOpen,
+      child: SizedBox(
+        height: kBandHeight,
+        child: Stack(children: [
+          Positioned.fill(
+            child: RepaintBoundary(child: CustomPaint(painter: _BandPainter(_sky, _clock))),
+          ),
+          Positioned(
+            left: 20,
+            right: 20,
+            top: 12,
+            child: DefaultTextStyle(
+              style: TextStyle(color: ink, shadows: shadow, fontFamily: DefaultTextStyle.of(context).style.fontFamily),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                widget.place,
+                const SizedBox(height: 2),
+                Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                  Text(x?.temp == null ? '-°' : '${x!.temp!.round()}°',
+                      style: const TextStyle(fontSize: 54, fontWeight: FontWeight.w200, height: 1.0, letterSpacing: -2)),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                      Text(x == null ? '' : skyText(x.sky), maxLines: 1, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, height: 1.2)),
+                      Text(hl, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, height: 1.3, color: ink.withValues(alpha: 0.9))),
+                    ]),
+                  ),
+                ]),
+                const SizedBox(height: 8),
+                // 알림판 한 줄 (지금 우리 단지 소식이 돌아가며)
+                Container(
+                  constraints: const BoxConstraints(maxWidth: 320),
+                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: lite ? Colors.white.withValues(alpha: 0.5) : const Color(0x290A2850),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: DefaultTextStyle.merge(style: const TextStyle(fontSize: 12, height: 1.35), child: widget.message),
+                ),
+              ]),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 124,
+            height: 24,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Row(children: [
+                for (final (k, v) in _chips())
+                  Container(
+                    margin: const EdgeInsets.only(right: 6),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: chipBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: chipLine)),
+                    child: Text.rich(
+                      TextSpan(children: [TextSpan(text: '$k '), TextSpan(text: v, style: const TextStyle(fontWeight: FontWeight.w700))]),
+                      style: TextStyle(fontSize: 11, color: ink, height: 1.2),
+                    ),
+                  ),
+              ]),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+// ---------------- 해 뜨고 지는 시각 (한국 표준시, 시간 단위 소수) ----------------
+(double, double) sunTimes(double lat, double lng, DateTime d) {
+  final n = d.difference(DateTime(d.year, 1, 1)).inDays + 1;
+  const rad = math.pi / 180;
+  final decl = 23.44 * math.sin(2 * math.pi * (284 + n) / 365) * rad;
+  final b = 2 * math.pi * (n - 81) / 364;
+  final eot = 9.87 * math.sin(2 * b) - 7.53 * math.cos(b) - 1.5 * math.sin(b); // 분
+  final noon = 12 - (lng - 135) / 15 - eot / 60;
+  final la = lat * rad;
+  var c = (math.sin(-0.833 * rad) - math.sin(la) * math.sin(decl)) / (math.cos(la) * math.cos(decl));
+  c = c.clamp(-1.0, 1.0);
+  final hh = math.acos(c) / rad / 15;
+  return (noon - hh, noon + hh);
+}
+
+// ---------------- 움직임 시계 (초당 30장) ----------------
+class _Clock extends ChangeNotifier {
+  Duration last = Duration.zero;
+  double t = 0, dt = 0;
+  void tick(Duration e) {
+    final d = (e - last).inMicroseconds / 1e6;
+    if (d < 1 / 31) return;
+    last = e;
+    dt = math.min(0.05, d);
+    t = e.inMicroseconds / 1e6;
+    notifyListeners();
+  }
+}
+
+// ---------------- 하늘 모양 (시각·날씨) ----------------
+typedef _C = List<double>;
+_C _h(int v) => [((v >> 16) & 255).toDouble(), ((v >> 8) & 255).toDouble(), (v & 255).toDouble()];
+_C _mix(_C a, _C b, double t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+Color _col(_C c, [double a = 1]) => Color.fromRGBO(c[0].round().clamp(0, 255), c[1].round().clamp(0, 255), c[2].round().clamp(0, 255), a.clamp(0.0, 1.0));
+double _cl(double x) => x.clamp(0.0, 1.0);
+double _sm(double e0, double e1, double x) {
+  final t = _cl((x - e0) / (e1 - e0));
+  return t * t * (3 - 2 * t);
+}
+
+double _lum(_C c) => c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11;
+
+// 기준 시각표 (해 뜸 6.6시 · 해 짐 18.3시 기준) — 실제 시각은 그 동네 해 뜨고 지는 시각에 맞춰 늘이고 줄임
+const _skyKeys = <(double, int, int)>[
+  (0, 0x1D2C5A, 0x3D548C), (4.6, 0x1F2E5E, 0x435A92), (5.6, 0x4A5A98, 0xC9A3BB), (6.6, 0x8FB6E4, 0xFFD8BC),
+  (8, 0x86C6F2, 0xE4F4FC), (12, 0x78BDF0, 0xDEF1FB), (16, 0x84C2EE, 0xE9F4F9), (17.4, 0x9DB3E2, 0xFFDAB3),
+  (18.3, 0x7685C6, 0xF7B49C), (19.2, 0x4A5392, 0xA983A8), (20.3, 0x25366E, 0x425D96), (24, 0x1D2C5A, 0x3D548C),
+];
+
+class _Params {
+  final double cl, gr, rain, snow, st;
+  const _Params(this.cl, this.gr, this.rain, this.snow, this.st);
+}
+
+_Params _paramsFor(Weather? w) {
+  if (w == null) return const _Params(3, 0.1, 0, 0, 0);
+  final storm = w.alert != null && (w.alert!.kind.contains('뇌') || w.alert!.kind.contains('천둥')) ? 1.0 : 0.0;
+  return switch (w.sky) {
+    Sky.clear => const _Params(0.45, 0, 0, 0, 0),
+    Sky.partly => const _Params(4, 0.05, 0, 0, 0),
+    Sky.cloudy => const _Params(8, 0.34, 0, 0, 0),
+    Sky.overcast => const _Params(10, 0.5, 0, 0, 0),
+    Sky.rain => _Params(10, storm > 0 ? 0.68 : 0.55, storm > 0 ? 140 : 90, 0, storm),
+    Sky.shower => _Params(10, 0.62, 130, 0, storm),
+    Sky.snow => const _Params(9, 0.32, 0, 70, 0),
+    Sky.sleet => const _Params(10, 0.45, 50, 35, 0),
+  };
+}
+
+class _SkyModel {
+  double sunrise = 6.6, sunset = 18.3;
+  double hour = 12; // 실제 시각
+  double canon = 12; // 기준 시각표 위 자리
+  _Params target = const _Params(3, 0.1, 0, 0, 0);
+  // 지금 값 (부드럽게 따라감)
+  double cl = 3, gr = 0.1, rain = 0, snow = 0, st = 0;
+  bool first = true;
+
+  void setHour(double h) {
+    hour = h;
+    final sr = sunrise, ss = sunset;
+    if (h < sr) {
+      canon = h * (6.6 / sr);
+    } else if (h < ss) {
+      canon = 6.6 + (h - sr) * (18.3 - 6.6) / (ss - sr);
+    } else {
+      canon = 18.3 + (h - ss) * (24 - 18.3) / (24 - ss);
+    }
+  }
+
+  void setWeather(Weather? w) {
+    target = _paramsFor(w);
+    if (first) {
+      cl = target.cl;
+      gr = target.gr;
+      rain = target.rain;
+      snow = target.snow;
+      st = target.st;
+      first = false;
+    }
+  }
+
+  void step(double dt) {
+    final k = math.min(1.0, dt * 2.2);
+    cl += (target.cl - cl) * k;
+    gr += (target.gr - gr) * k;
+    rain += (target.rain - rain) * k;
+    snow += (target.snow - snow) * k;
+    st += (target.st - st) * k;
+  }
+
+  double get dl => _sm(5.4, 7.4, canon) * (1 - _sm(17.5, 19.6, canon)); // 낮 정도 0~1
+  double get ss => (math.max(0.0, 1 - (canon - 18.2).abs() / 1.1) + math.max(0.0, 1 - (canon - 6.4).abs()) * 0.7) * (1 - gr);
+
+  (_C, _C) skyColors() {
+    final h = canon;
+    _C top = _h(_skyKeys.first.$2), bot = _h(_skyKeys.first.$3);
+    for (var i = 0; i < _skyKeys.length - 1; i++) {
+      final a = _skyKeys[i], b = _skyKeys[i + 1];
+      if (h >= a.$1 && h <= b.$1) {
+        final s = _sm(0, 1, (h - a.$1) / (b.$1 - a.$1));
+        top = _mix(_h(a.$2), _h(b.$2), s);
+        bot = _mix(_h(a.$3), _h(b.$3), s);
+        break;
+      }
+    }
+    final d = dl;
+    top = _mix(top, _mix([52, 60, 84], [176, 188, 204], d), gr * 0.8);
+    bot = _mix(bot, _mix([70, 80, 104], [214, 221, 230], d), gr * 0.8);
+    return (top, bot);
+  }
+
+  // 하늘이 밝으면 글자를 남색으로
+  bool get lite {
+    final (t, b) = skyColors();
+    final mid = _mix(t, b, 0.45);
+    return _lum(mid) > 168;
+  }
+}
+
+// ---------------- 그림 ----------------
+class _Tree {
+  final double x, y, rx, ry;
+  final int c;
+  final bool bush;
+  const _Tree(this.x, this.y, this.rx, this.ry, this.c, {this.bush = false});
+}
+
+class _Cloud {
+  double x;
+  final double y, s, v;
+  final int k;
+  _Cloud(this.x, this.y, this.s, this.v, this.k);
+}
+
+class _Drop {
+  double x, y;
+  final double s, v;
+  _Drop(this.x, this.y, this.s, this.v);
+}
+
+class _Flake {
+  double x, y;
+  final double r, v, p;
+  _Flake(this.x, this.y, this.r, this.v, this.p);
+}
+
+class _Star {
+  final double x, y, r, p;
+  const _Star(this.x, this.y, this.r, this.p);
+}
+
+class _Scene {
+  final double w, h;
+  final List<_Cloud> clouds;
+  final List<_Star> stars;
+  final List<_Drop> drops;
+  final List<_Flake> flakes;
+  final List<_Tree> back, front;
+  _Scene(this.w, this.h, this.clouds, this.stars, this.drops, this.flakes, this.back, this.front);
+
+  factory _Scene.make(double w, double h) {
+    final r = math.Random(7);
+    final clouds = [for (var i = 0; i < 10; i++) _Cloud(r.nextDouble() * (w + 160) - 80, 6 + r.nextDouble() * 70, 0.36 + r.nextDouble() * 0.36, 4 + r.nextDouble() * 8, i % 4)];
+    final stars = [for (var i = 0; i < (w / 6.5).round(); i++) _Star(r.nextDouble() * w, r.nextDouble() * h * 0.55, 0.6 + r.nextDouble() * 1.1, r.nextDouble() * 6)];
+    final drops = [for (var i = 0; i < 140; i++) _Drop(r.nextDouble() * w * 1.2, r.nextDouble() * h, 0.8 + r.nextDouble() * 0.5, 300 + r.nextDouble() * 140)];
+    final flakes = [for (var i = 0; i < 70; i++) _Flake(r.nextDouble() * w, r.nextDouble() * h, 1.6 + r.nextDouble() * 2, 20 + r.nextDouble() * 24, r.nextDouble() * 6)];
+    // 나무: 띄엄띄엄·몰려 있게, 크기·모양·색 제각각 (대표님 12-06 「너무 일정하다」)
+    final q = math.Random(23);
+    final back = <_Tree>[], front = <_Tree>[];
+    for (var x = -8.0; x < w + 10;) {
+      final n = q.nextDouble() < 0.35 ? 2 + q.nextInt(2) : 1;
+      for (var k = 0; k < n; k++) {
+        final s = 4.5 + q.nextDouble() * 4.5;
+        back.add(_Tree(x + k * s * 1.4, -q.nextDouble() * 5, s, s * (q.nextDouble() < 0.3 ? 1.5 : 1 + q.nextDouble() * 0.15), q.nextInt(3)));
+      }
+      x += 26 + q.nextDouble() * 58;
+    }
+    for (var x = -14.0; x < w + 14;) {
+      final tall = q.nextDouble() < 0.22;
+      final s = tall ? 5.5 + q.nextDouble() * 2 : 7 + q.nextDouble() * 6;
+      front.add(_Tree(x, q.nextDouble() * 5, s, tall ? s * 1.9 : s * (0.9 + q.nextDouble() * 0.2), q.nextInt(3)));
+      if (q.nextDouble() < 0.4) {
+        final b = 4 + q.nextDouble() * 3;
+        front.add(_Tree(x + s + b * 0.6, 3 + q.nextDouble() * 3, b * 1.3, b, q.nextInt(3), bush: true));
+      }
+      x += s + 14 + q.nextDouble() * 52;
+    }
+    return _Scene(w, h, clouds, stars, drops, flakes, back, front);
+  }
+}
+
+// 구름 그림 (색이 바뀔 때만 새로 그려 둠)
+class _CloudArt {
+  String key = '';
+  List<ui.Image> imgs = [];
+  bool busy = false;
+
+  void ensure(_C top, _C bot, VoidCallback done) {
+    final k = [...top, ...bot].map((v) => (v / 6).round()).join(',');
+    if (k == key || busy) return;
+    busy = true;
+    _make(top, bot).then((list) {
+      for (final i in imgs) {
+        i.dispose();
+      }
+      imgs = list;
+      key = k;
+      busy = false;
+      done();
+    }).catchError((_) {
+      busy = false;
+    });
+  }
+
+  static Future<List<ui.Image>> _make(_C top, _C bot) async {
+    const sc = 2.0;
+    final out = <ui.Image>[];
+    for (var n = 0; n < 4; n++) {
+      final q = math.Random(n * 97 + 5);
+      final rec = ui.PictureRecorder();
+      final c = Canvas(rec);
+      c.scale(sc);
+      final p = Path();
+      final bumps = 4 + q.nextInt(2);
+      for (var i = 0; i < bumps; i++) {
+        final x = 70 + i * (130 / (bumps - 1)) + q.nextDouble() * 8;
+        final rad = 24 + math.sin(i / (bumps - 1) * math.pi) * 22 + q.nextDouble() * 6;
+        p.addOval(Rect.fromCircle(center: Offset(x, 96 - rad * 0.75), radius: rad));
+      }
+      p.addRRect(RRect.fromLTRBR(50, 70, 220, 112, const Radius.circular(21)));
+      // 아주 옅은 그림자 (아래로 살짝)
+      c.drawPath(p.shift(const Offset(0, 6)), Paint()
+        ..color = const Color(0x2E283C5A)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7));
+      c.saveLayer(const Rect.fromLTWH(0, 0, 270, 150), Paint());
+      c.drawPath(p, Paint()..shader = ui.Gradient.linear(const Offset(0, 20), const Offset(0, 114), [_col(top), _col(bot)]));
+      c.drawRect(
+          const Rect.fromLTWH(0, 0, 270, 150),
+          Paint()
+            ..blendMode = BlendMode.srcATop
+            ..shader = ui.Gradient.radial(const Offset(105, 40), 80, [const Color(0x8CFFFFFF), const Color(0x00FFFFFF)]));
+      c.restore();
+      final pic = rec.endRecording();
+      out.add(await pic.toImage((270 * sc).round(), (150 * sc).round()));
+      pic.dispose();
+    }
+    return out;
+  }
+}
+
+final _cloudArt = _CloudArt();
+
+class _BandPainter extends CustomPainter {
+  final _SkyModel m;
+  final _Clock clock;
+  _BandPainter(this.m, this.clock) : super(repaint: clock);
+
+  static _Scene? _scene;
+  static double _flash = 0, _nextF = 2, _bolt = 0, _boltX = 150;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final W = size.width, H = size.height;
+    if (_scene == null || _scene!.w != W || _scene!.h != H) _scene = _Scene.make(W, H);
+    final sc = _scene!;
+    final dt = clock.dt, now = clock.t;
+    m.step(dt);
+    final dl = m.dl, ss = m.ss, g = m.gr, nt = 1 - dl;
+    final (st, sb) = m.skyColors();
+    final full = Offset.zero & size;
+
+    // 1. 하늘
+    canvas.drawRect(full, Paint()..shader = ui.Gradient.linear(Offset.zero, Offset(0, H), [_col(st), _col(sb)]));
+    // 별
+    final sa = nt * _cl(1 - g * 1.6);
+    if (sa > 0.01) {
+      final p = Paint();
+      for (final s in sc.stars) {
+        p.color = Color.fromRGBO(255, 250, 225, sa * (0.5 + 0.5 * math.sin(now * 1.54 + s.p)));
+        canvas.drawCircle(Offset(s.x, s.y), s.r, p);
+      }
+    }
+    // 2. 해 (기준 시각표 위 자리로 하늘을 가로지름)
+    final pr = _cl((m.canon - 6.3) / (18.5 - 6.3));
+    final sx = 36 + pr * (W - 72), sy = H * 0.62 - math.sin(pr * math.pi) * H * 0.5, vis = _cl(1 - g * 1.5);
+    if (ss > 0.02) {
+      canvas.drawRect(full, Paint()..shader = ui.Gradient.radial(Offset(sx, H * 0.85), 230, [Color.fromRGBO(255, 190, 150, 0.4 * _cl(ss)), const Color(0x00FFBE96)]));
+    }
+    if (dl > 0.02 && vis > 0.02) {
+      final a = math.min(dl * 1.5, 1.0) * vis;
+      canvas.drawRect(full, Paint()..shader = ui.Gradient.radial(Offset(sx, sy), 70, [Color.fromRGBO(255, 236, 170, 0.55 * a), const Color(0x00FFECAA)]));
+      final warm = _cl(ss) > 0.3;
+      canvas.drawCircle(
+          Offset(sx, sy),
+          17,
+          Paint()
+            ..shader = ui.Gradient.radial(Offset(sx - 6, sy - 6), 22, [
+              Color.fromRGBO(255, 251, 224, a),
+              warm ? Color.fromRGBO(255, 201, 120, a) : Color.fromRGBO(255, 224, 122, a),
+              warm ? Color.fromRGBO(243, 154, 90, a) : Color.fromRGBO(246, 183, 60, a),
+            ], [0, 0.45, 1]));
+    }
+    // 달 (오른쪽 하늘에서만 — 글자와 겹치지 않게)
+    final ma = nt * _cl(1 - g * 1.4);
+    if (ma > 0.02) {
+      final hh = m.canon < 12 ? m.canon + 24 : m.canon;
+      final mp = _cl((hh - 18.8) / 11.4);
+      final mx = W - 110 + mp * 80, my = 72 - math.sin(mp * math.pi) * 42;
+      canvas.drawCircle(Offset(mx, my), 50, Paint()..shader = ui.Gradient.radial(Offset(mx, my), 50, [Color.fromRGBO(255, 245, 210, 0.3 * ma), const Color(0x00FFF5D2)]));
+      canvas.saveLayer(Rect.fromCircle(center: Offset(mx, my), radius: 16), Paint()..color = Color.fromRGBO(0, 0, 0, ma));
+      canvas.drawCircle(Offset(mx, my), 14, Paint()..shader = ui.Gradient.radial(Offset(mx - 6, my - 8), 18, [const Color(0xFFFFFBEA), const Color(0xFFECD9A2)]));
+      canvas.drawCircle(Offset(mx + 7, my - 5), 12, Paint()..blendMode = BlendMode.dstOut);
+      canvas.restore();
+    }
+    // 3. 구름 (말랑한 입체)
+    var ct = _mix([96, 112, 152], [255, 255, 255], dl), cb = _mix([58, 70, 108], [200, 214, 232], dl);
+    ct = _mix(ct, [255, 238, 228], _cl(ss) * 0.6);
+    cb = _mix(cb, [236, 180, 176], _cl(ss) * 0.55);
+    ct = _mix(ct, _mix([90, 98, 120], [226, 231, 238], dl), g * 0.7);
+    cb = _mix(cb, _mix([52, 58, 78], [160, 170, 186], dl), g * 0.75);
+    _cloudArt.ensure(ct, cb, () {});
+    final imgs = _cloudArt.imgs;
+    for (var i = 0; i < sc.clouds.length; i++) {
+      final c = sc.clouds[i];
+      c.x += c.v * dt * (1 + g);
+      if (c.x > W + 20) c.x = -270 * c.s;
+      final a = _cl(m.cl - i);
+      if (a < 0.01 || imgs.length < 4) continue;
+      final img = imgs[c.k];
+      canvas.drawImageRect(img, Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()), Rect.fromLTWH(c.x, c.y - 40 * c.s, 270 * c.s, 150 * c.s),
+          Paint()
+            ..color = Color.fromRGBO(0, 0, 0, a)
+            ..filterQuality = FilterQuality.medium);
+    }
+    // 4. 언덕과 나무 (밤엔 푸르스름하게, 흐리면 색이 빠짐)
+    _C tint(_C c) {
+      final o = _mix(c, [52, 66, 110], nt * 0.62);
+      final l = _lum(o);
+      return _mix(o, [l, l, l], g * 0.4);
+    }
+
+    const pal = [
+      ([176.0, 228.0, 140.0], [86.0, 164.0, 92.0]),
+      ([150.0, 214.0, 120.0], [64.0, 140.0, 80.0]),
+      ([196.0, 232.0, 150.0], [110.0, 176.0, 96.0]),
+    ];
+    final trunk = tint([150, 110, 80]);
+    void tree(_Tree t, double base, {bool far = false}) {
+      final x = t.x, y = base + t.y;
+      if (!t.bush) {
+        canvas.drawRRect(RRect.fromLTRBR(x - 1.8, y - t.ry * 0.5, x + 1.8, y + t.ry * 0.1, const Radius.circular(1.8)), Paint()..color = _col(trunk));
+      }
+      final cy = t.bush ? y - t.ry * 0.7 : y - t.ry * 0.5 - t.ry * 0.85;
+      var c1 = tint(pal[t.c].$1), c2 = tint(pal[t.c].$2);
+      if (far) {
+        c1 = _mix(c1, sb, 0.22);
+        c2 = _mix(c2, sb, 0.22);
+      }
+      final rect = Rect.fromCenter(center: Offset(x, cy), width: t.rx * 2, height: t.ry * 2);
+      canvas.drawOval(rect, Paint()..shader = ui.Gradient.radial(Offset(x - t.rx * 0.35, cy - t.ry * 0.45), math.max(t.rx, t.ry) * 1.15, [_col(c1), _col(c2)]));
+    }
+
+    final base = H - 14;
+    for (final t in sc.back) {
+      tree(t, base - 1, far: true);
+    }
+    final hill = Path()
+      ..moveTo(0, base - 2)
+      ..quadraticBezierTo(W * 0.3, base - 12, W * 0.55, base - 3)
+      ..quadraticBezierTo(W * 0.8, base + 5, W, base - 6)
+      ..lineTo(W, H)
+      ..lineTo(0, H)
+      ..close();
+    canvas.drawPath(hill, Paint()..shader = ui.Gradient.linear(Offset(0, base - 8), Offset(0, H), [_col(tint([150, 210, 120])), _col(tint([104, 178, 98]))]));
+    for (final t in sc.front) {
+      tree(t, H);
+    }
+    // 5. 비 (둥근 물방울) · 눈 (동글동글)
+    final nr = m.rain.floor();
+    if (nr > 0) {
+      final p = Paint()..color = const Color(0xD9BEE0FA);
+      for (var i = 0; i < nr && i < sc.drops.length; i++) {
+        final d = sc.drops[i];
+        d.y += d.v * dt;
+        d.x -= d.v * dt * 0.12;
+        if (d.y > H) {
+          d.y = -10;
+          d.x = math.Random().nextDouble() * W * 1.2;
+        }
+        final s = d.s * 2.4;
+        final path = Path()
+          ..moveTo(d.x, d.y - s * 2.6)
+          ..quadraticBezierTo(d.x + s, d.y - s * 0.4, d.x, d.y + s * 0.2)
+          ..quadraticBezierTo(d.x - s, d.y - s * 0.4, d.x, d.y - s * 2.6)
+          ..close();
+        canvas.drawPath(path, p);
+      }
+    }
+    final ns = m.snow.floor();
+    for (var i = 0; i < ns && i < sc.flakes.length; i++) {
+      final f = sc.flakes[i];
+      f.y += f.v * dt;
+      f.x += math.sin(now * 1.1 + f.p) * 0.35;
+      if (f.y > H) {
+        f.y = -5;
+        f.x = math.Random().nextDouble() * W;
+      }
+      canvas.drawCircle(Offset(f.x, f.y), f.r, Paint()..shader = ui.Gradient.radial(Offset(f.x - f.r * 0.4, f.y - f.r * 0.4), f.r * 1.4, [const Color(0xFFFFFFFF), const Color(0xFFDFE8F4)]));
+    }
+    // 번개 (노란 번개 모양, 가끔 번쩍)
+    if (m.st > 0.5) {
+      _nextF -= dt;
+      if (_nextF < 0) {
+        _flash = 1;
+        _bolt = 0.5;
+        _boltX = 80 + math.Random().nextDouble() * math.max(1.0, W - 160);
+        _nextF = 2.8 + math.Random().nextDouble() * 4;
+      }
+    }
+    if (_flash > 0) {
+      canvas.drawRect(full, Paint()..color = Color.fromRGBO(240, 244, 255, _flash * 0.35));
+      _flash -= dt * 2.6;
+    }
+    if (_bolt > 0) {
+      final x = _boltX, y = 40.0;
+      final bolt = Path()
+        ..moveTo(x + 6, y)
+        ..lineTo(x + 16, y)
+        ..lineTo(x + 10, y + 22)
+        ..lineTo(x + 20, y + 22)
+        ..lineTo(x + 2, y + 58)
+        ..lineTo(x + 7, y + 30)
+        ..lineTo(x - 2, y + 30)
+        ..close();
+      canvas.drawPath(bolt, Paint()
+        ..color = const Color(0xCCFFDC5A)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6));
+      canvas.drawPath(bolt, Paint()..shader = ui.Gradient.linear(Offset(x, y), Offset(x + 10, y + 60), [const Color(0xFFFFF3A6), const Color(0xFFF6C22E)]));
+      _bolt -= dt;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _BandPainter old) => old.m != m;
+}
