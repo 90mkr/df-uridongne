@@ -15,7 +15,7 @@ import '../../core/data.dart';
 import 'api.dart';
 import 'feature.dart' show weatherBrief;
 
-const kBandHeight = 112.0;
+const kBandHeight = 186.0;
 
 class WeatherBand extends StatefulWidget {
   final Complex c;
@@ -68,21 +68,61 @@ class _WeatherBandState extends State<WeatherBand> with SingleTickerProviderStat
     super.dispose();
   }
 
+  InlineSpan _tip() {
+    final x = w;
+    if (x == null || x.temp == null) return const TextSpan(text: '날씨를 불러오고 있어요');
+    final b = weatherBrief(x, DateTime.now());
+    return TextSpan(children: [
+      TextSpan(text: b.bold, style: const TextStyle(fontWeight: FontWeight.w700)),
+      if (b.hot.isNotEmpty) TextSpan(text: b.hot, style: const TextStyle(fontWeight: FontWeight.w700)),
+      TextSpan(text: b.rest.isNotEmpty ? b.rest : (b.sub.isNotEmpty ? ' · ${b.sub.split(' · ').first}' : '')),
+    ]);
+  }
+
+  String _hm(double h) {
+    final m = (h * 60).round() % 1440;
+    return '${(m ~/ 60).toString().padLeft(2, '0')}:${(m % 60).toString().padLeft(2, '0')}';
+  }
+
+  List<(String, String)> _chips() {
+    final x = w;
+    if (x == null) return const [];
+    const gt = ['', '좋음', '보통', '나쁨', '매우 나쁨'];
+    final now = DateTime.now();
+    final h = now.hour + now.minute / 60;
+    final day = h >= _sky.sunrise && h < _sky.sunset;
+    final out = <(String, String)>[];
+    final g = x.dust?.worst ?? 0;
+    if (g > 0) out.add(('미세먼지', gt[g]));
+    if (day && x.uv != null) {
+      final u = x.uv!;
+      out.add(('자외선', u < 3 ? '낮음' : u < 6 ? '보통' : u < 8 ? '높음' : u < 11 ? '매우 높음' : '위험'));
+    }
+    if (!day) out.add(('일출', _hm(_sky.sunrise)));
+    if (day && h < _sky.sunset) out.add(('일몰', _hm(_sky.sunset)));
+    final tm = x.tomorrow;
+    if (tm != null && tm.min != null && tm.max != null && (!day || out.length < 3)) out.add(('내일', '${tm.max!.round()}° / ${tm.min!.round()}°'));
+    final td = x.today;
+    if (td != null) out.add(('강수', '${td.pop}%'));
+    return out;
+  }
+
   @override
   Widget build(BuildContext context) {
-    // 12-06 대표님: 날씨 띠에는 날씨 한마디 한 줄만 (예: 「13° 흐림 · 가벼운 자켓·가디건 추천」). 나머지 소식은 아래 알림판
+    final lite = _sky.lite;
+    final ink = lite ? const Color(0xFF17324D) : Colors.white;
+    final shadow = lite ? null : const [Shadow(color: Color(0x2E00304F), blurRadius: 8)];
     final x = w;
-    InlineSpan line;
-    if (x == null || x.temp == null) {
-      line = const TextSpan(text: '날씨를 불러오고 있어요');
-    } else {
-      final b = weatherBrief(x, DateTime.now());
-      line = TextSpan(children: [
-        TextSpan(text: b.bold, style: const TextStyle(fontWeight: FontWeight.w700)),
-        if (b.hot.isNotEmpty) TextSpan(text: b.hot, style: const TextStyle(fontWeight: FontWeight.w700)),
-        TextSpan(text: b.rest),
-      ]);
-    }
+    final td = x?.today;
+    final hl = x == null
+        ? '날씨를 불러오고 있어요'
+        : [
+            if (td?.max != null) '최고 ${td!.max!.round()}°',
+            if (td?.min != null) '최저 ${td!.min!.round()}°',
+            if (x.feels != null) '체감 ${x.feels!.round()}°',
+          ].join(' · ').replaceFirst('° · 최저', '° / 최저');
+    final chipBg = lite ? Colors.white.withValues(alpha: 0.6) : const Color(0x2E14325A);
+    final chipLine = lite ? Colors.white.withValues(alpha: 0.9) : Colors.white.withValues(alpha: 0.35);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: widget.onOpen,
@@ -97,13 +137,51 @@ class _WeatherBandState extends State<WeatherBand> with SingleTickerProviderStat
             left: 20,
             right: 20,
             top: 14,
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(color: const Color(0x8C1E2A40), borderRadius: BorderRadius.circular(6)),
-                child: Text.rich(line, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: Colors.white, height: 1.3, letterSpacing: -0.3)),
-              ),
+            child: DefaultTextStyle(
+              style: TextStyle(color: ink, shadows: shadow, fontFamily: DefaultTextStyle.of(context).style.fontFamily),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                  Text(x?.temp == null ? '-°' : '${x!.temp!.round()}°',
+                      style: const TextStyle(fontSize: 54, fontWeight: FontWeight.w200, height: 1.0, letterSpacing: -2)),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                      Text(x == null ? '' : skyText(x.sky), maxLines: 1, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, height: 1.2)),
+                      Text(hl, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, height: 1.3, color: ink.withValues(alpha: 0.9))),
+                    ]),
+                  ),
+                ]),
+                const SizedBox(height: 8),
+                // 12-06 대표님: 우산·옷차림 같은 날씨 한마디 한 줄 (다른 소식은 아래 알림판)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                  decoration: BoxDecoration(color: const Color(0x8C1E2A40), borderRadius: BorderRadius.circular(6)),
+                  child: Text.rich(_tip(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: Colors.white, height: 1.3, letterSpacing: -0.3, shadows: [])),
+                ),
+              ]),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 114,
+            height: 24,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Row(children: [
+                for (final (k, v) in _chips())
+                  Container(
+                    margin: const EdgeInsets.only(right: 6),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: chipBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: chipLine)),
+                    child: Text.rich(
+                      TextSpan(children: [TextSpan(text: '$k '), TextSpan(text: v, style: const TextStyle(fontWeight: FontWeight.w700))]),
+                      style: TextStyle(fontSize: 11, color: ink, height: 1.2),
+                    ),
+                  ),
+              ]),
             ),
           ),
         ]),
@@ -295,7 +373,7 @@ class _Scene {
 
   factory _Scene.make(double w, double h) {
     final r = math.Random(7);
-    final clouds = [for (var i = 0; i < 10; i++) _Cloud(r.nextDouble() * (w + 160) - 80, 2 + r.nextDouble() * 34, 0.28 + r.nextDouble() * 0.26, 4 + r.nextDouble() * 8, i % 4)];
+    final clouds = [for (var i = 0; i < 10; i++) _Cloud(r.nextDouble() * (w + 160) - 80, 4 + r.nextDouble() * 60, 0.32 + r.nextDouble() * 0.3, 4 + r.nextDouble() * 8, i % 4)];
     final stars = [for (var i = 0; i < (w / 6.5).round(); i++) _Star(r.nextDouble() * w, r.nextDouble() * h * 0.55, 0.6 + r.nextDouble() * 1.1, r.nextDouble() * 6)];
     final drops = [for (var i = 0; i < 140; i++) _Drop(r.nextDouble() * w * 1.2, r.nextDouble() * h, 0.8 + r.nextDouble() * 0.5, 300 + r.nextDouble() * 140)];
     final flakes = [for (var i = 0; i < 70; i++) _Flake(r.nextDouble() * w, r.nextDouble() * h, 1.6 + r.nextDouble() * 2, 20 + r.nextDouble() * 24, r.nextDouble() * 6)];
@@ -440,7 +518,7 @@ class _BandPainter extends CustomPainter {
     if (ma > 0.02) {
       final hh = m.canon < 12 ? m.canon + 24 : m.canon;
       final mp = _cl((hh - 18.8) / 11.4);
-      final mx = W - 110 + mp * 80, my = 52 - math.sin(mp * math.pi) * 26;
+      final mx = W - 110 + mp * 80, my = 60 - math.sin(mp * math.pi) * 32;
       canvas.drawCircle(Offset(mx, my), 50, Paint()..shader = ui.Gradient.radial(Offset(mx, my), 50, [Color.fromRGBO(255, 245, 210, 0.3 * ma), const Color(0x00FFF5D2)]));
       canvas.saveLayer(Rect.fromCircle(center: Offset(mx, my), radius: 16), Paint()..color = Color.fromRGBO(0, 0, 0, ma));
       canvas.drawCircle(Offset(mx, my), 14, Paint()..shader = ui.Gradient.radial(Offset(mx - 6, my - 8), 18, [const Color(0xFFFFFBEA), const Color(0xFFECD9A2)]));
