@@ -141,7 +141,8 @@ Future<bool> switchToHere() async {
 class BaseSwitch extends StatefulWidget {
   final Complex home;
   final bool compact; // 홈 머리 단지 이름 옆 (날씨 자리, 대표님 11-28)
-  const BaseSwitch({super.key, required this.home, this.compact = false});
+  final bool solid; // 12-06 대표님 그림: 녹색 알약 바탕 · 고른 쪽만 흰색 (글자 녹색), 나머지는 흰 글자
+  const BaseSwitch({super.key, required this.home, this.compact = false, this.solid = false});
   @override
   State<BaseSwitch> createState() => _BaseSwitchState();
 }
@@ -155,28 +156,29 @@ class _BaseSwitchState extends State<BaseSwitch> {
           final here = useHereFor(widget.home);
           final homeName = widget.home.isHome ? '우리 집' : '우리 단지';
           final cp = widget.compact;
+          final sd = widget.solid;
           Widget seg(bool on, IconData ic, String t, VoidCallback tap) => Expanded(
                 child: InkWell(
                   borderRadius: BorderRadius.circular(9),
                   onTap: on || busy ? null : tap,
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 180),
-                    height: cp ? 22 : 34,
+                    height: sd ? 26 : cp ? 22 : 34,
                     // 12-05 대표님: 「어느 게 선택인지 헷갈린다」 → 고른 쪽만 초록으로 칠함 (바탕은 옅은 회색)
                     decoration: BoxDecoration(
-                      color: on ? kBlue : Colors.transparent,
-                      borderRadius: BorderRadius.circular(9),
+                      color: sd ? (on ? Colors.white : Colors.transparent) : on ? kBlue : Colors.transparent,
+                      borderRadius: BorderRadius.circular(sd ? 13 : 9),
                     ),
                     padding: EdgeInsets.symmetric(horizontal: cp ? 3 : 8),
                     child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Icon(ic, size: cp ? 10 : 15, color: on ? Colors.white : kSub),
+                      Icon(ic, size: sd ? 13 : cp ? 10 : 15, color: sd ? (on ? kBlue : Colors.white) : on ? Colors.white : kSub),
                       SizedBox(width: cp ? 2 : 5),
                       Flexible(
                         child: Text(t,
                             maxLines: 1,
                             softWrap: false,
                             overflow: cp ? TextOverflow.visible : TextOverflow.ellipsis, // 머리 단추는 「…」 없이 고정 (대표님 11-28)
-                            style: TextStyle(fontSize: cp ? 10 : 12.5, fontWeight: on ? FontWeight.w800 : FontWeight.w600, color: on ? Colors.white : kSub, letterSpacing: -0.3)),
+                            style: TextStyle(fontSize: sd ? 12.5 : cp ? 10 : 12.5, fontWeight: on ? FontWeight.w800 : FontWeight.w600, color: sd ? (on ? kBlue : Colors.white) : on ? Colors.white : kSub, letterSpacing: -0.3)),
                       ),
                     ]),
                   ),
@@ -196,9 +198,11 @@ class _BaseSwitchState extends State<BaseSwitch> {
           return Material(
             type: MaterialType.transparency,
             child: Container(
-            width: cp ? 112 : 260,
-            padding: EdgeInsets.all(cp ? 2 : 3),
-            decoration: BoxDecoration(color: const Color(0xFFF1F3F5), borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFE3E6EA))), // 옅은 회색 바탕 + 고른 쪽만 초록 (대표님 12-05), 머리 단추는 3분의 2 크기 (11-28)
+            width: sd ? 132 : cp ? 112 : 260,
+            padding: EdgeInsets.all(sd ? 2 : cp ? 2 : 3),
+            decoration: sd
+                ? BoxDecoration(color: kBlue, borderRadius: BorderRadius.circular(15))
+                : BoxDecoration(color: const Color(0xFFF1F3F5), borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFE3E6EA))), // 옅은 회색 바탕 + 고른 쪽만 초록 (대표님 12-05), 머리 단추는 3분의 2 크기 (11-28)
             child: row,
           ),
           );

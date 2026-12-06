@@ -106,8 +106,7 @@ class _HomeTabState extends State<HomeTab> {
     final top = TodayHero(key: ValueKey('today${tc.id}$gen'), c: tc, bare: true);
     base.removeWhere((b) => b.id == 'today');
     // 12-06 대표님: 맨 위 고정 칸 = 날씨 하늘 띠. 머리 줄은 흰 바탕에 단추만, 단지 이름은 띠 안으로. 「오늘 날씨」 카드는 뺌
-    final band = featureById('weather')?.homeTop(context, tc,
-        place: _Place(c: c), message: TodayHero(key: ValueKey('pill${tc.id}$gen'), c: tc, pill: true));
+    final band = featureById('weather')?.homeTop(context, tc, place: const SizedBox.shrink(), message: const SizedBox.shrink());
     if (band != null) base.removeWhere((b) => b.id == 'r:weather');
     if (editing) return Column(children: [_Header(c: c), Expanded(child: _editor(context, base))]);
     final all = arrange(base);
@@ -155,14 +154,19 @@ class _HomeTabState extends State<HomeTab> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.only(bottom: 28),
               children: [
-                if (band != null) ...[_Header(c: c, slim: true), KeyedSubtree(key: ValueKey('band${tc.id}$gen'), child: band)] else _TopBand(c: c, child: top),
+                // 12-06 대표님: 머리 줄(우리 단지 이름 · 집/현위치 · 종) → 날씨 하늘 띠 → 「지금 우리 단지」 알림판(크게) 그대로
+                if (band != null) ...[
+                  _Header(c: c, slim: true),
+                  KeyedSubtree(key: ValueKey('band${tc.id}$gen'), child: band),
+                  Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: TodayHero(key: ValueKey('today${tc.id}$gen'), c: tc, bare: true, tight: true))),
+                ] else _TopBand(c: c, child: top),
                 Center(
                   child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 720),
                   child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: kPad),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                SizedBox(height: band != null ? 10 : 6),
+                const SizedBox(height: 6),
                 ...kids,
                 const SizedBox(height: 18),
                 // 12-05 대표님: 홈 편집 단추가 잘 안 보임 → 색을 살리고 은은하게 숨 쉬는 움직임
@@ -475,8 +479,7 @@ class _Header extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(kPad, 12, 12, 4),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
       Row(children: [
-        if (slim && c != null) BaseSwitch(home: c!, compact: true),
-        if (slim) const Spacer() else Expanded(
+        Expanded(
           child: InkWell(
             onTap: () => openComplexInfo(context),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
@@ -486,6 +489,8 @@ class _Header extends StatelessWidget {
                   final here = c != null && useHereFor(c!);
                   final town = here ? (areaAt(myPos.value!)?.name ?? '') : '';
                   // 12-05 대표님: 집 쪽도 글로 「기준으로 보는 중」을 보여 줘 단추를 못 읽어도 알게
+                  // 12-06 대표님: 위 줄은 회색 「우리 단지」 한마디만
+                  if (slim) return Text(here ? (town.isEmpty ? '현재 위치' : '지금 ${town.split('/').first}') : (c?.isHome == true ? '우리 집' : '우리 단지'), style: const TextStyle(fontSize: 12.5, color: kSub, height: 1.3));
                   return Text(here ? '지금 ${town.isEmpty ? '현재 위치' : town} 기준으로 보는 중' : (c?.isHome == true ? '우리 집 기준으로 보는 중' : '우리 단지 기준으로 보는 중'),
                       style: T.tiny.copyWith(color: kBlue, fontWeight: FontWeight.w700));
                 },
@@ -502,18 +507,19 @@ class _Header extends StatelessWidget {
                           ]),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 14, letterSpacing: -0.4, height: 1.25), // 작게 해서 이름이 더 보이게 (대표님 11-28: 16 → 14)
+                          style: TextStyle(fontSize: slim ? 17 : 14, letterSpacing: -0.5, height: 1.25), // 작게 해서 이름이 더 보이게 (대표님 11-28: 16 → 14) · 12-06 머리 줄은 크게
                         ),
                 ),
-                const Icon(Icons.chevron_right_rounded, size: 20),
+                SizedBox(width: slim ? 6 : 0),
+                Icon(Icons.chevron_right_rounded, size: slim ? 22 : 20),
               ]),
             ]),
           ),
         ),
         // 날씨 자리에 「우리 집 | 현재 위치」 (대표님 11-28: 날씨는 덜 중요 — 생활 도구·지금 우리 단지 카드에서 봄)
-        if (c != null && !slim) Padding(padding: const EdgeInsets.only(left: 8), child: BaseSwitch(home: c!, compact: true)),
-        // 12-03 대표님: 작은 녹색 달력 → 내 기념일 · 행사·일정을 한 달 달력에
-        if (c != null) Padding(padding: const EdgeInsets.only(left: 2), child: CalBtn(c: c!)),
+        if (c != null) Padding(padding: const EdgeInsets.only(left: 8), child: BaseSwitch(home: c!, compact: true, solid: slim)),
+        // 12-03 대표님: 작은 녹색 달력 → 내 기념일 · 행사·일정을 한 달 달력에 (12-06 새 머리 줄에선 뺌 — 홈 「달력·일정」 칸)
+        if (c != null && !slim) Padding(padding: const EdgeInsets.only(left: 2), child: CalBtn(c: c!)),
         // 12-02 대표님: 가는 선 종은 무엇인지 몰라서 안 눌림 → 입체 종 + 가끔 「따르릉」 흔들림
         Padding(
           padding: const EdgeInsets.only(left: 4),
@@ -614,36 +620,13 @@ class _BreatheState extends State<_Breathe> with SingleTickerProviderStateMixin 
       );
 }
 
-// 날씨 띠 안 단지 이름 줄 (12-06 대표님: 머리 줄에서 옮김). 글자 색은 띠가 정함
-class _Place extends StatelessWidget {
-  final Complex c;
-  const _Place({required this.c});
-  @override
-  Widget build(BuildContext context) => ValueListenableBuilder<int>(
-        valueListenable: baseTick,
-        builder: (context, _, __) {
-          final here = useHereFor(c);
-          final town = here ? (areaAt(myPos.value!)?.name.split('/').first ?? '') : '';
-          final label = here ? '지금 ${town.isEmpty ? '현재 위치' : town}' : '${c.town.isNotEmpty ? '${c.town} ' : ''}${c.name}';
-          final ink = DefaultTextStyle.of(context).style.color;
-          return GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => openComplexInfo(context),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: -0.4, height: 1.25))),
-              Icon(Icons.expand_more_rounded, size: 18, color: ink?.withValues(alpha: 0.8)),
-            ]),
-          );
-        },
-      );
-}
-
 // ---------------- 지금 우리 단지 (맨 위 상황 맞춤 카드) ----------------
 class TodayHero extends StatefulWidget {
   final Complex c;
   final bool bare; // 12-01: 상자·그림 없이 글만 (그림은 위 _TopBand 가 깔아 줌)
   final bool pill; // 12-06: 날씨 띠 안 한 줄 (글자 색·크기는 띠가 정함)
-  const TodayHero({super.key, required this.c, this.bare = false, this.pill = false});
+  final bool tight; // 12-06: 날씨 띠 바로 아래 — 위 여백 줄임
+  const TodayHero({super.key, required this.c, this.bare = false, this.pill = false, this.tight = false});
   @override
   State<TodayHero> createState() => _TodayHeroState();
 }
@@ -692,7 +675,7 @@ class _TodayHeroState extends State<TodayHero> {
       onTap: () => openFeature(context, f),
       child: Padding(
         // 12-01 대표님: 위 줄(버스 정보)은 글자 높이만큼 내리고 큰 글은 올려서 둘 사이를 붙임, 아래 빈 곳도 줄임
-        padding: widget.bare ? const EdgeInsets.fromLTRB(20, 30, 16, 0) : const EdgeInsets.fromLTRB(20, 18, 16, 16),
+        padding: widget.tight ? const EdgeInsets.fromLTRB(20, 8, 16, 0) : widget.bare ? const EdgeInsets.fromLTRB(20, 30, 16, 0) : const EdgeInsets.fromLTRB(20, 18, 16, 16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Container(
@@ -767,7 +750,7 @@ class _TodayHeroState extends State<TodayHero> {
       );
     }
     return Container(
-      height: bare ? 130 : 168, // 12-05 대표님: 아래 카드와 간격이 두 배 → 줄임 / 바탕형(bare)은 아래 글과 상자가 붙어 10 늘림 (12-05 저녁)
+      height: widget.tight ? 98 : bare ? 130 : 168, // 12-05 대표님: 아래 카드와 간격이 두 배 → 줄임 / 바탕형(bare)은 아래 글과 상자가 붙어 10 늘림 (12-05 저녁)
       decoration: bare
           ? null
           : BoxDecoration(
