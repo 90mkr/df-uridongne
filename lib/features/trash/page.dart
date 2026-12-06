@@ -257,7 +257,7 @@ class _TrashPageState extends State<TrashPage> {
                     : TextSpan(children: [
                         const TextSpan(text: '오늘은 ', style: TextStyle(fontWeight: FontWeight.w400)),
                         TextSpan(text: hot, style: const TextStyle(fontWeight: FontWeight.w800, color: kBlue)),
-                        const TextSpan(text: ' 배출일', style: TextStyle(fontWeight: FontWeight.w800)),
+                        TextSpan(text: kinds.length > 2 ? '\n배출일' : ' 배출일', style: TextStyle(fontWeight: FontWeight.w800)),
                         const TextSpan(text: '이에요', style: TextStyle(fontWeight: FontWeight.w400)),
                       ]),
                 style: const TextStyle(fontSize: 17.5, color: kInk, letterSpacing: -0.6, height: 1.3),
