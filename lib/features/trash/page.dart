@@ -222,7 +222,7 @@ class _TrashPageState extends State<TrashPage> {
 
   // ── 오늘의 배출 (대표님 12-06): 요일표 위에 「오늘은 ○○ 배출일이에요」 + 내일 한 줄
   Widget _todayBox(TrashInfo i) {
-    final now = DateTime(2026, 12, 7, 15);
+    final now = DateTime.now();
     final kinds = i.kindsOn(now);
     final tmr = now.add(const Duration(days: 1));
     final tk = i.kindsOn(tmr);
@@ -257,7 +257,7 @@ class _TrashPageState extends State<TrashPage> {
                     : TextSpan(children: [
                         const TextSpan(text: '오늘은 ', style: TextStyle(fontWeight: FontWeight.w400)),
                         TextSpan(text: hot, style: const TextStyle(fontWeight: FontWeight.w800, color: kBlue)),
-                        const TextSpan(text: ' 배출일', style: TextStyle(fontWeight: FontWeight.w800)),
+                        TextSpan(text: kinds.length > 2 ? '\n배출일' : ' 배출일', style: TextStyle(fontWeight: FontWeight.w800)),
                         const TextSpan(text: '이에요', style: TextStyle(fontWeight: FontWeight.w400)),
                       ]),
                 style: const TextStyle(fontSize: 17.5, color: kInk, letterSpacing: -0.6, height: 1.3),
@@ -560,7 +560,7 @@ class _TrashPageState extends State<TrashPage> {
 
   // 이번 주에서 그 요일 날짜 (요일 확인용)
   DateTime _dateOf(String d) {
-    final now = DateTime(2026, 12, 7, 15);
+    final now = DateTime.now();
     for (var i = 0; i < 7; i++) {
       final x = now.add(Duration(days: i));
       if (dayChar(x) == d) return x;

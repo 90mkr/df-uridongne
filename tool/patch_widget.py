@@ -857,7 +857,8 @@ object Transit {
 
     private fun hhmm(ms: Long): String {
         val c = Calendar.getInstance().apply { timeInMillis = ms }
-        return String.format("%02d%02d", c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE))
+        // 12-06 대표님: 초까지 (hhmmss) — 남은 분을 내림으로 정확히 셈
+        return String.format("%02d%02d%02d", c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE), c.get(Calendar.SECOND))
     }
 
     private fun fetchSub(px: String, sub: JSONObject, now: Long): JSONObject? {
@@ -968,19 +969,24 @@ object Transit {
                 } catch (x: Exception) {}
             }
         }
-        val mins = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
+        // 12-06 대표님: 2분 40초 남으면 3분이 아니라 2분 (내림 — 그래야 안 놓침). 앱 홈 카드와 같은 셈
+        val nowS = now.get(Calendar.HOUR_OF_DAY) * 3600 + now.get(Calendar.MINUTE) * 60 + now.get(Calendar.SECOND)
         fun dir(ud: String): String {
             val a = tt?.optJSONArray(ud) ?: return ""
             val next = ArrayList<Pair<Int, String>>()
             for (i in 0 until a.length()) {
                 val r = a.optJSONArray(i) ?: continue
-                val v = r.optString(0).toIntOrNull() ?: continue
-                val m = (v / 100) * 60 + v % 100 - mins
-                if (m >= 0) next.add(Pair(m, r.optString(1)))
+                val str = r.optString(0)
+                val v = str.toIntOrNull() ?: continue
+                val six = str.length >= 6
+                val dep = if (six) (v / 10000) * 3600 + (v / 100 % 100) * 60 + v % 100 else (v / 100) * 3600 + (v % 100) * 60
+                // 시간표(분 단위)는 그 분이 시작되고 30초까지 「곧」으로 남겨 둠
+                if (dep + (if (six) 0 else 30) < nowS) continue
+                next.add(Pair(if (dep <= nowS) 0 else (dep - nowS) / 60, r.optString(1)))
             }
             if (next.isEmpty()) return ""
             val dest = next[0].second
-            return (if (dest.isNotEmpty()) "${dest}행 " else "") + next.take(2).joinToString(" · ") { if (it.first <= 1) "곧" else "${it.first}분" }
+            return (if (dest.isNotEmpty()) "${dest}행 " else "") + next.take(2).joinToString(" · ") { if (it.first <= 0) "곧" else "${it.first}분" }
         }
         val up = dir("U")
         val down = dir("D")
