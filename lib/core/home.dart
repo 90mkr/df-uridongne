@@ -105,6 +105,10 @@ class _HomeTabState extends State<HomeTab> {
     // 12-01 대표님: 「지금 우리 단지」는 상자 없이 맨 위 고정 (홈 편집에서 빼고 옮기지 않음)
     final top = TodayHero(key: ValueKey('today${tc.id}$gen'), c: tc, bare: true);
     base.removeWhere((b) => b.id == 'today');
+    // 12-06 대표님: 맨 위 고정 칸 = 날씨 하늘 띠. 머리 줄은 흰 바탕에 단추만, 단지 이름은 띠 안으로. 「오늘 날씨」 카드는 뺌
+    final band = featureById('weather')?.homeTop(context, tc,
+        place: _Place(c: c), message: TodayHero(key: ValueKey('pill${tc.id}$gen'), c: tc, pill: true));
+    if (band != null) base.removeWhere((b) => b.id == 'r:weather');
     if (editing) return Column(children: [_Header(c: c), Expanded(child: _editor(context, base))]);
     final all = arrange(base);
     // 11-26 홈 두 단계: 위 큰 카드(크게 보기) · 아래 아이콘 한 줄
@@ -151,7 +155,7 @@ class _HomeTabState extends State<HomeTab> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.only(bottom: 28),
               children: [
-                _TopBand(c: c, child: top),
+                if (band != null) ...[_Header(c: c, slim: true), KeyedSubtree(key: ValueKey('band${tc.id}$gen'), child: band)] else _TopBand(c: c, child: top),
                 Center(
                   child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 720),
@@ -462,7 +466,8 @@ class _EditBar extends StatelessWidget {
 class _Header extends StatelessWidget {
   final Complex? c;
   final bool clear; // 그림 띠 위: 바탕 없음
-  const _Header({required this.c, this.clear = false});
+  final bool slim; // 12-06: 단지 이름 없이 단추만 (이름은 날씨 띠 안에)
+  const _Header({required this.c, this.clear = false, this.slim = false});
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -470,7 +475,8 @@ class _Header extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(kPad, 12, 12, 4),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
       Row(children: [
-        Expanded(
+        if (slim && c != null) BaseSwitch(home: c!, compact: true),
+        if (slim) const Spacer() else Expanded(
           child: InkWell(
             onTap: () => openComplexInfo(context),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
@@ -505,7 +511,7 @@ class _Header extends StatelessWidget {
           ),
         ),
         // 날씨 자리에 「우리 집 | 현재 위치」 (대표님 11-28: 날씨는 덜 중요 — 생활 도구·지금 우리 단지 카드에서 봄)
-        if (c != null) Padding(padding: const EdgeInsets.only(left: 8), child: BaseSwitch(home: c!, compact: true)),
+        if (c != null && !slim) Padding(padding: const EdgeInsets.only(left: 8), child: BaseSwitch(home: c!, compact: true)),
         // 12-03 대표님: 작은 녹색 달력 → 내 기념일 · 행사·일정을 한 달 달력에
         if (c != null) Padding(padding: const EdgeInsets.only(left: 2), child: CalBtn(c: c!)),
         // 12-02 대표님: 가는 선 종은 무엇인지 몰라서 안 눌림 → 입체 종 + 가끔 「따르릉」 흔들림
@@ -608,11 +614,36 @@ class _BreatheState extends State<_Breathe> with SingleTickerProviderStateMixin 
       );
 }
 
+// 날씨 띠 안 단지 이름 줄 (12-06 대표님: 머리 줄에서 옮김). 글자 색은 띠가 정함
+class _Place extends StatelessWidget {
+  final Complex c;
+  const _Place({required this.c});
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+        valueListenable: baseTick,
+        builder: (context, _, __) {
+          final here = useHereFor(c);
+          final town = here ? (areaAt(myPos.value!)?.name.split('/').first ?? '') : '';
+          final label = here ? '지금 ${town.isEmpty ? '현재 위치' : town}' : '${c.town.isNotEmpty ? '${c.town} ' : ''}${c.name}';
+          final ink = DefaultTextStyle.of(context).style.color;
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => openComplexInfo(context),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: -0.4, height: 1.25))),
+              Icon(Icons.expand_more_rounded, size: 18, color: ink?.withValues(alpha: 0.8)),
+            ]),
+          );
+        },
+      );
+}
+
 // ---------------- 지금 우리 단지 (맨 위 상황 맞춤 카드) ----------------
 class TodayHero extends StatefulWidget {
   final Complex c;
   final bool bare; // 12-01: 상자·그림 없이 글만 (그림은 위 _TopBand 가 깔아 줌)
-  const TodayHero({super.key, required this.c, this.bare = false});
+  final bool pill; // 12-06: 날씨 띠 안 한 줄 (글자 색·크기는 띠가 정함)
+  const TodayHero({super.key, required this.c, this.bare = false, this.pill = false});
   @override
   State<TodayHero> createState() => _TodayHeroState();
 }
@@ -699,6 +730,42 @@ class _TodayHeroState extends State<TodayHero> {
     final h = DateTime.now().hour;
     final greet = h < 6 ? '늦은 밤이에요' : h < 11 ? '좋은 아침이에요' : h < 17 ? '좋은 오후예요' : '편안한 저녁이에요';
     final bare = widget.bare;
+    if (widget.pill) {
+      Widget line;
+      if (loading || items.isEmpty) {
+        line = Text(loading ? '오늘 소식을 모으고 있어요' : '$greet · 오늘도 좋은 하루 보내세요', key: ValueKey('pl$loading'), maxLines: 1, overflow: TextOverflow.ellipsis);
+      } else {
+        final i = page.clamp(0, items.length - 1);
+        final (f, b) = items[i];
+        line = GestureDetector(
+          key: ValueKey('pp$i${b.kicker}'),
+          behavior: HitTestBehavior.opaque,
+          onTap: () => openFeature(context, f),
+          child: Text.rich(
+            TextSpan(children: [
+              TextSpan(text: b.bold),
+              if (b.hot.isNotEmpty) TextSpan(text: b.hot, style: const TextStyle(fontWeight: FontWeight.w800)),
+              TextSpan(text: b.rest),
+            ]),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        );
+      }
+      return GestureDetector(
+        onHorizontalDragEnd: (d) {
+          if (items.length < 2) return;
+          final v = d.primaryVelocity ?? 0;
+          if (v.abs() < 100) return;
+          setState(() => page = (page + (v < 0 ? 1 : -1) + items.length) % items.length);
+        },
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 500),
+          layoutBuilder: (cur, prev) => Stack(alignment: Alignment.centerLeft, children: [...prev, if (cur != null) cur]),
+          child: line,
+        ),
+      );
+    }
     return Container(
       height: bare ? 130 : 168, // 12-05 대표님: 아래 카드와 간격이 두 배 → 줄임 / 바탕형(bare)은 아래 글과 상자가 붙어 10 늘림 (12-05 저녁)
       decoration: bare
