@@ -307,7 +307,8 @@ class _TrashPageState extends State<TrashPage> {
   Widget _table(TrashInfo i) {
     final today = dayChar(DateTime(2026, 12, 7, 15));
     const rowIcon = {'g': 'bin', 'f': 'f', 'r': 'r'};
-    const dayW = 44.0, rowH = 40.0, side = 10.0;
+    // 12-06 대표님: 품목 왼쪽 빈자리가 너무 넓음 → 요일 칸 좁히고 빈 모서리에 작은 「요일」
+    const dayW = 36.0, rowH = 40.0, side = 8.0;
 
     Widget timeText(String k) {
       final t = rangeText(i.hoursOf(k));
@@ -354,10 +355,13 @@ class _TrashPageState extends State<TrashPage> {
         // 품목 머리 줄
         Padding(
           padding: const EdgeInsets.fromLTRB(side, 12, side, 10),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const SizedBox(width: dayW),
+          child: IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const SizedBox(
+              width: dayW,
+              child: Align(alignment: Alignment.bottomCenter, child: Text('요일', style: TextStyle(fontSize: 10.5, color: kMute, letterSpacing: -0.3))),
+            ),
             for (final k in kKinds) Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 2), child: kindHead(k))),
-          ]),
+          ])),
         ),
         // 요일 줄
         Padding(
