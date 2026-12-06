@@ -581,6 +581,8 @@ class _BandPainter extends CustomPainter {
     for (final t in sc.front) {
       tree(t, H);
     }
+    // 아래 끝은 흰 바탕으로 스며들게 (이음매 없이, 대표님 11-25 기준)
+    canvas.drawRect(Rect.fromLTWH(0, H - 12, W, 12), Paint()..shader = ui.Gradient.linear(Offset(0, H - 12), Offset(0, H), [const Color(0x00FFFFFF), const Color(0xFFFFFFFF)]));
     // 5. 비 (둥근 물방울) · 눈 (동글동글)
     final nr = m.rain.floor();
     if (nr > 0) {

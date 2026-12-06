@@ -162,7 +162,7 @@ class _HomeTabState extends State<HomeTab> {
                   child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: kPad),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                const SizedBox(height: 6),
+                SizedBox(height: band != null ? 10 : 6),
                 ...kids,
                 const SizedBox(height: 18),
                 // 12-05 대표님: 홈 편집 단추가 잘 안 보임 → 색을 살리고 은은하게 숨 쉬는 움직임
