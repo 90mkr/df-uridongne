@@ -158,7 +158,7 @@ class _HomeTabState extends State<HomeTab> {
                 if (band != null) ...[
                   _Header(c: c, slim: true),
                   KeyedSubtree(key: ValueKey('band${tc.id}$gen'), child: band),
-                  Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: TodayHero(key: ValueKey('today${tc.id}$gen'), c: tc, bare: true, tight: true))),
+                  Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: TodayHero(key: ValueKey('today${tc.id}$gen'), c: tc, bare: true, tight: true, noWeather: true))),
                 ] else _TopBand(c: c, child: top),
                 Center(
                   child: ConstrainedBox(
@@ -626,7 +626,8 @@ class TodayHero extends StatefulWidget {
   final bool bare; // 12-01: 상자·그림 없이 글만 (그림은 위 _TopBand 가 깔아 줌)
   final bool pill; // 12-06: 날씨 띠 안 한 줄 (글자 색·크기는 띠가 정함)
   final bool tight; // 12-06: 날씨 띠 바로 아래 — 위 여백 줄임
-  const TodayHero({super.key, required this.c, this.bare = false, this.pill = false, this.tight = false});
+  final bool noWeather; // 12-06: 날씨 한마디는 위 날씨 띠에 나오니 여기선 뺌
+  const TodayHero({super.key, required this.c, this.bare = false, this.pill = false, this.tight = false, this.noWeather = false});
   @override
   State<TodayHero> createState() => _TodayHeroState();
 }
@@ -656,7 +657,7 @@ class _TodayHeroState extends State<TodayHero> {
   Future<void> _load() async {
     final now = DateTime.now();
     final got = await Future.wait([
-      for (final f in features.where((f) => f.ready))
+      for (final f in features.where((f) => f.ready && !(widget.noWeather && f.id == 'weather')))
         f.brief(widget.c, now).timeout(const Duration(seconds: 8), onTimeout: () => null).catchError((_) => null).then((b) => b == null ? null : (f, b)),
     ]);
     final list = got.whereType<(Feature, Brief)>().toList()..sort((a, b) => b.$2.score.compareTo(a.$2.score));
