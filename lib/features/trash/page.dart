@@ -542,19 +542,26 @@ class _TrashPageState extends State<TrashPage> {
             ),
           ),
         );
-    // 12-06 대표님: 「일」만 덩그러니 → 「일요일」로, 대형 폐기물은 긴 자료 글 대신 짧게 (자세한 건 누르면)
-    String offText(String o) => o
-        .split(RegExp(r'[+,·\s]+'))
-        .where((x) => x.isNotEmpty)
-        .map((x) => x.length == 1 && kDays.contains(x) ? '$x요일' : x)
-        .join(', ');
-    final off = z == null ? '구역을 고르면 보여요' : (z.off.isEmpty ? '쉬는 요일 없음' : '매주 ${offText(z.off)}');
+    // 12-06 대표님: 「수거하지 않는 날 · 일」은 일요일에도 내놓는 요일표와 헷갈림
+    // (일요일 밤에 내놓으면 월요일 새벽에 걷어 감) → 요일표에서 아무것도 안 내는 요일을 보여 줌
+    final noDays = [for (final d in '월화수목금토일'.split('')) if (info != null && !info!.empty && info!.kindsOn(_dateOf(d)).isEmpty) d];
+    final off = info == null || info!.empty ? '구역을 고르면 보여요' : (noDays.isEmpty ? '매일 내놓을 수 있어요' : '매주 ${noDays.map((d) => '$d요일').join(', ')}');
     final bulk = z == null ? '신고하고 내요' : '신고하고 내요 · 방법 보기';
     return Row(children: [
-      card('수거하지 않는 날', off, TrashIcon('calx', size: narrow ? 30 : 34, line: kBlue, fill: const Color(0xFFDEF8E9)), kBlue, const [Color(0xFFF6FDF9), Color(0xFFE7F9EE)], const Color(0xFFDEF8E9), null),
+      card('배출 안 하는 날', off, TrashIcon('calx', size: narrow ? 30 : 34, line: kBlue, fill: const Color(0xFFDEF8E9)), kBlue, const [Color(0xFFF6FDF9), Color(0xFFE7F9EE)], const Color(0xFFDEF8E9), null),
       const SizedBox(width: 10),
       card('대형 폐기물', bulk, TrashIcon('b', size: narrow ? 30 : 34, line: const Color(0xFF1F9D57), fill: const Color(0xFFCDEEDA)), const Color(0xFF1F9D57), const [Color(0xFFF2FBF5), Color(0xFFDDF3E4)], const Color(0xFFCDEEDA), z == null ? null : () => _bulkSheet(z)),
     ]);
+  }
+
+  // 이번 주에서 그 요일 날짜 (요일 확인용)
+  DateTime _dateOf(String d) {
+    final now = DateTime.now();
+    for (var i = 0; i < 7; i++) {
+      final x = now.add(Duration(days: i));
+      if (dayChar(x) == d) return x;
+    }
+    return now;
   }
 
   void _bulkSheet(Zone z) => showSheet<void>(
