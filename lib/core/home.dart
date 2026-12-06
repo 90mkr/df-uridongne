@@ -846,14 +846,15 @@ class _EditBtnState extends State<_EditBtn> with SingleTickerProviderStateMixin 
         child: InkWell(
           customBorder: const StadiumBorder(),
           onTap: widget.onTap,
+          // 12-06 대표님: 잘 안 보인다며 크게 — 글자·아이콘·여백 키움
           child: const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            padding: EdgeInsets.symmetric(horizontal: 24, vertical: 13),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.tune_rounded, size: 15, color: kBlue),
-              SizedBox(width: 5),
-              Text('홈 편집', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: kBlue, letterSpacing: -0.3)),
-              SizedBox(width: 6),
-              Text('카드 순서·켜고 끄기', style: TextStyle(fontSize: 10.5, color: kSub)),
+              Icon(Icons.tune_rounded, size: 20, color: kBlue),
+              SizedBox(width: 7),
+              Text('홈 편집', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: kBlue, letterSpacing: -0.4)),
+              SizedBox(width: 8),
+              Text('카드 순서·켜고 끄기', style: TextStyle(fontSize: 12.5, color: kSub, letterSpacing: -0.3)),
             ]),
           ),
         ),

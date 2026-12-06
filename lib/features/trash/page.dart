@@ -94,7 +94,9 @@ class _TrashPageState extends State<TrashPage> {
       else if (i.gov == null && !i.fromApt)
         _pad(_notice('이 지역 지자체 배출 정보가 아직 없어요. 관리사무소가 정한 요일을 알려 주시면 이웃 모두가 함께 봐요.', '요일 알려 주기', _edit)),
       if (!i.empty) ...[
-        const SizedBox(height: 18),
+        const SizedBox(height: 14),
+        _pad(_todayBox(i)),
+        const SizedBox(height: 12),
         _pad(_table(i)),
       ],
       if (i.fromApt) ...[
@@ -215,6 +217,84 @@ class _TrashPageState extends State<TrashPage> {
     return Text(
       '우리 단지 주민이 알려 준 요일이에요${who.isEmpty ? '' : ' ($who)'}${a.note.isNotEmpty ? '\n${a.note}' : ''}',
       style: const TextStyle(fontSize: 12, color: kSub, height: 1.4),
+    );
+  }
+
+  // ── 오늘의 배출 (대표님 12-06): 요일표 위에 「오늘은 ○○ 배출일이에요」 + 내일 한 줄
+  Widget _todayBox(TrashInfo i) {
+    final now = DateTime.now();
+    final kinds = i.kindsOn(now);
+    final tmr = now.add(const Duration(days: 1));
+    final tk = i.kindsOn(tmr);
+    final h = kinds.isEmpty ? '' : rangeText(i.hoursOf(kinds.first));
+    final hot = kinds.map((k) => kKindShort[k]).join('·');
+    const icon = {'g': 'bin', 'f': 'f', 'r': 'r'};
+    String nextLine() {
+      if (tk.isNotEmpty) return '내일(${dayChar(tmr)}) ${tk.map((k) => kKindShort[k]).join('·')} 배출';
+      final n = i.nextDay(tmr);
+      if (n == null) return '';
+      return '다음 배출 ${n.month}월 ${n.day}일(${dayChar(n)}) ${i.kindsOn(n).map((k) => kKindShort[k]).join('·')}';
+    }
+
+    final nl = nextLine();
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 15, 14, 14),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8), border: Border.all(color: kCardLine), boxShadow: kShadow),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${now.month}월 ${now.day}일 ${dayChar(now)}요일 · 오늘',
+                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: kBlue, letterSpacing: -0.2)),
+              const SizedBox(height: 5),
+              Text.rich(
+                kinds.isEmpty
+                    ? const TextSpan(children: [
+                        TextSpan(text: '오늘은 ', style: TextStyle(fontWeight: FontWeight.w400)),
+                        TextSpan(text: '배출하지 않는 날', style: TextStyle(fontWeight: FontWeight.w800)),
+                        TextSpan(text: '이에요', style: TextStyle(fontWeight: FontWeight.w400)),
+                      ])
+                    : TextSpan(children: [
+                        const TextSpan(text: '오늘은 ', style: TextStyle(fontWeight: FontWeight.w400)),
+                        TextSpan(text: hot, style: const TextStyle(fontWeight: FontWeight.w800, color: kBlue)),
+                        const TextSpan(text: ' 배출일', style: TextStyle(fontWeight: FontWeight.w800)),
+                        const TextSpan(text: '이에요', style: TextStyle(fontWeight: FontWeight.w400)),
+                      ]),
+                style: const TextStyle(fontSize: 17.5, color: kInk, letterSpacing: -0.6, height: 1.3),
+              ),
+              const SizedBox(height: 3),
+              Text(kinds.isEmpty ? '오늘은 내놓지 말고 다음 배출일에 내 주세요' : (h.isEmpty ? '정해진 장소에 내 주세요' : '$h 사이에 내 주세요'),
+                  style: const TextStyle(fontSize: 12.5, color: kSub, letterSpacing: -0.3)),
+            ]),
+          ),
+          if (kinds.isNotEmpty) ...[
+            const SizedBox(width: 8),
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                for (final k in kinds)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 2),
+                    child: TrashIcon(icon[k] ?? 'bin', size: kinds.length > 2 ? 26 : 30, line: kBlue, fill: const Color(0xFFDCF9E8)),
+                  ),
+              ]),
+            ),
+          ] else ...[
+            const SizedBox(width: 8),
+            const Padding(padding: EdgeInsets.only(top: 4), child: TrashIcon('calx', size: 32, line: kSub, fill: Color(0xFFF1F3F6))),
+          ],
+        ]),
+        if (nl.isNotEmpty) ...[
+          const SizedBox(height: 11),
+          Container(height: 1, color: kLine),
+          const SizedBox(height: 9),
+          Row(children: [
+            const TrashIcon('time', size: 15, line: kSub, fill: Colors.white),
+            const SizedBox(width: 5),
+            Expanded(child: Text(nl, style: const TextStyle(fontSize: 12, color: kInk, fontWeight: FontWeight.w600, letterSpacing: -0.3))),
+          ]),
+        ],
+      ]),
     );
   }
 
@@ -424,7 +504,7 @@ class _TrashPageState extends State<TrashPage> {
   // ── 수거하지 않는 날 | 대형 폐기물: 따로 떨어진 두 칸 (왼쪽 옅은 파랑 · 오른쪽 옅은 초록), 큰 아이콘 + 제목 + 설명 + 화살표
   Widget _offBulk(Zone? z) {
     final narrow = MediaQuery.of(context).size.width < 380;
-    Widget card(String title, String sub, IconData icon, Color ink, List<Color> tint, Color disk, VoidCallback? onTap) => Expanded(
+    Widget card(String title, String sub, Widget icon, Color ink, List<Color> tint, Color disk, VoidCallback? onTap) => Expanded(
           child: Container(
             decoration: BoxDecoration(borderRadius: BorderRadius.circular(9), boxShadow: const [BoxShadow(color: Color(0x14124F2B), blurRadius: 14)]),
             child: Material(
@@ -441,12 +521,8 @@ class _TrashPageState extends State<TrashPage> {
                   ),
                   padding: EdgeInsets.fromLTRB(narrow ? 10 : 12, 10, 6, 10),
                   child: Row(children: [
-                    Container(
-                      width: narrow ? 40 : 48,
-                      height: narrow ? 40 : 48,
-                      decoration: BoxDecoration(color: disk, shape: BoxShape.circle),
-                      child: Icon(icon, size: narrow ? 22 : 26, color: ink),
-                    ),
+                    // 12-06: 동그라미 안 아이콘 대신 가는 선 아이콘만
+                    icon,
                     SizedBox(width: narrow ? 8 : 10),
                     Expanded(
                       child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -466,12 +542,18 @@ class _TrashPageState extends State<TrashPage> {
             ),
           ),
         );
-    final off = z == null ? '구역을 고르면 보여요' : (z.off.isEmpty ? '없음' : z.off.replaceAll('+', ', '));
-    final bulk = z == null ? '신고 후 배출' : ((z.method['b'] ?? '').isNotEmpty ? z.method['b']! : '신고 후 배출');
+    // 12-06 대표님: 「일」만 덩그러니 → 「일요일」로, 대형 폐기물은 긴 자료 글 대신 짧게 (자세한 건 누르면)
+    String offText(String o) => o
+        .split(RegExp(r'[+,·\s]+'))
+        .where((x) => x.isNotEmpty)
+        .map((x) => x.length == 1 && kDays.contains(x) ? '$x요일' : x)
+        .join(', ');
+    final off = z == null ? '구역을 고르면 보여요' : (z.off.isEmpty ? '쉬는 요일 없음' : '매주 ${offText(z.off)}');
+    final bulk = z == null ? '신고하고 내요' : '신고하고 내요 · 방법 보기';
     return Row(children: [
-      card('수거하지 않는 날', off, Icons.event_busy_rounded, kBlue, const [Color(0xFFF6FDF9), Color(0xFFE7F9EE)], const Color(0xFFDEF8E9), null),
+      card('수거하지 않는 날', off, TrashIcon('calx', size: narrow ? 30 : 34, line: kBlue, fill: const Color(0xFFDEF8E9)), kBlue, const [Color(0xFFF6FDF9), Color(0xFFE7F9EE)], const Color(0xFFDEF8E9), null),
       const SizedBox(width: 10),
-      card('대형 폐기물', bulk, Icons.weekend_outlined, const Color(0xFF1F9D57), const [Color(0xFFF2FBF5), Color(0xFFDDF3E4)], const Color(0xFFCDEEDA), z == null ? null : () => _bulkSheet(z)),
+      card('대형 폐기물', bulk, TrashIcon('b', size: narrow ? 30 : 34, line: const Color(0xFF1F9D57), fill: const Color(0xFFCDEEDA)), const Color(0xFF1F9D57), const [Color(0xFFF2FBF5), Color(0xFFDDF3E4)], const Color(0xFFCDEEDA), z == null ? null : () => _bulkSheet(z)),
     ]);
   }
 
