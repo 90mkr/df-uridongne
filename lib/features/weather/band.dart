@@ -13,8 +13,9 @@ import 'package:flutter/scheduler.dart';
 
 import '../../core/data.dart';
 import 'api.dart';
+import 'feature.dart' show weatherBrief;
 
-const kBandHeight = 184.0;
+const kBandHeight = 112.0;
 
 class WeatherBand extends StatefulWidget {
   final Complex c;
@@ -67,50 +68,21 @@ class _WeatherBandState extends State<WeatherBand> with SingleTickerProviderStat
     super.dispose();
   }
 
-  String _hm(double h) {
-    final m = (h * 60).round() % 1440;
-    return '${(m ~/ 60).toString().padLeft(2, '0')}:${(m % 60).toString().padLeft(2, '0')}';
-  }
-
-  List<(String, String)> _chips() {
-    final x = w;
-    if (x == null) return const [];
-    const gt = ['', '좋음', '보통', '나쁨', '매우 나쁨'];
-    final now = DateTime.now();
-    final h = now.hour + now.minute / 60;
-    final day = h >= _sky.sunrise && h < _sky.sunset;
-    final out = <(String, String)>[];
-    final g = x.dust?.worst ?? 0;
-    if (g > 0) out.add(('미세먼지', gt[g]));
-    if (day && x.uv != null) {
-      final u = x.uv!;
-      out.add(('자외선', u < 3 ? '낮음' : u < 6 ? '보통' : u < 8 ? '높음' : u < 11 ? '매우 높음' : '위험'));
-    }
-    if (!day) out.add(('일출', _hm(_sky.sunrise)));
-    if (day && h < _sky.sunset) out.add(('일몰', _hm(_sky.sunset)));
-    final tm = x.tomorrow;
-    if (tm != null && tm.min != null && tm.max != null && (!day || out.length < 3)) out.add(('내일', '${tm.max!.round()}° / ${tm.min!.round()}°'));
-    final td = x.today;
-    if (td != null) out.add(('강수', '${td.pop}%'));
-    return out;
-  }
-
   @override
   Widget build(BuildContext context) {
-    final lite = _sky.lite;
-    final ink = lite ? const Color(0xFF17324D) : Colors.white;
-    final shadow = lite ? null : const [Shadow(color: Color(0x2E00304F), blurRadius: 8)];
+    // 12-06 대표님: 날씨 띠에는 날씨 한마디 한 줄만 (예: 「13° 흐림 · 가벼운 자켓·가디건 추천」). 나머지 소식은 아래 알림판
     final x = w;
-    final td = x?.today;
-    final hl = x == null
-        ? '날씨를 불러오고 있어요'
-        : [
-            if (td?.max != null) '최고 ${td!.max!.round()}°',
-            if (td?.min != null) '최저 ${td!.min!.round()}°',
-            if (x.feels != null) '체감 ${x.feels!.round()}°',
-          ].join(' · ').replaceFirst('° · 최저', '° / 최저');
-    final chipBg = lite ? Colors.white.withValues(alpha: 0.6) : const Color(0x2E14325A);
-    final chipLine = lite ? Colors.white.withValues(alpha: 0.9) : Colors.white.withValues(alpha: 0.35);
+    InlineSpan line;
+    if (x == null || x.temp == null) {
+      line = const TextSpan(text: '날씨를 불러오고 있어요');
+    } else {
+      final b = weatherBrief(x, DateTime.now());
+      line = TextSpan(children: [
+        TextSpan(text: b.bold, style: const TextStyle(fontWeight: FontWeight.w700)),
+        if (b.hot.isNotEmpty) TextSpan(text: b.hot, style: const TextStyle(fontWeight: FontWeight.w700)),
+        TextSpan(text: b.rest),
+      ]);
+    }
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: widget.onOpen,
@@ -118,63 +90,20 @@ class _WeatherBandState extends State<WeatherBand> with SingleTickerProviderStat
         height: kBandHeight,
         child: Stack(children: [
           Positioned.fill(
-            child: RepaintBoundary(child: CustomPaint(painter: _BandPainter(_sky, _clock))),
+            // 12-06 대표님: 구름이 띠 밖(머리 줄)으로 튀어나오던 것 — 띠 안으로 자름
+            child: ClipRect(child: RepaintBoundary(child: CustomPaint(painter: _BandPainter(_sky, _clock)))),
           ),
           Positioned(
             left: 20,
             right: 20,
-            top: 12,
-            child: DefaultTextStyle(
-              style: TextStyle(color: ink, shadows: shadow, fontFamily: DefaultTextStyle.of(context).style.fontFamily),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                widget.place,
-                const SizedBox(height: 2),
-                Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-                  Text(x?.temp == null ? '-°' : '${x!.temp!.round()}°',
-                      style: const TextStyle(fontSize: 54, fontWeight: FontWeight.w200, height: 1.0, letterSpacing: -2)),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                      Text(x == null ? '' : skyText(x.sky), maxLines: 1, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, height: 1.2)),
-                      Text(hl, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, height: 1.3, color: ink.withValues(alpha: 0.9))),
-                    ]),
-                  ),
-                ]),
-                const SizedBox(height: 8),
-                // 알림판 한 줄 (지금 우리 단지 소식이 돌아가며)
-                Container(
-                  constraints: const BoxConstraints(maxWidth: 320),
-                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: lite ? Colors.white.withValues(alpha: 0.5) : const Color(0x290A2850),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: DefaultTextStyle.merge(style: const TextStyle(fontSize: 12, height: 1.35), child: widget.message),
-                ),
-              ]),
-            ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 124,
-            height: 24,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Row(children: [
-                for (final (k, v) in _chips())
-                  Container(
-                    margin: const EdgeInsets.only(right: 6),
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(color: chipBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: chipLine)),
-                    child: Text.rich(
-                      TextSpan(children: [TextSpan(text: '$k '), TextSpan(text: v, style: const TextStyle(fontWeight: FontWeight.w700))]),
-                      style: TextStyle(fontSize: 11, color: ink, height: 1.2),
-                    ),
-                  ),
-              ]),
+            top: 14,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(color: const Color(0x8C1E2A40), borderRadius: BorderRadius.circular(6)),
+                child: Text.rich(line, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: Colors.white, height: 1.3, letterSpacing: -0.3)),
+              ),
             ),
           ),
         ]),
@@ -366,7 +295,7 @@ class _Scene {
 
   factory _Scene.make(double w, double h) {
     final r = math.Random(7);
-    final clouds = [for (var i = 0; i < 10; i++) _Cloud(r.nextDouble() * (w + 160) - 80, 6 + r.nextDouble() * 70, 0.36 + r.nextDouble() * 0.36, 4 + r.nextDouble() * 8, i % 4)];
+    final clouds = [for (var i = 0; i < 10; i++) _Cloud(r.nextDouble() * (w + 160) - 80, 2 + r.nextDouble() * 34, 0.28 + r.nextDouble() * 0.26, 4 + r.nextDouble() * 8, i % 4)];
     final stars = [for (var i = 0; i < (w / 6.5).round(); i++) _Star(r.nextDouble() * w, r.nextDouble() * h * 0.55, 0.6 + r.nextDouble() * 1.1, r.nextDouble() * 6)];
     final drops = [for (var i = 0; i < 140; i++) _Drop(r.nextDouble() * w * 1.2, r.nextDouble() * h, 0.8 + r.nextDouble() * 0.5, 300 + r.nextDouble() * 140)];
     final flakes = [for (var i = 0; i < 70; i++) _Flake(r.nextDouble() * w, r.nextDouble() * h, 1.6 + r.nextDouble() * 2, 20 + r.nextDouble() * 24, r.nextDouble() * 6)];
@@ -383,7 +312,7 @@ class _Scene {
     }
     for (var x = -14.0; x < w + 14;) {
       final tall = q.nextDouble() < 0.22;
-      final s = tall ? 5.5 + q.nextDouble() * 2 : 7 + q.nextDouble() * 6;
+      final s = tall ? 5 + q.nextDouble() * 1.5 : 6 + q.nextDouble() * 5;
       front.add(_Tree(x, q.nextDouble() * 5, s, tall ? s * 1.9 : s * (0.9 + q.nextDouble() * 0.2), q.nextInt(3)));
       if (q.nextDouble() < 0.4) {
         final b = 4 + q.nextDouble() * 3;
@@ -511,7 +440,7 @@ class _BandPainter extends CustomPainter {
     if (ma > 0.02) {
       final hh = m.canon < 12 ? m.canon + 24 : m.canon;
       final mp = _cl((hh - 18.8) / 11.4);
-      final mx = W - 110 + mp * 80, my = 72 - math.sin(mp * math.pi) * 42;
+      final mx = W - 110 + mp * 80, my = 52 - math.sin(mp * math.pi) * 26;
       canvas.drawCircle(Offset(mx, my), 50, Paint()..shader = ui.Gradient.radial(Offset(mx, my), 50, [Color.fromRGBO(255, 245, 210, 0.3 * ma), const Color(0x00FFF5D2)]));
       canvas.saveLayer(Rect.fromCircle(center: Offset(mx, my), radius: 16), Paint()..color = Color.fromRGBO(0, 0, 0, ma));
       canvas.drawCircle(Offset(mx, my), 14, Paint()..shader = ui.Gradient.radial(Offset(mx - 6, my - 8), 18, [const Color(0xFFFFFBEA), const Color(0xFFECD9A2)]));
@@ -566,7 +495,7 @@ class _BandPainter extends CustomPainter {
       canvas.drawOval(rect, Paint()..shader = ui.Gradient.radial(Offset(x - t.rx * 0.35, cy - t.ry * 0.45), math.max(t.rx, t.ry) * 1.15, [_col(c1), _col(c2)]));
     }
 
-    final base = H - 14;
+    final base = H - 18; // 나무 뿌리 줄 (그 아래는 잔디 → 흰 바탕으로 스며듦)
     for (final t in sc.back) {
       tree(t, base - 1, far: true);
     }
@@ -579,10 +508,10 @@ class _BandPainter extends CustomPainter {
       ..close();
     canvas.drawPath(hill, Paint()..shader = ui.Gradient.linear(Offset(0, base - 8), Offset(0, H), [_col(tint([150, 210, 120])), _col(tint([104, 178, 98]))]));
     for (final t in sc.front) {
-      tree(t, H);
+      tree(t, base + 2);
     }
     // 아래 끝은 흰 바탕으로 스며들게 (이음매 없이, 대표님 11-25 기준)
-    canvas.drawRect(Rect.fromLTWH(0, H - 12, W, 12), Paint()..shader = ui.Gradient.linear(Offset(0, H - 12), Offset(0, H), [const Color(0x00FFFFFF), const Color(0xFFFFFFFF)]));
+    canvas.drawRect(Rect.fromLTWH(0, H - 9, W, 9), Paint()..shader = ui.Gradient.linear(Offset(0, H - 9), Offset(0, H), [const Color(0x00FFFFFF), const Color(0xFFFFFFFF)]));
     // 5. 비 (둥근 물방울) · 눈 (동글동글)
     final nr = m.rain.floor();
     if (nr > 0) {

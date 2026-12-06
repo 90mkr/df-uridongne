@@ -106,8 +106,7 @@ class _HomeTabState extends State<HomeTab> {
     final top = TodayHero(key: ValueKey('today${tc.id}$gen'), c: tc, bare: true);
     base.removeWhere((b) => b.id == 'today');
     // 12-06 대표님: 맨 위 고정 칸 = 날씨 하늘 띠. 머리 줄은 흰 바탕에 단추만, 단지 이름은 띠 안으로. 「오늘 날씨」 카드는 뺌
-    final band = featureById('weather')?.homeTop(context, tc,
-        place: _Place(c: c), message: TodayHero(key: ValueKey('pill${tc.id}$gen'), c: tc, pill: true));
+    final band = featureById('weather')?.homeTop(context, tc, place: const SizedBox.shrink(), message: const SizedBox.shrink());
     if (band != null) base.removeWhere((b) => b.id == 'r:weather');
     if (editing) return Column(children: [_Header(c: c), Expanded(child: _editor(context, base))]);
     final all = arrange(base);
@@ -155,14 +154,19 @@ class _HomeTabState extends State<HomeTab> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.only(bottom: 28),
               children: [
-                if (band != null) ...[_Header(c: c, slim: true), KeyedSubtree(key: ValueKey('band${tc.id}$gen'), child: band)] else _TopBand(c: c, child: top),
+                // 12-06 대표님: 머리 줄(우리 단지 이름 · 집/현위치 · 종) → 날씨 하늘 띠 → 「지금 우리 단지」 알림판(크게) 그대로
+                if (band != null) ...[
+                  _Header(c: c, slim: true),
+                  KeyedSubtree(key: ValueKey('band${tc.id}$gen'), child: band),
+                  Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: TodayHero(key: ValueKey('today${tc.id}$gen'), c: tc, bare: true, tight: true, noWeather: true))),
+                ] else _TopBand(c: c, child: top),
                 Center(
                   child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 720),
                   child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: kPad),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                SizedBox(height: band != null ? 10 : 6),
+                const SizedBox(height: 6),
                 ...kids,
                 const SizedBox(height: 18),
                 // 12-05 대표님: 홈 편집 단추가 잘 안 보임 → 색을 살리고 은은하게 숨 쉬는 움직임
@@ -475,8 +479,7 @@ class _Header extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(kPad, 12, 12, 4),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
       Row(children: [
-        if (slim && c != null) BaseSwitch(home: c!, compact: true),
-        if (slim) const Spacer() else Expanded(
+        Expanded(
           child: InkWell(
             onTap: () => openComplexInfo(context),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
@@ -514,9 +517,9 @@ class _Header extends StatelessWidget {
           ),
         ),
         // 날씨 자리에 「우리 집 | 현재 위치」 (대표님 11-28: 날씨는 덜 중요 — 생활 도구·지금 우리 단지 카드에서 봄)
-        if (c != null && !slim) Padding(padding: const EdgeInsets.only(left: 8), child: BaseSwitch(home: c!, compact: true)),
-        // 12-03 대표님: 작은 녹색 달력 → 내 기념일 · 행사·일정을 한 달 달력에
-        if (c != null) Padding(padding: const EdgeInsets.only(left: 2), child: CalBtn(c: c!)),
+        if (c != null) Padding(padding: const EdgeInsets.only(left: 8), child: BaseSwitch(home: c!, compact: true, solid: slim)),
+        // 12-03 대표님: 작은 녹색 달력 → 내 기념일 · 행사·일정을 한 달 달력에 (12-06 새 머리 줄에선 뺌 — 홈 「달력·일정」 칸)
+        if (c != null && !slim) Padding(padding: const EdgeInsets.only(left: 2), child: CalBtn(c: c!)),
         // 12-02 대표님: 가는 선 종은 무엇인지 몰라서 안 눌림 → 입체 종 + 가끔 「따르릉」 흔들림
         Padding(
           padding: const EdgeInsets.only(left: 4),
@@ -617,36 +620,14 @@ class _BreatheState extends State<_Breathe> with SingleTickerProviderStateMixin 
       );
 }
 
-// 날씨 띠 안 단지 이름 줄 (12-06 대표님: 머리 줄에서 옮김). 글자 색은 띠가 정함
-class _Place extends StatelessWidget {
-  final Complex c;
-  const _Place({required this.c});
-  @override
-  Widget build(BuildContext context) => ValueListenableBuilder<int>(
-        valueListenable: baseTick,
-        builder: (context, _, __) {
-          final here = useHereFor(c);
-          final town = here ? (areaAt(myPos.value!)?.name.split('/').first ?? '') : '';
-          final label = here ? '지금 ${town.isEmpty ? '현재 위치' : town}' : '${c.town.isNotEmpty ? '${c.town} ' : ''}${c.name}';
-          final ink = DefaultTextStyle.of(context).style.color;
-          return GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => openComplexInfo(context),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: -0.4, height: 1.25))),
-              Icon(Icons.expand_more_rounded, size: 18, color: ink?.withValues(alpha: 0.8)),
-            ]),
-          );
-        },
-      );
-}
-
 // ---------------- 지금 우리 단지 (맨 위 상황 맞춤 카드) ----------------
 class TodayHero extends StatefulWidget {
   final Complex c;
   final bool bare; // 12-01: 상자·그림 없이 글만 (그림은 위 _TopBand 가 깔아 줌)
   final bool pill; // 12-06: 날씨 띠 안 한 줄 (글자 색·크기는 띠가 정함)
-  const TodayHero({super.key, required this.c, this.bare = false, this.pill = false});
+  final bool tight; // 12-06: 날씨 띠 바로 아래 — 위 여백 줄임
+  final bool noWeather; // 12-06: 날씨 한마디는 위 날씨 띠에 나오니 여기선 뺌
+  const TodayHero({super.key, required this.c, this.bare = false, this.pill = false, this.tight = false, this.noWeather = false});
   @override
   State<TodayHero> createState() => _TodayHeroState();
 }
@@ -676,7 +657,7 @@ class _TodayHeroState extends State<TodayHero> {
   Future<void> _load() async {
     final now = DateTime.now();
     final got = await Future.wait([
-      for (final f in features.where((f) => f.ready))
+      for (final f in features.where((f) => f.ready && !(widget.noWeather && f.id == 'weather')))
         f.brief(widget.c, now).timeout(const Duration(seconds: 8), onTimeout: () => null).catchError((_) => null).then((b) => b == null ? null : (f, b)),
     ]);
     final list = got.whereType<(Feature, Brief)>().toList()..sort((a, b) => b.$2.score.compareTo(a.$2.score));
