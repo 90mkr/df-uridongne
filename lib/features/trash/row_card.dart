@@ -1,0 +1,112 @@
+// 단지 홈 「오늘 배출」 한 줄 카드 (대표님 12-06)
+// 분리수거 화면의 「오늘의 배출」 칸과 같은 내용: 「오늘은 ○○ 배출일이에요」 + 시간 + 내일 한 줄
+import 'package:flutter/material.dart';
+
+import '../../core/data.dart';
+import '../../core/icons.dart';
+import '../../core/theme.dart';
+import '../../core/ui.dart';
+import 'data.dart';
+import 'trash_icons.dart';
+
+class TrashRowCard extends StatelessWidget {
+  final Complex c;
+  final VoidCallback onTap;
+  const TrashRowCard({super.key, required this.c, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+        valueListenable: trashTick,
+        builder: (context, _, __) => FutureBuilder<TrashInfo>(
+          key: ValueKey('row-${c.id}-${trashTick.value}'),
+          future: trashOf(c),
+          builder: (context, snap) => _card(snap.data),
+        ),
+      );
+
+  Widget _card(TrashInfo? i) {
+    final now = DateTime.now();
+    final kinds = i == null || i.empty ? const <String>[] : i.kindsOn(now);
+    final hot = kinds.map((k) => kKindShort[k]).join('·');
+    final h = kinds.isEmpty ? '' : rangeText(i!.hoursOf(kinds.first));
+
+    // 내일(없으면 다음 배출) 한 줄
+    var next = '';
+    if (i != null && !i.empty) {
+      final tmr = now.add(const Duration(days: 1));
+      final tk = i.kindsOn(tmr);
+      if (tk.isNotEmpty) {
+        next = '내일(${dayChar(tmr)}) ${tk.map((k) => kKindShort[k]).join('·')} 배출';
+      } else {
+        final n = i.nextDay(tmr);
+        if (n != null) next = '다음 배출 ${n.month}/${n.day}(${dayChar(n)}) ${i.kindsOn(n).map((k) => kKindShort[k]).join('·')}';
+      }
+    }
+
+    InlineSpan title;
+    String sub;
+    if (i == null) {
+      title = const TextSpan(text: '배출일을 확인하고 있어요');
+      sub = '';
+    } else if (i.empty) {
+      title = const TextSpan(children: [
+        TextSpan(text: '우리 단지 ', style: TextStyle(fontWeight: FontWeight.w800)),
+        TextSpan(text: '배출 요일을 알려 주세요'),
+      ]);
+      sub = '관리사무소가 정한 요일을 넣으면 이웃과 함께 봐요';
+    } else if (kinds.isEmpty) {
+      title = const TextSpan(children: [
+        TextSpan(text: '오늘은 '),
+        TextSpan(text: '배출하지 않는 날', style: TextStyle(fontWeight: FontWeight.w800)),
+        TextSpan(text: '이에요'),
+      ]);
+      sub = '오늘은 내놓지 말고 다음 배출일에 내 주세요';
+    } else {
+      title = TextSpan(children: [
+        const TextSpan(text: '오늘은 '),
+        TextSpan(text: hot, style: const TextStyle(fontWeight: FontWeight.w800, color: kBlue)),
+        // 세 가지 다 내는 날은 「배출일」이 중간에서 끊기지 않게 통째로 다음 줄
+        TextSpan(text: kinds.length > 2 ? '\n배출일' : ' 배출일', style: const TextStyle(fontWeight: FontWeight.w800)),
+        const TextSpan(text: '이에요'),
+      ]);
+      sub = h.isEmpty ? '정해진 장소에 내 주세요' : '$h 사이에 내 주세요';
+    }
+
+    return shadowWrap(Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(kRadius),
+        onTap: onTap,
+        child: Ink(
+          decoration: cardBox(shadow: false),
+          padding: const EdgeInsets.fromLTRB(14, 13, 12, 12),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Padding(padding: EdgeInsets.only(top: 2), child: LineIcon('trash', size: 34)),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                Text.rich(title, style: const TextStyle(fontSize: 15.5, color: kInk, letterSpacing: -0.5, height: 1.3)),
+                if (sub.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(sub, style: const TextStyle(fontSize: 12, color: kSub, letterSpacing: -0.3)),
+                ],
+                if (next.isNotEmpty) ...[
+                  const SizedBox(height: 9),
+                  Container(height: 1, color: kLine),
+                  const SizedBox(height: 8),
+                  Row(children: [
+                    const TrashIcon('time', size: 14, line: kSub, fill: Colors.white),
+                    const SizedBox(width: 5),
+                    Expanded(child: Text(next, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: kInk, fontWeight: FontWeight.w600, letterSpacing: -0.3))),
+                  ]),
+                ],
+              ]),
+            ),
+            const SizedBox(width: 6),
+            const Padding(padding: EdgeInsets.only(top: 8), child: Icon(Icons.chevron_right_rounded, color: kSub)),
+          ]),
+        ),
+      ),
+    ));
+  }
+}

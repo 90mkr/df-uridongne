@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 
 import '../features/bus/go_page.dart' show GoBar;
+import '../features/trash/row_card.dart' show TrashRowCard;
 import '../features/registry.dart';
 import 'data.dart';
 import 'here.dart';
@@ -139,6 +140,8 @@ class _RowCard extends StatelessWidget {
   const _RowCard({super.key, required this.f, required this.c});
   @override
   Widget build(BuildContext context) {
+    // 12-06 대표님: 「오늘 배출」 카드는 분리수거 화면 「오늘의 배출」 칸처럼 (오늘은 ○○ 배출일이에요 + 시간 + 내일)
+    if (f.id == 'trash') return TrashRowCard(c: c, onTap: () => openFeature(context, f));
     final t = _rowTitles[f.id];
     return FutureBuilder<Brief?>(
       future: f.brief(c, DateTime.now()),
