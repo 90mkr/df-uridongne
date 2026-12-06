@@ -14,12 +14,22 @@ if ('serviceWorker' in navigator) {
 // 휴대폰 틀 안은 같은 주소를 ?in=1 로 다시 연 것이라 앱이 그대로 돈다.
 // 휴대폰·좁은 창, 또는 ?full=1 이면 예전처럼 앱만 바로 연다.
 (function () {
+  // 휴대폰 폭이 제대로 잡히도록 화면 폭 표시를 먼저 넣는다 (없으면 휴대폰도 폭 980으로 잡혀 PC 화면이 뜸 — 12-06 아침 고침)
+  if (!document.querySelector('meta[name="viewport"]')) {
+    var vp = document.createElement('meta');
+    vp.name = 'viewport';
+    vp.content = 'width=device-width, initial-scale=1';
+    document.head.appendChild(vp);
+  }
   var WIDE = 900;
   var q = location.search;
   var inner = window.self !== window.top || /[?&]in=1/.test(q);
   var full = /[?&]full=1/.test(q);
-  if (inner || full || window.innerWidth < WIDE) {
-    if (!inner && !full) watch(false);
+  // 손가락 화면 휴대폰은 폭과 상관없이 앱만 (크롬 「데스크톱 사이트」를 켜도)
+  var phone = false;
+  try { phone = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600; } catch (e) {}
+  if (inner || full || phone || window.innerWidth < WIDE) {
+    if (!inner && !full && !phone) watch(false);
     _flutter.loader.load();
     return;
   }

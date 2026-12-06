@@ -14,6 +14,13 @@ if ('serviceWorker' in navigator) {
 // 1240px 아래는 오른쪽 칸을 빼고 두 칸. 900px 아래(휴대폰·좁은 창)나 ?full=1 은 앱만.
 // 가운데 칸은 같은 주소를 ?in=1 로 다시 연 것이라 앱이 그대로 돈다.
 (function () {
+  // 휴대폰 폭이 제대로 잡히도록 화면 폭 표시를 먼저 넣는다 (없으면 휴대폰도 폭 980으로 잡혀 PC 화면이 뜸 — 12-06 아침 고침)
+  if (!document.querySelector('meta[name="viewport"]')) {
+    var vp = document.createElement('meta');
+    vp.name = 'viewport';
+    vp.content = 'width=device-width, initial-scale=1';
+    document.head.appendChild(vp);
+  }
   var WIDE = 900;
   var q = location.search;
   var inner = window.self !== window.top || /[?&]in=1/.test(q);
