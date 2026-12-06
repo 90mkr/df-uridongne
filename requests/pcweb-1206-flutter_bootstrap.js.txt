@@ -18,8 +18,11 @@ if ('serviceWorker' in navigator) {
   var q = location.search;
   var inner = window.self !== window.top || /[?&]in=1/.test(q);
   var full = /[?&]full=1/.test(q);
-  if (inner || full || window.innerWidth < WIDE) {
-    if (!inner && !full) watch(false);
+  // 휴대폰은 폭과 상관없이 앱만 — 크롬 「데스크톱 사이트」를 켜면 휴대폰도 폭이 980으로 잡혀 PC 화면이 뜨던 문제 (대표님 12-06 아침)
+  var phone = false;
+  try { phone = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600; } catch (e) {}
+  if (inner || full || phone || window.innerWidth < WIDE) {
+    if (!inner && !full && !phone) watch(false);
     _flutter.loader.load();
     return;
   }
