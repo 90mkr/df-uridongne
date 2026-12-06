@@ -39,12 +39,16 @@ class Station {
   /// 방향(U 상행 · D 하행)별 지금 이후 열차 n대
   List<Departure> next(String ud, DateTime now, {int n = 3}) {
     final list = tt['${dayCode(now)}$ud'] ?? tt['01$ud'] ?? const [];
-    final cur = now.hour * 60 + now.minute;
+    // 12-06 대표님: 2분 40초 남았으면 3분이 아니라 2분 (올림 말고 내림 — 그래야 안 놓침). 초까지 따져 셈
+    final cur = now.hour * 3600 + now.minute * 60 + now.second;
     final out = <Departure>[];
     for (final (t, end) in list) {
-      final m = int.tryParse(t.substring(0, 2))! * 60 + int.tryParse(t.substring(2, 4))!;
-      if (m < cur) continue;
-      out.add(Departure(m - cur, t, end));
+      final h = int.tryParse(t.substring(0, 2)), mi = int.tryParse(t.substring(2, 4));
+      if (h == null || mi == null) continue;
+      final dep = h * 3600 + mi * 60 + (t.length >= 6 ? int.tryParse(t.substring(4, 6)) ?? 0 : 0);
+      // 시간표는 분 단위라 그 분이 시작되고 30초까지는 「곧 출발」로 남겨 둠
+      if (dep + (t.length >= 6 ? 0 : 30) < cur) continue;
+      out.add(Departure(dep <= cur ? 0 : (dep - cur) ~/ 60, t.substring(0, 4), end));
       if (out.length >= n) break;
     }
     return out;
@@ -228,7 +232,8 @@ Future<Map<String, List<(String, String)>>> _seoulLive(String name0, String line
       final secs = int.tryParse('${x['barvlDt']}') ?? 0;
       final t = now.add(Duration(seconds: secs > 0 ? secs : 60));
       final dest = '${x['bstatnNm'] ?? ''}'.replaceAll('행', '').trim();
-      out.putIfAbsent(ud, () => []).add(('${t.hour.toString().padLeft(2, '0')}${t.minute.toString().padLeft(2, '0')}', dest));
+      // 실시간은 초까지 (hhmmss) — 남은 분을 정확히 내림하려고 (12-06)
+      out.putIfAbsent(ud, () => []).add(('${t.hour.toString().padLeft(2, '0')}${t.minute.toString().padLeft(2, '0')}${t.second.toString().padLeft(2, '0')}', dest));
     }
     for (final v in out.values) {
       v.sort((a, b) => a.$1.compareTo(b.$1));

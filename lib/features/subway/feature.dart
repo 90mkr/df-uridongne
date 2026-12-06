@@ -31,7 +31,7 @@ class SubwayFeature extends Feature {
   @override
   int get order => 20;
   @override
-  String get version => '0.7.4';
+  String get version => '0.7.5';
   @override
   bool get ready => true;
 
@@ -56,25 +56,77 @@ class _HomeCard extends StatefulWidget {
 
 class _HomeCardState extends State<_HomeCard> {
   List<Station>? near;
+  List<Station> all = const []; // 동네 역 전부 — 옆 역 넘겨 보기용 (12-06)
+  Station? pick; // 「‹ 앞 역」「뒤 역 ›」으로 넘겨 본 역 (없으면 가장 가까운 역)
+  DateTime? at; // 실시간 도착을 받은 시각
+  bool busy = false;
   Timer? tick;
+  int n = 0;
 
   @override
   void initState() {
     super.initState();
     _load();
-    var n = 0;
-    tick = Timer.periodic(const Duration(seconds: 30), (_) {
+    // 12-06 대표님: 남은 시간이 1초 단위로 맞게 — 화면은 1초마다 다시 셈 (시간표는 매 분 0초에, 실시간은 초까지 따져 바뀜)
+    tick = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
-      // 12-03 대표님(응암역 낮 1시에 「열차가 끝났어요」): 수도권 실시간 도착은 몇 분 앞만 오므로 1분마다 다시 받음
-      if (++n % 2 == 0 && (near ?? const []).any((s) => s.id == 'sw')) _load();
-      setState(() {});
+      final live = _shown?.id == 'sw';
+      // 수도권 실시간 도착은 몇 분 앞만 오므로 1분마다 다시 받음 (12-03)
+      if (++n % 60 == 0 && (near ?? const []).any((s) => s.id == 'sw')) _load();
+      if (live || DateTime.now().second == 0) setState(() {});
     });
   }
 
-  void _load() => nearStations(widget.c).then((l) {
-        if (mounted) setState(() => near = l);
-        _plan(l);
+  Station? get _base {
+    final l = near;
+    if (l == null || l.isEmpty) return null;
+    return l.firstWhere((x) => x.hasTable, orElse: () => l.first);
+  }
+
+  Station? get _shown => pick ?? _base;
+
+  Future<void> _load() async {
+    if (busy) return;
+    if (mounted) setState(() => busy = true);
+    try {
+      final l = await nearStations(widget.c);
+      final a = await stationsOf(widget.c.areaId);
+      if (!mounted) return;
+      setState(() {
+        near = l;
+        all = a;
+        at = DateTime.now();
+        // 넘겨 보던 역은 새 자료로 바꿔 둠
+        final p = pick;
+        if (p != null) pick = _find(p.name, p.line);
       });
+      _plan(l);
+    } finally {
+      if (mounted) {
+        setState(() => busy = false);
+      } else {
+        busy = false;
+      }
+    }
+  }
+
+  Station? _find(String name, String line) {
+    if (name.isEmpty) return null;
+    for (final x in [...all, ...(near ?? const <Station>[])]) {
+      if (x.name == name && x.line == line) return x;
+    }
+    return null;
+  }
+
+  // 옆 역으로 (left: 앞 역 쪽). 동네 자료에 없는 역이면 그대로
+  void _go(bool left) {
+    final s = _shown;
+    if (s == null) return;
+    final t = _find(left ? s.prev : s.next2, s.line);
+    if (t == null) return;
+    final b = _base;
+    setState(() => pick = (b != null && t.name == b.name && t.line == b.line) ? null : t);
+  }
 
   // 바탕화면 위젯 「버스·지하철 도착」에 넘길 오늘 남은 열차 (12-05)
   Future<void> _plan(List<Station> l) async {
@@ -98,7 +150,7 @@ class _HomeCardState extends State<_HomeCard> {
         for (final ud in ['U', 'D'])
           ud: [
             for (final t in s.tt['$day$ud'] ?? const <(String, String)>[])
-              if ((int.tryParse(t.$1) ?? 0) >= hm - 1) [t.$1, t.$2],
+              if ((int.tryParse(t.$1.substring(0, 4)) ?? 0) >= hm - 1) [t.$1.substring(0, 4), t.$2],
           ].take(30).toList(),
       },
     });
@@ -114,7 +166,9 @@ class _HomeCardState extends State<_HomeCard> {
   Widget build(BuildContext context) {
     final l = near;
     if (l != null && l.isEmpty) return const SizedBox.shrink(); // 2km 안에 역이 없으면 카드 없음
-    final s = (l == null || l.isEmpty) ? null : (l.firstWhere((x) => x.hasTable, orElse: () => l.first));
+    final s = _shown;
+    final base = _base;
+    final moved = pick != null;
     final now = DateTime.now();
     Widget body;
     if (s == null) {
@@ -123,7 +177,16 @@ class _HomeCardState extends State<_HomeCard> {
       body = const SizedBox(height: 70, child: Center(child: Text('시간표를 준비하고 있어요', style: T.small)));
     } else {
       body = s.prev.isNotEmpty || s.next2.isNotEmpty
-          ? Padding(padding: const EdgeInsets.only(top: 10), child: StationPeanut(s: s, now: now))
+          ? Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: StationPeanut(
+                s: s,
+                now: now,
+                onPrev: _find(s.prev, s.line) == null ? null : () => _go(true),
+                onNext: _find(s.next2, s.line) == null ? null : () => _go(false),
+                onCenter: moved ? () => setState(() => pick = null) : null,
+              ),
+            )
           : Column(children: [
               for (var i = 0; i < s.dirs.length; i++) ...[
                 if (i > 0) const Divider(height: 1, thickness: 1, color: kLine),
@@ -159,11 +222,23 @@ class _HomeCardState extends State<_HomeCard> {
                           const SizedBox(width: 8),
                           Text(s.line, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: kInk)),
                           const Spacer(),
-                          Text('${s.name}역', style: const TextStyle(fontSize: 12, color: kSub)),
+                          // 옆 역을 보고 있으면 「가까운 역으로」 돌아가기 (12-06)
+                          if (moved && base != null)
+                            GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => setState(() => pick = null),
+                              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                const Icon(Icons.undo_rounded, size: 14, color: _ink),
+                                const SizedBox(width: 3),
+                                Text('${base.name}역으로', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _ink)),
+                              ]),
+                            )
+                          else
+                            Text('${s.name}역', style: const TextStyle(fontSize: 12, color: kSub)),
                         ]),
                       ),
                     body,
-        if (s != null) _NaverLink(s: s),
+        if (s != null) _NaverLink(s: s, at: s.id == 'sw' ? at : null, busy: busy, onRefresh: s.id == 'sw' ? _load : null),
         const SizedBox(height: 2),
       ]),
     );
@@ -186,7 +261,9 @@ String lineShort(String line) => line.replaceAll('호선', '').replaceAll('수�
 class StationPeanut extends StatelessWidget {
   final Station s;
   final DateTime now;
-  const StationPeanut({super.key, required this.s, required this.now});
+  // 12-06 대표님: 녹색 「‹ 앞 역」「뒤 역 ›」을 누르면(또는 옆으로 밀면) 그 역 도착 정보로 바로 넘겨 봄
+  final VoidCallback? onPrev, onNext, onCenter;
+  const StationPeanut({super.key, required this.s, required this.now, this.onPrev, this.onNext, this.onCenter});
   @override
   Widget build(BuildContext context) {
     final col = lineColor(s.line);
@@ -201,18 +278,29 @@ class StationPeanut extends StatelessWidget {
             ),
           ),
         );
-    Widget label(String t, bool left) => Expanded(
-          child: t.isEmpty
-              ? const SizedBox.shrink()
-              : Padding(
-                  padding: EdgeInsets.only(left: left ? 6 : 4, right: left ? 4 : 6),
-                  child: Row(mainAxisAlignment: left ? MainAxisAlignment.start : MainAxisAlignment.end, children: [
-                    if (left) const Icon(Icons.chevron_left_rounded, size: 18, color: Colors.white),
-                    Flexible(child: Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: narrow ? 11.5 : 12, fontWeight: FontWeight.w700, color: Colors.white, letterSpacing: -0.3))),
-                    if (!left) const Icon(Icons.chevron_right_rounded, size: 18, color: Colors.white),
-                  ]),
+    Widget label(String t, bool left) {
+      final tap = left ? onPrev : onNext;
+      return Expanded(
+        child: t.isEmpty
+            ? const SizedBox.shrink()
+            : GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: tap,
+                child: SizedBox(
+                  height: 42, // 누르는 칸은 띠 높이 전체
+                  child: Padding(
+                    padding: EdgeInsets.only(left: left ? 6 : 4, right: left ? 4 : 6),
+                    child: Row(mainAxisAlignment: left ? MainAxisAlignment.start : MainAxisAlignment.end, children: [
+                      if (left) const Icon(Icons.chevron_left_rounded, size: 18, color: Colors.white),
+                      Flexible(child: Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: narrow ? 11.5 : 12, fontWeight: FontWeight.w700, color: Colors.white, letterSpacing: -0.3))),
+                      if (!left) const Icon(Icons.chevron_right_rounded, size: 18, color: Colors.white),
+                    ]),
+                  ),
                 ),
-        );
+              ),
+      );
+    }
+
     Widget times(String ud, bool left) {
       final n = s.next(ud, now, n: 2);
       final dest = s.dest(ud, now);
@@ -229,7 +317,7 @@ class StationPeanut extends StatelessWidget {
                   child: Row(children: [
                     Expanded(child: Text(dest, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: narrow ? 12 : 13, color: const Color(0xFF3F4756)))),
                     const SizedBox(width: 6),
-                    SizedBox(width: narrow ? 48 : 54, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: Text(d.mins <= 1 ? '곧 도착' : d.minsText, maxLines: 1, style: TextStyle(fontSize: narrow ? 13 : 14, fontWeight: FontWeight.w800, fontFeatures: const [FontFeature.tabularFigures()], color: const Color(0xFFE5484D))))), // 12-05 대표님: 도착 시간 같은 폭
+                    SizedBox(width: narrow ? 48 : 54, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: Text(d.mins <= 0 ? '곧 도착' : d.minsText, maxLines: 1, style: TextStyle(fontSize: narrow ? 13 : 14, fontWeight: FontWeight.w800, fontFeatures: const [FontFeature.tabularFigures()], color: const Color(0xFFE5484D))))), // 12-05 대표님: 도착 시간 같은 폭
                   ]),
                 ),
           ]),
@@ -237,15 +325,15 @@ class StationPeanut extends StatelessWidget {
       );
     }
 
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    final col2 = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SizedBox(
         height: 42,
         child: Stack(alignment: Alignment.center, children: [
           SizedBox(height: 34, child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [half(s.prev, true), half(s.next2, false)])),
           Row(children: [
             label(s.prev, true),
-          // 가운데 이 역: 흰 알약 + 호선 색 테두리(1px) + 작은 호선 알약
-          Container(
+          // 가운데 이 역: 흰 알약 + 호선 색 테두리(1px) + 작은 호선 알약 (넘겨 본 역이면 누르면 가까운 역으로)
+          GestureDetector(onTap: onCenter, child: Container(
             height: 42,
             padding: const EdgeInsets.fromLTRB(5, 0, 14, 0),
             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(21), border: Border.all(color: col), boxShadow: const [BoxShadow(color: Color(0x1A124F2B), blurRadius: 8)]),
@@ -258,7 +346,7 @@ class StationPeanut extends StatelessWidget {
               const SizedBox(width: 7),
               Text(s.name, style: TextStyle(fontSize: s.name.length > 6 ? (narrow ? 13.5 : 14.5) : (narrow ? 14.5 : 16), fontWeight: FontWeight.w800, color: kInk, letterSpacing: -0.5)),
             ]),
-          ),
+          )),
             label(s.next2, false),
           ]),
         ]),
@@ -272,6 +360,19 @@ class StationPeanut extends StatelessWidget {
           ]),
         ),
     ]);
+    if (onPrev == null && onNext == null && onCenter == null) return col2;
+    // 옆으로 밀어도 넘어감 + 바뀔 때 살짝 스르륵
+    return GestureDetector(
+      onHorizontalDragEnd: (d) {
+        final v = d.primaryVelocity ?? 0;
+        if (v > 250) onPrev?.call();
+        if (v < -250) onNext?.call();
+      },
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 220),
+        child: KeyedSubtree(key: ValueKey('${s.name}|${s.line}'), child: col2),
+      ),
+    );
   }
 }
 
@@ -310,31 +411,57 @@ class _Dir extends StatelessWidget {
 
 class _NaverLink extends StatelessWidget {
   final Station s;
-  const _NaverLink({required this.s});
+  final DateTime? at; // 실시간이면 받은 시각 (12-06 대표님: 네이버처럼 「오후 6:20 ⟳」)
+  final bool busy;
+  final VoidCallback? onRefresh;
+  const _NaverLink({required this.s, this.at, this.busy = false, this.onRefresh});
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 6),
-        child: Material(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(6),
-          child: InkWell(
+  Widget build(BuildContext context) {
+    final a = at;
+    String hm(DateTime t) => '${t.hour < 12 ? '오전' : '오후'} ${t.hour % 12 == 0 ? 12 : t.hour % 12}:${t.minute.toString().padLeft(2, '0')}';
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Row(children: [
+        Expanded(
+          child: Material(
+            color: Colors.white,
             borderRadius: BorderRadius.circular(6),
-            onTap: () => openNaverStation(s),
-            child: Container(
-              height: 40,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              // 12-01 대표님: 테두리 빼서 카드 바깥 선과 붙어 보이지 않게
-              child: Row(children: [
-                const Icon(Icons.info_outline_rounded, size: 15, color: kSub),
-                const SizedBox(width: 6),
-                Expanded(child: Text(s.id == 'sw' ? '실시간 도착 기준이에요. 1분마다 새로 받아요.' : '시간표 기준이에요. 늦어질 수 있어요.', style: T.tiny)),
-                const Text('지도 앱에서 실시간', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: kBlue)),
-                const Icon(Icons.chevron_right_rounded, size: 16, color: kBlue),
-              ]),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(6),
+              onTap: () => openNaverStation(s),
+              child: Container(
+                height: 40,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                // 12-01 대표님: 테두리 빼서 카드 바깥 선과 붙어 보이지 않게
+                child: Row(children: [
+                  const Icon(Icons.info_outline_rounded, size: 15, color: kSub),
+                  const SizedBox(width: 6),
+                  Expanded(child: Text(a != null ? '실시간 · ${hm(a)} 기준' : '시간표 기준이에요. 늦어질 수 있어요.', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.tiny)),
+                  const Text('지도 앱에서 실시간', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: kBlue)),
+                  const Icon(Icons.chevron_right_rounded, size: 16, color: kBlue),
+                ]),
+              ),
             ),
           ),
         ),
-      );
+        if (onRefresh != null)
+          // 실시간 역만 새로고침 단추 (시간표 역은 앱이 시계로 바로 계산하니 필요 없음)
+          InkWell(
+            customBorder: const CircleBorder(),
+            onTap: busy ? null : onRefresh,
+            child: Container(
+              width: 32,
+              height: 32,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kCardLine)),
+              child: busy
+                  ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 1.6, color: kSub))
+                  : const Icon(Icons.refresh_rounded, size: 18, color: kSub),
+            ),
+          ),
+      ]),
+    );
+  }
 }
 
 // 상세: 둘레 역들 — 홈 카드와 같은 사진 머리띠 · 노선 띠 · 시간 알약 (대표님 11-24)
