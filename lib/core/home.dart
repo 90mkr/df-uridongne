@@ -163,8 +163,8 @@ class _HomeTabState extends State<HomeTab> {
                 const SizedBox(height: 18),
                 // 12-05 대표님: 홈 편집 단추가 잘 안 보임 → 색을 살리고 은은하게 숨 쉬는 움직임
                 Center(child: _EditBtn(onTap: () => setState(() => editing = true))),
-                const SizedBox(height: 4),
-                const Text('정보는 공공데이터·카카오 장소 정보를 바탕으로 해요. 방문 전 전화로 한 번 확인해 주세요.', textAlign: TextAlign.center, style: T.tiny),
+                const SizedBox(height: 16), // 12-05 대표님: 단추와 안내 글이 너무 붙음
+                const Text('공공데이터·카카오 장소 정보 기준이에요.\n방문 전 전화로 한 번 확인해 주세요.', textAlign: TextAlign.center, style: T.tiny), // 어중간하게 꺾이지 않게 아예 두 줄
                 const SizedBox(height: 34), // 광고 배너와는 떨어뜨림
                 const HomeBanners(), // 맨 아래 배너 (디자인필 · 콕플)
                 const SizedBox(height: 16),
@@ -851,34 +851,29 @@ class _EditBtnState extends State<_EditBtn> with SingleTickerProviderStateMixin 
   }
 
   @override
+  // 12-05 대표님: 80% 크기로 줄이고, 안쪽 색·번지는 빛은 없앰 → 흰 바탕 + 테두리만 천천히 진해졌다 옅어짐
   Widget build(BuildContext context) => AnimatedBuilder(
         animation: a,
         builder: (_, child) {
           final t = Curves.easeInOut.transform(a.value);
-          return Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(30),
-              boxShadow: [BoxShadow(color: kBlue.withValues(alpha: 0.10 + 0.16 * t), blurRadius: 6 + 10 * t, spreadRadius: 1 + 2 * t)],
-            ),
+          return Material(
+            color: Colors.white,
+            shape: StadiumBorder(side: BorderSide(color: kBlue.withValues(alpha: 0.35 + 0.45 * t))),
             child: child,
           );
         },
-        child: Material(
-          color: const Color(0xFFF1F8F3),
-          shape: StadiumBorder(side: BorderSide(color: kBlue.withValues(alpha: 0.55))),
-          child: InkWell(
-            customBorder: const StadiumBorder(),
-            onTap: widget.onTap,
-            child: const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20, vertical: 11),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(Icons.tune_rounded, size: 19, color: kBlue),
-                SizedBox(width: 7),
-                Text('홈 편집', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: kBlue, letterSpacing: -0.3)),
-                SizedBox(width: 8),
-                Text('카드 순서·켜고 끄기', style: TextStyle(fontSize: 12.5, color: kSub)),
-              ]),
-            ),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: widget.onTap,
+          child: const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.tune_rounded, size: 15, color: kBlue),
+              SizedBox(width: 5),
+              Text('홈 편집', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: kBlue, letterSpacing: -0.3)),
+              SizedBox(width: 6),
+              Text('카드 순서·켜고 끄기', style: TextStyle(fontSize: 10.5, color: kSub)),
+            ]),
           ),
         ),
       );

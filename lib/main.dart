@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import 'core/font_size.dart';
 import 'core/home_layout.dart';
+import 'core/installstat.dart';
 import 'features/anniv/data.dart';
 import 'core/nmap.dart';
 import 'core/probe.dart';
@@ -14,6 +15,7 @@ import 'core/theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await snapLaunch(); // 설치 집계: 다른 것이 저장하기 전에 「기존 사용자인가」 먼저 봄 (12-06)
   await initNaverMap(); // 휴대폰: 네이버 지도 준비 (웹은 아무것도 안 함)
   await loadRemote(); // 서버 설정(기능 숨기기·머리 그림) — 지난 설정 먼저, 새로 받기는 3초까지만
   await loadHomeLayout();
@@ -29,6 +31,7 @@ Future<void> main() async {
     systemNavigationBarDividerColor: Colors.white,
   ));
   runApp(const DongneApp());
+  logLaunch(); // 설치·이용 집계 (기다리지 않음, 실패해도 앱은 그대로)
   if (probeMode) runProbe(); // 전국 자동 점검 (주소에 ?probe=1 일 때만)
 }
 

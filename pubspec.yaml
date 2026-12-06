@@ -1,7 +1,7 @@
 name: dongne
 description: 우리동네 – 동네 생활정보 (디자인필)
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.2.3+1
 
 environment:
   sdk: ^3.6.0
@@ -20,6 +20,7 @@ dependencies:
   firebase_core: any
   cloud_firestore: any
   firebase_auth: any
+  play_install_referrer: any # 설치 유입 경로 (12-06)
   firebase_messaging: any # 게시판 알림 (11-25)
   mobile_scanner: any
   image_picker: any

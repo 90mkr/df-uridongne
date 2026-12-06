@@ -12,7 +12,7 @@ import 'kk.dart';
 import 'remote.dart';
 
 // 자동 제작이 모아 둔 자료 파일 주소 (web/data/ → 미리보기 주소의 data/)
-const kSiteUrl = 'https://90mkr.github.io/df-uridongne/';
+const kSiteUrl = 'https://needzkok.com/'; // 자체 주소 (12-06, 옛 github.io 주소는 깃허브가 여기로 넘겨 줌)
 const kDataUrl = '${kSiteUrl}data/';
 const kKokpleDataUrl = 'https://90mkr.github.io/df-app-lab/data/';
 const kKokpleWeb = 'https://90mkr.github.io/df-app-lab/';

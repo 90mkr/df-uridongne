@@ -1,4 +1,4 @@
-"""자동 제작 때 앱 아이콘·첫 화면 색을 넣는다 (flutter create 다음에 실행). 사용: brand.py [web] [android]
+"""자동 제작 때 앱 아이콘·첫 화면 색을 넣는다 (flutter create 다음에 실행). 사용: brand.py [web] [android] [ios]
 그림 원본: brand/ (대표님 12-02: 글자 없는 노란 핀+손가락 「콕」, 녹색 바탕 입체 아이콘)"""
 import os
 import re
@@ -46,4 +46,16 @@ if "android" in what and os.path.isdir("android"):
             s = open(p, encoding="utf-8").read()
             s = re.sub(r'<item android:drawable="[^"]*"\s*/>', f'<item><color android:color="{BLUE}"/></item>', s, count=1)
             open(p, "w", encoding="utf-8").write(s)
+if "ios" in what and os.path.isdir("ios"):
+    # 아이폰 아이콘 (12-06): 원본 brand/icon.png(1254, 바탕 꽉 참) → 아이콘 칸의 그림마다 같은 크기로 줄여 덮어씀
+    import subprocess
+    d = "ios/Runner/Assets.xcassets/AppIcon.appiconset"
+    for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+        if not f.endswith(".png"):
+            continue
+        out = os.path.join(d, f)
+        w = int(subprocess.run(["sips", "-g", "pixelWidth", out], capture_output=True, text=True).stdout.split()[-1])
+        subprocess.run(["sips", "-s", "format", "png", "-z", str(w), str(w), "brand/icon.png", "--out", out], check=True, capture_output=True)
+    print("아이폰 아이콘 넣음")
+
 print("brand ok", what)
