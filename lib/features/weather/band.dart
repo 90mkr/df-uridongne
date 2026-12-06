@@ -368,7 +368,12 @@ class _Scene {
 
   factory _Scene.make(double w, double h) {
     final r = math.Random(7);
-    final clouds = [for (var i = 0; i < 10; i++) _Cloud(r.nextDouble() * (w + 160) - 80, 4 + r.nextDouble() * 60, 0.32 + r.nextDouble() * 0.3, 4 + r.nextDouble() * 8, i % 4)];
+    final clouds = <_Cloud>[];
+    for (var i = 0; i < 10; i++) {
+      final cs = 0.32 + r.nextDouble() * 0.3;
+      // 12-06 대표님: 구름 윗부분이 띠 위 경계에서 잘리지 않게 — 구름 꼭대기가 띠 안 8px 아래부터
+      clouds.add(_Cloud(r.nextDouble() * (w + 160) - 80, 8 + 36 * cs + r.nextDouble() * 44, cs, 4 + r.nextDouble() * 8, i % 4));
+    }
     final stars = [for (var i = 0; i < (w / 6.5).round(); i++) _Star(r.nextDouble() * w, r.nextDouble() * h * 0.55, 0.6 + r.nextDouble() * 1.1, r.nextDouble() * 6)];
     final drops = [for (var i = 0; i < 140; i++) _Drop(r.nextDouble() * w * 1.2, r.nextDouble() * h, 0.8 + r.nextDouble() * 0.5, 300 + r.nextDouble() * 140)];
     final flakes = [for (var i = 0; i < 70; i++) _Flake(r.nextDouble() * w, r.nextDouble() * h, 1.6 + r.nextDouble() * 2, 20 + r.nextDouble() * 24, r.nextDouble() * 6)];
@@ -637,7 +642,9 @@ class _BandPainter extends CustomPainter {
       }
     }
     // 아래 끝은 흰 바탕으로 스며들게 (이음매 없이, 대표님 11-25 기준)
-    canvas.drawRect(Rect.fromLTWH(0, H - 9, W, 9), Paint()..shader = ui.Gradient.linear(Offset(0, H - 9), Offset(0, H), [const Color(0x00FFFFFF), const Color(0xFFFFFFFF)]));
+    // 12-06 대표님: 맨 아래 경계에 회색 선이 비치던 것 — 번짐을 길게, 마지막 몇 줄은 완전 흰색으로 덮음
+    canvas.drawRect(Rect.fromLTWH(0, H - 26, W, 22), Paint()..shader = ui.Gradient.linear(Offset(0, H - 26), Offset(0, H - 4), [const Color(0x00FFFFFF), const Color(0xFFFFFFFF)]));
+    canvas.drawRect(Rect.fromLTWH(0, H - 4, W, 8), Paint()..color = Colors.white);
     // 5. 비 (둥근 물방울) · 눈 (동글동글)
     final nr = m.rain.floor();
     if (nr > 0) {
