@@ -1,7 +1,9 @@
 // 단지 홈 맨 위 「날씨 하늘 띠」 (대표님 12-06)
 //  ─ 휴대폰 날씨 앱 윗부분처럼, 지금 시각(해 뜨고 지는 시각 기준)과 날씨에 맞춰 하늘이 바뀐다.
 //  ─ 그림은 앱이 직접 그림: 하늘색 → 해·달·별 → 말랑한 입체 구름 → 비·눈·번개 → 언덕과 불규칙한 나무.
-//  ─ 그림체는 앱의 다른 입체(점토풍) 그림과 맞춤. 아파트 그림은 넣지 않음 (대표님 12-06).
+//  ─ 12-06 밤 대표님: 하늘과 땅을 나눔. 하늘은 낮 흰색·밤 짙은 청록 두 가지,
+//    땅은 단지 그림 10장(봄·여름·가을·겨울 낮밤 + 눈 온 날 낮밤, assets/icons/w/land_*.webp).
+//    해·달·별·구름·비·눈·번개는 그 위에 앱이 그림. 그림을 못 읽으면 예전 언덕·나무로 그림.
 //  ─ 위에 단지 이름 · 기온 옆 날씨 · 알림판 한 줄 · 작은 칩(미세먼지·자외선·일몰·강수).
 //  ─ 움직임은 화면이 보일 때만, 초당 30장으로 가볍게.
 import 'dart:async';
@@ -10,12 +12,13 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart' show rootBundle;
 
 import '../../core/data.dart';
 import 'api.dart';
 import 'feature.dart' show weatherBrief;
 
-const kBandHeight = 220.0; // 12-06 대표님: 위 여백 넉넉히 (+34)
+const kBandHeight = 230.0; // 12-06 대표님: 위 여백 넉넉히 (+34) · 단지 그림 자리 (+10)
 
 class WeatherBand extends StatefulWidget {
   final Complex c;
@@ -128,8 +131,8 @@ class _WeatherBandState extends State<WeatherBand> with SingleTickerProviderStat
             if (td?.min != null) '최저 ${td!.min!.round()}°',
             if (x.feels != null) '체감 ${x.feels!.round()}°',
           ].join(' · ').replaceFirst('° · 최저', '° / 최저');
-    final chipBg = lite ? Colors.white.withValues(alpha: 0.6) : const Color(0x2E14325A);
-    final chipLine = lite ? Colors.white.withValues(alpha: 0.9) : Colors.white.withValues(alpha: 0.35);
+    final chipBg = lite ? Colors.white.withValues(alpha: 0.88) : const Color(0x33103A36);
+    final chipLine = lite ? const Color(0x2417324D) : Colors.white.withValues(alpha: 0.35); // 흰 낮 하늘에선 옅은 회색 테두리
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: widget.onOpen,
@@ -228,7 +231,6 @@ class _Clock extends ChangeNotifier {
 
 // ---------------- 하늘 모양 (시각·날씨) ----------------
 typedef _C = List<double>;
-_C _h(int v) => [((v >> 16) & 255).toDouble(), ((v >> 8) & 255).toDouble(), (v & 255).toDouble()];
 _C _mix(_C a, _C b, double t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 Color _col(_C c, [double a = 1]) => Color.fromRGBO(c[0].round().clamp(0, 255), c[1].round().clamp(0, 255), c[2].round().clamp(0, 255), a.clamp(0.0, 1.0));
 double _cl(double x) => x.clamp(0.0, 1.0);
@@ -238,13 +240,6 @@ double _sm(double e0, double e1, double x) {
 }
 
 double _lum(_C c) => c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11;
-
-// 기준 시각표 (해 뜸 6.6시 · 해 짐 18.3시 기준) — 실제 시각은 그 동네 해 뜨고 지는 시각에 맞춰 늘이고 줄임
-const _skyKeys = <(double, int, int)>[
-  (0, 0x1D2C5A, 0x3D548C), (4.6, 0x1F2E5E, 0x435A92), (5.6, 0x4A5A98, 0xC9A3BB), (6.6, 0x8FB6E4, 0xFFD8BC),
-  (8, 0x86C6F2, 0xE4F4FC), (12, 0x78BDF0, 0xDEF1FB), (16, 0x84C2EE, 0xE9F4F9), (17.4, 0x9DB3E2, 0xFFDAB3),
-  (18.3, 0x7685C6, 0xF7B49C), (19.2, 0x4A5392, 0xA983A8), (20.3, 0x25366E, 0x425D96), (24, 0x1D2C5A, 0x3D548C),
-];
 
 class _Params {
   final double cl, gr, rain, snow, st;
@@ -273,6 +268,7 @@ class _SkyModel {
   _Params target = const _Params(3, 0.1, 0, 0, 0);
   // 지금 값 (부드럽게 따라감)
   double cl = 3, gr = 0.1, rain = 0, snow = 0, st = 0;
+  bool get snowLand => target.snow > 0; // 지금 눈(진눈깨비 포함)이 오면 눈 덮인 땅
   bool first = true;
 
   void setHour(double h) {
@@ -308,25 +304,17 @@ class _SkyModel {
     st += (target.st - st) * k;
   }
 
-  double get dl => _sm(5.4, 7.4, canon) * (1 - _sm(17.5, 19.6, canon)); // 낮 정도 0~1
+  double get dl => _sm(6.1, 7.1, canon) * (1 - _sm(17.8, 18.8, canon)); // 낮 정도 0~1 (해 뜨고 질 때 앞뒤 30분쯤 바뀜)
   double get ss => (math.max(0.0, 1 - (canon - 18.2).abs() / 1.1) + math.max(0.0, 1 - (canon - 6.4).abs()) * 0.7) * (1 - gr);
 
   (_C, _C) skyColors() {
-    final h = canon;
-    _C top = _h(_skyKeys.first.$2), bot = _h(_skyKeys.first.$3);
-    for (var i = 0; i < _skyKeys.length - 1; i++) {
-      final a = _skyKeys[i], b = _skyKeys[i + 1];
-      if (h >= a.$1 && h <= b.$1) {
-        final s = _sm(0, 1, (h - a.$1) / (b.$1 - a.$1));
-        top = _mix(_h(a.$2), _h(b.$2), s);
-        bot = _mix(_h(a.$3), _h(b.$3), s);
-        break;
-      }
-    }
+    // 12-06 대표님: 낮은 흰 하늘, 밤은 짙은 청록 (흐리면 낮엔 아주 옅은 회색, 밤엔 회청록)
     final d = dl;
-    top = _mix(top, _mix([52, 60, 84], [176, 188, 204], d), gr * 0.8);
-    bot = _mix(bot, _mix([70, 80, 104], [214, 221, 230], d), gr * 0.8);
-    return (top, bot);
+    final dayTop = _mix(<double>[255, 255, 255], <double>[232, 236, 240], gr);
+    final dayBot = _mix(<double>[255, 255, 255], <double>[248, 249, 251], gr);
+    final nightTop = _mix(<double>[13, 43, 46], <double>[34, 46, 50], gr);
+    final nightBot = _mix(<double>[29, 74, 68], <double>[56, 70, 70], gr);
+    return (_mix(nightTop, dayTop, d), _mix(nightBot, dayBot, d));
   }
 
   // 하늘이 밝으면 글자를 남색으로
@@ -470,6 +458,36 @@ class _CloudArt {
 
 final _cloudArt = _CloudArt();
 
+// 땅 그림 (12-06 대표님) — 계절·낮밤·눈에 맞는 그림을 그때그때 읽어 둠
+class _LandArt {
+  static const aspect = 1344 / 336; // 위쪽 빈 하늘을 잘라 낸 그림 비율
+  final Map<String, ui.Image?> imgs = {};
+  final Set<String> busy = {};
+
+  static String season(DateTime d) => switch (d.month) {
+        3 || 4 || 5 => 'spring',
+        6 || 7 || 8 => 'summer',
+        9 || 10 || 11 => 'autumn',
+        _ => 'winter',
+      };
+
+  bool failed(String name) => imgs.containsKey(name) && imgs[name] == null;
+
+  ui.Image? get(String name) {
+    if (imgs.containsKey(name)) return imgs[name];
+    if (busy.add(name)) {
+      rootBundle.load('assets/icons/w/land_$name.webp').then((b) => ui.instantiateImageCodec(b.buffer.asUint8List())).then((c) => c.getNextFrame()).then((f) {
+        imgs[name] = f.image;
+      }).catchError((_) {
+        imgs[name] = null;
+      });
+    }
+    return null;
+  }
+}
+
+final _landArt = _LandArt();
+
 class _BandPainter extends CustomPainter {
   final _SkyModel m;
   final _Clock clock;
@@ -504,7 +522,7 @@ class _BandPainter extends CustomPainter {
     final pr = _cl((m.canon - 6.3) / (18.5 - 6.3));
     final sx = 36 + pr * (W - 72), sy = H * 0.62 - math.sin(pr * math.pi) * H * 0.5, vis = _cl(1 - g * 1.5);
     if (ss > 0.02) {
-      canvas.drawRect(full, Paint()..shader = ui.Gradient.radial(Offset(sx, H * 0.85), 230, [Color.fromRGBO(255, 190, 150, 0.4 * _cl(ss)), const Color(0x00FFBE96)]));
+      canvas.drawRect(full, Paint()..shader = ui.Gradient.radial(Offset(sx, H * 0.85), 230, [Color.fromRGBO(255, 190, 150, 0.22 * _cl(ss)), const Color(0x00FFBE96)]));
     }
     if (dl > 0.02 && vis > 0.02) {
       final a = math.min(dl * 1.5, 1.0) * vis;
@@ -533,11 +551,12 @@ class _BandPainter extends CustomPainter {
       canvas.restore();
     }
     // 3. 구름 (말랑한 입체)
-    var ct = _mix([96, 112, 152], [255, 255, 255], dl), cb = _mix([58, 70, 108], [200, 214, 232], dl);
-    ct = _mix(ct, [255, 238, 228], _cl(ss) * 0.6);
-    cb = _mix(cb, [236, 180, 176], _cl(ss) * 0.55);
-    ct = _mix(ct, _mix([90, 98, 120], [226, 231, 238], dl), g * 0.7);
-    cb = _mix(cb, _mix([52, 58, 78], [160, 170, 186], dl), g * 0.75);
+    // 12-06 대표님: 흰 낮 하늘에서도 보이게 낮 구름은 연회색 그림자, 밤 구름은 청록 하늘에 맞춘 회청록
+    var ct = _mix([92, 118, 120], [250, 251, 252], dl), cb = _mix([46, 72, 74], [196, 205, 216], dl);
+    ct = _mix(ct, [255, 238, 228], _cl(ss) * 0.4);
+    cb = _mix(cb, [236, 190, 184], _cl(ss) * 0.35);
+    ct = _mix(ct, _mix([84, 98, 102], [222, 227, 233], dl), g * 0.7);
+    cb = _mix(cb, _mix([44, 56, 60], [150, 160, 174], dl), g * 0.75);
     _cloudArt.ensure(ct, cb, () {});
     final imgs = _cloudArt.imgs;
     for (var i = 0; i < sc.clouds.length; i++) {
@@ -580,27 +599,48 @@ class _BandPainter extends CustomPainter {
       canvas.drawOval(rect, Paint()..shader = ui.Gradient.radial(Offset(x - t.rx * 0.35, cy - t.ry * 0.45), math.max(t.rx, t.ry) * 1.15, [_col(c1), _col(c2)]));
     }
 
-    final base = H - 18; // 나무 뿌리 줄 (그 아래는 잔디 → 흰 바탕으로 스며듦)
-    for (final t in sc.back) {
-      tree(t, base - 1, far: true);
-    }
-    final hill = Path()
-      ..moveTo(0, base - 2)
-      ..quadraticBezierTo(W * 0.3, base - 12, W * 0.55, base - 3)
-      ..quadraticBezierTo(W * 0.8, base + 5, W, base - 6)
-      ..lineTo(W, H)
-      ..lineTo(0, H)
-      ..close();
-    canvas.drawPath(hill, Paint()..shader = ui.Gradient.linear(Offset(0, base - 8), Offset(0, H), [_col(tint([150, 210, 120])), _col(tint([104, 178, 98]))]));
-    for (final t in sc.front) {
-      tree(t, base + 2);
+    // 땅 그림: 계절·낮밤·눈 (낮↔밤은 겹쳐서 부드럽게)
+    final kind = m.snowLand ? 'snow' : _LandArt.season(DateTime.now());
+    final dayImg = dl > 0.01 ? _landArt.get('${kind}_day') : null;
+    final nightImg = nt > 0.01 ? _landArt.get('${kind}_night') : null;
+    final ready = (dl <= 0.01 || dayImg != null) && (nt <= 0.01 || nightImg != null);
+    final broken = _landArt.failed('${kind}_day') || _landArt.failed('${kind}_night');
+    if (ready && !broken) {
+      final iw = W, ih = W / _LandArt.aspect;
+      final dst = Rect.fromLTWH(0, H - ih + 10, iw, ih); // 아래 흰 번짐은 조금 잘라 칩과 덜 겹치게
+      void land(ui.Image img, double a) {
+        canvas.drawImageRect(img, Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()), dst,
+            Paint()
+              ..color = Color.fromRGBO(0, 0, 0, a)
+              ..filterQuality = FilterQuality.medium);
+      }
+
+      if (nightImg != null) land(nightImg, 1);
+      if (dayImg != null) land(dayImg, nightImg == null ? 1 : dl);
+    } else if (broken) {
+      // 그림을 못 읽었을 때만 예전 언덕·나무 (읽는 중엔 잠깐 비워 둠 — 번쩍임 없이)
+      final base = H - 18; // 나무 뿌리 줄 (그 아래는 잔디 → 흰 바탕으로 스며듦)
+      for (final t in sc.back) {
+        tree(t, base - 1, far: true);
+      }
+      final hill = Path()
+        ..moveTo(0, base - 2)
+        ..quadraticBezierTo(W * 0.3, base - 12, W * 0.55, base - 3)
+        ..quadraticBezierTo(W * 0.8, base + 5, W, base - 6)
+        ..lineTo(W, H)
+        ..lineTo(0, H)
+        ..close();
+      canvas.drawPath(hill, Paint()..shader = ui.Gradient.linear(Offset(0, base - 8), Offset(0, H), [_col(tint([150, 210, 120])), _col(tint([104, 178, 98]))]));
+      for (final t in sc.front) {
+        tree(t, base + 2);
+      }
     }
     // 아래 끝은 흰 바탕으로 스며들게 (이음매 없이, 대표님 11-25 기준)
     canvas.drawRect(Rect.fromLTWH(0, H - 9, W, 9), Paint()..shader = ui.Gradient.linear(Offset(0, H - 9), Offset(0, H), [const Color(0x00FFFFFF), const Color(0xFFFFFFFF)]));
     // 5. 비 (둥근 물방울) · 눈 (동글동글)
     final nr = m.rain.floor();
     if (nr > 0) {
-      final p = Paint()..color = const Color(0xD9BEE0FA);
+      final p = Paint()..color = Color.lerp(const Color(0xD9BEE0FA), const Color(0xB3809DB5), dl)!; // 흰 낮 하늘에서도 보이게
       for (var i = 0; i < nr && i < sc.drops.length; i++) {
         final d = sc.drops[i];
         d.y += d.v * dt;
@@ -627,7 +667,7 @@ class _BandPainter extends CustomPainter {
         f.y = -5;
         f.x = math.Random().nextDouble() * W;
       }
-      canvas.drawCircle(Offset(f.x, f.y), f.r, Paint()..shader = ui.Gradient.radial(Offset(f.x - f.r * 0.4, f.y - f.r * 0.4), f.r * 1.4, [const Color(0xFFFFFFFF), const Color(0xFFDFE8F4)]));
+      canvas.drawCircle(Offset(f.x, f.y), f.r, Paint()..shader = ui.Gradient.radial(Offset(f.x - f.r * 0.4, f.y - f.r * 0.4), f.r * 1.4, [const Color(0xFFFFFFFF), Color.lerp(const Color(0xFFDFE8F4), const Color(0xFFB9C7D6), dl)!]));
     }
     // 번개 (노란 번개 모양, 가끔 번쩍)
     if (m.st > 0.5) {
