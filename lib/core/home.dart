@@ -749,26 +749,7 @@ class _TodayHeroState extends State<TodayHero> {
               child: _slide(page.clamp(0, items.length - 1)),
             ),
           ),
-        if (items.length > 1)
-          Positioned(
-            right: bare ? kPad : 16,
-            top: 20,
-            // 12-02 대표님: 그림 아래 밝은 곳에서 흰 점이 안 보임 → 반투명 어두운 알약 위에 흰 점
-            child: Container(
-              padding: bare ? const EdgeInsets.fromLTRB(8, 5, 3, 5) : EdgeInsets.zero,
-              decoration: bare ? BoxDecoration(color: const Color(0x59000000), borderRadius: BorderRadius.circular(10)) : null,
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                for (var i = 0; i < items.length; i++)
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    margin: const EdgeInsets.only(right: 5),
-                    width: i == page ? 16 : 6,
-                    height: 6,
-                    decoration: BoxDecoration(color: bare ? (i == page ? Colors.white : const Color(0x8CFFFFFF)) : (i == page ? kBlue : const Color(0x33000000)), borderRadius: BorderRadius.circular(3)),
-                  ),
-              ]),
-            ),
-          ),
+        // 12-06 대표님: 알림판 오른쪽 위 넘김 점(알약) 없앰 — 자동으로 넘어가고 손으로 밀어도 넘어감
       ]),
     );
   }
