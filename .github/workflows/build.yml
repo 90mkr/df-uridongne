@@ -140,7 +140,7 @@ jobs:
         run: |
           mkdir -p build/web/data build/web/policy
           cp -r web/data/. build/web/data/
-          cp web/postcode.html web/board.html build/web/
+          cp web/postcode.html web/board.html web/stats.html build/web/
           cp web/policy/*.html build/web/policy/
           # 자체 주소 needzkok.com (12-06 대표님)
           echo needzkok.com > build/web/CNAME
