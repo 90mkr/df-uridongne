@@ -234,9 +234,35 @@ List<HomeBlock> defaultBlocks(BuildContext context, Complex c, {required Widget 
   return out;
 }
 
+// 12-06 대표님: 처음 깔았을 때(또는 「처음대로」) 홈 기본 순서 — 홈 편집에 보이는 이름 기준.
+// 목록에 없는 칸은 「다가오는 기념일」과 「오늘의 반려 생활」 사이에 원래 순서대로 들어감
+const kDefaultHomeOrder = [
+  '오늘 날씨', '지금 문 연 약국', '단지 앞 버스', '지하철 시간표', '지하철 노선도', '어디로 가세요? 길찾기',
+  '제일 싼 주유소', '내 차 어디 댔지', '주차 어디 하지', '충전소 찾기', '오늘 배출', '주변 행사·축제',
+  '전화번호부', '우리 아이 학교 급식', '달력·일정', '우리 단지 이야기', '다가오는 기념일',
+  '오늘의 반려 생활', '택배 조회 우편번호', '로또 당첨 번호', '알람 맞추기', '오늘 뭐 먹지?',
+  '화장실', '지원금', '재미', // 아이콘 줄
+];
+
+List<HomeBlock> _byDefaultOrder(List<HomeBlock> base) {
+  final gap = kDefaultHomeOrder.indexOf('다가오는 기념일') + 0.5;
+  double key(int i) {
+    final b = base[i];
+    final k = kDefaultHomeOrder.indexOf(b.name);
+    if (k >= 0) return k.toDouble();
+    if (b.id == 'today' || base.indexOf(b) == 0) return -1; // 맨 위 고정 칸은 그대로 맨 위
+    return gap + i / 1000;
+  }
+  final idx = List<int>.generate(base.length, (i) => i)..sort((a, b) => key(a).compareTo(key(b)));
+  return [for (final i in idx) base[i]];
+}
+
 /// 사용자 순서 적용 (새로 생긴 칸은 기본 자리 근처에 끼움). hidden 포함 여부 선택
 List<HomeBlock> arrange(List<HomeBlock> base, {bool withHidden = false}) {
-  if (_order.isEmpty) return withHidden ? base : base.where((b) => !isHidden(b.id)).toList();
+  if (_order.isEmpty) {
+    final d = _byDefaultOrder(base);
+    return withHidden ? d : d.where((b) => !isHidden(b.id)).toList();
+  }
   final byId = {for (final b in base) b.id: b};
   final out = <HomeBlock>[];
   for (final id in _order) {
