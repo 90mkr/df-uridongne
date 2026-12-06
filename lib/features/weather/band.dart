@@ -15,7 +15,7 @@ import '../../core/data.dart';
 import 'api.dart';
 import 'feature.dart' show weatherBrief;
 
-const kBandHeight = 206.0; // 12-06 대표님: 위 여백 넉넉히 (+20)
+const kBandHeight = 220.0; // 12-06 대표님: 위 여백 넉넉히 (+34)
 
 class WeatherBand extends StatefulWidget {
   final Complex c;
@@ -143,7 +143,7 @@ class _WeatherBandState extends State<WeatherBand> with SingleTickerProviderStat
           Positioned(
             left: 20,
             right: 20,
-            top: 34,
+            top: 48,
             child: DefaultTextStyle(
               style: TextStyle(color: ink, shadows: shadow, fontFamily: DefaultTextStyle.of(context).style.fontFamily),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -171,7 +171,7 @@ class _WeatherBandState extends State<WeatherBand> with SingleTickerProviderStat
           Positioned(
             left: 0,
             right: 0,
-            top: 134,
+            top: 148,
             height: 24,
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
