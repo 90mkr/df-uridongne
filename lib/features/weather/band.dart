@@ -511,6 +511,7 @@ class _BandPainter extends CustomPainter {
     final dl = m.dl, ss = m.ss, g = m.gr, nt = 1 - dl;
     final (st, sb) = m.skyColors();
     final full = Offset.zero & size;
+    canvas.clipRect(full); // 띠 밖으로는 아무것도 그리지 않음
 
     // 1. 하늘
     canvas.drawRect(full, Paint()..shader = ui.Gradient.linear(Offset.zero, Offset(0, H), [_col(st), _col(sb)]));
@@ -613,9 +614,11 @@ class _BandPainter extends CustomPainter {
     if (ready && !broken) {
       // 휴대폰 폭에선 단지가 너무 작아 1.3배로 키우고 양 끝을 조금 잘라 냄 (가운데 기준)
       final iw = W * 1.3, ih = iw / _LandArt.aspect;
-      final dst = Rect.fromLTWH((W - iw) / 2, H - ih + 10, iw, ih); // 아래 흰 번짐은 조금 잘라 칩과 덜 겹치게
+      // 아래 흰 번짐 10px은 잘라 냄 — 그림이 띠 밖으로 나가 아래 경계에 회색 선이 생기던 것 (대표님 12-06)
+      const cut = 10.0;
+      final dst = Rect.fromLTWH((W - iw) / 2, H - ih + cut, iw, ih - cut);
       void land(ui.Image img, double a) {
-        canvas.drawImageRect(img, Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()), dst,
+        canvas.drawImageRect(img, Rect.fromLTWH(0, 0, img.width.toDouble(), img.height * (ih - cut) / ih), dst,
             Paint()
               ..color = Color.fromRGBO(0, 0, 0, a)
               ..filterQuality = FilterQuality.medium);
