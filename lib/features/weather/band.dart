@@ -15,7 +15,7 @@ import '../../core/data.dart';
 import 'api.dart';
 import 'feature.dart' show weatherBrief;
 
-const kBandHeight = 186.0;
+const kBandHeight = 198.0; // 12-06 대표님: 위 여백을 아래처럼 넉넉히 (+12)
 
 class WeatherBand extends StatefulWidget {
   final Complex c;
@@ -72,10 +72,17 @@ class _WeatherBandState extends State<WeatherBand> with SingleTickerProviderStat
     final x = w;
     if (x == null || x.temp == null) return const TextSpan(text: '날씨를 불러오고 있어요');
     final b = weatherBrief(x, DateTime.now());
+    // 12-06 대표님: 기온·날씨는 바로 위에 크게 나오니 한마디 앞 「12° 흐림」은 뺌
+    final temp = RegExp(r'^-?\d+°');
+    if (temp.hasMatch(b.bold.trim()) && b.hot == skyText(x.sky)) {
+      final t = b.rest.replaceFirst(RegExp(r'^\s*·\s*'), '');
+      return TextSpan(text: t.isNotEmpty ? t : b.sub.split(' · ').first);
+    }
+    final subs = b.sub.split(' · ').where((e) => e.isNotEmpty && !temp.hasMatch(e.trim())).toList();
     return TextSpan(children: [
       TextSpan(text: b.bold, style: const TextStyle(fontWeight: FontWeight.w700)),
       if (b.hot.isNotEmpty) TextSpan(text: b.hot, style: const TextStyle(fontWeight: FontWeight.w700)),
-      TextSpan(text: b.rest.isNotEmpty ? b.rest : (b.sub.isNotEmpty ? ' · ${b.sub.split(' · ').first}' : '')),
+      TextSpan(text: b.rest.isNotEmpty ? b.rest : (subs.isNotEmpty ? ' · ${subs.first}' : '')),
     ]);
   }
 
@@ -136,7 +143,7 @@ class _WeatherBandState extends State<WeatherBand> with SingleTickerProviderStat
           Positioned(
             left: 20,
             right: 20,
-            top: 14,
+            top: 26,
             child: DefaultTextStyle(
               style: TextStyle(color: ink, shadows: shadow, fontFamily: DefaultTextStyle.of(context).style.fontFamily),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -164,7 +171,7 @@ class _WeatherBandState extends State<WeatherBand> with SingleTickerProviderStat
           Positioned(
             left: 0,
             right: 0,
-            top: 114,
+            top: 126,
             height: 24,
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
