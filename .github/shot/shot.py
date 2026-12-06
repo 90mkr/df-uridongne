@@ -110,24 +110,157 @@ def session(b, tag, W, H, steps):
     ctx.close()
 
 
+def phone(shot, tap, drag, sem, W, H):
+    shot("홈")
+    for i in range(4):
+        pg_wheel(1500)
+    pg_wheel(-1200)
+    shot("홈_버스지하철")
+    tap_has("단지 앞 버스", wait=10) or tap_xy(W // 2, 300, wait=10)
+    shot("버스_지도_아래창")
+    pg_wheel(500, W // 2, int(H * 0.75))
+    shot("버스_아래창_내림")
+    tap_has("목록으로 보기", wait=6)
+    shot("버스_목록")
+
+
+def school(shot, tap, drag, sem, W, H):
+    tap_has("생활 도구", wait=4)
+    shot("생활도구")
+    tap_has("급식", wait=8)
+    shot("학교급식")
+    pg_wheel(900)
+    shot("학교급식_아래")
+
+
+def parcel(shot, tap, drag, sem, W, H):
+    tap_has("생활 도구", wait=4)
+    tap_has("택배", wait=8)
+    shot("택배우편")
+
+
+def trash(shot, tap, drag, sem, W, H):
+    tap_has("생활 도구", wait=4)
+    tap_has("분리수거", wait=8)
+    shot("쓰레기")
+    pg_wheel(700)
+    shot("쓰레기_아래")
+
 
 ANNIV = [{'id': 1, 't': '기타', 'k': '기타', 'm': 11, 'd': 25, 'l': False, 'r': [0, 1]}, {'id': 2, 't': '성하 생일', 'k': '생일', 'm': 6, 'd': 16, 'l': False, 'y': 1990, 'r': [0, 1]}, {'id': 3, 't': '엄마 제사', 'k': '제사', 'm': 6, 'd': 25, 'l': True, 'r': [0, 1]}, {'id': 4, 't': '결혼기념일', 'k': '기념일', 'm': 11, 'd': 24, 'l': False, 'y': 2010, 'r': [0, 1]}]
 
 
-def weather(shot, tap, drag, sem, W, H):
-    time.sleep(4)
-    shot("홈")
+def anniv(shot, tap, drag, sem, W, H):
     tap_has("생활 도구", wait=4)
-    tap_has("날씨", wait=16)
-    shot("날씨1")
-    for i in range(2, 9):
-        pg_wheel(int(H * 0.7))
-        shot(f"날씨{i}")
+    tap_has("기념일", wait=8)
+    shot("기념일")
+
+
+def gas(shot, tap, drag, sem, W, H):
+    tap_has("생활 도구", wait=4)
+    tap_has("주유소", wait=8)
+    shot("주유소")
+    pg_wheel(600)
+    shot("주유소_아래")
+    pg_wheel(-1200)
+    tap_has("지도", wait=8)
+    shot("주유소_지도")
+
+
+def alarm(shot, tap, drag, sem, W, H):
+    tap_has("생활 도구", wait=4)
+    tap_has("알람", wait=8)
+    shot("알람")
+
+
+def parking(shot, tap, drag, sem, W, H):
+    tap_has("생활 도구", wait=4)
+    shot("도구")
+    tap_has("단지 홈", wait=4)
+    for i in range(3):
+        pg_wheel(700)
+    shot("홈_주차")
+    pg_wheel(500)
+    shot("홈_주차2")
+
+
+def toilet(shot, tap, drag, sem, W, H):
+    tap_has("생활 도구", wait=4)
+    shot("도구")
+    tap_has("화장실", wait=14)
+    shot("화장실")
+    pg_wheel(700)
+    shot("화장실_아래")
+
+
+def pethome(shot, tap, drag, sem, W, H):
+    time.sleep(6)
+    shot("홈_반려배너")
+    pg_wheel(500)
+    shot("홈_아래")
+    tap_has("생활 도구", wait=4)
+    tap_has("반려동물", wait=12)
+    shot("반려_첫화면")
+
+
+def intro(shot, tap, drag, sem, W, H):
+    shot("안내1")
+    tap("다음", wait=3)
+    shot("안내2")
+    tap("다음", wait=3)
+    shot("안내3")
+    tap("시작하기", wait=6)
+    shot("안내뒤_홈")
+
+
+def guide(shot, tap, drag, sem, W, H):
+    tap_has("생활 도구", wait=4)
+    pg_wheel(1500)
+    shot("도구_앱설정")
+    tap_has("사용 방법", wait=5)
+    shot("사용방법1")
+    pg_wheel(700)
+    shot("사용방법2")
+    pg_wheel(700)
+    shot("사용방법3")
+    pg_wheel(1400)
+    shot("사용방법4")
+
+
+def house(shot, tap, drag, sem, W, H):
+    shot("홈")
+    tap_has("동네 이야기", wait=5)
+    shot("동네이야기")
+    tap_has("전화번호부", wait=5)
+    shot("전화번호부")
+
+
+def sinsa(shot, tap, drag, sem, W, H):
+    shot("홈")
+    for i in range(3):
+        pg_wheel(700)
+        time.sleep(6)
+        shot(f"홈_아래{i}")
+    tap_has("전화번호부", wait=12)
+    shot("전화번호부")
+    tap_has("생활 도구", wait=8)
+    tap_has("지하철", wait=20)
+    shot("지하철")
+
+
+def tablet(shot, tap, drag, sem, W, H):
+    shot("홈")
+    for i in range(4):
+        pg_wheel(1500)
+    pg_wheel(-1200)
+    shot("홈_버스")
+    tap_has("단지 앞 버스", wait=10) or tap_xy(W // 2, 300, wait=10)
+    shot("버스_지도_창")
 
 
 with sync_playwright() as p:
     b = p.chromium.launch(args=["--use-gl=swiftshader", "--enable-unsafe-swiftshader"])
-    for tag, W, H, f in [("폰", 390, 844, weather), ("폰작은", 360, 740, weather), ("탭", 1180, 820, weather)]:
+    for tag, W, H, f in [("폰신사", 430, 932, sinsa), ("폰주택", 390, 844, house), ("폰주택먼", 390, 844, house), ("폰인트로", 390, 844, intro), ("폰작은인트로", 360, 740, intro), ("폰안내", 430, 932, guide), ("폰작은안내", 360, 740, guide), ("탭안내", 1180, 820, guide), ("폰반려홈", 430, 932, pethome), ("폰작은반려홈", 360, 740, pethome), ("폰화장실", 430, 932, toilet), ("폰작은화장실", 360, 740, toilet), ("폰작은", 360, 740, phone), ("폰큰", 430, 932, phone), ("폰택배", 430, 932, parcel), ("폰작은택배", 360, 740, parcel), ("폰쓰레기", 430, 932, trash), ("폰작은쓰레기", 360, 740, trash), ("폰주차", 430, 932, parking), ("폰작은주차", 360, 740, parking), ("폰알람", 430, 932, alarm), ("폰작은알람", 360, 740, alarm), ("탭알람", 1180, 820, alarm), ("폰주유소", 430, 932, gas), ("폰작은주유소", 360, 740, gas), ("탭", 1180, 820, tablet), ("탭세로", 820, 1180, tablet)]:
         try:
             session(b, tag, W, H, f)
         except Exception as e:

@@ -161,23 +161,10 @@ class _HomeTabState extends State<HomeTab> {
                 const SizedBox(height: 6),
                 ...kids,
                 const SizedBox(height: 18),
-                // 12-01 대표님: 둥근 단추가 위 카드들과 겹쳐 보여 처음처럼 글자 단추로(조금 크게), 광고 배너 위로 올림
-                Center(
-                  child: TextButton.icon(
-                    onPressed: () => setState(() => editing = true),
-                    style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10)),
-                    icon: const Icon(Icons.tune_rounded, size: 20, color: kSub),
-                    label: const Text.rich(
-                      TextSpan(children: [
-                        TextSpan(text: '홈 편집', style: TextStyle(fontWeight: FontWeight.w700)),
-                        TextSpan(text: '   카드 순서·켜고 끄기', style: TextStyle(fontSize: 13, color: Color(0xFF9AA39E))),
-                      ]),
-                      style: TextStyle(color: kSub, fontSize: 15, letterSpacing: -0.3),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                const Text('정보는 공공데이터·카카오 장소 정보를 바탕으로 해요. 방문 전 전화로 한 번 확인해 주세요.', textAlign: TextAlign.center, style: T.tiny),
+                // 12-05 대표님: 홈 편집 단추가 잘 안 보임 → 색을 살리고 은은하게 숨 쉬는 움직임
+                Center(child: _EditBtn(onTap: () => setState(() => editing = true))),
+                const SizedBox(height: 16), // 12-05 대표님: 단추와 안내 글이 너무 붙음
+                const Text('공공데이터·카카오 장소 정보 기준이에요.\n방문 전 전화로 한 번 확인해 주세요.', textAlign: TextAlign.center, style: T.tiny), // 어중간하게 꺾이지 않게 아예 두 줄
                 const SizedBox(height: 34), // 광고 배너와는 떨어뜨림
                 const HomeBanners(), // 맨 아래 배너 (디자인필 · 콕플)
                 const SizedBox(height: 16),
@@ -762,26 +749,7 @@ class _TodayHeroState extends State<TodayHero> {
               child: _slide(page.clamp(0, items.length - 1)),
             ),
           ),
-        if (items.length > 1)
-          Positioned(
-            right: bare ? kPad : 16,
-            top: 20,
-            // 12-02 대표님: 그림 아래 밝은 곳에서 흰 점이 안 보임 → 반투명 어두운 알약 위에 흰 점
-            child: Container(
-              padding: bare ? const EdgeInsets.fromLTRB(8, 5, 3, 5) : EdgeInsets.zero,
-              decoration: bare ? BoxDecoration(color: const Color(0x59000000), borderRadius: BorderRadius.circular(10)) : null,
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                for (var i = 0; i < items.length; i++)
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    margin: const EdgeInsets.only(right: 5),
-                    width: i == page ? 16 : 6,
-                    height: 6,
-                    decoration: BoxDecoration(color: bare ? (i == page ? Colors.white : const Color(0x8CFFFFFF)) : (i == page ? kBlue : const Color(0x33000000)), borderRadius: BorderRadius.circular(3)),
-                  ),
-              ]),
-            ),
-          ),
+        // 12-06 대표님: 알림판 오른쪽 위 넘김 점(알약) 없앰 — 자동으로 넘어가고 손으로 밀어도 넘어감
       ]),
     );
   }
@@ -842,5 +810,52 @@ class _RingBellState extends State<_RingBell> with SingleTickerProviderStateMixi
           return Transform.rotate(angle: ang, alignment: const Alignment(0, -0.85), child: child);
         },
         child: Image.asset('assets/art/tip_bell.png', width: widget.size, height: widget.size, filterQuality: FilterQuality.medium),
+      );
+}
+
+
+// 홈 편집 단추 — 초록 테두리 알약 + 은은한 숨쉬기(테두리 빛이 천천히 커졌다 작아짐)
+class _EditBtn extends StatefulWidget {
+  final VoidCallback onTap;
+  const _EditBtn({required this.onTap});
+  @override
+  State<_EditBtn> createState() => _EditBtnState();
+}
+
+class _EditBtnState extends State<_EditBtn> with SingleTickerProviderStateMixin {
+  late final AnimationController a = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600))..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    a.dispose();
+    super.dispose();
+  }
+
+  @override
+  // 12-05 대표님: 80% 크기로 줄이고, 안쪽 색·번지는 빛은 없앰 → 흰 바탕 + 테두리만 천천히 진해졌다 옅어짐
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: a,
+        builder: (_, child) {
+          final t = Curves.easeInOut.transform(a.value);
+          return Material(
+            color: Colors.white,
+            shape: StadiumBorder(side: BorderSide(color: kBlue.withValues(alpha: 0.35 + 0.45 * t))),
+            child: child,
+          );
+        },
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: widget.onTap,
+          child: const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.tune_rounded, size: 15, color: kBlue),
+              SizedBox(width: 5),
+              Text('홈 편집', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: kBlue, letterSpacing: -0.3)),
+              SizedBox(width: 6),
+              Text('카드 순서·켜고 끄기', style: TextStyle(fontSize: 10.5, color: kSub)),
+            ]),
+          ),
+        ),
       );
 }

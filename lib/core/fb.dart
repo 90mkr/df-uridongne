@@ -18,10 +18,9 @@ const kFb = <String, String>{
   'messagingSenderId': '233879188710',
   'webAppId': '1:233879188710:web:543f8fd620c76f0685f727',
   'androidAppId': '1:233879188710:android:d370f784c3a7f72185f727',
-  // 아이폰: 파이어베이스에 아이폰 앱(kr.designfeel.dongne)을 등록하면 채움 (12-05 애플 개발자 가입).
-  // 비어 있으면 아이폰에서는 로그인·저장만 꺼지고 나머지는 그대로 동작
-  'iosApiKey': '',
-  'iosAppId': '',
+  // 아이폰 앱 「dongne ios」(kr.designfeel.dongne) — 12-05 파이어베이스 등록
+  'iosApiKey': 'AIzaSyAaBUwh062DG8K427ONUajKvjFUCzXUvuw',
+  'iosAppId': '1:233879188710:ios:545ef5e2da4ce81385f727',
 };
 
 bool get _ios => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;

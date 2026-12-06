@@ -148,3 +148,24 @@
         && (request.resource.data.uid == '' || (request.auth != null && request.resource.data.uid == request.auth.uid));
       allow read, delete: if isAdmin();
     }
+
+    // 설치·이용 집계 (12-06): 앱이 만들기만 · 보기는 관리자
+    match /dn_installs/{id} {
+      allow create: if id.size() <= 24
+        && request.resource.data.keys().hasOnly(['at', 'day', 'p', 'v', 'src', 'up'])
+        && request.resource.data.at == request.time
+        && request.resource.data.day is string && request.resource.data.day.size() == 8
+        && request.resource.data.p in ['android', 'ios']
+        && request.resource.data.v is string && request.resource.data.v.size() <= 20
+        && request.resource.data.src is string && request.resource.data.src.size() <= 40
+        && request.resource.data.up is bool;
+      allow read, delete: if isAdmin();
+    }
+    match /dn_opens/{id} {
+      allow create: if id.size() <= 34
+        && request.resource.data.keys().hasOnly(['at', 'day', 'p'])
+        && request.resource.data.at == request.time
+        && request.resource.data.day is string && request.resource.data.day.size() == 8
+        && request.resource.data.p in ['android', 'ios'];
+      allow read, delete: if isAdmin();
+    }

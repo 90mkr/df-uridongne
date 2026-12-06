@@ -14,7 +14,7 @@ import '../../core/theme.dart';
 
 // ---------------- 검색 화면 주소 (web/postcode.html) ----------------
 String postcodeUrl({String q = '', bool save = false}) {
-  final base = kIsWeb && Uri.base.host.endsWith('github.io') ? 'postcode.html' : '${kSiteUrl}postcode.html';
+  final base = kIsWeb && (Uri.base.host.endsWith('github.io') || Uri.base.host.endsWith('needzkok.com')) ? 'postcode.html' : '${kSiteUrl}postcode.html';
   final p = <String, String>{if (q.trim().isNotEmpty) 'q': q.trim(), if (save) 'save': '1'};
   return p.isEmpty ? base : '$base?${Uri(queryParameters: p).query}';
 }

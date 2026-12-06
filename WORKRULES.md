@@ -3,8 +3,8 @@
 여러 방(대화창)이 한 저장소를 나눠 고칩니다. 모든 방은 작업 전에 이 문서와 작업판을 읽습니다.
 
 - 저장소: https://github.com/90mkr/df-uridongne
-- 작업판: https://90mkr.github.io/df-uridongne/board.html (내용은 `board/<기능>.json`)
-- 크롬 미리보기: https://90mkr.github.io/df-uridongne/
+- 작업판: https://needzkok.com/board.html (내용은 `board/<기능>.json`)
+- 크롬 미리보기: https://needzkok.com/
 - 안드로이드 설치 파일: https://github.com/90mkr/df-uridongne/releases/tag/latest
 - 기획서: https://claude.ai/artifact/CejsWFXn4ZxFhfqgg6JC4R · 시안: https://claude.ai/artifact/6fbNkjEBNwGQ1rVx6TGNUg
 

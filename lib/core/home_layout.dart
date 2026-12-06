@@ -33,6 +33,12 @@ Future<void> loadHomeLayout() async {
     if (t != null && t.isNotEmpty) _on = Set<String>.from(jsonDecode(t));
     final z = await prefGet('home.size');
     if (z != null && z.isNotEmpty) _size = Map<String, String>.from(jsonDecode(z));
+    // 12-06 대표님: 반려동물 배너가 맨 위 그림 바로 밑에 붙어 있던 것 → 큰 카드들 중 맨 아래로 (한 번만 옮김)
+    if (await prefGet('home.petLow') == null) {
+      if (_order.remove('m:pet')) _order.insert(_afterLastMain(), 'm:pet');
+      await prefSet('home.petLow', '1');
+      if (_order.isNotEmpty) await prefSet('home.order', jsonEncode(_order));
+    }
   } catch (_) {}
   homeLayoutTick.value++;
 }
@@ -62,7 +68,8 @@ Future<void> applyHomeLayout(Map j) async {
 }
 
 // 11-26 홈 두 단계: 한 줄 카드(r:)도 처음부터 보임 — 대부분 아이콘 줄에 들어가 홈이 길어지지 않음
-const _defaultOff = {'m:school', 'm:pet'}; // 처음엔 꺼 둘 것 (학교: 아이 학교를 등록하면 저절로 켜짐 · 반려동물: 테마 첫 화면에서 켜거나 우리 아이를 등록하면 켜짐)
+// 12-05 대표님: 처음 깔면 열 수 있는 칸은 전부 켜 둠 (끄는 건 쉽고 여는 건 어려움 — 뭐가 있는지 처음부터 보이게)
+const _defaultOff = <String>{}; // 예전: 처음엔 꺼 둘 것 (학교: 아이 학교를 등록하면 저절로 켜짐 · 반려동물: 테마 첫 화면에서 켜거나 우리 아이를 등록하면 켜짐)
 bool isHidden(String id) => _hide.contains(id) || (_defaultOff.contains(id) && !_on.contains(id));
 
 // ---- 크게 보기 / 아이콘으로 (11-26) ----
@@ -72,7 +79,7 @@ bool isBig(String id) {
   if (!canBeBig(id)) return false;
   final u = _size[id];
   if (u != null) return u == 'big';
-  return id == 'today' || id == 'w:go' || kHomeBig.contains(id);
+  return true; // 12-05 대표님: 크게 볼 수 있는 칸은 처음부터 전부 크게(위젯으로) — 아이콘만 되는 칸(i:)은 아이콘 줄에
 }
 
 Future<void> setHomeSize(String id, bool big) async {
@@ -94,7 +101,8 @@ Future<void> setHomeCardOn(String id) async {
   if (id == 'm:pet' && _size[id] == null) _size[id] = 'big'; // 반려 배너는 켜면 큰 카드
   if (_order.isNotEmpty) {
     _order.remove(id);
-    _order.insert(1.clamp(0, _order.length), id); // 켜면 맨 위 카드 바로 아래 (첫 화면에 보이게)
+    // 12-06 대표님: 반려동물 배너는 큰 카드들 중 맨 아래로, 나머지는 맨 위 카드 바로 아래 (첫 화면에 보이게)
+    _order.insert(id == 'm:pet' ? _afterLastMain() : 1.clamp(0, _order.length), id);
   }
   await _save();
 }
@@ -121,7 +129,7 @@ const _rowTitles = {
   'weather': ('오늘', '날씨', '기온·미세먼지 한눈에'),
   'trash': ('오늘', '배출', '오늘 내놓을 쓰레기·분리수거'),
   'lotto': ('로또', '당첨 번호', '이번 회차 번호와 내 번호 맞춰 보기'),
-  'postcode': ('택배', '우편번호', '우리 단지 우편번호·택배 조회'),
+  'postcode': ('택배 조회', '우편번호', '우리 단지 우편번호·택배 조회'), // 12-06 대표님: 「택배 우편번호」 → 「택배 조회 우편번호」
   'alarm': ('알람', '맞추기', '휴대폰 시계 앱에 알람을 넣어 드려요'),
 };
 
@@ -151,10 +159,19 @@ class _RowCard extends StatelessWidget {
   }
 }
 
-const _topMain = {'pet'};
+// 12-06 대표님: 반려동물 배너는 맨 위가 아니라 큰 카드들 중 맨 아래 (색도 튀고 매일 볼 정보가 아님)
+const _topMain = <String>{};
+const _lastMain = {'pet'};
+
+/// 저장된 순서에서 마지막 큰 카드(m:) 바로 뒤 자리
+int _afterLastMain() {
+  final i = _order.lastIndexWhere((x) => x.startsWith('m:') && x != 'm:pet' && !isHidden(x));
+  return i < 0 ? _order.length : i + 1;
+}
 
 // 본문 큰 카드 이름 (mainCard 는 기능 이름과 다르게 부름)
-const _mainNames = {'parking': '내 차 어디 댔지', 'charger': '충전소 찾기', 'gas': '제일 싼 주유소', 'anniv': '다가오는 기념일', 'school': '우리 아이 학교 급식', 'events': '주변 행사·축제', 'board': '우리 단지 이야기', 'pet': '오늘의 반려 생활', 'subway': '지하철 노선도', 'schedule': '달력·일정'};
+// 12-06 대표님: 주차장 카드가 「내 차 어디 댔지」와 같은 이름으로 보여 헷갈림 → 카드 제목 그대로 「주차 어디 하지」
+const _mainNames = {'parking': '주차 어디 하지', 'mycar': '내 차 어디 댔지', 'charger': '충전소 찾기', 'gas': '제일 싼 주유소', 'anniv': '다가오는 기념일', 'school': '우리 아이 학교 급식', 'events': '주변 행사·축제', 'board': '우리 단지 이야기', 'pet': '오늘의 반려 생활', 'subway': '지하철 노선도', 'schedule': '달력·일정'};
 // 같은 기능이 큰 카드·한 줄 카드 둘로 나올 때 홈 편집에서 헷갈리지 않게 (대표님 11-30 「지하철이 두 개」)
 const _cardNames = {'subway': '지하철 시간표'};
 
@@ -192,7 +209,8 @@ List<HomeBlock> defaultBlocks(BuildContext context, Complex c, {required Widget 
       out.add(HomeBlock('f:${f.id}', _cardNames[f.id] ?? f.name, f.icon, (_) => card(f)));
     }
   }
-  for (final f in [...features]..sort((a, b) => a.mainOrder.compareTo(b.mainOrder))) {
+  int mo(Feature f) => _lastMain.contains(f.id) ? 1 << 20 : f.mainOrder;
+  for (final f in [...features]..sort((a, b) => mo(a).compareTo(mo(b)))) {
     if (_topMain.contains(f.id)) continue;
     final w = f.mainCard(context, baseFor(c, f.id));
     // 12-02 대표님: 단지를 바꿔도 홈 카드가 예전 단지 자료 그대로 → 단지마다 새로 만들게 열쇠를 붙임
@@ -216,9 +234,35 @@ List<HomeBlock> defaultBlocks(BuildContext context, Complex c, {required Widget 
   return out;
 }
 
+// 12-06 대표님: 처음 깔았을 때(또는 「처음대로」) 홈 기본 순서 — 홈 편집에 보이는 이름 기준.
+// 목록에 없는 칸은 「다가오는 기념일」과 「오늘의 반려 생활」 사이에 원래 순서대로 들어감
+const kDefaultHomeOrder = [
+  '오늘 날씨', '지금 문 연 약국', '단지 앞 버스', '지하철 시간표', '지하철 노선도', '어디로 가세요? 길찾기',
+  '제일 싼 주유소', '내 차 어디 댔지', '주차 어디 하지', '충전소 찾기', '오늘 배출', '주변 행사·축제',
+  '전화번호부', '우리 아이 학교 급식', '달력·일정', '우리 단지 이야기', '다가오는 기념일',
+  '오늘의 반려 생활', '택배 조회 우편번호', '로또 당첨 번호', '알람 맞추기', '오늘 뭐 먹지?',
+  '화장실', '지원금', '재미', // 아이콘 줄
+];
+
+List<HomeBlock> _byDefaultOrder(List<HomeBlock> base) {
+  final gap = kDefaultHomeOrder.indexOf('다가오는 기념일') + 0.5;
+  double key(int i) {
+    final b = base[i];
+    final k = kDefaultHomeOrder.indexOf(b.name);
+    if (k >= 0) return k.toDouble();
+    if (b.id == 'today' || base.indexOf(b) == 0) return -1; // 맨 위 고정 칸은 그대로 맨 위
+    return gap + i / 1000;
+  }
+  final idx = List<int>.generate(base.length, (i) => i)..sort((a, b) => key(a).compareTo(key(b)));
+  return [for (final i in idx) base[i]];
+}
+
 /// 사용자 순서 적용 (새로 생긴 칸은 기본 자리 근처에 끼움). hidden 포함 여부 선택
 List<HomeBlock> arrange(List<HomeBlock> base, {bool withHidden = false}) {
-  if (_order.isEmpty) return withHidden ? base : base.where((b) => !isHidden(b.id)).toList();
+  if (_order.isEmpty) {
+    final d = _byDefaultOrder(base);
+    return withHidden ? d : d.where((b) => !isHidden(b.id)).toList();
+  }
   final byId = {for (final b in base) b.id: b};
   final out = <HomeBlock>[];
   for (final id in _order) {
