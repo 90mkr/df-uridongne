@@ -18,7 +18,7 @@ import '../../core/data.dart';
 import 'api.dart';
 import 'feature.dart' show weatherBrief;
 
-const kBandHeight = 230.0; // 12-06 대표님: 위 여백 넉넉히 (+34) · 단지 그림 자리 (+10)
+const kBandHeight = 246.0; // 12-06 대표님: 위 여백 넉넉히 (+34) · 단지 그림 자리 (+26)
 
 class WeatherBand extends StatefulWidget {
   final Complex c;
@@ -606,8 +606,9 @@ class _BandPainter extends CustomPainter {
     final ready = (dl <= 0.01 || dayImg != null) && (nt <= 0.01 || nightImg != null);
     final broken = _landArt.failed('${kind}_day') || _landArt.failed('${kind}_night');
     if (ready && !broken) {
-      final iw = W, ih = W / _LandArt.aspect;
-      final dst = Rect.fromLTWH(0, H - ih + 10, iw, ih); // 아래 흰 번짐은 조금 잘라 칩과 덜 겹치게
+      // 휴대폰 폭에선 단지가 너무 작아 1.3배로 키우고 양 끝을 조금 잘라 냄 (가운데 기준)
+      final iw = W * 1.3, ih = iw / _LandArt.aspect;
+      final dst = Rect.fromLTWH((W - iw) / 2, H - ih + 10, iw, ih); // 아래 흰 번짐은 조금 잘라 칩과 덜 겹치게
       void land(ui.Image img, double a) {
         canvas.drawImageRect(img, Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()), dst,
             Paint()
