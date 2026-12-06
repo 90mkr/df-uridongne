@@ -109,7 +109,7 @@
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, collection, query, where, onSnapshot, getCountFromServer } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const app = initializeApp({
@@ -166,10 +166,15 @@ onAuthStateChanged(auth, (u) => {
   $('login').hidden = ok; $('app').hidden = !ok;
   if (ok) start(); else { unsub.forEach((f) => f()); unsub = []; }
 });
-const fail = (e) => { $('err').textContent = e?.code?.includes('popup') ? '팝업이 막혔습니다. 이메일로 로그인해 주세요.' : '로그인하지 못했습니다. 관리자 계정인지 확인해 주세요.'; };
+const fail = (e) => { $('err').textContent = e?.code === 'auth/unauthorized-domain' ? '이 주소가 로그인 허용 목록에 없습니다. (' + e.code + ')' : '로그인하지 못했습니다. 관리자 계정인지 확인해 주세요. (' + (e?.code || '') + ')'; };
+getRedirectResult(auth).catch(fail);
 $('go').onclick = () => signInWithEmailAndPassword(auth, $('em').value.trim(), $('pw').value).catch(fail);
 $('pw').onkeydown = (e) => { if (e.key === 'Enter') $('go').click(); };
-$('gg').onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(fail);
+$('gg').onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch((e) => {
+  // 팝업이 막히면 이 창에서 구글 로그인으로 넘어갔다가 돌아옴 (12-06)
+  if (e?.code === 'auth/popup-blocked' || e?.code === 'auth/operation-not-supported-in-this-environment') return signInWithRedirect(auth, new GoogleAuthProvider()).catch(fail);
+  fail(e);
+});
 $('out').onclick = () => signOut(auth);
 </script>
 </body>
