@@ -1,11 +1,14 @@
 // 동네 전화번호부 — 「찾는 가게가 없나요?」 (대표님 12-07)
 // 목록 맨 위 한 줄 → 이 화면: 안 나오는 이유 + 「이웃이 알려 주기」 · 「사장님이 직접 등록」
 // 이웃 알림은 dn_reqs 에 kind fix · sid new (지금 규칙 그대로 됨, 주차장 「알려 주기」와 같은 방식)
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/data.dart';
 import '../../core/fb.dart';
 import '../../core/icons.dart';
+import '../../core/kk.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import 'data.dart';
@@ -174,19 +177,66 @@ class _MissFormState extends State<MissForm> {
   final contact = TextEditingController();
   late String cat = widget.cat ?? '';
   bool sending = false;
+  // 카카오 장소 후보 (화면에만 보여 주고, 고르면 장소 번호만 보냄 — 카카오 정책)
+  Timer? _t;
+  List<Map> cands = const [];
+  Map? picked;
+
+  @override
+  void initState() {
+    super.initState();
+    name.addListener(_typed);
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    name.removeListener(_typed);
+    super.dispose();
+  }
+
+  String _last = '';
+  void _typed() {
+    final q = name.text.trim();
+    if (q == _last) return;
+    _last = q;
+    if (picked != null && q != '${picked!['place_name']}') setState(() => picked = null);
+    _t?.cancel();
+    if (q.length < 2) {
+      if (cands.isNotEmpty) setState(() => cands = const []);
+      return;
+    }
+    _t = Timer(const Duration(milliseconds: 450), () async {
+      final c = widget.complex;
+      final r = await kkAll('keyword', {'query': q, 'x': '${c.lng}', 'y': '${c.lat}', 'radius': '5000', 'sort': 'distance'}, pages: 1);
+      if (!mounted || name.text.trim() != q || picked != null) return;
+      setState(() => cands = r.take(5).toList());
+    });
+  }
+
+  void _pick(Map d) {
+    setState(() {
+      picked = d;
+      cands = const [];
+      _last = '${d['place_name']}';
+      name.text = _last;
+    });
+    FocusScope.of(context).unfocus();
+  }
 
   Future<void> _send() async {
     if (name.text.trim().isEmpty) return toast(context, '가게 이름을 적어 주세요');
-    if (addr.text.trim().isEmpty) return toast(context, '대략적인 위치를 적어 주세요');
+    if (picked == null && addr.text.trim().isEmpty) return toast(context, '대략적인 위치를 적어 주세요');
     setState(() => sending = true);
+    final kid = picked == null ? '' : '${picked!['id'] ?? ''}';
     final ok = await sendRequest({
       'kind': 'fix',
-      'sid': 'new',
+      'sid': kid.isEmpty ? 'new' : 'new_$kid',
       'sname': name.text.trim(),
       'area': widget.complex.areaId,
       'items': ['목록에 없는 가게'],
       if (cat.isNotEmpty) 'cat': cat,
-      'addr': addr.text.trim(),
+      if (addr.text.trim().isNotEmpty) 'addr': addr.text.trim(),
       if (tel.text.trim().isNotEmpty) 'tel': tel.text.trim(),
       'text': text.text.trim(),
       'contact': contact.text.trim(),
@@ -197,23 +247,64 @@ class _MissFormState extends State<MissForm> {
     if (ok) Navigator.pop(context);
   }
 
+  String _addrOf(Map d) => '${d['road_address_name'] ?? ''}'.isNotEmpty ? '${d['road_address_name']}' : '${d['address_name'] ?? ''}';
+
+  Widget _cands() => Container(
+        margin: const EdgeInsets.only(bottom: 14),
+        decoration: cardBox(shadow: false),
+        child: Column(children: [
+          for (var i = 0; i < cands.length; i++)
+            InkWell(
+              onTap: () => _pick(cands[i]),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(12, 9, 10, 9),
+                decoration: BoxDecoration(border: i == 0 ? null : const Border(top: BorderSide(color: kLine))),
+                child: Row(children: [
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('${cands[i]['place_name'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                      Text(_addrOf(cands[i]), maxLines: 1, overflow: TextOverflow.ellipsis, style: T.tiny),
+                    ]),
+                  ),
+                  const Text('이 가게', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: kBlue)),
+                ]),
+              ),
+            ),
+        ]),
+      );
+
+  Widget _picked() => Container(
+        margin: const EdgeInsets.only(bottom: 14),
+        padding: const EdgeInsets.fromLTRB(12, 9, 6, 9),
+        decoration: cardBox(shadow: false),
+        child: Row(children: [
+          const Icon(Icons.check_rounded, size: 17, color: kBlue),
+          const SizedBox(width: 6),
+          Expanded(child: Text('선택한 가게 · ${_addrOf(picked!)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: kSub))),
+          InkWell(onTap: () => setState(() => picked = null), child: const Padding(padding: EdgeInsets.all(6), child: Text('취소', style: TextStyle(fontSize: 11.5, color: kMute)))),
+        ]),
+      );
+
   @override
   Widget build(BuildContext context) => FormPage(
         title: '없는 가게 알려 주기',
-        lead: '이름과 위치만 있어도 돼요.\n확인한 뒤 전화번호부에 올려 둘게요.',
+        lead: '가게 이름을 적으면 지도에 있는 가게를 찾아 드려요.\n지도에도 없는 가게라면 위치만 적어 주세요.',
         button: '보내기',
         sending: sending,
         onSend: _send,
         children: [
           Field('가게 이름', name, need: true, max: 40),
+          if (picked != null) _picked() else if (cands.isNotEmpty) _cands(),
           const Text('업종', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),
           Wrap(spacing: 6, runSpacing: 6, children: [
             for (final c in kCats) ChoiceChipBox(c.name, on: cat == c.id, onTap: () => setState(() => cat = cat == c.id ? '' : c.id)),
           ]),
           const SizedBox(height: 16),
-          Field('위치', addr, need: true, hint: '예) ○○마트 옆 상가 1층, 송도동 ○○번지', max: 100),
-          Field('전화번호 (아시면)', tel, type: TextInputType.phone, max: 20),
+          if (picked == null) ...[
+            Field('위치', addr, need: true, hint: '예) ○○마트 옆 상가 1층, 송도동 ○○번지', max: 100),
+            Field('전화번호 (아시면)', tel, type: TextInputType.phone, max: 20),
+          ],
           Field('한마디 (선택)', text, hint: '예) 30년 된 동네 수선집이에요', lines: 2, max: 300),
           Field('연락처 (선택)', contact, hint: '확인이 필요할 때만 연락드려요 (공개 안 됨)', max: 60),
         ],

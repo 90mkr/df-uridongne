@@ -14,6 +14,7 @@ import 'loc_ask.dart';
 import 'theme.dart';
 import 'ui.dart';
 import '../features/board/noti.dart';
+import '../features/phonebook/req_admin.dart' show openReqAdmin;
 import '../features/board/data.dart' show myAvatar, myAvatarTick;
 import '../features/board/page.dart' show Avatar, pickAvatar;
 
@@ -140,6 +141,7 @@ class MeTab extends StatelessWidget {
                       _row(Icons.help_outline_rounded, '사용 방법', '처음 안내 · 기능 설명', () => openGuide(context)),
                       _row(Icons.campaign_outlined, '오류 신고 · 개선 제안', '적극 반영해 드려요', () => openFeedback(context, area: c?.areaId ?? '')),
                       if (isAdmin) _row(Icons.inbox_outlined, '받은 의견 (관리자)', '', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FeedbackAdminPage()))),
+                      if (isAdmin) _row(Icons.storefront_outlined, '받은 가게 신청 (관리자)', '없는 가게 · 사장님 등록', () => openReqAdmin(context)), // 12-07
                     ]),
                     _label('안내'),
                     _group([

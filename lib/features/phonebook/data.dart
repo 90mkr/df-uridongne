@@ -167,6 +167,9 @@ Future<List<Shop>> _liveShops(Complex c) async {
         }),
   ]);
   final list = shops.values.toList();
+  for (final a in await _addedShops('', c)) {
+    if (!shops.containsKey(a.id)) list.add(a);
+  }
   if (list.isNotEmpty) _cache[key] = list;
   return list;
 }
@@ -238,6 +241,13 @@ Future<List<Shop>> shopsOf(String areaId, {Complex? at}) async {
   double score(Shop s) => s.kok!.grate * math.log(s.kok!.greviews + 2);
   tops.sort((a, b) => score(b).compareTo(score(a)));
   _kokTops[areaId] = tops;
+  // 관리자가 올린 가게 (이웃 알림·사장님 등록, 12-07)
+  for (final a in await _addedShops(areaId, at ?? complex.value)) {
+    if (!byId.containsKey(a.id)) {
+      list.add(a);
+      byId[a.id] = a;
+    }
+  }
   _cache[areaId] = list;
   // 사장님 직접 관리 표시 (있으면)
   _loadOwned(areaId, byId);
@@ -317,6 +327,55 @@ Future<void> _loadOwned(String areaId, Map<String, Shop> byId) async {
     }
     recTick.value++;
   } catch (_) {}
+}
+
+// ---------------- 관리자가 올린 가게 (12-07 대표님: 없는 가게 알려 주기·사장님 등록) ----------------
+// 파이어베이스 dn_owned 의 add:true 문서 (문서 이름 n_<신청번호>) — n 이름 · cat 업종 · a 주소 · t 전화 · kid 카카오 장소 번호 · h 영업시간 · x 소개
+// 자리(좌표)는 저장하지 않는다 (카카오 정책): kid 가 있으면 이름으로 둘레를 찾아 같은 번호를, 없으면 주소로 — 화면에 쓸 때만 그 자리에서 부름
+Future<List<Shop>> _addedShops(String areaId, Complex? at) async {
+  if (!await fbReady()) return const [];
+  try {
+    final q = await db.collection('dn_owned').where('area', isEqualTo: areaId).limit(500).get();
+    final docs = [for (final d in q.docs) if (d.data()['add'] == true) d];
+    if (docs.isEmpty) return const [];
+    final out = <Shop>[];
+    await Future.wait([
+      for (final d in docs)
+        () async {
+          final m = d.data();
+          final name = '${m['n'] ?? ''}'.trim(), addr = '${m['a'] ?? ''}'.trim(), kid = '${m['kid'] ?? ''}';
+          if (name.isEmpty) return;
+          double? lat, lng;
+          String road = addr, tel = '${m['t'] ?? ''}'.trim();
+          if (kid.isNotEmpty && at != null) {
+            final r = await kkAll('keyword', {'query': name, 'x': '${at.lng}', 'y': '${at.lat}', 'radius': '20000', 'sort': 'distance'}, pages: 1);
+            for (final x in r) {
+              if ('${x['id']}' != kid) continue;
+              lat = double.tryParse('${x['y']}');
+              lng = double.tryParse('${x['x']}');
+              if (road.isEmpty) road = '${x['road_address_name'] ?? ''}'.isNotEmpty ? '${x['road_address_name']}' : '${x['address_name'] ?? ''}';
+              if (tel.isEmpty) tel = '${x['phone'] ?? ''}'.trim();
+            }
+          }
+          if (lat == null && addr.isNotEmpty) {
+            final r = await kkAll('address', {'query': addr}, pages: 1);
+            if (r.isNotEmpty) {
+              lat = double.tryParse('${r.first['y']}');
+              lng = double.tryParse('${r.first['x']}');
+            }
+          }
+          if (lat == null || lng == null) return;
+          if (at != null && meters(at.pos, LatLng(lat, lng)) > 5000) return;
+          final cat = '${m['cat'] ?? ''}';
+          final s = Shop(kid.isNotEmpty ? kid : d.id, name, [if (cat.isNotEmpty) cat], cat.isEmpty ? '' : catOf(cat).name, road, tel, lat, lng);
+          if (m['owner'] == true) s.owned = true;
+          out.add(s);
+        }(),
+    ]);
+    return out;
+  } catch (_) {
+    return const [];
+  }
 }
 
 // ---------------- 이웃 추천 ----------------

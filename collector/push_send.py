@@ -104,6 +104,14 @@ def main():
             n += send(project, tok, "dn_admin", f"[니즈콕 의견] {kind}", f"{sv(d, 'name') or '이용자'} · {sv(d, 'text')[:80]}", {"open": "feedback"})
     except Exception as e:
         print("의견 찾기 실패", repr(e)[:120])
+    # 가게 신청(없는 가게·사장님 등록·정보 수정) → 관리자 (12-07)
+    try:
+        for d in query(project, tok, "dn_reqs", since):
+            k, sid = sv(d, "kind"), sv(d, "sid")
+            kind = "사장님 등록" if k == "owner" else "주차장" if sv(d, "cat") == "parking" else "없는 가게" if sid.startswith("new") else "정보 수정"
+            n += send(project, tok, "dn_admin", f"[니즈콕 가게 신청] {kind}", f"{sv(d, 'sname')[:40]} · 내 정보 > 받은 가게 신청", {"open": "reqs"})
+    except Exception as e:
+        print("가게 신청 찾기 실패", repr(e)[:120])
     os.makedirs(os.path.dirname(STATE), exist_ok=True)
     open(STATE, "w").write(now.strftime("%Y-%m-%dT%H:%M:%SZ"))
     print(f"보낸 알림 {n}건 (기준 {since})")
