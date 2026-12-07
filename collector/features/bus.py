@@ -1,7 +1,7 @@
 """단지 앞 버스 — 단지 둘레 정류장 미리 모으기 (이 파일은 단지 앞 버스 담당 방만 고침)
 
 국토교통부 TAGO 「버스정류소정보」의 좌표 둘레 정류장 조회로, 동네마다 아파트 단지
-(web/data/apt_<동네>.json) 둘레 800m 안 정류장을 가까운 순 10곳까지 모아 둔다.
+(web/data/apt_<동네>.json) 둘레 2km 안 정류장을 가까운 순 10곳까지 모아 둔다.
 정류장은 자주 바뀌지 않으므로 매주 한 번이면 충분. 실시간 도착은 앱이 직접 부른다.
 
     DATA_GO_KR_KEY   공공데이터포털 인증키 (깃허브 비밀)
@@ -28,7 +28,7 @@ DATA = os.path.join(ROOT, "web", "data")
 OUT = os.path.join(DATA, "bus")
 KST = timezone(timedelta(hours=9))
 NEAR = "https://apis.data.go.kr/1613000/BusSttnInfoInqireService/getCrdntPrxmtSttnList"
-RADIUS = 800
+RADIUS = 2000  # 대표님 12-07: 800m → 2km
 MAX_STOPS = 10
 MAX_CALLS = 6000  # 개발 계정 하루 10,000회 — 앱 사용분을 남겨 둔다
 
@@ -77,24 +77,38 @@ def fetch(params, tries=3):
     return None
 
 
-def stops_near(lat, lng):
+def _grab(lat, lng, out, seen):
     items = fetch({"gpsLati": f"{lat:.6f}", "gpsLong": f"{lng:.6f}", "numOfRows": 40, "pageNo": 1})
     if items is None:
-        return None
-    out = []
+        return False
     for x in items:
         try:
             y, xx = float(x.get("gpslati")), float(x.get("gpslong"))
         except (TypeError, ValueError):
             continue
         nid = str(x.get("nodeid") or "").strip()
-        if not nid:
+        if not nid or nid in seen:
             continue
+        seen.add(nid)
+        out.append((y, xx, {"i": nid, "n": str(x.get("nodenm") or "").strip(), "no": str(x.get("nodeno") or "").strip(),
+                            "c": int(x.get("citycode") or 0), "y": round(y, 6), "x": round(xx, 6)}))
+    return True
+
+
+def stops_near(lat, lng):
+    raw, seen = [], set()
+    if not _grab(lat, lng, raw, seen):
+        return None
+    # 정류장이 3곳 미만이면(외곽) 둘레 1.2km 여섯 곳을 더 불러 2km 안을 채움
+    if sum(1 for y, xx, _ in raw if meters((lat, lng), (y, xx)) <= RADIUS) < 3:
+        for k in range(6):
+            a = k * math.pi / 3
+            _grab(lat + 0.0108 * math.cos(a), lng + 0.0135 * math.sin(a), raw, seen)
+    out = []
+    for y, xx, s in raw:
         d = meters((lat, lng), (y, xx))
-        if d > RADIUS:
-            continue
-        out.append((d, {"i": nid, "n": str(x.get("nodenm") or "").strip(), "no": str(x.get("nodeno") or "").strip(),
-                        "c": int(x.get("citycode") or 0), "y": round(y, 6), "x": round(xx, 6)}))
+        if d <= RADIUS:
+            out.append((d, s))
     out.sort(key=lambda t: t[0])
     seen, res = set(), []
     for _, s in out:

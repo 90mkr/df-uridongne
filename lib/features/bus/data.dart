@@ -11,6 +11,7 @@
 // (크롬 미리보기에서도 정류장은 보이게). 없으면 앱이 바로 부른다.
 // 실시간 자료는 같은 주소를 30초 안에 다시 부르지 않는다.
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -153,6 +154,9 @@ String routeTypeShort(String t) {
 }
 
 // ---------------- 단지 둘레 정류장 ----------------
+/// 단지 둘레 정류장 범위 (대표님 12-07: 800m → 2km)
+const kStopRange = 2000.0;
+
 final Map<String, Map?> _nearFiles = {};
 final Map<String, List<Stop>> _nearLive = {};
 
@@ -177,17 +181,32 @@ Future<List<Stop>> stopsNear(Complex c) async {
       return l;
     }
   }
-  final items = await _call('BusSttnInfoInqireService/getCrdntPrxmtSttnList',
-      {'gpsLati': c.lat.toStringAsFixed(6), 'gpsLong': c.lng.toStringAsFixed(6), 'numOfRows': '40', 'pageNo': '1'},
-      keep: const Duration(hours: 12));
-  if (items == null) return const [];
+  // 12-07 대표님: 둘레 범위 2km. 가운데 한 번 불러 정류장이 3곳 미만이면(외곽·시골)
+  // 둘레 1.2km 여섯 곳을 더 불러 채움 — 정류장 많은 동네는 한 번으로 끝 (사용량 아낌)
   final out = <Stop>[];
-  for (final x in items) {
-    final y = _d(x['gpslati']), lng = _d(x['gpslong']);
-    if (y == null || lng == null || _s(x['nodeid']).isEmpty) continue;
-    out.add(Stop(id: _s(x['nodeid']), name: _s(x['nodenm']), no: _s(x['nodeno']), city: _i(x['citycode']), pos: LatLng(y, lng)));
+  final seen = <String>{};
+  Future<bool> grab(double lat, double lng) async {
+    final items = await _call('BusSttnInfoInqireService/getCrdntPrxmtSttnList',
+        {'gpsLati': lat.toStringAsFixed(6), 'gpsLong': lng.toStringAsFixed(6), 'numOfRows': '40', 'pageNo': '1'},
+        keep: const Duration(hours: 12));
+    if (items == null) return false;
+    for (final x in items) {
+      final y = _d(x['gpslati']), g = _d(x['gpslong']);
+      final id = _s(x['nodeid']);
+      if (y == null || g == null || id.isEmpty || !seen.add(id)) continue;
+      out.add(Stop(id: id, name: _s(x['nodenm']), no: _s(x['nodeno']), city: _i(x['citycode']), pos: LatLng(y, g)));
+    }
+    return true;
   }
-  final list = _sorted(out, c.pos).where((s) => meters(c.pos, s.pos) <= 800).take(10).toList();
+
+  if (!await grab(c.lat, c.lng)) return const [];
+  if (out.where((s) => meters(c.pos, s.pos) <= kStopRange).length < 3) {
+    for (var k = 0; k < 6; k++) {
+      final a = k * 3.14159265 / 3;
+      await grab(c.lat + 0.0108 * math.cos(a), c.lng + 0.0135 * math.sin(a));
+    }
+  }
+  final list = _sorted(out, c.pos).where((s) => meters(c.pos, s.pos) <= kStopRange).take(10).toList();
   _nearLive[c.id] = list;
   return list;
 }
@@ -431,7 +450,7 @@ Future<List<Map>?> _sb(String path, Map<String, String> q, {int cache = 30}) asy
 }
 
 Future<List<Stop>> _seoulNear(LatLng p) async {
-  final items = await _sb('stationinfo/getStationByPos', {'tmX': p.longitude.toStringAsFixed(6), 'tmY': p.latitude.toStringAsFixed(6), 'radius': '700'}, cache: 43200);
+  final items = await _sb('stationinfo/getStationByPos', {'tmX': p.longitude.toStringAsFixed(6), 'tmY': p.latitude.toStringAsFixed(6), 'radius': '1990'}, cache: 43200);
   final out = <Stop>[];
   for (final x in items ?? const <Map>[]) {
     final y = _d(x['gpsY']), lng = _d(x['gpsX']);

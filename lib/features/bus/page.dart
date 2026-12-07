@@ -229,7 +229,7 @@ class _BusPageState extends State<BusPage> {
         child: Padding(
           padding: const EdgeInsets.all(30),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(lastErr == BusErr.none ? '$_round 둘레 800m 안에 정류장이 없어요' : '정류장 자료를 모으고 있어요', textAlign: TextAlign.center, style: T.h2),
+            Text(lastErr == BusErr.none ? '$_round 둘레 2km 안에 정류장이 없어요' : '정류장 자료를 모으고 있어요', textAlign: TextAlign.center, style: T.h2),
             // 서울 안내는 서울에 있을 때만
             if ((c.area?.sido ?? '').contains('서울')) ...[
               const SizedBox(height: 6),
