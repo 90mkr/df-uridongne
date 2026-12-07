@@ -553,7 +553,7 @@ class _TopBand extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
         final w = box.maxWidth.isFinite ? box.maxWidth : 400.0;
         // 12-07 대표님: 그림이 너무 높음 → 높이 절반쯤인 넓은 판(1100×398)을 화면 폭 가득, 사람은 제자리에서만 움직임
-        final iw = w.clamp(300.0, 760.0);
+        final iw = (w * 0.9).clamp(270.0, 684.0); // 12-08 대표님: 그림 90% 크기로
         final ih = iw * 426 / 1100; // 12-07: 그림 둘레 흰 여백을 잘라 내 화면 폭 가득 (오른쪽 쏠림 없앰)
         const top = 66.0; // 단지 이름·집/현위치 단추 줄은 흰 바탕 그대로, 그림은 그 아래부터
         final gap = (top + ih * 0.9 - 64).clamp(40.0, 400.0); // 머리 줄(약 64) 아래 ~ 배출 안내 줄 위
