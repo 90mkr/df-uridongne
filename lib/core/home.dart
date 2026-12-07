@@ -553,20 +553,20 @@ class _TopBand extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
         final w = box.maxWidth.isFinite ? box.maxWidth : 400.0;
         // 12-07 대표님: 그림이 너무 높음 → 높이 절반쯤인 넓은 판(1100×398)을 화면 폭 가득, 사람은 제자리에서만 움직임
-        final iw = w.clamp(300.0, 900.0);
-        final ih = iw * 398 / 1100;
+        final iw = w.clamp(300.0, 760.0);
+        final ih = iw * 426 / 1100; // 12-07: 그림 둘레 흰 여백을 잘라 내 화면 폭 가득 (오른쪽 쏠림 없앰)
         const top = 66.0; // 단지 이름·집/현위치 단추 줄은 흰 바탕 그대로, 그림은 그 아래부터
         final gap = (top + ih * 0.9 - 64).clamp(40.0, 400.0); // 머리 줄(약 64) 아래 ~ 배출 안내 줄 위
         return Stack(children: [
           Positioned(
             top: top,
-            right: 0,
+            left: (w - iw) / 2,
             width: iw,
             height: ih,
             child: ShaderMask(
               blendMode: BlendMode.dstIn,
               // 위·아래 끝을 흰 바탕에 스며들게 (머리 줄 아래 경계선 없게, 12-07)
-              shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00000000), Color(0xFF000000), Color(0xFF000000), Color(0x00000000)], stops: [0, 0.12, 0.85, 1]).createShader(r),
+              shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00000000), Color(0xFF000000), Color(0xFF000000), Color(0x00000000)], stops: [0, 0.06, 0.88, 1]).createShader(r),
               child: const _LiveHero(),
             ),
           ),
