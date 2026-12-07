@@ -185,7 +185,8 @@ class _ShellState extends State<Shell> {
   // 하단 메뉴: 떠 있는 흰 둥근 띠 + 색 아이콘, 고른 칸은 파란 알약 (시안 11-23)
   // 하단 메뉴 (대표님 11-24): 둥근 띄움 없이 화면 끝까지 평평하게 · 새 아이콘 · 아이콘은 늘 원래 색, 고른 칸은 옅은 파랑 바탕·파랑 글자·위 파랑 줄
   Widget _nav() {
-    const items = [('home', '홈'), ('list', '전화번호부'), ('talk', '동네 이야기'), ('grid', '생활 도구'), ('me', '내 정보')];
+    // 12-07 대표님: 생활 도구 ↔ 동네 이야기 자리 바꿈 (세 번째 값 = 실제 화면 번호, 화면 번호는 그대로)
+    const items = [('home', '홈', 0), ('list', '전화번호부', 1), ('grid', '생활 도구', 3), ('talk', '동네 이야기', 2), ('me', '내 정보', 4)];
     return Container(
       decoration: const BoxDecoration(
         color: Colors.white,
@@ -201,7 +202,7 @@ class _ShellState extends State<Shell> {
               Expanded(
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  onTap: () => setState(() => tab = i),
+                  onTap: () => setState(() => tab = items[i].$3),
                   // 고른 칸 (대표님 11-24 「이전 방식이 더 좋음」): 원래 색 아이콘 + 옅은 파랑 바탕 + 파랑 글자 + 위 파랑 줄
                   child: Stack(children: [
                     Positioned(
@@ -211,7 +212,7 @@ class _ShellState extends State<Shell> {
                       child: Center(
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 180),
-                          width: tab == i ? 36 : 0,
+                          width: tab == items[i].$3 ? 36 : 0,
                           height: 3,
                           decoration: const BoxDecoration(color: kBlue, borderRadius: BorderRadius.vertical(bottom: Radius.circular(2))),
                         ),
@@ -220,19 +221,19 @@ class _ShellState extends State<Shell> {
                     Center(
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
                         AnimatedScale(
-                          scale: tab == i ? 1.06 : 0.94,
+                          scale: tab == items[i].$3 ? 1.06 : 0.94,
                           duration: const Duration(milliseconds: 160),
                           child: AnimatedContainer(
                             duration: const Duration(milliseconds: 180),
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
-                            decoration: BoxDecoration(color: tab == i ? const Color(0xFFE7FBEF) : Colors.transparent, borderRadius: BorderRadius.circular(7)),
+                            decoration: BoxDecoration(color: tab == items[i].$3 ? const Color(0xFFE7FBEF) : Colors.transparent, borderRadius: BorderRadius.circular(7)),
                             child: Image.asset('assets/nav/${items[i].$1}.png', width: 27, height: 27),
                           ),
                         ),
                         const SizedBox(height: 4),
                         Text(items[i].$2,
                             maxLines: 1,
-                            style: TextStyle(fontSize: 11, fontWeight: tab == i ? FontWeight.w800 : FontWeight.w500, color: tab == i ? kBlue : const Color(0xFF5B6475), letterSpacing: -0.3)),
+                            style: TextStyle(fontSize: 11, fontWeight: tab == items[i].$3 ? FontWeight.w800 : FontWeight.w500, color: tab == items[i].$3 ? kBlue : const Color(0xFF5B6475), letterSpacing: -0.3)),
                       ]),
                     ),
                   ]),
