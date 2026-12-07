@@ -162,7 +162,7 @@ class _RadarViewState extends State<RadarView> {
     final me = LatLng(widget.c.lat, widget.c.lng);
     Widget map;
     if (kIsWeb) {
-      map = frames.isEmpty ? const SizedBox() : _WebRaw(frame: frames[i], me: me);
+      map = frames.isEmpty ? const SizedBox() : _WebRaw(frames: frames, index: i, me: me);
     } else {
       map = FlutterMap(
         options: MapOptions(
@@ -335,10 +335,13 @@ class _DotsPainter extends CustomPainter {
 }
 
 // 웹 미리보기: 기상청 영상을 우리 단지 둘레(약 400km)로 잘라 보여 줌
+// 12-07 대표님: 재생해도 지도가 고정 — 웹에서는 주소만 바꾸면 그림이 안 바뀌어서,
+// 모든 시각 영상을 미리 겹쳐 놓고 지금 시각 한 장만 보이게 함
 class _WebRaw extends StatelessWidget {
-  final RadarFrame frame;
+  final List<RadarFrame> frames;
+  final int index;
   final LatLng me;
-  const _WebRaw({required this.frame, required this.me});
+  const _WebRaw({required this.frames, required this.index, required this.me});
   @override
   Widget build(BuildContext context) {
     final (px, py) = radarPx(me.latitude, me.longitude);
@@ -348,13 +351,21 @@ class _WebRaw extends StatelessWidget {
       final left = -(px - span / 2) * s, top = -(py - box.maxHeight / s / 2) * s;
       return ClipRect(
         child: Stack(children: [
-          Positioned(
-            left: left,
-            top: top,
-            width: 635 * s,
-            height: 620 * s,
-            child: Image.network(frame.url, fit: BoxFit.fill, gaplessPlayback: true, webHtmlElementStrategy: WebHtmlElementStrategy.prefer, errorBuilder: (_, __, ___) => const SizedBox()),
-          ),
+          for (var k = 0; k < frames.length; k++)
+            Positioned(
+              key: ValueKey(frames[k].url),
+              left: left,
+              top: top,
+              width: 635 * s,
+              height: 620 * s,
+              child: Visibility(
+                visible: k == index,
+                maintainState: true,
+                maintainAnimation: true,
+                maintainSize: true,
+                child: Image.network(frames[k].url, fit: BoxFit.fill, webHtmlElementStrategy: WebHtmlElementStrategy.prefer, errorBuilder: (_, __, ___) => const SizedBox()),
+              ),
+            ),
           Positioned(left: box.maxWidth / 2 - 45, top: box.maxHeight / 2 - 38, width: 90, height: 44, child: const _Me()),
         ]),
       );
