@@ -32,7 +32,7 @@ class SubwayFeature extends Feature {
   @override
   int get order => 20;
   @override
-  String get version => '0.7.8';
+  String get version => '0.7.9';
   @override
   bool get ready => true;
 
@@ -410,33 +410,6 @@ class _Dir extends StatelessWidget {
   }
 }
 
-class _TableLink extends StatelessWidget {
-  final Station s;
-  const _TableLink({required this.s});
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 8),
-        child: Material(
-          color: const Color(0xFFF5F9F7),
-          borderRadius: BorderRadius.circular(5),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(5),
-            onTap: () => openTimetable(context, s),
-            child: const SizedBox(
-              height: 38,
-              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Icon(Icons.schedule_rounded, size: 15, color: kBlue),
-                SizedBox(width: 6),
-                Text('전체 시간표', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: kInk)),
-                Text('  지금부터 막차까지', style: TextStyle(fontSize: 12, color: kSub)),
-                Icon(Icons.chevron_right_rounded, size: 16, color: kSub),
-              ]),
-            ),
-          ),
-        ),
-      );
-}
-
 class _NaverLink extends StatelessWidget {
   final Station s;
   final DateTime? at; // 실시간이면 받은 시각 (12-06 대표님: 네이버처럼 「오후 6:20 ⟳」)
@@ -446,6 +419,8 @@ class _NaverLink extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final a = at;
+    // 12-07 대표님: 시간표 역은 이 줄을 「전체 시간표」로 — 홈에서 바로 막차까지 보게 (실시간 역은 그대로 지도 앱으로)
+    final table = s.hasTable && s.id != 'sw';
     String hm(DateTime t) => '${t.hour < 12 ? '오전' : '오후'} ${t.hour % 12 == 0 ? 12 : t.hour % 12}:${t.minute.toString().padLeft(2, '0')}';
     return Padding(
       padding: const EdgeInsets.only(top: 6),
@@ -456,7 +431,7 @@ class _NaverLink extends StatelessWidget {
             borderRadius: BorderRadius.circular(6),
             child: InkWell(
               borderRadius: BorderRadius.circular(6),
-              onTap: () => openNaverStation(s),
+              onTap: () => table ? openTimetable(context, s) : openNaverStation(s),
               child: Container(
                 height: 40,
                 padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -465,7 +440,7 @@ class _NaverLink extends StatelessWidget {
                   const Icon(Icons.info_outline_rounded, size: 15, color: kSub),
                   const SizedBox(width: 6),
                   Expanded(child: Text(a != null ? '실시간 · ${hm(a)} 기준' : '시간표 기준이에요. 늦어질 수 있어요.', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.tiny)),
-                  const Text('지도 앱에서 실시간', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: kBlue)),
+                  Text(table ? '전체 시간표' : '지도 앱에서 실시간', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: kBlue)),
                   const Icon(Icons.chevron_right_rounded, size: 16, color: kBlue),
                 ]),
               ),
@@ -634,8 +609,6 @@ class _Page extends StatelessWidget {
                                   Text('막차 ${s.last(ud, now)}', style: T.tiny),
                                 ]),
                               ),
-                          // 12-07 대표님: 다음 열차 몇 대만 나와 막차까지 보고 싶음 → 「전체 시간표」 창
-                          if (s.hasTable && s.id != 'sw') _TableLink(s: s),
                           _NaverLink(s: s),
                         ]),
                       ),
