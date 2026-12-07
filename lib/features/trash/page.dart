@@ -504,18 +504,19 @@ class _TrashPageState extends State<TrashPage> {
     final narrow = MediaQuery.of(context).size.width < 380;
     Widget card(String title, String sub, Widget icon, Color ink, List<Color> tint, Color disk, VoidCallback? onTap) => Expanded(
           child: Container(
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(9), boxShadow: const [BoxShadow(color: Color(0x14124F2B), blurRadius: 14)]),
+            // 12-07 대표님: 연한 초록 바탕이 화면 바탕과 비슷해 묻힘 → 흰 카드 + 1px 선 + 옅은 그림자 (아래 요일표와 같게)
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), boxShadow: kShadow),
             child: Material(
               color: Colors.transparent,
               child: InkWell(
-                borderRadius: BorderRadius.circular(9),
+                borderRadius: BorderRadius.circular(8),
                 onTap: onTap,
                 child: Ink(
                   height: narrow ? 92 : 100,
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: tint),
-                    borderRadius: BorderRadius.circular(9),
-                    border: Border.all(color: Colors.white),
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: kCardLine),
                   ),
                   padding: EdgeInsets.fromLTRB(narrow ? 10 : 12, 10, 6, 10),
                   child: Row(children: [
