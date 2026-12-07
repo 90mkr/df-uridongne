@@ -334,8 +334,10 @@ class _Row extends StatelessWidget {
         ),
         // 도착 시간: 옅은 녹색 알약 + 버스 아이콘
         // 12-05 대표님: 도착 시간 알약은 「3분 전」·「12분 전」·「곧 도착」 모두 같은 폭
+        // 12-07 대표님: 알약이 줄 높이를 꽉 채워 위아래로 붙어 보임 → 높이 고정
         Container(
           width: 70,
+          height: 28,
           alignment: Alignment.center,
           padding: const EdgeInsets.fromLTRB(6, 3, 6, 3),
           decoration: BoxDecoration(color: hot ? kBlue : const Color(0xFFF2F5F3), borderRadius: BorderRadius.circular(5)),
@@ -372,6 +374,7 @@ class _FavRow extends StatelessWidget {
         const SizedBox(width: 8),
         Container(
           width: hot ? 84 : 70, // 12-05 대표님: 도착 시간 알약 같은 폭
+          height: hot ? 34 : 28, // 12-07 대표님: 줄 높이 꽉 채우지 않게
           alignment: Alignment.center,
           padding: EdgeInsets.symmetric(horizontal: 6, vertical: hot ? 5 : 3),
           decoration: BoxDecoration(color: hot && a != null ? kBlue : const Color(0xFFF2F5F3), borderRadius: BorderRadius.circular(5)),
