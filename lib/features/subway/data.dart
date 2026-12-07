@@ -73,6 +73,12 @@ class Station {
     return '${top.replaceAll(RegExp(r'역$'), '')} 방면';
   }
 
+  /// 그날(01 평일·02 토·03 일) 한 방향 전체 시간표 — 「전체 시간표」 창 (대표님 12-07)
+  List<(String, String)> day(String code, String ud) => tt['$code$ud'] ?? (code == '01' ? const [] : tt['01$ud'] ?? const []);
+
+  /// 이 역에 요일별 시간표가 따로 있나 (없으면 요일 고르기 칸을 숨김)
+  bool hasDay(String code) => tt.keys.any((k) => k.startsWith(code));
+
   /// 첫차 시각
   String first(String ud, DateTime now) {
     final list = tt['${dayCode(now)}$ud'] ?? const [];

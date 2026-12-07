@@ -1,6 +1,6 @@
 // 지하철 (지하철 담당: 본부, 대표님 요청 11-24)
 // 단지 홈 맨 아래 큰 카드: 가까운 역 · 방향별 다음 열차 (시간표 기준) · 네이버 지도 실시간 바로가기
-// 상세 화면: 둘레 역들 · 방향별 다음 열차 3대 · 막차
+// 상세 화면: 둘레 역들 · 방향별 다음 열차 3대 · 막차 · 「전체 시간표」 창(12-07)
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -15,6 +15,7 @@ import '../../core/ui.dart';
 import '../bus/go_page.dart' show GoBar; // 길찾기 칸은 버스 방 것을 같이 씀
 import 'data.dart';
 import 'lines_page.dart';
+import 'timetable_sheet.dart';
 import '../../core/remote.dart';
 
 const _ink = Color(0xFF32AB64);
@@ -31,7 +32,7 @@ class SubwayFeature extends Feature {
   @override
   int get order => 20;
   @override
-  String get version => '0.7.5';
+  String get version => '0.7.6';
   @override
   bool get ready => true;
 
@@ -409,6 +410,33 @@ class _Dir extends StatelessWidget {
   }
 }
 
+class _TableLink extends StatelessWidget {
+  final Station s;
+  const _TableLink({required this.s});
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Material(
+          color: const Color(0xFFF5F9F7),
+          borderRadius: BorderRadius.circular(5),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(5),
+            onTap: () => openTimetable(context, s),
+            child: const SizedBox(
+              height: 38,
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(Icons.schedule_rounded, size: 15, color: kBlue),
+                SizedBox(width: 6),
+                Text('전체 시간표', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: kInk)),
+                Text('  첫차부터 막차까지', style: TextStyle(fontSize: 12, color: kSub)),
+                Icon(Icons.chevron_right_rounded, size: 16, color: kSub),
+              ]),
+            ),
+          ),
+        ),
+      );
+}
+
 class _NaverLink extends StatelessWidget {
   final Station s;
   final DateTime? at; // 실시간이면 받은 시각 (12-06 대표님: 네이버처럼 「오후 6:20 ⟳」)
@@ -606,6 +634,8 @@ class _Page extends StatelessWidget {
                                   Text('막차 ${s.last(ud, now)}', style: T.tiny),
                                 ]),
                               ),
+                          // 12-07 대표님: 다음 열차 몇 대만 나와 막차까지 보고 싶음 → 「전체 시간표」 창
+                          if (s.hasTable && s.id != 'sw') _TableLink(s: s),
                           _NaverLink(s: s),
                         ]),
                       ),
