@@ -1,21 +1,21 @@
-# 날씨 하늘 띠 「땅 그림」 10장 받아 두기 (12-07 대표님: 동화풍 파스텔 아파트 단지 판으로 전부 교체)
+# 날씨 하늘 띠 「땅 그림」 10장 받아 두기 (12-07 저녁 대표님: 아파트는 오른쪽에만 모은 판으로 다시)
 # 이미 받아 둔 그림은 다시 받지 않는다. 받은 그림은 다듬어 assets/icons/w/land_*.webp 로 옮긴다.
 import os, urllib.request
 
 B = 'https://d8j0ntlcm91z4.cloudfront.net/user_3Mh8NDdSOu4pV2ngA5DPAqDOygz/'
 L = {
-    'winter_day': 'hf_20261207_082758_6c9b7c9b-bf85-412c-8318-e6f3b0bdbe45',
-    'winter_night': 'hf_20261207_082957_d376b555-98e5-407b-bbc0-9dc5255f8896',
-    'spring_day': 'hf_20261207_082954_3dc5d351-c22a-42b9-bf0a-43b2161a9c19',
-    'spring_night': 'hf_20261207_082956_eb9cc3bf-0dac-4a3b-873b-c895713bc9b6',
-    'summer_day': 'hf_20261207_082954_e9fa824f-4522-4195-a52d-aee6484edabf',
-    'summer_night': 'hf_20261207_082955_bab42260-a957-4ac2-a18b-5bc8caa9d0ab',
-    'autumn_day': 'hf_20261207_082954_624b1a2c-3515-4094-ac44-ea32b5622eae',
-    'autumn_night': 'hf_20261207_082953_dd74c7b6-4d4d-4530-b52d-c8e83920bc09',
-    'snow_day': 'hf_20261207_082958_1fa78d2b-bbd5-4c9e-a6f8-d084678631bc',
-    'snow_night': 'hf_20261207_082957_8ee473b1-9be2-4b17-a9ff-b3caa7511354',
+    'winter_day': 'hf_20261207_113424_85f534b0-2187-40b8-99f1-5ff314657c56',
+    'winter_night': 'hf_20261207_114319_384e76e3-7a6b-4c0c-bedf-7e04344ec71b',
+    'spring_day': 'hf_20261207_114312_de307968-de09-4a72-9b34-9f14a391e17b',
+    'spring_night': 'hf_20261207_114318_9b9136c0-bc3d-456c-8940-528470fe3ff0',
+    'summer_day': 'hf_20261207_114316_5a2c8228-dbd7-41bf-ad6f-9075efe1325a',
+    'summer_night': 'hf_20261207_114317_17b9cb4b-f1af-459a-a076-6ee766208c23',
+    'autumn_day': 'hf_20261207_114318_3bfe4c81-0469-482b-b2e2-9e032c01e925',
+    'autumn_night': 'hf_20261207_114318_4409a3fc-7534-467e-bfe1-18c6634f0c0c',
+    'snow_day': 'hf_20261207_114313_34c92359-1b3b-481e-8b5c-555f1bcab469',
+    'snow_night': 'hf_20261207_114317_46ea8e7f-919d-42e1-9ab4-f34cb4f4dc1a',
 }
-out = 'web/data/weather/land1207'
+out = 'web/data/weather/land1207b'
 os.makedirs(out, exist_ok=True)
 for k, f in L.items():
     p = f'{out}/{k}.png'
