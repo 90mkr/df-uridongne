@@ -1,0 +1,93 @@
+name: 아이폰 심사용 시연 영상
+
+# 애플 심사(2.1 정보 요청)에 낼 시연 영상 (12-07)
+# 가상 아이폰에서 integration_test/demo_test.dart 가 앱을 스스로 눌러 보이고 그 화면을 녹화한다.
+# 손으로만 돌림. 결과는 릴리스 「review-video」 의 demo.mp4
+# 심사용 계정 비밀번호는 저장소 비밀값 REVIEW_PASS (아이디 review@needzkok.com)
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  demo:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: 아이폰 기본 파일 채우기
+        run: |
+          flutter create --org kr.designfeel --project-name dongne --platforms ios .
+          python3 tool/patch_ios.py "니즈콕"
+          python3 tool/brand.py ios
+
+      - name: 가상 아이폰 켜기
+        run: |
+          T=$(xcrun simctl list devicetypes | grep -E "iPhone 1[6-9] Pro Max" | tail -1 | sed -E 's/.*\((com[^)]*)\).*/\1/')
+          echo "기기: $T"
+          UDID=$(xcrun simctl create demo "$T")
+          echo "UDID=$UDID" >> $GITHUB_ENV
+          xcrun simctl boot $UDID
+          xcrun simctl bootstatus $UDID -b
+          xcrun simctl spawn $UDID defaults write -g AppleLanguages -array ko-KR
+          xcrun simctl spawn $UDID defaults write -g AppleLocale -string ko_KR
+          xcrun simctl shutdown $UDID && xcrun simctl boot $UDID && xcrun simctl bootstatus $UDID -b
+          xcrun simctl status_bar $UDID override --time 9:41 --dataNetwork wifi --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+          xcrun simctl location $UDID set 37.396735,126.637689
+
+      - name: 앱 넣고 권한 미리 주기
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          OPINET_KEY: ${{ secrets.OPINET_KEY }}
+          AIRKOREA_KEY: ${{ secrets.AIRKOREA_KEY }}
+          EV_KEY: ${{ secrets.EV_KEY }}
+        run: |
+          flutter pub get
+          flutter build ios --simulator --debug --dart-define=SHOT=true \
+            --dart-define=DATA_GO_KR_KEY="$DATA_GO_KR_KEY" --dart-define=OPINET_KEY="$OPINET_KEY" \
+            --dart-define=AIRKOREA_KEY="$AIRKOREA_KEY" --dart-define=EV_KEY="$EV_KEY"
+          xcrun simctl install $UDID build/ios/iphonesimulator/Runner.app
+          xcrun simctl privacy $UDID grant location kr.designfeel.dongne || true
+          xcrun simctl privacy $UDID grant location-always kr.designfeel.dongne || true
+          xcrun simctl privacy $UDID grant photos kr.designfeel.dongne || true
+
+      - name: 시연하며 녹화
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          OPINET_KEY: ${{ secrets.OPINET_KEY }}
+          AIRKOREA_KEY: ${{ secrets.AIRKOREA_KEY }}
+          EV_KEY: ${{ secrets.EV_KEY }}
+          REVIEW_PASS: ${{ secrets.REVIEW_PASS }}
+        run: |
+          mkdir -p out
+          xcrun simctl io $UDID recordVideo --codec=h264 --force out/raw.mp4 &
+          REC=$!
+          sleep 2
+          flutter test integration_test/demo_test.dart -d $UDID --dart-define=SHOT=true \
+            --dart-define=REVIEW_PASS="$REVIEW_PASS" \
+            --dart-define=DATA_GO_KR_KEY="$DATA_GO_KR_KEY" --dart-define=OPINET_KEY="$OPINET_KEY" \
+            --dart-define=AIRKOREA_KEY="$AIRKOREA_KEY" --dart-define=EV_KEY="$EV_KEY" || echo "::warning::시연 중 일부 단계가 실패"
+          kill -INT $REC; sleep 5
+          ls -la out
+
+      - name: 영상 다듬기 (앞 대기 화면 자르기·작게)
+        run: |
+          brew install ffmpeg >/dev/null 2>&1 || true
+          S=$(ffmpeg -i out/raw.mp4 -vf "select='gt(scene,0.08)',showinfo" -f null - 2>&1 | grep -o 'pts_time:[0-9.]*' | head -1 | cut -d: -f2)
+          S=${S:-0}; S=$(python3 -c "print(max(0,float('$S')-1.5))")
+          ffmpeg -y -ss $S -i out/raw.mp4 -vf "scale=886:-2" -c:v libx264 -preset veryfast -crf 26 -an out/demo.mp4
+          ls -la out
+
+      - name: 릴리스에 올리기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view review-video >/dev/null 2>&1 || gh release create review-video --title "애플 심사용 시연 영상" --notes "가상 아이폰 녹화" --prerelease
+          gh release upload review-video out/demo.mp4 --clobber
