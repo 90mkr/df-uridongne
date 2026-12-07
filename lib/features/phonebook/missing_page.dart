@@ -27,15 +27,14 @@ class MissingBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final narrow = MediaQuery.of(context).size.width < 360;
     return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(kRadius),
+      type: MaterialType.transparency,
       child: InkWell(
         borderRadius: BorderRadius.circular(kRadius),
         onTap: () => openMissing(context, complex, cat: cat),
         child: Container(
           height: 44,
           padding: const EdgeInsets.fromLTRB(12, 0, 10, 0),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(kRadius), border: Border.all(color: kCardLine), boxShadow: kShadow),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(kRadius), border: Border.all(color: kBlue)), // 12-07 대표님: 흰 바탕 + 녹색 선만
           child: Row(children: [
             const LineIcon('search', size: 20),
             const SizedBox(width: 8),
@@ -120,7 +119,7 @@ class MissingPage extends StatelessWidget {
           const SizedBox(height: 4),
           Container(
             padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-            decoration: BoxDecoration(color: const Color(0xFFF6F7F9), borderRadius: BorderRadius.circular(5)),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(5), border: Border.all(color: kBlue)),
             child: const Text('가게 정보가 틀렸다면 그 가게를 누른 뒤 「정보 수정 신고」로 알려 주세요.', style: TextStyle(fontSize: 11.5, color: kSub, height: 1.4)),
           ),
         ]),
@@ -134,14 +133,13 @@ class _Pick extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(kRadius),
+        type: MaterialType.transparency,
         child: InkWell(
           borderRadius: BorderRadius.circular(kRadius),
           onTap: onTap,
           child: Container(
             padding: const EdgeInsets.fromLTRB(13, 14, 12, 12),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(kRadius), border: Border.all(color: kCardLine), boxShadow: kShadow),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(kRadius), border: Border.all(color: kBlue)), // 12-07 대표님: 흰 바탕 + 녹색 선만
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               LineIcon(icon, size: 30),
               const SizedBox(height: 10),
