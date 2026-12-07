@@ -383,6 +383,9 @@ class _TrashPageState extends State<TrashPage> {
     );
   }
 
+  // 입체 그림 (assets/icons/<name>.png), 없으면 선 아이콘
+  Widget _art(String name, double size, Widget fallback) => Image.asset('assets/icons/$name.png', width: size, height: size, errorBuilder: (_, __, ___) => fallback);
+
   // 품목 입체 그림 (assets/icons/trash_g·f·r.png). 그림이 아직 없으면 선 아이콘으로
   Widget kindArt(String k, double size) {
     const line = {'g': 'bin', 'f': 'f', 'r': 'r'};
@@ -547,9 +550,9 @@ class _TrashPageState extends State<TrashPage> {
     final off = info == null || info!.empty ? '구역을 고르면 보여요' : (noDays.isEmpty ? '매일 내놓을 수 있어요' : '매주 ${noDays.map((d) => '$d요일').join(', ')}');
     final bulk = z == null ? '신고하고 내요' : '신고하고 내요 · 방법 보기';
     return Row(children: [
-      card('배출 안 하는 날', off, TrashIcon('calx', size: narrow ? 30 : 34, line: kBlue, fill: const Color(0xFFDEF8E9)), kBlue, const [Color(0xFFF6FDF9), Color(0xFFE7F9EE)], const Color(0xFFDEF8E9), null),
+      card('배출 안 하는 날', off, _art('trash_off', narrow ? 40 : 46, TrashIcon('calx', size: narrow ? 30 : 34, line: kBlue, fill: const Color(0xFFDEF8E9))), kBlue, const [Color(0xFFF6FDF9), Color(0xFFE7F9EE)], const Color(0xFFDEF8E9), null),
       const SizedBox(width: 10),
-      card('대형 폐기물', bulk, TrashIcon('b', size: narrow ? 30 : 34, line: const Color(0xFF1F9D57), fill: const Color(0xFFCDEEDA)), const Color(0xFF1F9D57), const [Color(0xFFF2FBF5), Color(0xFFDDF3E4)], const Color(0xFFCDEEDA), z == null ? null : () => _bulkSheet(z)),
+      card('대형 폐기물', bulk, _art('trash_b', narrow ? 40 : 46, TrashIcon('b', size: narrow ? 30 : 34, line: const Color(0xFF1F9D57), fill: const Color(0xFFCDEEDA))), const Color(0xFF1F9D57), const [Color(0xFFF2FBF5), Color(0xFFDDF3E4)], const Color(0xFFCDEEDA), z == null ? null : () => _bulkSheet(z)),
     ]);
   }
 
