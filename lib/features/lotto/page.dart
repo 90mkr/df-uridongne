@@ -309,6 +309,7 @@ class _LottoPageState extends State<LottoPage> {
         Expanded(
           child: _pickCard(
             icon: Icons.radio_button_checked_rounded,
+            art: 'assets/icons/lotto_ball.png',
             color: kBlue,
             title: '공 굴려 뽑기',
             sub: '추첨기처럼 공이 굴러 나와요',
@@ -319,6 +320,7 @@ class _LottoPageState extends State<LottoPage> {
         Expanded(
           child: _pickCard(
             icon: Icons.casino_outlined,
+            art: 'assets/icons/lotto_make.png',
             color: const Color(0xFFE0A21A),
             title: '번호 만들기',
             sub: '행운 번호 고정 · 싫은 번호 빼고 자동으로',
@@ -328,11 +330,11 @@ class _LottoPageState extends State<LottoPage> {
       ]);
 
   // 3D 카드: 올라오며 기울어 들어오고, 누르면 눌려 내려감 (대표님 12-03: 내용만 있고 안 보임 → 박스 자체를 입체로)
-  Widget _pickCard({required IconData icon, required Color color, required String title, required String sub, required VoidCallback? onTap}) => Pop3D(
+  Widget _pickCard({required IconData icon, required String art, required Color color, required String title, required String sub, required VoidCallback? onTap}) => Pop3D(
         onTap: onTap,
         child: Container(
-          height: 138,
-          padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
+          height: 156,
+          padding: const EdgeInsets.fromLTRB(14, 12, 12, 14),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
             gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Colors.white, Color(0xFFEEF4F0)]),
@@ -343,7 +345,12 @@ class _LottoPageState extends State<LottoPage> {
             ],
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Container(
+            // 12-07 대표님: 색 상자 속 기호는 뭔지 몰라 → 배경 없는 입체 그림 (그림이 없으면 예전 상자)
+            Image.asset(
+              art,
+              width: 62,
+              height: 62,
+              errorBuilder: (_, __, ___) => Container(
               width: 44,
               height: 44,
               alignment: Alignment.center,
@@ -353,6 +360,7 @@ class _LottoPageState extends State<LottoPage> {
                 boxShadow: [BoxShadow(color: color.withValues(alpha: 0.5), blurRadius: 10, offset: const Offset(0, 6))],
               ),
               child: Icon(icon, size: 23, color: Colors.white),
+            ),
             ),
             const Spacer(),
             Text(title, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: kInk, letterSpacing: -0.4)),
