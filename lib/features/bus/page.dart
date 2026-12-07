@@ -533,8 +533,8 @@ class _BusPageState extends State<BusPage> {
         // 세 단계로 맞춰 멈춤: 지도 작게(30%) · 보통(55%) · 크게(80%)
         final hh = box.maxHeight;
         final hiMax = hh - 150 < 140 ? 140.0 : hh - 150;
-        final stops = [hh * 0.30, hh * 0.55, hh * 0.80];
-        final mh = (_mapH ?? stops[1]).clamp(140.0, hiMax);
+        final snaps = [hh * 0.30, hh * 0.55, hh * 0.80];
+        final mh = (_mapH ?? snaps[1]).clamp(140.0, hiMax);
         return Stack(children: [
           AnimatedPositioned(
             duration: _dragging ? Duration.zero : const Duration(milliseconds: 220),
@@ -566,16 +566,16 @@ class _BusPageState extends State<BusPage> {
                   onVerticalDragEnd: (d) => setState(() {
                     _dragging = false;
                     final v = d.primaryVelocity ?? 0;
-                    final cur = _mapH ?? stops[1];
+                    final cur = _mapH ?? snaps[1];
                     if (v.abs() > 500) {
                       // 빠르게 튕기면 그 방향 다음 단계로
-                      _mapH = v > 0 ? stops.firstWhere((x) => x > cur + 1, orElse: () => stops.last) : stops.lastWhere((x) => x < cur - 1, orElse: () => stops.first);
+                      _mapH = v > 0 ? snaps.firstWhere((x) => x > cur + 1, orElse: () => snaps.last) : snaps.lastWhere((x) => x < cur - 1, orElse: () => snaps.first);
                     } else {
-                      _mapH = stops.reduce((a, b) => (a - cur).abs() < (b - cur).abs() ? a : b);
+                      _mapH = snaps.reduce((a, b) => (a - cur).abs() < (b - cur).abs() ? a : b);
                     }
                   }),
                   // 손잡이를 누르면 지도 크게 ↔ 보통
-                  onTap: () => setState(() => _mapH = (mh - stops[2]).abs() < 2 ? stops[1] : stops[2]),
+                  onTap: () => setState(() => _mapH = (mh - snaps[2]).abs() < 2 ? snaps[1] : snaps[2]),
                   child: SizedBox(
                     height: 24,
                     width: double.infinity,
