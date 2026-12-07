@@ -408,6 +408,22 @@ class _LoginState extends State<_Login> {
             }),
             child: Text(join ? '이미 가입했어요 · 로그인' : '처음이에요 · 이메일로 가입', style: const TextStyle(fontSize: 13, color: kSub)),
           ),
+          // 비밀번호 찾기 (12-08 대표님 「로그인 안 됨」): 적은 이메일로 다시 정하는 메일을 보냄
+          if (!join)
+            TextButton(
+              onPressed: busy
+                  ? null
+                  : () async {
+                      final e = email.text.trim();
+                      if (e.isEmpty) return setState(() => error = '위 칸에 가입한 이메일을 먼저 적어 주세요');
+                      final r = await resetPassword(e);
+                      if (!mounted) return;
+                      if (r != null) return setState(() => error = r);
+                      setState(() => error = null);
+                      toast(context, '「$e」로 비밀번호 다시 정하기 메일을 보냈어요. 메일함·스팸함을 확인해 주세요');
+                    },
+              child: const Text('비밀번호를 잊었어요', style: TextStyle(fontSize: 12.5, color: kMute)),
+            ),
           // 약관 동의 (플레이 정책: 글을 올리기 전 약관 동의, 대표님 11-28)
           Wrap(alignment: WrapAlignment.center, children: [
             const Text('로그인·가입하면 ', style: T.tiny),

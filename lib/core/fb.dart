@@ -119,6 +119,19 @@ Future<String?> signInEmail(String email, String pass, {bool join = false, Strin
       }
     }, '로그인을 마치지 못했어요');
 
+// 비밀번호 다시 정하기 메일 (12-08)
+Future<String?> resetPassword(String email) async {
+  if (!await fbReady()) return '지금은 메일을 보낼 수 없어요';
+  try {
+    await fa.FirebaseAuth.instance.sendPasswordResetEmail(email: email);
+    return null;
+  } on fa.FirebaseAuthException catch (e) {
+    return e.code == 'invalid-email' ? '이메일 모양이 맞지 않아요' : '메일을 보내지 못했어요 (${e.code})';
+  } catch (_) {
+    return '메일을 보내지 못했어요';
+  }
+}
+
 // 닉네임 바꾸기 (내 정보)
 Future<String?> setNick(String n) async {
   final u = me;
