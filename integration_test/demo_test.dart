@@ -104,7 +104,7 @@ void main() {
     var rows = find.byWidgetPredicate((w) => w.runtimeType.toString() == '_Row');
     if (rows.evaluate().isEmpty) {
       // 우리 단지에 글이 없으면 전국 소통방에서 이웃 글을 엶
-      await tap(t, find.text('전국'), after: 4000);
+      await tap(t, find.text('전국톡'), after: 4000);
       rows = find.byWidgetPredicate((w) => w.runtimeType.toString() == '_Row');
     }
     if (await tap(t, rows, after: 3500)) {
