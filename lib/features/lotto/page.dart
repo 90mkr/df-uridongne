@@ -333,23 +333,24 @@ class _LottoPageState extends State<LottoPage> {
   Widget _pickCard({required IconData icon, required String art, required Color color, required String title, required String sub, required VoidCallback? onTap}) => Pop3D(
         onTap: onTap,
         child: Container(
-          height: 156,
-          padding: const EdgeInsets.fromLTRB(14, 12, 12, 14),
+          height: 168,
+          padding: const EdgeInsets.fromLTRB(14, 10, 12, 14),
+          // 12-08 대표님: 색 그림자·녹색 바탕 빼고 흰 상자 + 두께감만, 그림을 크게
           decoration: BoxDecoration(
+            color: Colors.white,
             borderRadius: BorderRadius.circular(12),
-            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Colors.white, Color(0xFFEEF4F0)]),
-            border: Border.all(color: Colors.white),
-            boxShadow: [
-              BoxShadow(color: color.withValues(alpha: 0.28), blurRadius: 24, spreadRadius: -4, offset: const Offset(0, 14)),
-              const BoxShadow(color: Color(0x1F000000), blurRadius: 4, offset: Offset(0, 3)),
+            border: Border.all(color: const Color(0xFFDCE3DF)),
+            boxShadow: const [
+              BoxShadow(color: Color(0xFFE6EBE8), offset: Offset(0, 4)), // 아래 두께
+              BoxShadow(color: Color(0x14000000), blurRadius: 10, offset: Offset(0, 6)),
             ],
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             // 12-07 대표님: 색 상자 속 기호는 뭔지 몰라 → 배경 없는 입체 그림 (그림이 없으면 예전 상자)
             Image.asset(
               art,
-              width: 62,
-              height: 62,
+              width: 84,
+              height: 84,
               errorBuilder: (_, __, ___) => Container(
               width: 44,
               height: 44,
