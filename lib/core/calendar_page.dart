@@ -310,17 +310,36 @@ class _CalendarPageState extends State<CalendarPage> {
         height: 62,
         child: Column(children: [
           const SizedBox(height: 5),
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            width: 30,
+          // 12-07 대표님: 기념일은 날짜 뒤에 그림(케이크·반지 등)을 크게 — 달력 보는 재미
+          SizedBox(
+            width: 40,
             height: 30,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: isSel ? kBlue : (isToday ? kSoftGreen : null),
-              boxShadow: isSel ? [BoxShadow(color: kBlue.withValues(alpha: 0.28), blurRadius: 8)] : null,
-            ),
-            child: Text('${d.day}', style: TextStyle(fontSize: 14, fontWeight: isSel || isToday ? FontWeight.w800 : FontWeight.w500, color: numColor, letterSpacing: -0.3)),
+            child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+              if (ann.isNotEmpty && !isSel)
+                Positioned(left: -2, right: -2, top: -7, bottom: -7, child: Image.asset(annivArt(ann.first.kind), fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                width: 30,
+                height: 30,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: isSel ? kBlue : (isToday && ann.isEmpty ? kSoftGreen : null),
+                  boxShadow: isSel ? [BoxShadow(color: kBlue.withValues(alpha: 0.28), blurRadius: 8)] : null,
+                ),
+                child: Text('${d.day}',
+                    style: TextStyle(
+                      fontSize: ann.isNotEmpty && !isSel ? 15 : 14,
+                      fontWeight: isSel || isToday || ann.isNotEmpty ? FontWeight.w800 : FontWeight.w500,
+                      color: numColor,
+                      letterSpacing: -0.3,
+                      // 그림 위에서도 숫자가 읽히게 흰 테두리
+                      shadows: ann.isNotEmpty && !isSel ? const [Shadow(color: Colors.white, blurRadius: 3), Shadow(color: Colors.white, blurRadius: 6)] : null,
+                    )),
+              ),
+              // 고른 날이면 그림을 오른쪽 위 작은 표시로
+              if (ann.isNotEmpty && isSel) Positioned(right: -4, top: -6, child: Image.asset(annivArt(ann.first.kind), width: 18, height: 18)),
+            ]),
           ),
           const SizedBox(height: 3),
           if (labels.isNotEmpty)

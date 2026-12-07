@@ -6,7 +6,7 @@ import '../../core/feature.dart';
 import '../../core/icons.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
-import '../anniv/data.dart' show dday, ddayText;
+import '../anniv/data.dart' show dday, ddayText, annivs, annivsOn, annivArt, loadAnnivs, Anniv;
 import 'data.dart';
 
 const _wd = ['월', '화', '수', '목', '금', '토', '일'];
@@ -291,6 +291,21 @@ class _CalCardState extends State<_CalCard> {
     loadScheds().whenComplete(() {
       if (mounted) setState(() {});
     });
+    // 12-07 대표님: 기념일에서 등록한 것도 이 달력에 그림으로
+    loadAnnivs().whenComplete(() {
+      if (mounted) setState(() {});
+    });
+    annivs.addListener(_re);
+  }
+
+  void _re() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    annivs.removeListener(_re);
+    super.dispose();
   }
 
   Future<void> _add() async {
@@ -322,24 +337,36 @@ class _CalCardState extends State<_CalCard> {
       final date = DateTime(month.year, month.month, d);
       final isToday = date == today, isSel = date == sel;
       final sun = i % 7 == 0, sat = i % 7 == 6;
+      final ann = annivsOn(date);
       cells.add(GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => setState(() => sel = date),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Container(
-            width: 21,
+          SizedBox(
+            width: 26,
             height: 21,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: isToday ? kBlue : (isSel ? const Color(0xFFE9EEEA) : null),
-            ),
-            child: Text('$d',
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: isToday || isSel ? FontWeight.w800 : FontWeight.w500,
-                  color: isToday ? Colors.white : (sun ? const Color(0xFFD9534F) : (sat ? const Color(0xFF3B7BD1) : kInk)),
-                )),
+            child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+              // 12-07 대표님: 기념일은 숫자 뒤에 그림
+              if (ann.isNotEmpty && !isToday) Positioned(left: -1, right: -1, top: -4, bottom: -4, child: Image.asset(annivArt(ann.first.kind), fit: BoxFit.contain)),
+              Container(
+                width: 21,
+                height: 21,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: isToday ? kBlue : (isSel && ann.isEmpty ? const Color(0xFFE9EEEA) : null),
+                  border: isSel && ann.isNotEmpty && !isToday ? Border.all(color: kBlue, width: 1) : null,
+                ),
+                child: Text('$d',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: isToday || isSel || ann.isNotEmpty ? FontWeight.w800 : FontWeight.w500,
+                      color: isToday ? Colors.white : (sun ? const Color(0xFFD9534F) : (sat ? const Color(0xFF3B7BD1) : kInk)),
+                      shadows: ann.isNotEmpty && !isToday ? const [Shadow(color: Colors.white, blurRadius: 2.5), Shadow(color: Colors.white, blurRadius: 5)] : null,
+                    )),
+              ),
+              if (ann.isNotEmpty && isToday) Positioned(right: -5, top: -5, child: Image.asset(annivArt(ann.first.kind), width: 13, height: 13)),
+            ]),
           ),
           Container(width: 4, height: 4, margin: const EdgeInsets.only(top: 1), decoration: BoxDecoration(shape: BoxShape.circle, color: has.contains(d) ? kBlue : Colors.transparent)),
         ]),
@@ -391,6 +418,25 @@ class _CalCardState extends State<_CalCard> {
         ),
       );
 
+  // 그날 기념일 한 줄 (그림 + 이름 + 몇 번째)
+  Widget _annRow(Anniv a) {
+    final n = a.year == null ? null : sel.year - a.year!;
+    final sub = a.kind == '생일' && n != null && n > 0 ? '$n번째 생일' : (n != null && n > 0 ? '$n주년' : a.kind);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 9),
+      child: Row(children: [
+        Image.asset(annivArt(a.kind), width: 28, height: 28),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(a.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: kInk)),
+            Text(sub, maxLines: 1, style: const TextStyle(fontSize: 11, color: Color(0xFFA9740A), fontWeight: FontWeight.w600)),
+          ]),
+        ),
+      ]),
+    );
+  }
+
   // 다가오는 일정 날짜: 내일 / 12월 9일 (화) · 14:00
   String _when(Sched s) {
     final n = s.date.difference(_today()).inDays;
@@ -402,8 +448,10 @@ class _CalCardState extends State<_CalCard> {
   Widget build(BuildContext context) {
     final list = schedOn(sel);
     final today = _today();
+    final dayAnn = annivsOn(sel);
     // 고른 날 다음부터 다가오는 일정 — 오른쪽 칸이 넘치지 않게 그날 일정과 합쳐 4개까지
-    final room = list.length >= 3 ? 0 : (list.isEmpty ? 3 : 4 - list.length - 1);
+    final used = list.length + annivsOn(sel).length; // 기념일 줄도 자리 차지
+    final room = used >= 3 ? 0 : (used == 0 ? 3 : 4 - used - 1);
     final more = room <= 0 ? const <Sched>[] : upcomingScheds(sel.add(const Duration(days: 1))).take(room).toList();
     final n = sel.difference(today).inDays;
     final head = n == 0 ? '오늘' : (n == 1 ? '내일' : '${sel.month}월 ${sel.day}일');
@@ -428,7 +476,7 @@ class _CalCardState extends State<_CalCard> {
               ]),
               const SizedBox(height: 8),
               // 12-05 대표님: 그날 일정이 없으면 늘 비어 보임 → 아래에 다가오는 일정 몇 개
-              if (list.isEmpty && more.isEmpty)
+              if (list.isEmpty && more.isEmpty && dayAnn.isEmpty)
                 Expanded(
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
@@ -440,6 +488,7 @@ class _CalCardState extends State<_CalCard> {
                   ),
                 )
               else ...[
+                for (final a in dayAnn.take(2)) _annRow(a),
                 for (final s in list.take(4)) _row(s, s.time.isEmpty ? '하루 종일' : s.time, true),
                 if (list.length > 4) Text('외 ${list.length - 4}개', style: T.tiny),
                 if (more.isNotEmpty) ...[

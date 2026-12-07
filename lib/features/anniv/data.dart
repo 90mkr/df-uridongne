@@ -131,3 +131,21 @@ Future<void> rescheduleAnnivs() async {
     }
   }
 }
+
+// ── 12-07 대표님: 기념일을 달력 날짜 위에 그림으로 (생일은 케이크, 기념일은 반지, 제사는 그릇, 기타는 별)
+String annivArt(String kind) => switch (kind) {
+      '생일' => 'assets/art/an_cake.png',
+      '기념일' => 'assets/art/an_rings.png',
+      '제사' => 'assets/art/an_bowl.png',
+      _ => 'assets/art/an_star.png',
+    };
+
+/// 그날(양력) 해당하는 기념일들 — 음력은 그해 양력으로 바꿔서 비교
+List<Anniv> annivsOn(DateTime d) => [
+      for (final a in annivs.value)
+        if (() {
+          final s = a.solarOf(d.year);
+          return s != null && s.month == d.month && s.day == d.day;
+        }())
+          a,
+    ];
