@@ -206,7 +206,7 @@ Future<List<Stop>> stopsNear(Complex c) async {
       await grab(c.lat + 0.0108 * math.cos(a), c.lng + 0.0135 * math.sin(a));
     }
   }
-  final list = _sorted(out, c.pos).where((s) => meters(c.pos, s.pos) <= kStopRange).take(10).toList();
+  final list = _sorted(out, c.pos).where((s) => meters(c.pos, s.pos) <= kStopRange).take(20).toList();
   _nearLive[c.id] = list;
   return list;
 }
@@ -458,7 +458,7 @@ Future<List<Stop>> _seoulNear(LatLng p) async {
     if (y == null || lng == null || ars.isEmpty || ars == '0') continue;
     out.add(Stop(id: ars, name: _s(x['stationNm']), no: ars, city: kSeoulCity, pos: LatLng(y, lng)));
   }
-  return _sorted(out, p).take(10).toList();
+  return _sorted(out, p).take(20).toList();
 }
 
 Future<List<Arrival>?> _seoulArrivals(Stop s) async {

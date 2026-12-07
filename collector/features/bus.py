@@ -1,7 +1,7 @@
 """단지 앞 버스 — 단지 둘레 정류장 미리 모으기 (이 파일은 단지 앞 버스 담당 방만 고침)
 
 국토교통부 TAGO 「버스정류소정보」의 좌표 둘레 정류장 조회로, 동네마다 아파트 단지
-(web/data/apt_<동네>.json) 둘레 2km 안 정류장을 가까운 순 10곳까지 모아 둔다.
+(web/data/apt_<동네>.json) 둘레 2km 안 정류장을 가까운 순 20곳까지 모아 둔다.
 정류장은 자주 바뀌지 않으므로 매주 한 번이면 충분. 실시간 도착은 앱이 직접 부른다.
 
     DATA_GO_KR_KEY   공공데이터포털 인증키 (깃허브 비밀)
@@ -29,7 +29,7 @@ OUT = os.path.join(DATA, "bus")
 KST = timezone(timedelta(hours=9))
 NEAR = "https://apis.data.go.kr/1613000/BusSttnInfoInqireService/getCrdntPrxmtSttnList"
 RADIUS = 2000  # 대표님 12-07: 800m → 2km
-MAX_STOPS = 10
+MAX_STOPS = 20  # 대표님 12-07: 10 → 20
 MAX_CALLS = 6000  # 개발 계정 하루 10,000회 — 앱 사용분을 남겨 둔다
 
 calls = 0
