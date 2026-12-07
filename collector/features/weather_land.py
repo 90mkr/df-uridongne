@@ -28,3 +28,22 @@ for k, f in L.items():
         print('땅 그림', k, len(data))
     except Exception as e:
         print('!! 땅 그림 실패', k, e)
+
+# 12-07 밤 대표님: 홈 맨 위 단지 그림(날씨 하늘을 껐을 때) — 낮고 넓은 판 + 제자리에서만 움직이는 영상
+H = {
+    'hero_wide.png': 'hf_20261207_141219_7290bea4-975e-4581-a763-29721497596c.png',
+    'hero_wide.mp4': 'hf_20261207_142940_bf8ae2a6-a932-42ca-b7a5-89e6eeebf58d.mp4',
+}
+hout = 'web/data/weather/hero1207'
+os.makedirs(hout, exist_ok=True)
+for k, f in H.items():
+    p = f'{hout}/{k}'
+    if os.path.exists(p):
+        continue
+    try:
+        req = urllib.request.Request(B + f, headers={'User-Agent': 'Mozilla/5.0'})
+        data = urllib.request.urlopen(req, timeout=120).read()
+        open(p, 'wb').write(data)
+        print('단지 그림', k, len(data))
+    except Exception as e:
+        print('!! 단지 그림 실패', k, e)
