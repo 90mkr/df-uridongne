@@ -82,7 +82,7 @@ class MissingPage extends StatelessWidget {
             child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Expanded(
                 child: _Pick(
-                  icon: 'search',
+                  icon: 'board',
                   title: '이웃이 알려 주기',
                   desc: '자주 가는 가게가 없으면\n이름과 위치만 알려 주세요.',
                   onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MissForm(complex: complex, cat: cat))),
@@ -91,7 +91,7 @@ class MissingPage extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: _Pick(
-                  icon: 'owner',
+                  icon: 'mart',
                   title: '사장님 직접 등록',
                   desc: '영업시간·소개까지\n무료로 올려 드려요.',
                   onTap: () => openOwnerForm(context, complex, cat: cat),
