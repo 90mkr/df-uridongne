@@ -30,6 +30,8 @@ class _BusPageState extends State<BusPage> {
   Set<String> pins = {};
   var sel = 0;
   var loading = true;
+  double? _mapH; // 지도 높이 (손잡이로 조절, null = 기본)
+  bool _dragging = false;
   var mapView = false; // 대표님 12-01: 버스 카드 누르면 정류장 목록(도착 정보)이 먼저, 지도는 「지도로 보기」로 (11-25엔 지도가 먼저였음)
   // 지도 화면: 아래 창에 보일 정류장들의 도착 정보 (정류장마다 따로 30초 새로 고침)
   List<Stop> pair = []; // 가까운 정류장 2곳 (양방향)
@@ -527,10 +529,28 @@ class _BusPageState extends State<BusPage> {
             Expanded(child: map),
           ]);
         }
-        final mh = (box.maxHeight * 0.4).clamp(200.0, 360.0);
+        // 12-07 대표님: 지도가 너무 작음 → 기본을 키우고(화면의 55%), 손잡이를 끌거나 눌러 높이 조절
+        // 세 단계로 맞춰 멈춤: 지도 작게(30%) · 보통(55%) · 크게(80%)
+        final hh = box.maxHeight;
+        final hiMax = hh - 150 < 140 ? 140.0 : hh - 150;
+        final stops = [hh * 0.30, hh * 0.55, hh * 0.80];
+        final mh = (_mapH ?? stops[1]).clamp(140.0, hiMax);
         return Stack(children: [
-          Positioned(left: 0, right: 0, top: 0, height: mh + 20, child: map),
-          Positioned.fill(
+          AnimatedPositioned(
+            duration: _dragging ? Duration.zero : const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            left: 0,
+            right: 0,
+            top: 0,
+            height: mh + 20,
+            child: map,
+          ),
+          AnimatedPositioned(
+            duration: _dragging ? Duration.zero : const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            left: 0,
+            right: 0,
+            bottom: 0,
             top: mh,
             child: Container(
               decoration: const BoxDecoration(
@@ -539,9 +559,32 @@ class _BusPageState extends State<BusPage> {
                 boxShadow: [BoxShadow(color: Color(0x1A124F2B), blurRadius: 14)],
               ),
               child: Column(children: [
-                const SizedBox(height: 8),
-                Container(width: 36, height: 4, decoration: BoxDecoration(color: const Color(0xFFD3DAE5), borderRadius: BorderRadius.circular(2))),
-                Expanded(child: _panel(top: 10)),
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onVerticalDragStart: (_) => setState(() => _dragging = true),
+                  onVerticalDragUpdate: (d) => setState(() => _mapH = (mh + d.delta.dy).clamp(140.0, hiMax)),
+                  onVerticalDragEnd: (d) => setState(() {
+                    _dragging = false;
+                    final v = d.primaryVelocity ?? 0;
+                    final cur = _mapH ?? stops[1];
+                    if (v.abs() > 500) {
+                      // 빠르게 튕기면 그 방향 다음 단계로
+                      _mapH = v > 0 ? stops.firstWhere((x) => x > cur + 1, orElse: () => stops.last) : stops.lastWhere((x) => x < cur - 1, orElse: () => stops.first);
+                    } else {
+                      _mapH = stops.reduce((a, b) => (a - cur).abs() < (b - cur).abs() ? a : b);
+                    }
+                  }),
+                  // 손잡이를 누르면 지도 크게 ↔ 보통
+                  onTap: () => setState(() => _mapH = (mh - stops[2]).abs() < 2 ? stops[1] : stops[2]),
+                  child: SizedBox(
+                    height: 24,
+                    width: double.infinity,
+                    child: Center(
+                      child: Container(width: 40, height: 4, decoration: BoxDecoration(color: const Color(0xFFC5CDD9), borderRadius: BorderRadius.circular(2))),
+                    ),
+                  ),
+                ),
+                Expanded(child: _panel(top: 2)),
               ]),
             ),
           ),
