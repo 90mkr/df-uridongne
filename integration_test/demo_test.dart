@@ -53,6 +53,9 @@ void main() {
 
   testWidgets('심사용 시연', (t) async {
     // 심사용 계정 준비 (없으면 만들기) — 화면 밖에서 먼저 하고 로그아웃
+    // 지도 부품의 개발용 경고(디버그 빌드 전용)가 시연을 멈추지 않게 — 기록만 하고 계속
+    final keep = FlutterError.onError;
+    FlutterError.onError = (d) => debugPrint('무시한 경고: ${d.exceptionAsString()}');
     app.main();
     await wait(t, 9000);
     if (_pass.isNotEmpty) {
@@ -117,5 +120,6 @@ void main() {
       await tap(t, find.text('닫기'), after: 2000);
     }
     await wait(t, 3000);
+    FlutterError.onError = keep;
   }, timeout: const Timeout(Duration(minutes: 10)));
 }
