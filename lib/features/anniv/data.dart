@@ -135,9 +135,10 @@ Future<void> rescheduleAnnivs() async {
 // ── 12-07 대표님: 기념일을 달력 날짜 위에 그림으로 (생일은 케이크, 기념일은 반지, 제사는 그릇, 기타는 별)
 String annivArt(String kind) => switch (kind) {
       '생일' => 'assets/art/an_cake.png',
-      '기념일' => 'assets/art/an_rings.png',
+      '결혼기념일' => 'assets/art/an_rings.png',
       '제사' => 'assets/art/an_bowl.png',
-      _ => 'assets/art/an_star.png',
+      '기념일' => 'assets/art/an_flower.png', // 12-07 대표님: 종류마다 그림 따로 (결혼은 반지, 그 밖의 기념일은 꽃)
+      _ => 'assets/art/an_star.png', // 기타: 달력 그림
     };
 
 /// 그날(양력) 해당하는 기념일들 — 음력은 그해 양력으로 바꿔서 비교

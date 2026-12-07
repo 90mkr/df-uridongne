@@ -230,7 +230,7 @@ class _AnnivPageState extends State<AnnivPage> {
 }
 
 // 종류별 입체 그림 (12-01 힉스필드 한 벌)
-const _kindArt = {'기타': 'star', '생일': 'cake', '제사': 'bowl', '기념일': 'rings'};
+const _kindArt = {'기타': 'star', '생일': 'cake', '결혼기념일': 'rings', '제사': 'bowl', '기념일': 'flower'}; // 12-07: 결혼기념일 빠져 있던 것·기념일 그림 따로
 
 class _Item extends StatelessWidget {
   final Anniv a;
