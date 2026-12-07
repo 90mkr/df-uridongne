@@ -12,7 +12,7 @@ import '../../core/ui.dart';
 import '../registry.dart';
 import 'card.dart';
 import 'data.dart';
-import 'shop_sheet.dart';
+import 'missing_page.dart';
 
 enum Sort { rec, near }
 
@@ -284,7 +284,7 @@ class _ShopListPageState extends State<ShopListPage> {
               const Text('영업시간을 아는 가게만 골라 보여 드려요', style: TextStyle(fontSize: 12, color: kMute)),
             ],
             const SizedBox(height: 16),
-            SizedBox(width: 210, child: Btn('우리 가게 등록하기', icon: 'owner', h: 42, onTap: () => openOwnerForm(context, c, cat: widget.cat?.id))),
+            SizedBox(width: 210, child: Btn('없는 가게 알려 주기', icon: 'search', h: 42, onTap: () => openMissing(context, c, cat: widget.cat?.id))),
           ]),
         ),
       );
@@ -303,6 +303,9 @@ class _ShopListPageState extends State<ShopListPage> {
       controller: listCtl,
       padding: EdgeInsets.fromLTRB(pad, 12, pad, 30 + MediaQuery.of(context).padding.bottom),
       children: [
+        // 12-07 대표님: 안 나오는 가게는 맨 위 한 줄에서 이유 보기·알리기·사장님 등록
+        MissingBar(complex: c, cat: widget.cat?.id),
+        const SizedBox(height: _gap),
         if (car) ...[_gasLink(), const SizedBox(height: _gap)],
         if (list.isEmpty) _empty(),
         // 두 칸씩 같은 높이로 (들쭉날쭉하지 않게)
