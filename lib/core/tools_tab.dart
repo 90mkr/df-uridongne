@@ -25,10 +25,9 @@ class ToolsTab extends StatelessWidget {
   const ToolsTab({super.key});
   @override
   Widget build(BuildContext context) {
-    final list = [...features]..sort((a, b) => a.slot.index != b.slot.index ? a.slot.index.compareTo(b.slot.index) : a.order.compareTo(b.order));
-    // 급할 때 찾는 화장실은 맨 앞 칸 (대표님 11-25: 두 번 안에 닿게)
-    final ti = list.indexWhere((f) => f.id == 'toilet');
-    if (ti > 0) list.insert(0, list.removeAt(ti));
+    // 12-07 대표님: 가나다순 (보이는 이름 기준) — 예전 「화장실 맨 앞」은 이 순서로 바뀜
+    String label(f) => _short[f.id] ?? f.name;
+    final list = [...features]..sort((a, b) => label(a).compareTo(label(b)));
     final top = MediaQuery.of(context).padding.top;
     return Scaffold(
       backgroundColor: Colors.white,
