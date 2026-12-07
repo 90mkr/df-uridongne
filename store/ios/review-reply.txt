@@ -1,0 +1,40 @@
+Hello App Review team,
+
+Thank you for reviewing NeedzKok (니즈콕). Here is the information you requested.
+
+1. Screen recording
+The attached video shows the app from launch: the home screen, several everyday tools (weather, open pharmacies, bus arrivals, subway timetable), the phonebook and tool tabs, signing in, the neighborhood community board including the report and block functions, and the in-app account deletion screen.
+Please note: we do not currently have a physical iPhone available, so this recording was made on the iOS Simulator (latest iOS) running the same build. If a physical-device recording is strictly required, please let us know and we will provide one.
+
+2. Purpose and target audience
+NeedzKok is a free local-life utility app for residents in South Korea. Users pick their apartment complex or neighborhood and choose only the tools they need on their home screen. It brings together everyday local information that is otherwise scattered across many apps and government websites: weather and air quality, pharmacies open now, real-time bus and subway arrivals, cheapest gas stations, EV chargers, parking lots, trash and recycling days, public toilets, local events, school meal menus, a local phonebook, and a community board for neighbors. Target audience: general adult residents in Korea (age 13+ for the community features).
+
+3. How to use the main features
+- On first launch, choose an apartment complex (or allow location). All information tools work without an account.
+- An account is needed only for the community board (posting, commenting, reporting) and for saving personal settings.
+- Demo account (email login: My Info tab > 로그인 > 이메일로 로그인):
+  Email: review@needzkok.com
+  Password: (see the App Review Information notes)
+- Report/block: bottom tab 동네 이야기 (Community) > 전국톡 (Nationwide) > open any post > top-right menu (⋮) > 신고하기 (Report) / 이 이웃 차단하기 (Block). Posts reported multiple times are hidden automatically and reviewed by our team. Blocked users can be unblocked at the bottom of the community screen.
+- Account deletion: My Info tab > scroll down > 회원 탈퇴 (Delete account). The account and its posts are deleted immediately.
+
+4. External services
+- Firebase (Google): authentication, database, storage, push notifications
+- Sign in with Apple, Google Sign-In, Kakao Login
+- Naver Maps SDK (maps)
+- Korean government open data APIs: data.go.kr (bus, pharmacies, toilets, parking, trash), Korea Meteorological Administration (weather), AirKorea (air quality), Opinet / Korea National Oil Corporation (gas prices), Ministry of Environment EV charger data, KRIC and Seoul Metro (subway), NEIS (school meals), KOPIS (events), VWorld (geodata)
+- Kakao Local / Kakao Map links (place search, directions hand-off)
+- YouTube (embedded public videos in pet-care information)
+No AI services and no payment processors are used.
+
+5. Regional differences
+The app is distributed only in South Korea. Features work the same nationwide; the data shown depends on the selected location (e.g. the bus stops and pharmacies near that complex).
+
+6. Regulated industry / third-party material
+Not applicable. All public data is used under the Korean government's open data license (KOGL / data.go.kr terms), with sources credited in the app.
+
+7. In-App Purchase
+None. The app is completely free with no purchases or subscriptions.
+
+Thank you,
+DesignFeel (디자인필)
