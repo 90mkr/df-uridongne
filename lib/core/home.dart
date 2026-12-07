@@ -106,7 +106,7 @@ class _HomeTabState extends State<HomeTab> {
     final top = TodayHero(key: ValueKey('today${tc.id}$gen'), c: tc, bare: true);
     base.removeWhere((b) => b.id == 'today');
     // 12-06 대표님: 맨 위 고정 칸 = 날씨 하늘 띠. 머리 줄은 흰 바탕에 단추만, 단지 이름은 띠 안으로. 「오늘 날씨」 카드는 뺌
-    final band = featureById('weather')?.homeTop(context, tc, place: const SizedBox.shrink(), message: const SizedBox.shrink());
+    final band = isHidden(kWeatherTopId) ? null : featureById('weather')?.homeTop(context, tc, place: const SizedBox.shrink(), message: const SizedBox.shrink());
     if (band != null) base.removeWhere((b) => b.id == 'r:weather');
     if (editing) return Column(children: [_Header(c: c), Expanded(child: _editor(context, base))]);
     final all = arrange(base);

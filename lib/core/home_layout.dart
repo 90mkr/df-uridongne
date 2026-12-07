@@ -71,6 +71,8 @@ Future<void> applyHomeLayout(Map j) async {
 // 11-26 홈 두 단계: 한 줄 카드(r:)도 처음부터 보임 — 대부분 아이콘 줄에 들어가 홈이 길어지지 않음
 // 12-05 대표님: 처음 깔면 열 수 있는 칸은 전부 켜 둠 (끄는 건 쉽고 여는 건 어려움 — 뭐가 있는지 처음부터 보이게)
 const _defaultOff = <String>{}; // 예전: 처음엔 꺼 둘 것 (학교: 아이 학교를 등록하면 저절로 켜짐 · 반려동물: 테마 첫 화면에서 켜거나 우리 아이를 등록하면 켜짐)
+/// 홈 맨 위 날씨 하늘 띠 켜고 끄기 칸 (12-07 대표님) — 순서 목록에는 없고 맨 위 고정
+const kWeatherTopId = 'top:weather';
 bool isHidden(String id) => _hide.contains(id) || (_defaultOff.contains(id) && !_on.contains(id));
 
 // ---- 크게 보기 / 아이콘으로 (11-26) ----
@@ -100,7 +102,7 @@ Future<void> setHomeCardOn(String id) async {
   if (!isHidden(id)) return;
   _setOn(id, true);
   if (id == 'm:pet' && _size[id] == null) _size[id] = 'big'; // 반려 배너는 켜면 큰 카드
-  if (_order.isNotEmpty) {
+  if (_order.isNotEmpty && id != kWeatherTopId) {
     _order.remove(id);
     // 12-06 대표님: 반려동물 배너는 큰 카드들 중 맨 아래로, 나머지는 맨 위 카드 바로 아래 (첫 화면에 보이게)
     _order.insert(id == 'm:pet' ? _afterLastMain() : 1.clamp(0, _order.length), id);
