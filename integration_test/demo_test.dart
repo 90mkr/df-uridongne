@@ -57,7 +57,7 @@ void main() {
     final keep = FlutterError.onError;
     FlutterError.onError = (d) => debugPrint('무시한 경고: ${d.exceptionAsString()}');
     app.main();
-    await wait(t, 9000);
+    await wait(t, 6000);
     if (_pass.isNotEmpty) {
       final e = await signInEmail(_email, _pass);
       if (e != null) await signInEmail(_email, _pass, join: true, nick: '심사용');
@@ -101,7 +101,12 @@ void main() {
 
     // 5) 동네 이야기: 이웃 글 열기 → 메뉴(신고하기·이 이웃 차단하기) 보여 주기
     await tap(t, find.text('동네 이야기'), after: 4000);
-    final rows = find.byWidgetPredicate((w) => w.runtimeType.toString() == '_Row');
+    var rows = find.byWidgetPredicate((w) => w.runtimeType.toString() == '_Row');
+    if (rows.evaluate().isEmpty) {
+      // 우리 단지에 글이 없으면 전국 소통방에서 이웃 글을 엶
+      await tap(t, find.text('전국'), after: 4000);
+      rows = find.byWidgetPredicate((w) => w.runtimeType.toString() == '_Row');
+    }
     if (await tap(t, rows, after: 3500)) {
       if (await tap(t, find.byIcon(Icons.more_vert_rounded), after: 3000)) {
         // 신고하기를 눌러 흐름을 보여 줌 (실제 신고 접수까지)
