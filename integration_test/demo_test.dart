@@ -102,9 +102,10 @@ void main() {
     // 5) 동네 이야기: 이웃 글 열기 → 메뉴(신고하기·이 이웃 차단하기) 보여 주기
     await tap(t, find.text('동네 이야기'), after: 4000);
     var rows = find.byWidgetPredicate((w) => w.runtimeType.toString() == '_Row');
-    if (rows.evaluate().isEmpty) {
-      // 우리 단지에 글이 없으면 전국 소통방에서 이웃 글을 엶
-      await tap(t, find.text('전국톡'), after: 4000);
+    // 우리 단지에 글이 없으면 우리 동네 → 전국톡 순으로 이웃 글을 찾아 엶
+    for (final tab in ['우리 동네', '전국톡']) {
+      if (rows.evaluate().isNotEmpty) break;
+      await tap(t, find.text(tab), after: 5000);
       rows = find.byWidgetPredicate((w) => w.runtimeType.toString() == '_Row');
     }
     if (await tap(t, rows, after: 3500)) {
