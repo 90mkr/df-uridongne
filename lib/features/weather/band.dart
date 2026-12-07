@@ -677,7 +677,7 @@ class _BandPainter extends CustomPainter {
       final iw = W * 1.3, ih = iw / _LandArt.aspect;
       // 아래 흰 번짐 10px은 잘라 냄 — 그림이 띠 밖으로 나가 아래 경계에 회색 선이 생기던 것 (대표님 12-06)
       const cut = 10.0;
-      final dst = Rect.fromLTWH((W - iw) / 2, H - ih + cut, iw, ih - cut);
+      final dst = Rect.fromLTWH(W - iw, H - ih + cut, iw, ih - cut); // 12-07: 아파트가 오른쪽에 모여 있어 오른쪽 기준으로 (잘리지 않게)
       void land(ui.Image img, double a) {
         canvas.drawImageRect(img, Rect.fromLTWH(0, 0, img.width.toDouble(), img.height * (ih - cut) / ih), dst,
             Paint()
