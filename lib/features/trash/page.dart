@@ -228,7 +228,6 @@ class _TrashPageState extends State<TrashPage> {
     final tk = i.kindsOn(tmr);
     final h = kinds.isEmpty ? '' : rangeText(i.hoursOf(kinds.first));
     final hot = kinds.map((k) => kKindShort[k]).join('·');
-    const icon = {'g': 'bin', 'f': 'f', 'r': 'r'};
     String nextLine() {
       if (tk.isNotEmpty) return '내일(${dayChar(tmr)}) ${tk.map((k) => kKindShort[k]).join('·')} 배출';
       final n = i.nextDay(tmr);
@@ -268,15 +267,11 @@ class _TrashPageState extends State<TrashPage> {
             ]),
           ),
           if (kinds.isNotEmpty) ...[
-            const SizedBox(width: 8),
+            const SizedBox(width: 6),
             Padding(
-              padding: const EdgeInsets.only(top: 4),
+              padding: const EdgeInsets.only(top: 2),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                for (final k in kinds)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 2),
-                    child: TrashIcon(icon[k] ?? 'bin', size: kinds.length > 2 ? 26 : 30, line: kBlue, fill: const Color(0xFFDCF9E8)),
-                  ),
+                for (final k in kinds) kindArt(k, kinds.length > 2 ? 34 : 42),
               ]),
             ),
           ] else ...[
@@ -302,94 +297,82 @@ class _TrashPageState extends State<TrashPage> {
   // 가로 7칸은 좁은 폰에서 찌부러지고 시간 글이 잘려 보여서 뒤집음.
   // 시간 글은 「~」에서 두 줄로 나눠 잘림 없이 다 보이게 — 320px 폰까지 맞춤 (기준 360px)
   static const _green = Color(0xFF1FA463);
-  static const _gray = Color(0xFF7A808C);
 
   Widget _table(TrashInfo i) {
     final today = dayChar(DateTime.now());
-    const rowIcon = {'g': 'bin', 'f': 'f', 'r': 'r'};
-    // 12-06 대표님: 품목 왼쪽 빈자리가 너무 넓음 → 요일 칸 좁히고 빈 모서리에 작은 「요일」
-    const dayW = 36.0, rowH = 40.0, side = 8.0;
-
-    Widget timeText(String k) {
-      final t = rangeText(i.hoursOf(k));
-      if (t.isEmpty) return const SizedBox.shrink();
-      final parts = t.split(' ~ ');
-      final lines = parts.length == 2 ? '${parts[0]} ~\n${parts[1]}' : t;
-      return Padding(
-        padding: const EdgeInsets.only(top: 3),
-        child: Text(lines, textAlign: TextAlign.center, softWrap: true, style: const TextStyle(fontSize: 10.5, color: kSub, height: 1.3, letterSpacing: -0.3)),
-      );
-    }
-
-    Widget kindHead(String k) => Column(mainAxisSize: MainAxisSize.min, children: [
-          TrashIcon(rowIcon[k]!, size: 28, line: k == 'r' ? _green : kInk, fill: k == 'r' ? const Color(0xFFDDF3E6) : const Color(0xFFF1F3F6)),
-          const SizedBox(height: 5),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(kKindName[k]!, maxLines: 1, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: -0.4)),
-          ),
-          timeText(k),
-        ]);
+    // 12-07 대표님: 위로 떨렁 붙은 꼬리표·품목마다 적은 시간 줄이 자리만 차지 → 머리 한 줄로 정리
+    // 시간이 모두 같으면 머리 오른쪽에 한 번만, 다르면 품목 이름 밑에 짧게
+    final times = {for (final k in kKinds) k: rangeText(i.hoursOf(k))};
+    final same = times.values.toSet().length == 1;
+    const dayW = 40.0, rowH = 42.0, side = 10.0;
 
     return Container(
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8), border: Border.all(color: kCardLine), boxShadow: kShadow),
       clipBehavior: Clip.antiAlias,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        // 꼬리표
-        Align(
-          alignment: Alignment.centerLeft,
-          child: Container(
-            height: 34,
-            padding: const EdgeInsets.fromLTRB(12, 0, 14, 0),
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(colors: [Color(0xFF17B258), Color(0xFF17904A)]),
-              borderRadius: BorderRadius.only(bottomRight: Radius.circular(8)),
-            ),
-            child: const Row(mainAxisSize: MainAxisSize.min, children: [
-              TrashIcon('cal', size: 18, line: Colors.white, fill: Color(0x33FFFFFF)),
-              SizedBox(width: 6),
-              Text('배출 요일표', maxLines: 1, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.4)),
-            ]),
-          ),
-        ),
-        // 품목 머리 줄
+        // 머리: 제목 + (같으면) 시간
         Padding(
-          padding: const EdgeInsets.fromLTRB(side, 12, side, 10),
-          child: IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const SizedBox(
-              width: dayW,
-              child: Align(alignment: Alignment.bottomCenter, child: Text('요일', style: TextStyle(fontSize: 10.5, color: kMute, letterSpacing: -0.3))),
-            ),
-            for (final k in kKinds) Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 2), child: kindHead(k))),
-          ])),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            const Text('배출 요일표', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: kInk, letterSpacing: -0.5)),
+            const Spacer(),
+            if (same && times.values.first.isNotEmpty) ...[
+              const TrashIcon('time', size: 14, line: kSub, fill: Colors.white),
+              const SizedBox(width: 4),
+              Text(times.values.first, style: const TextStyle(fontSize: 12, color: kSub, letterSpacing: -0.3)),
+            ],
+          ]),
+        ),
+        // 품목 머리: 그림 + 이름 (한 덩어리로 낮게)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(side, 12, side, 6),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            const SizedBox(width: dayW),
+            for (final k in kKinds)
+              Expanded(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  kindArt(k, 36),
+                  const SizedBox(height: 3),
+                  Text(kKindShort[k]!, maxLines: 1, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk, letterSpacing: -0.4)),
+                  if (!same && times[k]!.isNotEmpty)
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(times[k]!, maxLines: 1, style: const TextStyle(fontSize: 10, color: kMute, letterSpacing: -0.3)),
+                    ),
+                ]),
+              ),
+          ]),
         ),
         // 요일 줄
         Padding(
-          padding: const EdgeInsets.fromLTRB(side, 0, side, 8),
+          padding: const EdgeInsets.fromLTRB(side, 0, side, 10),
           child: Column(children: [
             for (final d in _week.split(''))
               Container(
                 height: rowH,
+                margin: const EdgeInsets.only(top: 2),
                 decoration: d == today
-                    ? BoxDecoration(color: const Color(0xFFF1FCF6), borderRadius: BorderRadius.circular(6))
-                    : const BoxDecoration(border: Border(top: BorderSide(color: kLine))),
+                    ? BoxDecoration(color: const Color(0xFFEFF9F3), borderRadius: BorderRadius.circular(6))
+                    : const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFF0F2F5)))),
                 child: Row(children: [
                   SizedBox(
                     width: dayW,
-                    child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Text(d, style: TextStyle(fontSize: 13.5, fontWeight: d == today ? FontWeight.w800 : FontWeight.w500, color: d == today ? kBlue : kInk)),
-                      if (d == today) ...[
-                        const SizedBox(width: 2),
-                        const Text('오늘', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: kBlue, letterSpacing: -0.3)),
-                      ],
+                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Text(d, style: TextStyle(fontSize: 14, fontWeight: d == today ? FontWeight.w800 : FontWeight.w600, color: d == today ? kBlue : (d == '일' ? const Color(0xFFE5484D) : kInk))),
+                      if (d == today) const Text('오늘', style: TextStyle(fontSize: 9, height: 1.1, fontWeight: FontWeight.w700, color: kBlue)),
                     ]),
                   ),
                   for (final k in kKinds)
                     Expanded(
                       child: Center(
                         child: i.daysOf(k).contains(d)
-                            ? TrashIcon(rowIcon[k]!, size: 22, line: d == today ? kBlue : _gray, fill: d == today ? const Color(0xFFDCF9E8) : Colors.white)
-                            : const Text('-', style: TextStyle(color: kMute, fontSize: 13)),
+                            ? Container(
+                                width: 26,
+                                height: 26,
+                                decoration: BoxDecoration(shape: BoxShape.circle, color: d == today ? kBlue : const Color(0xFFE3F4EA)),
+                                child: Icon(Icons.check_rounded, size: 17, color: d == today ? Colors.white : const Color(0xFF1FA463)),
+                              )
+                            : Container(width: 6, height: 6, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFE1E5EA))),
                       ),
                     ),
                 ]),
@@ -397,6 +380,17 @@ class _TrashPageState extends State<TrashPage> {
           ]),
         ),
       ]),
+    );
+  }
+
+  // 품목 입체 그림 (assets/icons/trash_g·f·r.png). 그림이 아직 없으면 선 아이콘으로
+  Widget kindArt(String k, double size) {
+    const line = {'g': 'bin', 'f': 'f', 'r': 'r'};
+    return Image.asset(
+      'assets/icons/trash_$k.png',
+      width: size,
+      height: size,
+      errorBuilder: (_, __, ___) => TrashIcon(line[k] ?? 'bin', size: size * 0.75, line: kBlue, fill: const Color(0xFFDCF9E8)),
     );
   }
 
