@@ -200,6 +200,67 @@ class _WeatherBandState extends State<WeatherBand> with SingleTickerProviderStat
   }
 }
 
+// ---------------- 날씨 화면 맨 위 하늘 (홈 띠와 같은 하늘·땅) ----------------
+// 12-07 대표님: 날씨 화면 위쪽도 홈처럼 시각·날씨·계절 따라 바뀌게
+class SkyScene extends StatefulWidget {
+  final Complex c;
+  final Weather? w;
+  final double height;
+  final Widget Function(BuildContext context, bool lite) builder; // lite = 밝은 하늘(글자 진하게)
+  const SkyScene({super.key, required this.c, required this.w, required this.height, required this.builder});
+  @override
+  State<SkyScene> createState() => _SkySceneState();
+}
+
+class _SkySceneState extends State<SkyScene> with SingleTickerProviderStateMixin {
+  late final Ticker _ticker;
+  final _clock = _Clock();
+  final _sky = _SkyModel();
+  Timer? _minute;
+
+  @override
+  void initState() {
+    super.initState();
+    _apply();
+    _ticker = createTicker((e) => _clock.tick(e))..start();
+    _minute = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (mounted) setState(_apply);
+    });
+  }
+
+  @override
+  void didUpdateWidget(SkyScene old) {
+    super.didUpdateWidget(old);
+    if (old.w != widget.w) _apply();
+  }
+
+  void _apply() {
+    final now = DateTime.now();
+    final sun = sunTimes(widget.c.lat, widget.c.lng, now);
+    _sky.sunrise = sun.$1;
+    _sky.sunset = sun.$2;
+    _sky.setHour(now.hour + now.minute / 60);
+    _sky.setWeather(widget.w);
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    _minute?.cancel();
+    _clock.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: widget.height,
+        child: Stack(children: [
+          Positioned.fill(child: IgnorePointer(child: ClipRect(child: RepaintBoundary(child: CustomPaint(painter: _BandPainter(_sky, _clock)))))),
+          Positioned.fill(child: widget.builder(context, _sky.lite)),
+        ]),
+      );
+}
+
 // ---------------- 해 뜨고 지는 시각 (한국 표준시, 시간 단위 소수) ----------------
 (double, double) sunTimes(double lat, double lng, DateTime d) {
   final n = d.difference(DateTime(d.year, 1, 1)).inDays + 1;

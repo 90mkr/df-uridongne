@@ -9,7 +9,6 @@ import '../../core/data.dart';
 import '../../core/feature.dart';
 import '../../core/icons.dart';
 import '../../core/theme.dart';
-import '../../core/remote.dart';
 import '../../core/ui.dart';
 import 'api.dart';
 import 'band.dart';
@@ -32,7 +31,7 @@ class WeatherFeature extends Feature {
   @override
   int get order => 10;
   @override
-  String get version => '0.6.0';
+  String get version => '0.8.0';
   @override
   bool get ready => true;
   @override
@@ -279,45 +278,52 @@ class _WeatherPageState extends State<_WeatherPage> {
                       ]),
                     ),
             )
-          : Stack(children: [
-              // 하늘 바탕 (아래는 화면 바탕색으로 이음매 없이 이어짐) — 서버 그림으로 바꿀 수 있게 artImage
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                child: IgnorePointer(child: AspectRatio(aspectRatio: 1344 / 690, child: Opacity(opacity: 0.6, child: artImage('assets/art/wx_bg.jpg', fit: BoxFit.cover, alignment: Alignment.topCenter)))), // 12-01: 파란 하늘 대신 입체 애니메이션풍 구름·단지 (배경이라 옅게)
-              ),
-              RefreshIndicator(
+          : RefreshIndicator(
               onRefresh: () => _load(force: true),
               child: ListView(
-                padding: EdgeInsets.fromLTRB(kPad, (math.min(MediaQuery.sizeOf(context).width, 720) * 0.135).clamp(52.0, 100.0), kPad, MediaQuery.of(context).padding.bottom + 24),
+                padding: EdgeInsets.only(bottom: MediaQuery.of(context).padding.bottom + 24),
                 children: [
-                  if (w!.alert != null) ...[_AlertBar(a: w!.alert!), const SizedBox(height: 14)],
-                  _Now(w: w!, c: widget.c),
-                  const SizedBox(height: 16),
-                  // 12-05 대표님: 생활 지수를 위로 — 홈 알림판처럼 한마디 + 지수
-                  _LifeBoard(w: w!),
-                  const SizedBox(height: 12),
-                  if (w!.hours.isNotEmpty) ...[_HoursCard(hours: _withNow(w!)), const SizedBox(height: 12)],
-                  if (w!.dust != null || w!.dustDays.isNotEmpty) ...[_DustCard(d: w!.dust, days: w!.dustDays), const SizedBox(height: 12)],
-                  if (w!.days.length > 1) ...[_DaysCard(days: w!.days, nowTemp: w!.temp), const SizedBox(height: 12)],
-                  // 레이더는 맨 아래 (12-05 대표님)
-                  RadarCard(c: widget.c, wet: _rainSoon(w!)),
-                  const SizedBox(height: 12),
-                  const _AlarmCard(),
-                  const SizedBox(height: 14),
-                  Text(
-                    '${w!.source == '기상청' ? '날씨·특보·생활지수 기상청 · 미세먼지 에어코리아' : '날씨·미세먼지 ${w!.source}'}'
-                    ' · ${_2(w!.at.hour)}:${_2(w!.at.minute)} 받음\n실시간 측정값은 확정 전 자료라 나중에 바뀔 수 있어요.',
-                    style: T.tiny,
+                  // 12-07 대표님: 맨 위 하늘은 홈 띠와 똑같이 (시각·날씨·계절 따라 하늘·단지 그림이 바뀜)
+                  SkyScene(
+                    c: widget.c,
+                    w: w,
+                    height: kWxHeroHeight,
+                    builder: (context, lite) => Padding(
+                      padding: const EdgeInsets.fromLTRB(kPad, 40, kPad, 0),
+                      child: _Now(w: w!, c: widget.c, lite: lite),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: kPad),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      const SizedBox(height: 6),
+                      if (w!.alert != null) ...[_AlertBar(a: w!.alert!), const SizedBox(height: 14)],
+                      // 12-05 대표님: 생활 지수를 위로 — 홈 알림판처럼 한마디 + 지수
+                      _LifeBoard(w: w!),
+                      const SizedBox(height: 12),
+                      if (w!.hours.isNotEmpty) ...[_HoursCard(hours: _withNow(w!)), const SizedBox(height: 12)],
+                      if (w!.dust != null || w!.dustDays.isNotEmpty) ...[_DustCard(d: w!.dust, days: w!.dustDays), const SizedBox(height: 12)],
+                      if (w!.days.length > 1) ...[_DaysCard(days: w!.days, nowTemp: w!.temp), const SizedBox(height: 12)],
+                      // 레이더는 맨 아래 (12-05 대표님)
+                      RadarCard(c: widget.c, wet: _rainSoon(w!)),
+                      const SizedBox(height: 12),
+                      const _AlarmCard(),
+                      const SizedBox(height: 14),
+                      Text(
+                        '${w!.source == '기상청' ? '날씨·특보·생활지수 기상청 · 미세먼지 에어코리아' : '날씨·미세먼지 ${w!.source}'}'
+                        ' · ${_2(w!.at.hour)}:${_2(w!.at.minute)} 받음\n실시간 측정값은 확정 전 자료라 나중에 바뀔 수 있어요.',
+                        style: T.tiny,
+                      ),
+                    ]),
                   ),
                 ],
               ),
             ),
-            ]),
     );
   }
 }
+
+const kWxHeroHeight = 300.0; // 날씨 화면 맨 위 하늘 높이 (글 아래에 단지 그림 자리)
 
 String _2(int v) => v.toString().padLeft(2, '0');
 
@@ -331,7 +337,8 @@ List<Hour> _withNow(Weather w) {
 class _Now extends StatelessWidget {
   final Weather w;
   final Complex c;
-  const _Now({required this.w, required this.c});
+  final bool lite; // 밝은 하늘이면 진한 글자, 밤 하늘이면 흰 글자
+  const _Now({required this.w, required this.c, this.lite = true});
 
   @override
   Widget build(BuildContext context) {
@@ -343,8 +350,14 @@ class _Now extends StatelessWidget {
       if (w.wind != null) ('바람', '${w.wind!.toStringAsFixed(1)}m/s'),
       ('강수', (w.rain1h ?? 0) > 0 ? '${w.rain1h!.toStringAsFixed(w.rain1h! < 1 ? 1 : 0)}mm' : '없음'),
     ];
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('${c.town.isNotEmpty ? '${c.town} · ' : ''}${c.name} 기준', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.tiny),
+    final ink = lite ? kInk : Colors.white;
+    final sub = lite ? kSub : Colors.white.withValues(alpha: 0.82);
+    final line = lite ? kLine : Colors.white.withValues(alpha: 0.3);
+    final shadow = lite ? null : const [Shadow(color: Color(0x2E00304F), blurRadius: 8)];
+    return DefaultTextStyle.merge(
+      style: TextStyle(color: ink, shadows: shadow),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('${c.town.isNotEmpty ? '${c.town} · ' : ''}${c.name} 기준', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.tiny.copyWith(color: sub)),
       const SizedBox(height: 4),
       Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
         Expanded(
@@ -356,20 +369,20 @@ class _Now extends StatelessWidget {
             ])),
             if (w.vsYesterday != null) ...[
               const SizedBox(height: 7),
-              _Yesterday(d: w.vsYesterday!),
+              _Yesterday(d: w.vsYesterday!, lite: lite),
             ],
             const SizedBox(height: 5),
             if (td != null)
-              Text.rich(TextSpan(style: const TextStyle(fontSize: 12.5, color: kSub), children: [
+              Text.rich(TextSpan(style: TextStyle(fontSize: 12.5, color: sub), children: [
                 const TextSpan(text: '최저 '),
-                TextSpan(text: _deg(td.min), style: const TextStyle(fontWeight: FontWeight.w700, color: kInk)),
+                TextSpan(text: _deg(td.min), style: TextStyle(fontWeight: FontWeight.w700, color: ink)),
                 const TextSpan(text: '   최고 '),
-                TextSpan(text: _deg(td.max), style: const TextStyle(fontWeight: FontWeight.w700, color: kInk)),
+                TextSpan(text: _deg(td.max), style: TextStyle(fontWeight: FontWeight.w700, color: ink)),
                 if (td.min != null && td.max != null && td.max! - td.min! >= 10) const TextSpan(text: '   일교차 커요'),
               ])),
           ]),
         ),
-        Transform.translate(offset: const Offset(6, -4), child: SkyIcon(w.sky, size: 108, night: isNightHour(w.at))),
+        // 12-07: 오른쪽 큰 날씨 그림은 뺌 — 하늘 자체가 지금 날씨를 보여 줌
       ]),
       const SizedBox(height: 12),
       // 습도·바람·강수 한 줄 (상자 대신 가는 칸막이)
@@ -377,28 +390,30 @@ class _Now extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         child: Row(children: [
           for (var i = 0; i < stats.length; i++) ...[
-            if (i > 0) Container(width: 1, height: 12, margin: const EdgeInsets.symmetric(horizontal: 12), color: kLine),
-            Text(stats[i].$1, style: const TextStyle(fontSize: 11.5, color: kSub)),
+            if (i > 0) Container(width: 1, height: 12, margin: const EdgeInsets.symmetric(horizontal: 12), color: line),
+            Text(stats[i].$1, style: TextStyle(fontSize: 11.5, color: sub)),
             const SizedBox(width: 5),
             Text(stats[i].$2, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
           ],
         ]),
       ),
-    ]);
+    ]),
+    );
   }
 }
 
 // 「어제보다 5° 낮아요」 — 숫자만 굵게, 낮으면 파랑·높으면 주황
 class _Yesterday extends StatelessWidget {
   final double d;
-  const _Yesterday({required this.d});
+  final bool lite;
+  const _Yesterday({required this.d, this.lite = true});
   @override
   Widget build(BuildContext context) {
     final n = d.round();
-    const cold = Color(0xFF2F7DD1), warm = Color(0xFFE8743B);
-    if (n == 0) return const Text('어제와 비슷해요', style: TextStyle(fontSize: 13.5, color: kSub, letterSpacing: -0.3));
+    final cold = lite ? const Color(0xFF2F7DD1) : const Color(0xFF9CCBFF), warm = lite ? const Color(0xFFE8743B) : const Color(0xFFFFB98A); // 밤 하늘에선 밝은 색
+    if (n == 0) return Text('어제와 비슷해요', style: TextStyle(fontSize: 13.5, color: lite ? kSub : Colors.white70, letterSpacing: -0.3));
     final c = n < 0 ? cold : warm;
-    return Text.rich(TextSpan(style: const TextStyle(fontSize: 13.5, color: kInk, letterSpacing: -0.3), children: [
+    return Text.rich(TextSpan(style: TextStyle(fontSize: 13.5, color: lite ? kInk : Colors.white, letterSpacing: -0.3), children: [
       const TextSpan(text: '어제보다 '),
       TextSpan(text: '${n.abs()}°', style: TextStyle(fontWeight: FontWeight.w800, color: c)),
       TextSpan(text: n < 0 ? ' 낮아요' : ' 높아요', style: TextStyle(fontWeight: FontWeight.w700, color: c)),
