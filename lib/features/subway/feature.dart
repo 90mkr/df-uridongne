@@ -32,7 +32,7 @@ class SubwayFeature extends Feature {
   @override
   int get order => 20;
   @override
-  String get version => '0.7.6';
+  String get version => '0.7.7';
   @override
   bool get ready => true;
 
@@ -428,7 +428,7 @@ class _TableLink extends StatelessWidget {
                 Icon(Icons.schedule_rounded, size: 15, color: kBlue),
                 SizedBox(width: 6),
                 Text('전체 시간표', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: kInk)),
-                Text('  첫차부터 막차까지', style: TextStyle(fontSize: 12, color: kSub)),
+                Text('  지금부터 막차까지', style: TextStyle(fontSize: 12, color: kSub)),
                 Icon(Icons.chevron_right_rounded, size: 16, color: kSub),
               ]),
             ),

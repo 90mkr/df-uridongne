@@ -1,195 +1,179 @@
 // 「전체 시간표」 창 (대표님 12-07: 다음 열차 2~3대만 나와 막차까지 보고 싶음)
-// 네이버식 — 가운데 시(時), 양옆에 방향별 분(分). 지금 시각 줄로 바로 내려가고, 지나간 열차는 흐리게, 다음 열차는 녹색 굵게.
-// 요일(평일·토·일)을 골라 볼 수 있음. 시간표를 받아 둔 역만 (수도권 실시간 역은 곧 올 몇 대뿐이라 제외)
+// 대표님이 보내 주신 네이버 「시간표 도착 정보」 모양 그대로 —
+// 위에 방향 두 칸(고른 쪽 짙게), 아래로 지금부터 막차까지 한 줄씩: 출발 시각 · 이 역 › 종착 · 남은 분
+// 남은 분은 내림(2분 40초 → 2분). 중간에 끝나는 열차(예: 박촌)는 종착 이름을 짙게 보여 줌. 맨 끝 줄에 「막차」
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import 'data.dart';
+import 'feature.dart' show lineColor;
 
-Future<void> openTimetable(BuildContext context, Station s) => showSheet(context, (ctx) => _Sheet(s: s));
+Future<void> openTimetable(BuildContext context, Station s, {String? ud}) => showSheet(context, (ctx) => _Sheet(s: s, ud0: ud));
 
 class _Sheet extends StatefulWidget {
   final Station s;
-  const _Sheet({required this.s});
+  final String? ud0;
+  const _Sheet({required this.s, this.ud0});
   @override
   State<_Sheet> createState() => _SheetState();
 }
 
 class _SheetState extends State<_Sheet> {
-  late String day = Station.dayCode(DateTime.now());
-  final _nowKey = GlobalKey();
+  late String ud = widget.ud0 ?? (widget.s.dirs.isEmpty ? 'U' : widget.s.dirs.first);
+  late DateTime at = DateTime.now();
+  Timer? _tick;
 
   @override
   void initState() {
     super.initState();
-    _jump();
+    // 남은 분이 저절로 줄어들게 (20초마다 다시 셈)
+    _tick = Timer.periodic(const Duration(seconds: 20), (_) => mounted ? setState(() => at = DateTime.now()) : null);
   }
 
-  // 지금 시각 줄이 위쪽에 오게
-  void _jump() => WidgetsBinding.instance.addPostFrameCallback((_) {
-        final c = _nowKey.currentContext;
-        if (c != null) Scrollable.ensureVisible(c, alignment: 0.08, duration: const Duration(milliseconds: 280));
-      });
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  // 지금부터 막차까지 — 새벽 0~3시 열차는 그날 밤 연장(24시 넘김)으로 셈
+  List<Departure> _rest(Station s, String ud, DateTime now) {
+    final list = s.day(Station.dayCode(now.hour < 4 ? now.subtract(const Duration(hours: 4)) : now), ud);
+    final cur = (now.hour < 4 ? now.hour + 24 : now.hour) * 3600 + now.minute * 60 + now.second;
+    final out = <Departure>[];
+    for (final (t, end) in list) {
+      final h0 = int.tryParse(t.substring(0, 2)), mi = int.tryParse(t.substring(2, 4));
+      if (h0 == null || mi == null) continue;
+      final dep = (h0 < 4 ? h0 + 24 : h0) * 3600 + mi * 60;
+      if (dep + 30 < cur) continue; // 그 분 시작 30초까지는 「곧 출발」
+      out.add(Departure(dep <= cur ? 0 : (dep - cur) ~/ 60, t.substring(0, 4), end));
+    }
+    return out;
+  }
+
+  String _left(int m) => m <= 0 ? '곧 출발' : (m < 60 ? '$m분' : '${m ~/ 60}시간 ${m % 60}분');
 
   @override
   Widget build(BuildContext context) {
     final s = widget.s;
-    final now = DateTime.now();
-    final today = Station.dayCode(now);
-    final isToday = day == today;
-    final cur = now.hour * 60 + now.minute;
+    final now = at;
     final dirs = s.dirs;
+    final rows = _rest(s, ud, now);
+    final main = s.dest(ud, now).replaceAll(RegExp(r'행$'), '');
+    String hm(DateTime t) => '${t.hour < 12 ? '오전' : '오후'} ${t.hour % 12 == 0 ? 12 : t.hour % 12}:${t.minute.toString().padLeft(2, '0')}';
 
-    // 시(時)별로 묶기 — 새벽 0~1시 열차는 그날 맨 끝(24·25시)으로
-    int hourOf(String t) {
-      final h = int.tryParse(t.substring(0, 2)) ?? 0;
-      return h < 4 ? h + 24 : h;
-    }
-
-    final by = <String, Map<int, List<String>>>{};
-    final hours = <int>{};
-    for (final ud in dirs) {
-      final m = <int, List<String>>{};
-      for (final (t, _) in s.day(day, ud)) {
-        final h = hourOf(t);
-        (m[h] ??= []).add(t.substring(2, 4));
-        hours.add(h);
-      }
-      by[ud] = m;
-    }
-    final hs = hours.toList()..sort();
-
-    // 오늘이면 방향마다 다음 열차 한 대 (녹색 굵게)
-    final nextT = <String, String>{};
-    if (isToday) {
-      for (final ud in dirs) {
-        final n = s.next(ud, now, n: 1);
-        if (n.isNotEmpty) nextT[ud] = n.first.hhmm;
-      }
-    }
-    final curH = now.hour < 4 ? now.hour + 24 : now.hour;
-    final curAdj = now.hour < 4 ? cur + 1440 : cur;
-    // 지금 줄: 지금 시각 이후 첫 줄 (막차가 지났으면 표시 안 함)
-    final nowRow = isToday ? hs.firstWhere((h) => h >= curH, orElse: () => -1) : -1;
-
-    String names(String ud) => s.towards(ud, now);
-
-    Widget mins(String ud, int h, {required bool left}) {
-      final list = by[ud]?[h] ?? const <String>[];
-      return Wrap(
-        alignment: left ? WrapAlignment.end : WrapAlignment.start,
-        spacing: 8,
-        runSpacing: 2,
-        children: [
-          for (final mm in list)
-            Builder(builder: (_) {
-              final t = h * 60 + (int.tryParse(mm) ?? 0);
-              final past = isToday && t < curAdj;
-              final hh = (h % 24).toString().padLeft(2, '0');
-              final isNext = nextT[ud] == '$hh$mm';
-              return Text(
-                mm,
-                style: TextStyle(
-                  fontSize: 13,
-                  height: 1.45,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                  fontWeight: isNext ? FontWeight.w800 : FontWeight.w500,
-                  color: isNext ? kBlue : (past ? const Color(0xFFC3C7CE) : kInk),
-                ),
-              );
-            }),
-        ],
-      );
-    }
-
-    final two = dirs.length > 1;
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      // 머리: 역 이름 · 노선 · 요일 고르기
+      // 머리: 역 이름 + 노선 · 닫기
       Padding(
-        padding: const EdgeInsets.fromLTRB(kPad, 12, kPad, 10),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text.rich(
-            TextSpan(children: [
-              TextSpan(text: '${s.name}역 ', style: const TextStyle(fontWeight: FontWeight.w800)),
-              const TextSpan(text: '전체 시간표', style: TextStyle(fontWeight: FontWeight.w300)),
-            ]),
-            style: const TextStyle(fontSize: 17, letterSpacing: -0.5, color: kInk),
+        padding: const EdgeInsets.fromLTRB(kPad, 10, 8, 10),
+        child: Row(children: [
+          Expanded(
+            child: Text.rich(
+              TextSpan(children: [
+                TextSpan(text: '${s.name}역 ', style: const TextStyle(fontWeight: FontWeight.w800, color: kInk)),
+                TextSpan(text: s.line, style: TextStyle(fontWeight: FontWeight.w700, color: lineColor(s.line))),
+              ]),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 17, letterSpacing: -0.5),
+            ),
           ),
-          const SizedBox(height: 2),
-          Text('${s.line} · 시간표 기준이라 몇 분 늦어질 수 있어요', style: T.tiny),
-          const SizedBox(height: 10),
-          Row(children: [
-            for (final (code, label) in const [('01', '평일'), ('02', '토요일'), ('03', '일요일·공휴일')])
-              if (code == '01' || s.hasDay(code))
-                Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(5),
-                    onTap: () {
-                      setState(() => day = code);
-                      if (code == today) _jump();
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: day == code ? const Color(0xFFF1FCF6) : Colors.white,
-                        borderRadius: BorderRadius.circular(5),
-                        border: Border.all(color: day == code ? kBlue : kLine),
+          IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded, size: 22, color: kInk)),
+        ]),
+      ),
+      const Divider(height: 1, thickness: 1, color: kLine),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(kPad, 14, kPad, 10),
+        child: Row(children: [
+          const Text('시간표 도착 정보', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: kInk, letterSpacing: -0.3)),
+          const Spacer(),
+          Text('${hm(now)} 기준', style: const TextStyle(fontSize: 12, color: kSub)),
+        ]),
+      ),
+      // 방향 두 칸 — 고른 쪽만 짙게
+      if (dirs.length > 1)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: kPad),
+          child: Container(
+            height: 40,
+            decoration: BoxDecoration(color: const Color(0xFFF1F3F2), borderRadius: BorderRadius.circular(5)),
+            child: Row(children: [
+              for (final d in dirs)
+                Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => setState(() => ud = d),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 160),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(color: d == ud ? const Color(0xFF3A3D42) : Colors.transparent, borderRadius: BorderRadius.circular(5)),
+                      child: Text(
+                        s.towards(d, now),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 13, letterSpacing: -0.3, fontWeight: d == ud ? FontWeight.w800 : FontWeight.w500, color: d == ud ? Colors.white : kSub),
                       ),
-                      child: Text(code == today ? '$label(오늘)' : label, style: TextStyle(fontSize: 12, fontWeight: day == code ? FontWeight.w700 : FontWeight.w500, color: day == code ? kBlue : kSub)),
                     ),
                   ),
                 ),
-          ]),
-        ]),
-      ),
-      // 방향 이름 줄 (고정)
-      Container(
-        padding: const EdgeInsets.symmetric(horizontal: kPad, vertical: 8),
-        decoration: const BoxDecoration(color: Color(0xFFF7F9F8), border: Border(top: BorderSide(color: kLine), bottom: BorderSide(color: kLine))),
-        child: Row(children: [
-          if (two) Expanded(child: Text(names(dirs[0]), textAlign: TextAlign.right, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: kInk))),
-          const SizedBox(width: 44, child: Text('시', textAlign: TextAlign.center, style: TextStyle(fontSize: 11.5, color: kSub))),
-          Expanded(child: Text(names(two ? dirs[1] : dirs[0]), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: kInk))),
-        ]),
-      ),
+            ]),
+          ),
+        )
+      else
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: kPad),
+          child: Text(s.towards(ud, now), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: kInk)),
+        ),
+      const SizedBox(height: 4),
       Flexible(
-        child: hs.isEmpty
-            ? const Padding(padding: EdgeInsets.symmetric(vertical: 40), child: Center(child: Text('이 요일 시간표가 없어요', style: T.small)))
-            : SingleChildScrollView(
-                padding: const EdgeInsets.only(bottom: 20),
-                child: Column(children: [
-                  for (final h in hs)
-                    Container(
-                      key: h == nowRow ? _nowKey : null,
-                      padding: const EdgeInsets.symmetric(horizontal: kPad, vertical: 7),
-                      decoration: BoxDecoration(
-                        color: h == nowRow ? const Color(0xFFF1FCF6) : Colors.white,
-                        border: const Border(bottom: BorderSide(color: Color(0xFFEEF1F0))),
+        child: rows.isEmpty
+            ? const Padding(padding: EdgeInsets.symmetric(vertical: 48), child: Center(child: Text('오늘 열차가 끝났어요', style: T.small)))
+            : ListView.separated(
+                shrinkWrap: true,
+                padding: const EdgeInsets.fromLTRB(kPad, 0, kPad, 16),
+                itemCount: rows.length + 1,
+                separatorBuilder: (_, i) => i >= rows.length - 1 ? const SizedBox.shrink() : const Divider(height: 1, thickness: 1, color: Color(0xFFEEF1F0)),
+                itemBuilder: (_, i) {
+                  if (i == rows.length) {
+                    return const Padding(padding: EdgeInsets.only(top: 14), child: Text('시간표 기준이라 실제 열차는 몇 분 늦어질 수 있어요', textAlign: TextAlign.center, style: T.tiny));
+                  }
+                  final d = rows[i];
+                  final end = d.end.replaceAll(RegExp(r'역$'), '');
+                  final short = end.isNotEmpty && end != main; // 중간에 끝나는 열차
+                  final last = i == rows.length - 1;
+                  return SizedBox(
+                    height: 50,
+                    child: Row(children: [
+                      SizedBox(
+                        width: 50,
+                        child: Text(d.clock, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: kSub, fontFeatures: [FontFeature.tabularFigures()])),
                       ),
-                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        if (two) Expanded(child: mins(dirs[0], h, left: true)),
-                        SizedBox(
-                          width: 44,
-                          child: Text(
-                            (h % 24).toString().padLeft(2, '0'),
-                            textAlign: TextAlign.center,
-                            style: TextStyle(fontSize: 13, height: 1.45, fontWeight: FontWeight.w800, color: h == nowRow ? kBlue : kSub),
-                          ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text.rich(
+                          TextSpan(children: [
+                            TextSpan(text: s.name),
+                            const TextSpan(text: ' › ', style: TextStyle(color: kMute)),
+                            TextSpan(text: end.isEmpty ? main : end, style: TextStyle(fontWeight: short ? FontWeight.w800 : FontWeight.w500, color: kInk)),
+                            if (last) const TextSpan(text: '  막차', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFFE0603A))),
+                          ]),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 13.5, color: kSub, letterSpacing: -0.3),
                         ),
-                        Expanded(child: mins(two ? dirs[1] : dirs[0], h, left: false)),
-                      ]),
-                    ),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: Text([for (final ud in dirs) if (s.day(day, ud).isNotEmpty) '${s.dest(ud, now)} 첫차 ${_hm(s.day(day, ud).first.$1)} · 막차 ${_hm(s.day(day, ud).last.$1)}'].join('\n'), textAlign: TextAlign.center, style: T.tiny),
-                  ),
-                ]),
+                      ),
+                      Text(
+                        _left(d.mins),
+                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, letterSpacing: -0.3, color: i == 0 ? kBlue : const Color(0xFF3F9B6A), fontFeatures: const [FontFeature.tabularFigures()]),
+                      ),
+                    ]),
+                  );
+                },
               ),
       ),
     ]);
   }
 }
-
-String _hm(String t) => '${t.substring(0, 2)}:${t.substring(2, 4)}';
