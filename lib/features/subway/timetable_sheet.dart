@@ -23,15 +23,26 @@ class _Sheet extends StatefulWidget {
 
 class _SheetState extends State<_Sheet> {
   late String ud = widget.ud0 ?? (widget.s.dirs.isEmpty ? 'U' : widget.s.dirs.first);
+  // 12-07 대표님: 새로고침 단추 + 카운트다운 — 목록은 20초마다 저절로 다시 셈(단추 둘레 원이 줄어드는 걸로 남은 초 표시),
+  // 맨 위 다음 열차는 1초마다 「4분 32초」로 줄어듦. 단추를 누르면 바로 다시 셈
+  static const _cycle = 20;
   late DateTime at = DateTime.now();
+  DateTime clock = DateTime.now();
   Timer? _tick;
 
   @override
   void initState() {
     super.initState();
-    // 남은 분이 저절로 줄어들게 (20초마다 다시 셈)
-    _tick = Timer.periodic(const Duration(seconds: 20), (_) => mounted ? setState(() => at = DateTime.now()) : null);
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      setState(() {
+        clock = DateTime.now();
+        if (clock.difference(at).inSeconds >= _cycle) at = clock;
+      });
+    });
   }
+
+  void _refresh() => setState(() => at = clock = DateTime.now());
 
   @override
   void dispose() {
@@ -52,6 +63,18 @@ class _SheetState extends State<_Sheet> {
       out.add(Departure(dep <= cur ? 0 : (dep - cur) ~/ 60, t.substring(0, 4), end));
     }
     return out;
+  }
+
+  // 맨 위 열차: 초까지 「4분 32초」 (1초마다 줄어듦)
+  String _live(Departure d) {
+    final h0 = int.parse(d.hhmm.substring(0, 2)), mi = int.parse(d.hhmm.substring(2, 4));
+    final c = clock;
+    final dep = (h0 < 4 ? h0 + 24 : h0) * 3600 + mi * 60;
+    final cur = (c.hour < 4 ? c.hour + 24 : c.hour) * 3600 + c.minute * 60 + c.second;
+    final sec = dep - cur;
+    if (sec <= 0) return '곧 출발';
+    if (sec >= 3600) return _left(sec ~/ 60);
+    return sec < 60 ? '$sec초' : '${sec ~/ 60}분 ${(sec % 60).toString().padLeft(2, '0')}초';
   }
 
   String _left(int m) => m <= 0 ? '곧 출발' : (m < 60 ? '$m분' : '${m ~/ 60}시간 ${m % 60}분');
@@ -91,6 +114,8 @@ class _SheetState extends State<_Sheet> {
           const Text('시간표 도착 정보', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: kInk, letterSpacing: -0.3)),
           const Spacer(),
           Text('${hm(now)} 기준', style: const TextStyle(fontSize: 12, color: kSub)),
+          const SizedBox(width: 8),
+          _Refresh(left: (_cycle - clock.difference(at).inSeconds).clamp(0, _cycle) / _cycle, onTap: _refresh),
         ]),
       ),
       // 방향 두 칸 — 고른 쪽만 짙게
@@ -166,7 +191,7 @@ class _SheetState extends State<_Sheet> {
                         ),
                       ),
                       Text(
-                        _left(d.mins),
+                        i == 0 ? _live(d) : _left(d.mins),
                         style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, letterSpacing: -0.3, color: i == 0 ? kBlue : const Color(0xFF3F9B6A), fontFeatures: const [FontFeature.tabularFigures()]),
                       ),
                     ]),
@@ -176,4 +201,33 @@ class _SheetState extends State<_Sheet> {
       ),
     ]);
   }
+}
+
+// 새로고침 단추 — 둘레 녹색 원이 다음 자동 갱신까지 남은 시간만큼 줄어듦
+class _Refresh extends StatelessWidget {
+  final double left; // 1 → 0
+  final VoidCallback onTap;
+  const _Refresh({required this.left, required this.onTap});
+  @override
+  Widget build(BuildContext context) => InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: SizedBox(
+          width: 32,
+          height: 32,
+          child: Stack(alignment: Alignment.center, children: [
+            Container(decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kLine))),
+            SizedBox(
+              width: 32,
+              height: 32,
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(end: left),
+                duration: const Duration(milliseconds: 950),
+                builder: (_, v, __) => CircularProgressIndicator(value: v, strokeWidth: 1.4, color: kBlue, backgroundColor: Colors.transparent),
+              ),
+            ),
+            const Icon(Icons.refresh_rounded, size: 17, color: kInk),
+          ]),
+        ),
+      );
 }

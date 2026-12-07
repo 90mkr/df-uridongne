@@ -32,7 +32,7 @@ class SubwayFeature extends Feature {
   @override
   int get order => 20;
   @override
-  String get version => '0.7.7';
+  String get version => '0.7.8';
   @override
   bool get ready => true;
 
