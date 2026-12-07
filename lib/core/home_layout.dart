@@ -34,6 +34,7 @@ Future<void> loadHomeLayout() async {
     if (t != null && t.isNotEmpty) _on = Set<String>.from(jsonDecode(t));
     final z = await prefGet('home.size');
     if (z != null && z.isNotEmpty) _size = Map<String, String>.from(jsonDecode(z));
+    _keepSubwayMap();
     // 12-06 대표님: 반려동물 배너가 맨 위 그림 바로 밑에 붙어 있던 것 → 큰 카드들 중 맨 아래로 (한 번만 옮김)
     if (await prefGet('home.petLow') == null) {
       if (_order.remove('m:pet')) _order.insert(_afterLastMain(), 'm:pet');
@@ -42,6 +43,11 @@ Future<void> loadHomeLayout() async {
     }
   } catch (_) {}
   homeLayoutTick.value++;
+}
+
+// 12-07 대표님: 「지하철 노선도」는 처음엔 꺼 둠 — 예전에 이미 홈을 꾸며 둔 분은 보이던 그대로 둔다
+void _keepSubwayMap() {
+  if (_order.contains('m:subway') && !_hide.contains('m:subway')) _on.add('m:subway');
 }
 
 Future<void> _save() async {
@@ -62,6 +68,7 @@ Future<void> applyHomeLayout(Map j) async {
   _hide = Set<String>.from(j['hide'] ?? const []);
   _on = Set<String>.from(j['on'] ?? const []);
   _size = Map<String, String>.from(j['size'] ?? const {});
+  _keepSubwayMap();
   final keep = homeLayoutSaved;
   homeLayoutSaved = null; // 되살릴 때는 다시 올리지 않음
   await _save();
@@ -70,7 +77,7 @@ Future<void> applyHomeLayout(Map j) async {
 
 // 11-26 홈 두 단계: 한 줄 카드(r:)도 처음부터 보임 — 대부분 아이콘 줄에 들어가 홈이 길어지지 않음
 // 12-05 대표님: 처음 깔면 열 수 있는 칸은 전부 켜 둠 (끄는 건 쉽고 여는 건 어려움 — 뭐가 있는지 처음부터 보이게)
-const _defaultOff = <String>{}; // 예전: 처음엔 꺼 둘 것 (학교: 아이 학교를 등록하면 저절로 켜짐 · 반려동물: 테마 첫 화면에서 켜거나 우리 아이를 등록하면 켜짐)
+const _defaultOff = <String>{'m:subway'}; // 12-07 대표님: 지하철 노선도는 처음엔 안 나오게 (홈 편집에서 켤 수 있음) // 예전: 처음엔 꺼 둘 것 (학교: 아이 학교를 등록하면 저절로 켜짐 · 반려동물: 테마 첫 화면에서 켜거나 우리 아이를 등록하면 켜짐)
 /// 홈 맨 위 날씨 하늘 띠 켜고 끄기 칸 (12-07 대표님) — 순서 목록에는 없고 맨 위 고정
 const kWeatherTopId = 'top:weather';
 bool isHidden(String id) => _hide.contains(id) || (_defaultOff.contains(id) && !_on.contains(id));
@@ -239,14 +246,16 @@ List<HomeBlock> defaultBlocks(BuildContext context, Complex c, {required Widget 
   return out;
 }
 
-// 12-06 대표님: 처음 깔았을 때(또는 「처음대로」) 홈 기본 순서 — 홈 편집에 보이는 이름 기준.
-// 목록에 없는 칸은 「다가오는 기념일」과 「오늘의 반려 생활」 사이에 원래 순서대로 들어감
+// 처음 깔았을 때(또는 「처음대로」) 홈 기본 순서 — 홈 편집에 보이는 이름 기준.
+// 12-07 대표님: 1 버스 · 2 지하철 · 3 문 연 약국 · 4 오늘 배출 · 5 주유소, 나머지는 자주 쓰는 순서 (지하철 노선도는 꺼 둠)
+// 목록에 없는 칸은 「다가오는 기념일」 바로 뒤에 원래 순서대로 들어감 (반려 배너는 큰 카드 맨 아래, 12-06)
 const kDefaultHomeOrder = [
-  '오늘 날씨', '지금 문 연 약국', '단지 앞 버스', '지하철 시간표', '지하철 노선도', '어디로 가세요? 길찾기',
-  '제일 싼 주유소', '내 차 어디 댔지', '주차 어디 하지', '충전소 찾기', '오늘 배출', '주변 행사·축제',
-  '전화번호부', '우리 아이 학교 급식', '달력·일정', '우리 단지 이야기', '다가오는 기념일',
-  '오늘의 반려 생활', '택배 조회 우편번호', '로또 당첨 번호', '알람 맞추기', '오늘 뭐 먹지?',
-  '화장실', '지원금', '재미', // 아이콘 줄
+  '단지 앞 버스', '지하철 시간표', '지금 문 연 약국', '오늘 배출', '제일 싼 주유소',
+  '어디로 가세요? 길찾기', '달력·일정', '우리 단지 이야기', '내 차 어디 댔지', '전화번호부',
+  '우리 아이 학교 급식', '주변 행사·축제', '주차 어디 하지', '충전소 찾기', '다가오는 기념일',
+  '택배 조회 우편번호', '오늘 뭐 먹지?', '로또 당첨 번호', '알람 맞추기', '오늘의 반려 생활',
+  '지하철 노선도', // 처음엔 꺼 둠 — 켜면 여기
+  '가까운 화장실', '지원금·혜택', '재미', // 아이콘 줄
 ];
 
 List<HomeBlock> _byDefaultOrder(List<HomeBlock> base) {
