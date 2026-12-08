@@ -285,6 +285,10 @@ def vworld(addr, kind="road"):
         GEO[addr] = (float(p["y"]), float(p["x"]))
     except Exception:
         GEO[addr] = None
+        # 12-09: 왜 못 찾는지 보이게 — 처음 몇 건은 브이월드 답 그대로 남김
+        if calls["vworld_fail_log"] < 8:
+            calls["vworld_fail_log"] += 1
+            print("  브이월드 못 찾음:", kind, addr[:40], "→", json.dumps(j.get("response", j), ensure_ascii=False)[:200])
     return GEO[addr]
 
 

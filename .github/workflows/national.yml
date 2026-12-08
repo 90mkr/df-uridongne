@@ -20,6 +20,10 @@ on:
         description: '화장실 만들기 (1/0) — 5시간쯤 걸림'
         required: false
         default: '1'
+      vw_hours:
+        description: '브이월드 위치 찾기에 쓸 시간 (기본 3.5)'
+        required: false
+        default: ''
   schedule:
     - cron: '17 18 * * 0'   # 매주 월요일 새벽 3시 17분(한국) 전국 다시
 concurrency: { group: national, cancel-in-progress: false }
@@ -51,6 +55,7 @@ jobs:
           REUSE: ${{ github.event.inputs.reuse }}
           APTS: ${{ github.event.inputs.apts || '1' }}
           TOILETS: ${{ github.event.inputs.toilets || '1' }}
+          VW_HOURS: ${{ github.event.inputs.vw_hours }}
           OUT: /tmp/store
       - name: store 가지에 올리기 (기록 없이 한 장)
         run: |
