@@ -436,29 +436,5 @@ def main():
     print(f"  카카오 호출 {kcalls}번")
 
 
-def fetch_art():
-    """(임시, 12-08) 「공 굴려 뽑기」·「번호 만들기」 입체 그림 시안 받기 — 받은 뒤 앱 그림 폴더로 옮기고 지움"""
-    base = "https://d8j0ntlcm91z4.cloudfront.net/user_3Mh8NDdSOu4pV2ngA5DPAqDOygz/"
-    arts = {
-        "c_ball_a.png": "hf_20261207_153633_91417769-6b9e-40a5-8618-a49d10d1afc5.png",
-        "c_make_a.png": "hf_20261207_153632_00ed825c-d31c-45ae-8415-3bd47b0d6af6.png",
-        "c_ball_b.png": "hf_20261207_153632_acd0f98e-f116-4283-81cc-a1e851e1fafb.png",
-        "c_make_b.png": "hf_20261207_153632_dc8e22f7-8b86-418f-aa9c-3f9b1b6c6966.png",
-    }
-    d = os.path.join(OUT, "art")
-    os.makedirs(d, exist_ok=True)
-    for name, f in arts.items():
-        try:
-            with urllib.request.urlopen(base + f, timeout=30) as r:
-                open(os.path.join(d, name), "wb").write(r.read())
-            print("[그림]", name)
-        except Exception as e:
-            print("[그림] 실패", name, e)
-
-
 if __name__ == "__main__":
-    try:
-        fetch_art()
-    except Exception as e:
-        print("[그림] 건너뜀", e)
     main()
