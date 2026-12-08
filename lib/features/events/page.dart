@@ -1,5 +1,5 @@
 // 주변 행사·축제 화면 (행사 담당: 본부, 대표님 요청 11-24)
-// 첫 화면은 지도: 행사 위치에 작은 표시, 겹치면 숫자 묶음(누르면 확대). 위쪽 거르기(언제·종류·거리) · 「목록」 단추
+// 첫 화면은 목록(12-09), 「지도로 보기」 지도: 행사 위치에 작은 표시, 겹치면 숫자 묶음(누르면 확대). 위쪽 거르기(언제·종류·거리) · 「목록」 단추
 // 행사를 누르면 바텀시트: 사진 · 기간 · 시간 · 장소 · 요금 · 설명 · 길안내 · 공유 · 일정에 담기 · 행사장 근처 콕플 맛집 3곳
 import 'dart:convert';
 import 'dart:math' as math;
@@ -35,7 +35,7 @@ class EventsPage extends StatefulWidget {
 class _EventsPageState extends State<EventsPage> {
   final ctl = DnMapCtl();
   List<Ev> all = [];
-  bool loading = true, listView = false;
+  bool loading = true, listView = true; // 12-09 대표님: 누르면 목록 먼저, 「지도로 보기」로 지도
   EvWhen? when; // null = 전체 기간
   String? kind; // null = 전체
   double km = 30;
