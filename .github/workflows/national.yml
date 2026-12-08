@@ -26,6 +26,7 @@ on:
         default: ''
   schedule:
     - cron: '17 18 * * 0'   # 매주 월요일 새벽 3시 17분(한국) 전국 다시
+    - cron: '47 19 * * *'   # 12-09 대표님 허락: 매일 새벽 4시 47분 화장실 위치만 이어서 찾기 (브이월드 하루 한도를 나눠 씀)
 concurrency: { group: national, cancel-in-progress: false }
 permissions: { contents: write }
 jobs:
@@ -52,8 +53,8 @@ jobs:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
           VWORLD_KEY: ${{ secrets.VWORLD_KEY }}
           SIDO: ${{ github.event.inputs.sido }}
-          REUSE: ${{ github.event.inputs.reuse }}
-          APTS: ${{ github.event.inputs.apts || '1' }}
+          REUSE: ${{ github.event.inputs.reuse || (github.event.schedule == '47 19 * * *' && '1') || '' }}
+          APTS: ${{ github.event.inputs.apts || (github.event.schedule == '47 19 * * *' && '0') || '1' }}
           TOILETS: ${{ github.event.inputs.toilets || '1' }}
           VW_HOURS: ${{ github.event.inputs.vw_hours }}
           DF_GEO_RELAY: https://designfeel.kr/wp-json/df-geo/v1/batch   # 디자인필 서버(한국)의 「DF 위치 중계」 (브이월드가 해외 접속을 끊어서, 12-09)
