@@ -27,6 +27,7 @@ class LottoPage extends StatefulWidget {
 }
 
 class _LottoPageState extends State<LottoPage> {
+  double winMapH = 190; // 1등 나온 집 지도 높이 — 아래 손잡이로 끌어 늘림 (12-09)
   Draws? draws;
   AreaLotto? area;
   List<MyTicket> mine = [];
@@ -443,7 +444,7 @@ class _LottoPageState extends State<LottoPage> {
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(6),
                 child: SizedBox(
-                  height: 190,
+                  height: winMapH,
                   child: Stack(children: [
                     IgnorePointer(
                       child: DongneMap(center: c.pos, zoom: 13, pinFill: kSoftYellow, icon: 'lotto', points: [for (final s in near.take(80)) _point(s.$1)]),
@@ -465,7 +466,19 @@ class _LottoPageState extends State<LottoPage> {
                 ),
               ),
             ),
-            const SizedBox(height: 12),
+            // 지도 크기 손잡이 — 아래로 끌면 지도가 커지고 위로 끌면 줄어듦, 누르면 크게/작게
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onVerticalDragUpdate: (d) => setState(() => winMapH = (winMapH + d.delta.dy).clamp(190.0, MediaQuery.of(context).size.height * 0.7)),
+              onTap: () => setState(() => winMapH = winMapH > 200 ? 190 : MediaQuery.of(context).size.height * 0.6),
+              child: SizedBox(
+                height: 22,
+                child: Center(
+                  child: Container(width: 38, height: 4, decoration: BoxDecoration(color: const Color(0xFFCDD3D0), borderRadius: BorderRadius.circular(2))),
+                ),
+              ),
+            ),
+            const SizedBox(height: 2),
             Row(children: [
               _sortPill('많이 나온 순', byCount, () => setState(() => byCount = true)),
               const SizedBox(width: 8),
