@@ -11,6 +11,7 @@ import '../../core/feature.dart';
 import '../../core/icons.dart';
 import '../../core/map.dart';
 import '../../core/nav.dart';
+import '../../core/remote.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import 'data.dart';
@@ -94,14 +95,8 @@ class _ToiletPageState extends State<ToiletPage> {
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
-    return DetailPage(
-      title: '가까운 공중화장실',
-      icon: 'toilet',
-      actions: [
-        if (list.isNotEmpty)
-          TextButton(onPressed: () => setState(() => map = !map), child: Text(map ? '목록으로' : '지도로 보기', style: const TextStyle(fontWeight: FontWeight.w700))),
-      ],
-      body: loading
+    final Widget body;
+    body = loading
           ? const Center(child: Column(mainAxisSize: MainAxisSize.min, children: [CircularProgressIndicator(strokeWidth: 2.4), SizedBox(height: 14), Text('가까운 공중화장실을 찾고 있어요', style: T.small)]))
           : list.isEmpty
               ? _empty()
@@ -133,7 +128,16 @@ class _ToiletPageState extends State<ToiletPage> {
                       ],
                       const SizedBox(height: 16),
                       const Text('공공데이터(행정안전부 공중화장실정보) 기준이라 개방 시간은 현장 사정에 따라 다를 수 있어요.', style: T.tiny),
-                    ]),
+                    ]);
+    // 12-09 대표님: 버스 화면처럼 머리에 동화풍 그림 (공원 공중화장실)
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: Column(children: [
+        _ToiletHeader(
+          trailing: list.isEmpty ? null : _GlassBtn(map ? '목록으로 보기' : '지도로 보기', map ? Icons.view_list_outlined : Icons.map_outlined, () => setState(() => map = !map)),
+        ),
+        Expanded(child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: body))),
+      ]),
     );
   }
 
@@ -301,3 +305,67 @@ Future<void> showToilet(BuildContext context, Toilet t, double m) => showSheet(c
         ]),
       );
     });
+
+// 머리 줄 + 동화풍 그림 (버스 화면 BusHeader 와 같은 모양, 화장실 폴더 안에 따로)
+class _ToiletHeader extends StatelessWidget {
+  final Widget? trailing;
+  const _ToiletHeader({this.trailing});
+  @override
+  Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
+    return SizedBox(
+      height: top + (trailing != null ? 150 : 118),
+      child: Stack(children: [
+        Positioned.fill(child: IgnorePointer(child: Opacity(opacity: 0.85, child: artImage('assets/art/toilet_head.jpg', fit: BoxFit.cover, alignment: Alignment.bottomRight)))),
+        const Positioned.fill(
+          child: IgnorePointer(
+            child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xF2FFFFFF), Color(0x99FFFFFF), Color(0x00FFFFFF)], stops: [0, 0.32, 0.55]))),
+          ),
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          top: top + 6,
+          child: Row(children: [
+            IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: Icon(Icons.arrow_back_rounded, size: 24, color: kInk)),
+            const LineIcon('toilet', size: 30),
+            const SizedBox(width: 8),
+            Flexible(child: Text('가까운 공중화장실', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.6, color: kInk))),
+          ]),
+        ),
+        // 12-09 대표님: 밖에서 급할 때 찾는 화면이라는 한 줄
+        Positioned(
+          left: 56,
+          top: top + 50,
+          child: Text('밖에서 급할 때, 가장 가까운 곳부터', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, letterSpacing: -0.3, color: kSub)),
+        ),
+        if (trailing != null) Positioned(left: 56, top: top + 82, child: trailing!),
+      ]),
+    );
+  }
+}
+
+class _GlassBtn extends StatelessWidget {
+  final String text;
+  final IconData icon;
+  final VoidCallback onTap;
+  const _GlassBtn(this.text, this.icon, this.onTap);
+  @override
+  Widget build(BuildContext context) => Material(
+        color: const Color(0xF2FFFFFF),
+        borderRadius: BorderRadius.circular(9),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(9),
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(11, 6, 14, 6),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(9), border: Border.all(color: kLine)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(icon, size: 16, color: kBlue),
+              const SizedBox(width: 6),
+              Text(text, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk)),
+            ]),
+          ),
+        ),
+      );
+}
