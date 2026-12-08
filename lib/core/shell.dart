@@ -7,7 +7,7 @@ import 'package:quick_actions/quick_actions.dart';
 
 import '../features/registry.dart';
 import '../features/bus/go_page.dart' show GoPage;
-import '../features/parking/car.dart' show parkHere;
+import '../features/parking/car.dart' show parkHere, loadCar;
 import '../features/parking/data.dart' show lotsNear;
 import 'complex_pick.dart';
 import 'data.dart';
@@ -125,9 +125,18 @@ class _ShellState extends State<Shell> {
       return;
     }
     // 바로가기 위젯 「내 차」 → 앱 「여기 세웠어요」 창 바로 (대표님 12-05)
+    // 12-09 대표님: 이미 세워 둔 차가 있으면 다시 「여기 세웠어요」가 아니라 세운 곳(찾아가기) 화면을 보여 줌
     if (id == 'car') {
-      lotsNear(c.pos, km: 2).then((lots) {
-        if (mounted) parkHere(context, lots);
+      loadCar().then((saved) {
+        if (!mounted) return;
+        final mc = featureById('mycar');
+        if (saved != null && mc != null) {
+          nav.push(MaterialPageRoute(builder: (ctx) => featurePage(ctx, mc.id, c, mc.page)));
+          return;
+        }
+        lotsNear(c.pos, km: 2).then((lots) {
+          if (mounted) parkHere(context, lots);
+        });
       });
       return;
     }
@@ -150,7 +159,7 @@ class _ShellState extends State<Shell> {
         ShortcutItem(type: 'go', localizedTitle: '어디 가세요? 길찾기'),
         ShortcutItem(type: 'bus', localizedTitle: '단지 앞 버스'),
         ShortcutItem(type: 'subway', localizedTitle: '지하철 도착'),
-        ShortcutItem(type: 'car', localizedTitle: '내 차 여기 세웠어요'),
+        ShortcutItem(type: 'car', localizedTitle: '내 차'),
         ShortcutItem(type: 'toilet', localizedTitle: '공중화장실 찾기'), // 12-09 대표님: 자료가 채워지니 다시 넣음
       ]);
     } catch (_) {}
