@@ -181,7 +181,7 @@ class _ChargerPageState extends State<ChargerPage> {
     final full = MediaQuery.of(context).size.width;
     final w = full.clamp(0, 720).toDouble();
     final narrow = w < 380;
-    final h = top + 236.0; // 12-02 대표님: 위가 압착 → 메인처럼 여유 있게, 그림이 보이도록
+    final h = top + 274.0; // 12-09 대표님: 고르기 단추를 내려 그림(차 앞) 자리 확보 · 12-02 대표님: 위가 압착 → 메인처럼 여유 있게, 그림이 보이도록
     final side = (full - w) / 2; // 넓은 화면: 글자·단추는 가운데 720 안에
     return SizedBox(
       height: h,
@@ -194,14 +194,14 @@ class _ChargerPageState extends State<ChargerPage> {
         Positioned(
           right: 0,
           top: 0,
-          bottom: 0,
+          bottom: 30,
           width: (full * 0.78).clamp(0.0, 820.0),
           child: IgnorePointer(
             child: ShaderMask(
               shaderCallback: (r) => const LinearGradient(colors: [Color(0x00FFFFFF), Color(0xCCFFFFFF), Colors.white], stops: [0, 0.38, 1]).createShader(r),
               blendMode: BlendMode.dstIn,
               child: ShaderMask(
-                shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white, Colors.white, Color(0x00FFFFFF)], stops: [0, 0.72, 1]).createShader(r),
+                shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white, Colors.white, Color(0x00FFFFFF)], stops: [0, 0.84, 1]).createShader(r),
                 blendMode: BlendMode.dstIn,
                 child: artImage('assets/art/ev_head.jpg', fit: BoxFit.cover, alignment: Alignment.centerRight, filterQuality: FilterQuality.medium),
               ),
@@ -233,7 +233,7 @@ class _ChargerPageState extends State<ChargerPage> {
         Positioned(
           left: side,
           right: side,
-          top: top + 158,
+          top: top + 196,
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: kPad),
@@ -251,7 +251,7 @@ class _ChargerPageState extends State<ChargerPage> {
         Positioned(
           left: side + kPad,
           right: side + kPad,
-          top: top + 202,
+          top: top + 240,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () => showMyCar(context),
