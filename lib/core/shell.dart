@@ -151,6 +151,7 @@ class _ShellState extends State<Shell> {
         ShortcutItem(type: 'bus', localizedTitle: '단지 앞 버스'),
         ShortcutItem(type: 'subway', localizedTitle: '지하철 도착'),
         ShortcutItem(type: 'car', localizedTitle: '내 차 여기 세웠어요'),
+        ShortcutItem(type: 'toilet', localizedTitle: '공중화장실 찾기'), // 12-09 대표님: 자료가 채워지니 다시 넣음
       ]);
     } catch (_) {}
   }
