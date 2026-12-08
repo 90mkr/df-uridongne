@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/data.dart';
 import '../../core/icons.dart';
+import '../../core/remote.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import 'data.dart';
@@ -70,23 +71,77 @@ class _BenefitPageState extends State<BenefitPage> {
     final gu = guName(widget.c);
     return Scaffold(
       backgroundColor: kBg,
-      appBar: AppBar(
-        backgroundColor: kBg,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        titleSpacing: 0,
-        title: const Text('우리 동네 지원금·혜택', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, letterSpacing: -0.4)),
-      ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: set == null
-              ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
-              : set!.empty
-                  ? _emptyAll()
-                  : _body(gu),
+      body: Column(children: [
+        _head(gu),
+        Expanded(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: set == null
+                  ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
+                  : set!.empty
+                      ? _emptyAll()
+                      : _body(gu),
+            ),
+          ),
         ),
-      ),
+      ]),
+    );
+  }
+
+  // 12-09 대표님: 버스·화장실처럼 위에 동화풍 그림 (복지관·주민센터) + 제목 + 우리 구 혜택 수
+  Widget _head(String gu) {
+    final top = MediaQuery.paddingOf(context).top;
+    final full = MediaQuery.sizeOf(context).width;
+    final side = (full - full.clamp(0, 720).toDouble()) / 2;
+    final sido = sidoName(widget.c);
+    final ready = set != null && !set!.empty;
+    return SizedBox(
+      height: top + 150,
+      child: Stack(children: [
+        Positioned(
+          right: 0,
+          top: 0,
+          bottom: 0,
+          width: (full * 0.8).clamp(0.0, 820.0),
+          child: IgnorePointer(
+            child: ShaderMask(
+              shaderCallback: (r) => const LinearGradient(colors: [Color(0x00FFFFFF), Color(0xCCFFFFFF), Colors.white], stops: [0, 0.4, 1]).createShader(r),
+              blendMode: BlendMode.dstIn,
+              child: ShaderMask(
+                shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white, Colors.white, Color(0x00FFFFFF)], stops: [0, 0.8, 1]).createShader(r),
+                blendMode: BlendMode.dstIn,
+                child: Opacity(opacity: 0.9, child: artImage('assets/art/benefit_head.jpg', fit: BoxFit.cover, alignment: Alignment.bottomRight)),
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          left: side,
+          right: side,
+          top: top + 6,
+          child: Row(children: [
+            IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded, size: 24, color: kInk)),
+            const Flexible(
+              child: Text('우리 동네 지원금·혜택', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.6, color: kInk)),
+            ),
+          ]),
+        ),
+        if (ready)
+          Positioned(
+            left: side + kPad,
+            top: top + 72,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('$sido $gu에서 받을 수 있는', style: T.small),
+              const SizedBox(height: 2),
+              Text.rich(TextSpan(children: [
+                const TextSpan(text: '혜택 ', style: TextStyle(fontWeight: FontWeight.w300)),
+                TextSpan(text: '${_count('gu') + _count('sido') + _count('nat')}', style: const TextStyle(fontWeight: FontWeight.w800, color: kBlue)),
+                const TextSpan(text: '가지', style: TextStyle(fontWeight: FontWeight.w800)),
+              ]), style: const TextStyle(fontSize: 22, letterSpacing: -0.6, height: 1.2, color: kInk)),
+            ]),
+          ),
+      ]),
     );
   }
 
@@ -107,23 +162,7 @@ class _BenefitPageState extends State<BenefitPage> {
       ('nat', '전국'),
       ('youth', '청년정책'),
     ];
-    return ListView(padding: const EdgeInsets.fromLTRB(kPad, 6, kPad, 34), children: [
-      // ── 머리: 우리 구 혜택 수
-      Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('$sido $gu에서 받을 수 있는', style: T.small),
-            const SizedBox(height: 2),
-            Text.rich(TextSpan(children: [
-              const TextSpan(text: '혜택 ', style: TextStyle(fontWeight: FontWeight.w300)),
-              TextSpan(text: '${_count('gu') + _count('sido') + _count('nat')}', style: const TextStyle(fontWeight: FontWeight.w800, color: kBlue)),
-              const TextSpan(text: '가지', style: TextStyle(fontWeight: FontWeight.w800)),
-            ]), style: const TextStyle(fontSize: 22, letterSpacing: -0.6, height: 1.2)),
-          ]),
-        ),
-        const LineIcon('public', size: 44),
-      ]),
-      const SizedBox(height: 14),
+    return ListView(padding: const EdgeInsets.fromLTRB(kPad, 8, kPad, 34), children: [
       _meBar(),
       const SizedBox(height: 14),
       // ── 칸
