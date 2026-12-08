@@ -464,7 +464,7 @@ class _HereMock extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Stack(children: [
         Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          _top('가까운 화장실'),
+          _top('가까운 공중화장실'),
           Padding(
             padding: const EdgeInsets.all(10),
             child: Column(children: [

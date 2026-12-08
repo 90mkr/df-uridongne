@@ -21,7 +21,7 @@ class ToiletFeature extends Feature {
   @override
   String get id => 'toilet';
   @override
-  String get name => '가까운 화장실';
+  String get name => '가까운 공중화장실';
   @override
   String get icon => 'toilet';
   @override
@@ -95,14 +95,14 @@ class _ToiletPageState extends State<ToiletPage> {
   Widget build(BuildContext context) {
     final now = DateTime.now();
     return DetailPage(
-      title: '가까운 화장실',
+      title: '가까운 공중화장실',
       icon: 'toilet',
       actions: [
         if (list.isNotEmpty)
           TextButton(onPressed: () => setState(() => map = !map), child: Text(map ? '목록으로' : '지도로 보기', style: const TextStyle(fontWeight: FontWeight.w700))),
       ],
       body: loading
-          ? const Center(child: Column(mainAxisSize: MainAxisSize.min, children: [CircularProgressIndicator(strokeWidth: 2.4), SizedBox(height: 14), Text('가까운 화장실을 찾고 있어요', style: T.small)]))
+          ? const Center(child: Column(mainAxisSize: MainAxisSize.min, children: [CircularProgressIndicator(strokeWidth: 2.4), SizedBox(height: 14), Text('가까운 공중화장실을 찾고 있어요', style: T.small)]))
           : list.isEmpty
               ? _empty()
               : map
@@ -189,7 +189,7 @@ class _Hero extends StatelessWidget {
       child: InkWell(
         onTap: () => showToilet(context, t, m),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [const Text('가장 가까운 화장실', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: kBlue)), const Spacer(), _openPill(t, now)]),
+          Row(children: [const Text('가장 가까운 공중화장실', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: kBlue)), const Spacer(), _openPill(t, now)]),
           const SizedBox(height: 8),
           Text(t.name, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.6, height: 1.2)),
           const SizedBox(height: 8),
