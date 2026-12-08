@@ -1,0 +1,43 @@
+// 실시간 교통 (이 폴더는 실시간 교통 방만 고침)
+// 12-09 대표님: 막히는 길(원활·서행·정체 색 도로) + 교통 CCTV + 이웃 제보를 지도 하나에.
+// 지금은 화면 틀만 — 자료 연결(국가교통정보센터·도시교통정보센터 CCTV, 제보 저장)은 다음 단계.
+import 'package:flutter/material.dart';
+
+import '../../core/data.dart';
+import '../../core/feature.dart';
+import '../../core/theme.dart';
+import 'data.dart';
+import 'page.dart';
+
+class TrafficFeature extends Feature {
+  @override
+  String get id => 'traffic';
+  @override
+  String get name => '실시간 교통';
+  @override
+  String get icon => 'traffic';
+  @override
+  Slot get slot => Slot.tool;
+  @override
+  int get order => 12;
+  @override
+  String get version => '0.1.0';
+  @override
+  bool get ready => true;
+  @override
+  Color get tint => kSoftYellow;
+
+  @override
+  Widget page(BuildContext context, Complex c) => TrafficPage(complex: c);
+
+  @override
+  Future<List<MapPoint>> mapPoints(Complex c) async {
+    loadSampleReports(c.pos);
+    return [
+      for (final k in sampleCctv(c.pos))
+        MapPoint(id: 'cctv_${k.id}', name: k.name, sub: '교통 CCTV · ${k.road}', pos: k.pos, icon: 'cctv', onTap: (ctx) => showCctv(ctx, k, c)),
+      for (final r in reports.value)
+        MapPoint(id: 'rep_${r.id}', name: '${r.type.word} · ${r.text}', sub: '이웃 제보 · ${agoText(r.at)}', pos: r.pos, icon: 'report', onTap: (ctx) => showReport(ctx, r, c)),
+    ];
+  }
+}

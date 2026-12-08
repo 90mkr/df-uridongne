@@ -73,6 +73,10 @@ const Map<String, String> kIconBody = {
   'search': '<circle cx="21" cy="21" r="12"/><path d="M30 30l10 10"/>',
   'phone': '<path d="M15 8l5 9-3.5 3c2 4.5 6 8.5 10.5 10.5l3-3.5 9 5-2 6c-14 1-27-12-26-26z" fill="F"/><path d="M15 8l5 9-3.5 3c2 4.5 6 8.5 10.5 10.5l3-3.5 9 5-2 6c-14 1-27-12-26-26z"/>',
   'event': '<path d="M12 41V9"/><path d="M12 10c6-3 10 3 16 0s8-1 10 1v14c-2-2-4-3-10 0s-10-3-16 0z" fill="F"/><path d="M33 31l1.5 3 3 .5-2.2 2 .6 3.1-2.9-1.5-2.9 1.5.6-3.1-2.2-2 3-.5z"/>',
+  // 실시간 교통 (12-09): 신호등 + 길
+  'traffic': '<rect x="17" y="6" width="14" height="27" rx="3" fill="F"/><rect x="17" y="6" width="14" height="27" rx="3"/><circle cx="24" cy="12.5" r="2.6"/><circle cx="24" cy="19.5" r="2.6"/><circle cx="24" cy="26.5" r="2.6"/><path d="M24 33v4"/><path d="M10 42l4-5h20l4 5"/>',
+  'cctv': '<path d="M9 14l22 6-3 8-21-6z" fill="F"/><path d="M9 14l22 6-3 8-21-6z"/><path d="M31 20l6-1v8l-8-1"/><path d="M14 23.5l-2 6H7M7 26v8"/><circle cx="13" cy="18" r="1.2"/>',
+  'report': '<path d="M24 7l17 30H7z" fill="F"/><path d="M24 7l17 30H7z"/><path d="M24 17v10"/><circle cx="24" cy="32" r="1.1"/>',
   'route': '<circle cx="12" cy="36" r="4"/><circle cx="36" cy="12" r="4" fill="F"/><circle cx="36" cy="12" r="4"/><path d="M15 33l6-6c3-3 2-7 6-9l5-3"/>',
   'map': '<path d="M7 12l11-4 12 4 11-4v28l-11 4-12-4-11 4z" fill="F"/><path d="M7 12l11-4 12 4 11-4v28l-11 4-12-4-11 4z"/><path d="M18 8v28M30 12v28"/>',
   'list': '<path d="M16 13h24M16 24h24M16 35h24"/><circle cx="9" cy="13" r="1.6"/><circle cx="9" cy="24" r="1.6"/><circle cx="9" cy="35" r="1.6"/>',

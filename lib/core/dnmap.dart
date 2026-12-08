@@ -30,7 +30,8 @@ class DnMap extends StatefulWidget {
   final DnIdle? onIdle;
   final DnMapCtl? ctl;
   final bool showComplex;
-  const DnMap({super.key, required this.center, this.zoom = 15, this.marks = const [], this.lines = const [], this.circles = const [], this.onMapTap, this.onIdle, this.onReady, this.ctl, this.showComplex = true});
+  final bool traffic; // 12-09 실시간 교통: 네이버 지도 교통 정보(원활·서행·정체 색 도로) 켜기 — 웹 미리보기(오픈스트리트맵)엔 없음
+  const DnMap({super.key, required this.center, this.zoom = 15, this.marks = const [], this.lines = const [], this.circles = const [], this.onMapTap, this.onIdle, this.onReady, this.ctl, this.showComplex = true, this.traffic = false});
   @override
   State<DnMap> createState() => _DnMapState();
 }
@@ -73,6 +74,7 @@ class _DnMapState extends State<DnMap> {
         onIdle: widget.onIdle,
         onReady: widget.onReady,
         ctl: widget.ctl,
+        traffic: widget.traffic,
       );
     }
     final ms = [..._all]..sort((a, b) => a.z.compareTo(b.z));

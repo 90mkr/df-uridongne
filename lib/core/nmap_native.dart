@@ -248,8 +248,8 @@ class _NMapState extends State<_NMap> {
 }
 
 // 자유 모양 점·선·원 지도 (주유소·충전소·약국·버스 노선용)
-Widget naverRich({Key? key, required LatLng center, double zoom = 15, List<DnMark> marks = const [], List<DnLine> lines = const [], List<DnCircle> circles = const [], VoidCallback? onMapTap, DnIdle? onIdle, VoidCallback? onReady, DnMapCtl? ctl}) =>
-    _NRich(key: key, center: center, zoom: zoom, marks: marks, lines: lines, circles: circles, onMapTap: onMapTap, onIdle: onIdle, onReady: onReady, ctl: ctl);
+Widget naverRich({Key? key, required LatLng center, double zoom = 15, List<DnMark> marks = const [], List<DnLine> lines = const [], List<DnCircle> circles = const [], VoidCallback? onMapTap, DnIdle? onIdle, VoidCallback? onReady, DnMapCtl? ctl, bool traffic = false}) =>
+    _NRich(key: key, center: center, zoom: zoom, marks: marks, lines: lines, circles: circles, onMapTap: onMapTap, onIdle: onIdle, onReady: onReady, ctl: ctl, traffic: traffic);
 
 class _NRich extends StatefulWidget {
   final LatLng center;
@@ -260,7 +260,8 @@ class _NRich extends StatefulWidget {
   final VoidCallback? onMapTap, onReady;
   final DnIdle? onIdle;
   final DnMapCtl? ctl;
-  const _NRich({super.key, required this.center, required this.zoom, required this.marks, required this.lines, required this.circles, this.onMapTap, this.onIdle, this.onReady, this.ctl});
+  final bool traffic;
+  const _NRich({super.key, required this.center, required this.zoom, required this.marks, required this.lines, required this.circles, this.onMapTap, this.onIdle, this.onReady, this.ctl, this.traffic = false});
   @override
   State<_NRich> createState() => _NRichState();
 }
@@ -323,6 +324,8 @@ class _NRichState extends State<_NRich> {
           tiltGesturesEnable: false,
           minZoom: 7,
           maxZoom: 19,
+          // 12-09 실시간 교통: 네이버 교통 정보 층 (원활 초록 · 서행 주황 · 정체 빨강)
+          activeLayerGroups: widget.traffic ? const [NLayerGroup.building, NLayerGroup.traffic] : const [NLayerGroup.building],
         ),
         onMapReady: (ctl) {
           c = ctl;

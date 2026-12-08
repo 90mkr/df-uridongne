@@ -23,6 +23,7 @@ import 'roulette/feature.dart';
 import 'school/feature.dart';
 import 'subway/feature.dart';
 import 'toilet/feature.dart';
+import 'traffic/feature.dart';
 import 'trash/feature.dart';
 import 'weather/feature.dart';
 
@@ -42,6 +43,7 @@ final List<Feature> allFeatures = [
   DealsFeature(), // 한 줄: 우리 단지 최근 거래
   ToiletFeature(), // 생활 도구 맨 앞: 가까운 화장실 (급할 때, 11-25)
   PetFeature(), // 생활 도구: 우리 동네 반려동물 (테마 — 안에 칸 목록, 반려동물 방이 대표님 허락으로 등록 11-26)
+  TrafficFeature(), // 생활 도구: 실시간 교통 (색 도로·CCTV·이웃 제보, 12-09 — 지금은 화면 틀·예시 자료)
   GasFeature(), // 생활 도구
   ChargerFeature(),
   ParkingFeature(), // 생활 도구 + 홈: 가까운 공영주차장
