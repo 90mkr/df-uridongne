@@ -21,6 +21,7 @@ class OfficePage extends StatefulWidget {
 class _OfficePageState extends State<OfficePage> {
   List<PostPlace>? all;
   String kind = '전체';
+  double? mapH; // 지도 높이 — 아래 손잡이·목록을 끌어 내려 늘림 (12-09)
 
   @override
   void initState() {
@@ -40,13 +41,17 @@ class _OfficePageState extends State<OfficePage> {
         .toList()
       ..sort((a, b) => meters(from, a.pos).compareTo(meters(from, b.pos)));
     final h = MediaQuery.of(context).size.height;
+    final minH = h * 0.3, maxH = h * 0.72;
+    final mh = (mapH ?? minH).clamp(minH, maxH);
+    void grow(double d) => setState(() => mapH = (mh + d).clamp(minH, maxH));
     return PostPage(
       title: '우체국·택배 접수',
       art: 'postbox',
       sub: '가까운 우체국과 택배 받는 편의점이에요',
       body: Column(children: [
-        Container(
-          height: h * 0.3,
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 90),
+          height: mh,
           margin: const EdgeInsets.symmetric(horizontal: kPad),
           decoration: postBox(),
           child: ClipRRect(
@@ -65,9 +70,22 @@ class _OfficePageState extends State<OfficePage> {
                   ),
           ),
         ),
+        // 지도 크기 손잡이 — 아래로 끌면 지도가 커지고 위로 끌면 줄어듦, 누르면 크게/작게
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onVerticalDragUpdate: (d) => grow(d.delta.dy),
+          onTap: () => setState(() => mapH = mh > minH + 10 ? minH : maxH),
+          child: SizedBox(
+            height: 22,
+            width: double.infinity,
+            child: Center(
+              child: Container(width: 38, height: 4, decoration: BoxDecoration(color: const Color(0xFFCDD3D0), borderRadius: BorderRadius.circular(2))),
+            ),
+          ),
+        ),
         SizedBox(
-          height: 52,
-          child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.fromLTRB(kPad, 12, kPad, 4), children: [
+          height: 40,
+          child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.fromLTRB(kPad, 0, kPad, 4), children: [
             for (final k in const ['전체', '우체국', '편의점 택배']) _chip(k, kind == k, () => setState(() => kind = k)),
           ]),
         ),
@@ -76,7 +94,19 @@ class _OfficePageState extends State<OfficePage> {
               ? const Center(child: CircularProgressIndicator(strokeWidth: 1.6))
               : all!.isEmpty
                   ? _empty()
-                  : ListView(padding: const EdgeInsets.fromLTRB(kPad, 6, kPad, 30), children: [
+                  : NotificationListener<ScrollNotification>(
+                      // 목록 맨 위에서 더 끌어 내리면 지도가 커지고, 목록을 올리면 지도가 원래대로 줄어듦
+                      onNotification: (n) {
+                        if (n is OverscrollNotification && n.overscroll < 0 && n.dragDetails != null) {
+                          grow(-n.overscroll);
+                        } else if (n is ScrollUpdateNotification && n.dragDetails != null && (n.scrollDelta ?? 0) > 0 && mh > minH) {
+                          grow(-(n.scrollDelta ?? 0));
+                        }
+                        return false;
+                      },
+                      child: ListView(
+                      physics: const ClampingScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(kPad, 6, kPad, 30), children: [
                       if (l.isNotEmpty)
                         Container(
                           decoration: postBox(),
@@ -87,6 +117,7 @@ class _OfficePageState extends State<OfficePage> {
                         ),
                       _foot(),
                     ]),
+                    ),
         ),
       ]),
     );
