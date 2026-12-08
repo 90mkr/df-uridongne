@@ -501,6 +501,9 @@ def build_toilets(regions, bld):
             out.append((re.sub(r"\(.*?\)", "", lot).strip(), "parcel"))
         return out
 
+    global VW_DEADLINE  # 시간은 화장실 위치 찾기를 시작할 때부터 셈
+    VW_DEADLINE = time.time() + float(os.environ.get("VW_HOURS") or 3.5) * 3600
+
     def find(it):
         for a, kind in tries_of(it):
             yx = GEO.get(a) or (bld.get(road_key(a)) if kind == "road" else None)
