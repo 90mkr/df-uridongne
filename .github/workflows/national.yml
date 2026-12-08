@@ -56,6 +56,7 @@ jobs:
           APTS: ${{ github.event.inputs.apts || '1' }}
           TOILETS: ${{ github.event.inputs.toilets || '1' }}
           VW_HOURS: ${{ github.event.inputs.vw_hours }}
+          DF_GEO_RELAY: https://designfeel.kr/wp-json/df-geo/v1/batch   # 디자인필 서버(한국)의 「DF 위치 중계」 (브이월드가 해외 접속을 끊어서, 12-09)
           OUT: /tmp/store
       - name: store 가지에 올리기 (기록 없이 한 장)
         run: |

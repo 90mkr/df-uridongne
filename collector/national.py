@@ -292,6 +292,51 @@ def vworld(addr, kind="road"):
     return GEO[addr]
 
 
+# 12-09: 브이월드가 해외(깃허브 자동 작업) 접속을 끊어서, 디자인필 서버(한국)의 「DF 위치 중계」 플러그인으로 대신 묻는다
+#   (중계는 처음 쓴 브이월드 열쇠만 받게 묶여 있음). DF_GEO_RELAY 가 비면 예전처럼 직접 묻는다.
+RELAY = os.environ.get("DF_GEO_RELAY") or ""
+
+
+def relay_fill(pairs):
+    """(주소, road|parcel) 목록을 40개씩 중계로 물어 GEO 에 채운다. 끊긴 것은 비워 두고 다음 번에."""
+    todo = [p for p in dict.fromkeys(pairs) if p[0] and p[0] not in GEO]
+    print(f"  중계로 위치 찾기 {len(todo):,}건")
+    shown = [0]
+
+    def one(chunk):
+        if time.time() > VW_DEADLINE:
+            return
+        body = json.dumps({"key": VKEY, "items": [{"a": a, "t": t} for a, t in chunk]}).encode()
+        res = None
+        for t in range(3):
+            try:
+                req = urllib.request.Request(RELAY, data=body, headers={"Content-Type": "application/json", "User-Agent": "Mozilla/5.0 needzkok"})
+                with urllib.request.urlopen(req, timeout=150) as r:
+                    res = json.loads(r.read().decode("utf-8", "replace")).get("r", [])
+                break
+            except Exception as e:
+                if t == 2:
+                    if shown[0] < 5:
+                        shown[0] += 1
+                        print("  !! 중계 오류", repr(e)[:160])
+                    return
+                time.sleep(3 * (t + 1))
+        calls["relay"] += 1
+        calls["vworld"] += len(chunk)
+        for (a, _), v in zip(chunk, res or []):
+            if isinstance(v, list):
+                GEO[a] = (float(v[0]), float(v[1]))
+            elif v is None:
+                GEO[a] = None
+            elif isinstance(v, dict) and shown[0] < 5:
+                shown[0] += 1
+                print("  브이월드 답:", a[:30], v)
+
+    chunks = [todo[i:i + 40] for i in range(0, len(todo), 40)]
+    with ThreadPoolExecutor(4) as ex:
+        list(ex.map(one, chunks))
+
+
 def clean_road(a):
     """도로명주소 뒤 괄호·건물 이름·층수를 떼고 「… 로/길 번호」까지만."""
     a = re.sub(r"\(.*?\)", "", a or "").strip()
@@ -504,19 +549,37 @@ def build_toilets(regions, bld):
     global VW_DEADLINE  # 시간은 화장실 위치 찾기를 시작할 때부터 셈
     VW_DEADLINE = time.time() + float(os.environ.get("VW_HOURS") or 3.5) * 3600
 
+    use_relay = bool(VKEY and RELAY)
+
     def find(it):
         for a, kind in tries_of(it):
             yx = GEO.get(a) or (bld.get(road_key(a)) if kind == "road" else None)
             if yx:
                 return yx
-            if VKEY:
+            if VKEY and not use_relay:
                 yx = vworld(a, kind)
                 if yx:
                     return yx
         return None
 
+    if use_relay:
+        # 건물 위치로 못 찾는 것만 모아, 도로명 → 괄호 뗀 도로명 → 지번 순서로 차례차례 중계에 묻는다
+        for step in range(3):
+            need = []
+            for it in lst:
+                if find(it):
+                    continue
+                tr = [p for p in tries_of(it) if p[0] not in GEO]
+                if tr:
+                    need.append(tr[0])
+            if not need or time.time() > VW_DEADLINE:
+                break
+            relay_fill(need)
+
     found = {}
-    if VKEY:
+    if use_relay:
+        found = {i: find(it) for i, it in enumerate(lst)}
+    elif VKEY:
         with ThreadPoolExecutor(6) as ex:
             for i, yx in enumerate(ex.map(find, lst)):
                 found[i] = yx
