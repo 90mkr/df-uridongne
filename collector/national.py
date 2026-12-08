@@ -71,11 +71,11 @@ def cat_of(code):
 calls = Counter()
 
 
-def get_json(url, tries=4):
+def get_json(url, tries=4, timeout=90):
     for t in range(tries):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 yogikok"})
-            with urllib.request.urlopen(req, timeout=90) as r:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
                 raw = r.read().decode("utf-8", "replace")
             return json.loads(raw)
         except urllib.error.HTTPError as e:
@@ -262,20 +262,37 @@ def kapt_basis(code):
 GEO = {}
 
 
-def vworld(addr):
+# 12-09: 브이월드가 느리게 끊기면 전국 자료가 5시간 반 제한에 걸려 통째로 날아갔음 →
+#   한 번 부르기 15초, 시작 뒤 VW_HOURS(기본 3.5시간)가 지나면 더 부르지 않고 찾은 것만으로 마무리 (좌표 저장본이 쌓여 다음 번에 이어서)
+T0 = time.time()
+VW_DEADLINE = T0 + float(os.environ.get("VW_HOURS") or 3.5) * 3600
+
+
+def vworld(addr, kind="road"):
     if not VKEY or not addr:
         return None
     if addr in GEO:
         return GEO[addr]
+    if time.time() > VW_DEADLINE:
+        return None  # 시간 넘김: 저장하지 않고 다음 번에
     calls["vworld"] += 1
-    q = {"service": "address", "request": "getcoord", "version": "2.0", "crs": "epsg:4326", "address": addr, "format": "json", "type": "road", "key": VKEY}
-    j = get_json("https://api.vworld.kr/req/address?" + urllib.parse.urlencode(q), tries=2)
+    q = {"service": "address", "request": "getcoord", "version": "2.0", "crs": "epsg:4326", "address": addr, "format": "json", "type": kind, "key": VKEY}
+    j = get_json("https://api.vworld.kr/req/address?" + urllib.parse.urlencode(q), tries=2, timeout=15)
+    if j is None:
+        return None  # 끊김: 실패로 적지 않음
     try:
         p = j["response"]["result"]["point"]
         GEO[addr] = (float(p["y"]), float(p["x"]))
     except Exception:
         GEO[addr] = None
     return GEO[addr]
+
+
+def clean_road(a):
+    """도로명주소 뒤 괄호·건물 이름·층수를 떼고 「… 로/길 번호」까지만."""
+    a = re.sub(r"\(.*?\)", "", a or "").strip()
+    m = re.match(r"(.*?(?:로|길)\s*\d+(?:-\d+)?)", a)
+    return (m.group(1) if m else a).strip()
 
 
 def road_key(a):
@@ -465,15 +482,42 @@ def build_toilets(regions, bld):
     lst = toilet_all()
     if not lst:
         return None
-    todo = sorted({(it.get("LCTN_ROAD_NM_ADDR") or "").strip() for it in lst} - set(GEO) - {""})
+    # 12-09: 위치를 못 찾던 화장실이 전국 53,590곳 중 43,246곳(81%) — 도로명 그대로만 찾아서.
+    #   ① 도로명 그대로 ② 괄호·건물 이름 뗀 도로명 ③ 지번 주소 순으로 찾는다 (공원 화장실은 지번만 있는 곳이 많음)
+    def tries_of(it):
+        road = (it.get("LCTN_ROAD_NM_ADDR") or "").strip()
+        lot = (it.get("LCTN_LOTNO_ADDR") or "").strip()
+        out = []
+        if road:
+            out.append((road, "road"))
+            c = clean_road(road)
+            if c and c != road:
+                out.append((c, "road"))
+        if lot:
+            out.append((re.sub(r"\(.*?\)", "", lot).strip(), "parcel"))
+        return out
+
+    def find(it):
+        for a, kind in tries_of(it):
+            yx = GEO.get(a) or (bld.get(road_key(a)) if kind == "road" else None)
+            if yx:
+                return yx
+            if VKEY:
+                yx = vworld(a, kind)
+                if yx:
+                    return yx
+        return None
+
+    found = {}
     if VKEY:
         with ThreadPoolExecutor(6) as ex:
-            list(ex.map(vworld, todo))
+            for i, yx in enumerate(ex.map(find, lst)):
+                found[i] = yx
     out = defaultdict(list)
     miss = 0
-    for it in lst:
+    for i, it in enumerate(lst):
         road = (it.get("LCTN_ROAD_NM_ADDR") or "").strip()
-        yx = GEO.get(road) or bld.get(road_key(road))
+        yx = found.get(i) if VKEY else (GEO.get(road) or bld.get(road_key(road)))
         if not yx:
             miss += 1
             continue
