@@ -5,6 +5,7 @@ const kDataGoKrKey = String.fromEnvironment('DATA_GO_KR_KEY'); // 공공데이�
 const kOpinetKey = String.fromEnvironment('OPINET_KEY'); // 오피넷 (주유소)
 const kAirKoreaKey = String.fromEnvironment('AIRKOREA_KEY'); // 에어코리아 (미세먼지) — 비면 kDataGoKrKey 사용
 const kEvKey = String.fromEnvironment('EV_KEY'); // 환경부 충전소 — 비면 kDataGoKrKey 사용
+const kNeisKey = String.fromEnvironment('NEIS_KEY'); // 나이스 교육정보 (학교 생활 시간표·학급·학교 정보, 12-09) — 비면 견본 호출(5건)
 
 // 공공데이터 「중간 다리」 (클라우드플레어 워커 dongne-dari, 코드 proxy/worker.js)
 // 열쇠는 다리 서버에만 있고, 앱·미리보기는 다리를 부른다 → 크롬 미리보기(CORS)·열쇠 노출·한도 낭비 해결

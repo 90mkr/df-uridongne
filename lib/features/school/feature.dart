@@ -1,7 +1,7 @@
-// 학교 급식·학사일정 (학교 담당: 본부, 대표님 요청 11-24)
+// 학교 생활 (학교 담당: 본부, 대표님 요청 11-24 · 12-09 「학교 급식」→「학교 생활」 묶음)
 // 「우리 아이 학교」를 등록한 집만 홈에 한 줄 카드 (처음엔 꺼져 있음, 등록하면 저절로 켜짐)
 // 「지금 우리 단지」 맨 위 카드: 오늘·내일 쉬는 날(재량휴업일 등), 오전엔 오늘 급식
-// 상세: 우리 아이 학교 이번 주 급식 · 다가오는 쉬는 날·행사 / 주변 초·중·고 고르기
+// 상세: 우리 아이 학교마다 탭 넷 — 급식 · 시간표(학년·반 고르기) · 학사일정(달력) · 학교 정보 / 주변 초·중·고 고르기
 import 'package:flutter/material.dart';
 
 import '../../core/data.dart';
@@ -11,6 +11,7 @@ import '../../core/icons.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import 'data.dart';
+import 'tabs.dart';
 import '../../core/remote.dart';
 
 const _wd = ['월', '화', '수', '목', '금', '토', '일'];
@@ -25,7 +26,7 @@ class SchoolFeature extends Feature {
   @override
   String get id => 'school';
   @override
-  String get name => '학교 급식';
+  String get name => '학교 생활';
   @override
   String get icon => 'school';
   @override
@@ -33,7 +34,7 @@ class SchoolFeature extends Feature {
   @override
   int get order => 62;
   @override
-  String get version => '0.2.0';
+  String get version => '0.3.0';
   @override
   bool get ready => true;
   @override
@@ -93,8 +94,8 @@ class _CardState extends State<_Card> {
             return MainRowCard(
               icon: 'school',
               bold: '우리 아이',
-              thin: '학교 급식',
-              sub: '학교를 등록하면 급식·쉬는 날을 알려 드려요',
+              thin: '학교 생활',
+              sub: '학교를 등록하면 급식·시간표·쉬는 날을 알려 드려요',
               subLines: 1,
               trailing: SizedBox(width: 72, child: Btn('등록', primary: true, h: 38, onTap: () => openFeature(context, widget.f))),
               onTap: () => openFeature(context, widget.f),
@@ -201,17 +202,17 @@ class _PageState extends State<_Page> {
                   Row(children: [
                     IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded, size: 26, color: kInk)),
                     const SizedBox(width: 2),
-                    const Text('학교 급식', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.7, color: kInk)),
+                    const Text('학교 생활', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.7, color: kInk)),
                   ]),
                   const Padding(
                     padding: EdgeInsets.fromLTRB(8, 2, 0, 0),
-                    child: Text('학교가 나이스에 미리 올린 식단·일정이에요.\n학교 사정으로 바뀔 수 있어요.', style: TextStyle(fontSize: 12.5, color: Color(0xFF3F4756), height: 1.4)),
+                    child: Text('급식·시간표·학사일정을 한곳에서.\n학교가 나이스에 올린 자료라 바뀔 수 있어요.', style: TextStyle(fontSize: 12.5, color: Color(0xFF3F4756), height: 1.4)),
                   ),
                   const SizedBox(height: 70),
                   if (snap.connectionState != ConnectionState.done)
                     const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: kBlue, strokeWidth: 2)))
                   else ...[
-                    for (final s in mine) ...[_Mine(s: s, now: now, onRemove: () => _toggle(s)), const SizedBox(height: 14)],
+                    for (final s in mine) ...[_Mine(s: s, c: widget.c, now: now, onRemove: () => _toggle(s)), const SizedBox(height: 14)],
                     const SizedBox(height: 10),
                     Row(children: [
                       Container(width: 3, height: 18, decoration: BoxDecoration(color: kBlue, borderRadius: BorderRadius.circular(2))),
@@ -321,15 +322,17 @@ class _KindBox extends StatelessWidget {
 // 우리 아이 학교: 이름 · 급식 알림 · 별(빼기) / 다가오는 쉬는 날·행사 알약 / 날짜별 급식 줄 (대표님 시안 11-25)
 class _Mine extends StatefulWidget {
   final School s;
+  final Complex c;
   final DateTime now;
   final VoidCallback onRemove;
-  const _Mine({required this.s, required this.now, required this.onRemove});
+  const _Mine({required this.s, required this.c, required this.now, required this.onRemove});
   @override
   State<_Mine> createState() => _MineState();
 }
 
 class _MineState extends State<_Mine> {
   var alarm = false;
+  var tab = 0; // 0 급식 · 1 시간표 · 2 학사일정 · 3 학교 정보
 
   @override
   void initState() {
@@ -402,27 +405,38 @@ class _MineState extends State<_Mine> {
             icon: const Icon(Icons.star_rounded, size: 26, color: Color(0xFFFFB020)),
           ),
         ]),
-        if (ev.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Wrap(spacing: 6, runSpacing: 6, children: [
-            for (final (d, n) in ev.take(4))
-              Container(
+        // 다가오는 쉬는 날 하나만 (나머지 일정은 「학사일정」 탭)
+        if (ev.any((e) => isOff(e.$2))) ...[
+          const SizedBox(height: 6),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Builder(builder: (_) {
+              final (d, n) = ev.firstWhere((e) => isOff(e.$2));
+              return Container(
                 padding: const EdgeInsets.fromLTRB(10, 5, 13, 5),
-                decoration: BoxDecoration(color: isOff(n) ? const Color(0x14E5484D) : const Color(0xFFEDFAF2), borderRadius: BorderRadius.circular(10)),
+                decoration: BoxDecoration(color: const Color(0x14E5484D), borderRadius: BorderRadius.circular(10)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(Icons.calendar_month_rounded, size: 14, color: isOff(n) ? const Color(0xFFD13B40) : kBlue),
+                  const Icon(Icons.calendar_month_rounded, size: 14, color: Color(0xFFD13B40)),
                   const SizedBox(width: 5),
-                  Text('${_dayLabel(d, now)} $n', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: isOff(n) ? const Color(0xFFD13B40) : kBlue)),
+                  Text('${_dayLabel(d, now)} $n', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFFD13B40))),
                 ]),
-              ),
-          ]),
+              );
+            }),
+          ),
         ],
         const SizedBox(height: 10),
-        if (days.isEmpty) const Padding(padding: EdgeInsets.fromLTRB(4, 6, 4, 12), child: Text('앞으로 열흘 안 급식 정보가 없어요', style: T.small)),
-        for (final (i, (d, m)) in days.indexed) ...[
-          if (i > 0 && ymd(days[i - 1].$1) != ymd(now)) const Divider(height: 1, color: kLine, indent: 6, endIndent: 6),
-          _MealRow(label: _dayLabel(d, now), today: ymd(d) == ymd(now), m: m),
+        SchoolTabs(on: tab, onTap: (i) => setState(() => tab = i)),
+        const SizedBox(height: 6),
+        if (tab == 0) ...[
+          if (days.isEmpty) const Padding(padding: EdgeInsets.fromLTRB(4, 12, 4, 12), child: Text('앞으로 열흘 안 급식 정보가 없어요', style: T.small)),
+          for (final (i, (d, m)) in days.indexed) ...[
+            if (i > 0 && ymd(days[i - 1].$1) != ymd(now)) const Divider(height: 1, color: kLine, indent: 6, endIndent: 6),
+            _MealRow(label: _dayLabel(d, now), today: ymd(d) == ymd(now), m: m),
+          ],
         ],
+        if (tab == 1) SchoolTimeTab(key: ValueKey('t${s.id}'), s: s, now: now),
+        if (tab == 2) SchoolSchedTab(s: s, now: now),
+        if (tab == 3) SchoolInfoTab(s: s, c: widget.c),
       ]),
     );
   }

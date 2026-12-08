@@ -127,6 +127,7 @@ jobs:
           OPINET_KEY: ${{ secrets.OPINET_KEY }}
           AIRKOREA_KEY: ${{ secrets.AIRKOREA_KEY }}
           EV_KEY: ${{ secrets.EV_KEY }}
+          NEIS_KEY: ${{ secrets.NEIS_KEY }}
         run: |
           flutter create --org kr.designfeel --project-name dongne --platforms web .
           python3 tool/brand.py web
@@ -134,7 +135,7 @@ jobs:
           flutter pub get
           flutter build web --release --base-href / \
             --dart-define=DATA_GO_KR_KEY="$DATA_GO_KR_KEY" --dart-define=OPINET_KEY="$OPINET_KEY" \
-            --dart-define=AIRKOREA_KEY="$AIRKOREA_KEY" --dart-define=EV_KEY="$EV_KEY"
+            --dart-define=AIRKOREA_KEY="$AIRKOREA_KEY" --dart-define=EV_KEY="$EV_KEY" --dart-define=NEIS_KEY="$NEIS_KEY"
 
       - name: 최신 업체 자료 넣기
         run: |
@@ -243,12 +244,13 @@ jobs:
           OPINET_KEY: ${{ secrets.OPINET_KEY }}
           AIRKOREA_KEY: ${{ secrets.AIRKOREA_KEY }}
           EV_KEY: ${{ secrets.EV_KEY }}
+          NEIS_KEY: ${{ secrets.NEIS_KEY }}
         run: |
           flutter pub get
           # 직접 받는 설치 파일은 요즘 휴대폰용(arm64) 하나만 — 170MB → 약 70MB (대표님 11-28). 플레이 스토어는 AAB 라 휴대폰마다 맞는 것만 받음
           flutter build apk --release --target-platform android-arm64 \
             --dart-define=DATA_GO_KR_KEY="$DATA_GO_KR_KEY" --dart-define=OPINET_KEY="$OPINET_KEY" \
-            --dart-define=AIRKOREA_KEY="$AIRKOREA_KEY" --dart-define=EV_KEY="$EV_KEY"
+            --dart-define=AIRKOREA_KEY="$AIRKOREA_KEY" --dart-define=EV_KEY="$EV_KEY" --dart-define=NEIS_KEY="$NEIS_KEY"
           cp build/app/outputs/flutter-apk/app-release.apk dongne.apk
           if [ -f android/app/upload.jks ]; then keytool -list -v -keystore android/app/upload.jks -storepass "$KEY_PASS" -alias dongne | grep -E "SHA1|SHA256" || true; fi
 
@@ -261,12 +263,13 @@ jobs:
           OPINET_KEY: ${{ secrets.OPINET_KEY }}
           AIRKOREA_KEY: ${{ secrets.AIRKOREA_KEY }}
           EV_KEY: ${{ secrets.EV_KEY }}
+          NEIS_KEY: ${{ secrets.NEIS_KEY }}
         run: |
           if [ ! -f android/app/upload.jks ]; then echo "::error::서명 키가 없어 출시용 묶음을 만들 수 없습니다"; exit 1; fi
           # 버전 코드는 제작 번호로 — 올릴 때마다 저절로 커져서 플레이가 늘 받아 줌 (대표님 11-28)
           flutter build appbundle --release --build-number=${{ github.run_number }} \
             --dart-define=DATA_GO_KR_KEY="$DATA_GO_KR_KEY" --dart-define=OPINET_KEY="$OPINET_KEY" \
-            --dart-define=AIRKOREA_KEY="$AIRKOREA_KEY" --dart-define=EV_KEY="$EV_KEY"
+            --dart-define=AIRKOREA_KEY="$AIRKOREA_KEY" --dart-define=EV_KEY="$EV_KEY" --dart-define=NEIS_KEY="$NEIS_KEY"
           cp build/app/outputs/bundle/release/app-release.aab udongkok.aab
           echo "== 서명 확인 =="; jarsigner -verify udongkok.aab | tail -1 || true
           echo "== 대상·최소 API =="; grep -rhoE "(targetSdk|minSdk|compileSdk)[^\n]*" android/app/build.gradle* | head -5

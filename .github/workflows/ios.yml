@@ -51,10 +51,11 @@ jobs:
           OPINET_KEY: ${{ secrets.OPINET_KEY }}
           AIRKOREA_KEY: ${{ secrets.AIRKOREA_KEY }}
           EV_KEY: ${{ secrets.EV_KEY }}
+          NEIS_KEY: ${{ secrets.NEIS_KEY }}
         run: |
           flutter pub get
           # 팟(Podfile)은 flutter build 가 알아서 만들고 설치함
-          DEFS="--dart-define=DATA_GO_KR_KEY=$DATA_GO_KR_KEY --dart-define=OPINET_KEY=$OPINET_KEY --dart-define=AIRKOREA_KEY=$AIRKOREA_KEY --dart-define=EV_KEY=$EV_KEY"
+          DEFS="--dart-define=DATA_GO_KR_KEY=$DATA_GO_KR_KEY --dart-define=OPINET_KEY=$OPINET_KEY --dart-define=AIRKOREA_KEY=$AIRKOREA_KEY --dart-define=EV_KEY=$EV_KEY --dart-define=NEIS_KEY=$NEIS_KEY"
           if [ "$SIGN" != "1" ]; then
             flutter build ios --release --no-codesign $DEFS
             exit 0

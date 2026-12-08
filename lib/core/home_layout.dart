@@ -99,7 +99,7 @@ Future<void> setHomeSize(String id, bool big) async {
 }
 
 /// 아이콘 줄 이름 (칸이 좁아 짧게)
-const kHomeShort = {'weather': '날씨', 'board': '단지 이야기', 'events': '행사·축제', 'trash': '분리수거', 'pharmacy': '문 연 약국', 'postcode': '택배·우편', 'deals': '최근 거래', 'bus': '버스', 'roulette': '뭐 먹지?', 'school': '학교 급식', 'parking': '주차장', 'mycar': '내 차', 'toilet': '공중화장실', 'charger': '충전소', 'gas': '주유소', 'anniv': '기념일', 'subway': '지하철', 'phonebook': '전화번호부', 'pet': '반려동물', 'lotto': '로또', 'alarm': '알람', 'benefit': '지원금'};
+const kHomeShort = {'weather': '날씨', 'board': '단지 이야기', 'events': '행사·축제', 'trash': '분리수거', 'pharmacy': '문 연 약국', 'postcode': '택배·우편', 'deals': '최근 거래', 'bus': '버스', 'roulette': '뭐 먹지?', 'school': '학교 생활', 'parking': '주차장', 'mycar': '내 차', 'toilet': '공중화장실', 'charger': '충전소', 'gas': '주유소', 'anniv': '기념일', 'subway': '지하철', 'phonebook': '전화번호부', 'pet': '반려동물', 'lotto': '로또', 'alarm': '알람', 'benefit': '지원금'};
 
 /// 홈 아래 「전체 보기」 → 생활 도구 탭 (셸이 들음)
 final homeToolsAsk = ValueNotifier<int>(0);
@@ -183,7 +183,7 @@ int _afterLastMain() {
 
 // 본문 큰 카드 이름 (mainCard 는 기능 이름과 다르게 부름)
 // 12-06 대표님: 주차장 카드가 「내 차 어디 댔지」와 같은 이름으로 보여 헷갈림 → 카드 제목 그대로 「주차 어디 하지」
-const _mainNames = {'parking': '주차 어디 하지', 'mycar': '내 차 어디 댔지', 'charger': '충전소 찾기', 'gas': '제일 싼 주유소', 'anniv': '다가오는 기념일', 'school': '우리 아이 학교 급식', 'events': '주변 행사·축제', 'board': '우리 단지 이야기', 'pet': '오늘의 반려 생활', 'subway': '지하철 노선도', 'schedule': '달력·일정'};
+const _mainNames = {'parking': '주차 어디 하지', 'mycar': '내 차 어디 댔지', 'charger': '충전소 찾기', 'gas': '제일 싼 주유소', 'anniv': '다가오는 기념일', 'school': '우리 아이 학교 생활', 'events': '주변 행사·축제', 'board': '우리 단지 이야기', 'pet': '오늘의 반려 생활', 'subway': '지하철 노선도', 'schedule': '달력·일정'};
 // 같은 기능이 큰 카드·한 줄 카드 둘로 나올 때 홈 편집에서 헷갈리지 않게 (대표님 11-30 「지하철이 두 개」)
 const _cardNames = {'subway': '지하철 시간표'};
 
@@ -252,7 +252,7 @@ List<HomeBlock> defaultBlocks(BuildContext context, Complex c, {required Widget 
 const kDefaultHomeOrder = [
   '단지 앞 버스', '지하철 시간표', '지금 문 연 약국', '오늘 배출', '제일 싼 주유소',
   '어디로 가세요? 길찾기', '달력·일정', '우리 단지 이야기', '내 차 어디 댔지', '전화번호부',
-  '우리 아이 학교 급식', '주변 행사·축제', '주차 어디 하지', '충전소 찾기', '다가오는 기념일',
+  '우리 아이 학교 생활', '주변 행사·축제', '주차 어디 하지', '충전소 찾기', '다가오는 기념일',
   '택배 조회 우편번호', '오늘 뭐 먹지?', '로또 당첨 번호', '알람 맞추기', '오늘의 반려 생활',
   '지하철 노선도', // 처음엔 꺼 둠 — 켜면 여기
   '가까운 공중화장실', '지원금·혜택', '재미', // 아이콘 줄

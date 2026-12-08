@@ -15,7 +15,7 @@ const _key = 'app.settings';
 // 11-30 대표님 「다시 로그인하면 다 딸려오나」 — 홈 배치·우리 집 말고도, 내가 넣어 둔 것들을 같이 백업
 // (휴대폰마다 다른 것 — 알림 허락·주차 사진·푸시 표시 등 — 은 뺌. 로또 번호는 따로 백업 중)
 const _keep = [
-  'anniv.list', 'alarm.list', 'school.mine', 'pet.kids', 'pet.weights', 'pet.walk', 'pet.lost.alert',
+  'anniv.list', 'alarm.list', 'school.mine', 'school.classes', 'pet.kids', 'pet.weights', 'pet.walk', 'pet.lost.alert',
   'bus.pinned', 'bus.favRoutes', 'bus.goApp', 'gas.fuel', 'gas.radius', 'charger.plugs', 'roulette.foods',
   'postcode.addrs', 'benefit.me', 'weather.alarm', 'weather.alarmTime', 'board.blocked', // 주차 위치는 개인정보처리방침대로 휴대폰에만
 ];

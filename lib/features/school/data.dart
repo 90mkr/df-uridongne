@@ -1,12 +1,14 @@
-// 학교 급식·학사일정 자료 (학교 담당: 본부, 대표님 요청 11-24)
+// 학교 생활 자료 — 급식·학사일정 (미리 모음) + 시간표·학급·학교 정보 (화면 열 때 나이스에서 바로) (대표님 11-24, 12-09 「학교 급식 → 학교 생활」)
 // web/data/school/sc_<동네>.json — collector/features/school.py 가 모음 (나이스 공개 자료: 학교가 미리 올린 식단·일정)
 // 「우리 아이 학교」는 이 휴대폰에만 저장 (prefs: school.mine)
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 
 import '../../core/data.dart';
+import '../../core/keys.dart';
 
 class Meal {
   final List<String> dishes;
@@ -15,11 +17,11 @@ class Meal {
 }
 
 class School {
-  final String name, kind, code; // kind: 초·중·고
+  final String name, kind, code, atpt; // kind: 초·중·고 · atpt: 교육청 코드
   final LatLng pos;
   final Map<String, Meal> meals; // YYYYMMDD
   final List<(String, String)> events; // (YYYYMMDD, 행사)
-  const School({required this.name, required this.kind, required this.code, required this.pos, required this.meals, required this.events});
+  const School({required this.name, required this.kind, required this.code, this.atpt = '', required this.pos, required this.meals, required this.events});
 
   String get id => code.isEmpty ? name : code;
   bool get hasData => meals.isNotEmpty || events.isNotEmpty;
@@ -71,7 +73,7 @@ Future<List<School>> schoolsOf(String areaId) async {
       });
     }
     final ev = <(String, String)>[for (final e in (x['ev'] as List? ?? const [])) if (e is List && e.length > 1) ('${e[0]}', '${e[1]}')];
-    out.add(School(name: '${x['n'] ?? ''}', kind: '${x['k'] ?? ''}', code: '${x['c'] ?? ''}', pos: LatLng(lat, lng), meals: meals, events: ev));
+    out.add(School(name: '${x['n'] ?? ''}', kind: '${x['k'] ?? ''}', code: '${x['c'] ?? ''}', atpt: '${x['a'] ?? ''}', pos: LatLng(lat, lng), meals: meals, events: ev));
   }
   _cache[areaId] = out;
   return out;
@@ -111,3 +113,118 @@ Future<List<School>> mySchoolList(Complex c) async {
 // 급식 알림 (학교마다): 켜면 아침 「지금 우리 단지」 카드에 오늘 급식을 맨 위로 (11-25)
 Future<bool> mealAlarmOn(String id) async => (await prefGet('school.alarm.$id')) == '1';
 Future<void> setMealAlarm(String id, bool on) => prefSet('school.alarm.$id', on ? '1' : '');
+
+// ---------------- 나이스 바로 부르기 (시간표·학급·학교 정보, 12-09) ----------------
+// 열쇠(NEIS_KEY)가 있으면 한 번에 많이, 없으면 견본 호출(5건)이라 시간표는 다 안 나올 수 있음
+const _neis = 'https://open.neis.go.kr/hub/';
+final Map<String, (DateTime, List<Map>)> _nc = {};
+
+Future<List<Map>> neisRows(String op, Map<String, String> q, {int size = 1000}) async {
+  final p = {'Type': 'json', 'pIndex': '1', 'pSize': kNeisKey.isEmpty ? '5' : '$size', if (kNeisKey.isNotEmpty) 'KEY': kNeisKey, ...q};
+  final url = Uri.parse(_neis + op).replace(queryParameters: p);
+  final ck = url.toString();
+  final have = _nc[ck];
+  if (have != null && DateTime.now().difference(have.$1).inMinutes < 30) return have.$2;
+  try {
+    final r = await http.get(url).timeout(const Duration(seconds: 15));
+    if (r.statusCode != 200) return const [];
+    final j = jsonDecode(utf8.decode(r.bodyBytes));
+    final out = <Map>[];
+    final blk = j is Map ? j[op] : null;
+    if (blk is List) {
+      for (final part in blk) {
+        if (part is Map && part['row'] is List) out.addAll([for (final x in part['row']) if (x is Map) x]);
+      }
+    }
+    _nc[ck] = (DateTime.now(), out);
+    return out;
+  } catch (_) {
+    return const [];
+  }
+}
+
+/// 학년도 (1·2월은 지난해 학년도)
+int schoolYear(DateTime d) => d.month < 3 ? d.year - 1 : d.year;
+
+Map<String, String> _base(School s) => {'ATPT_OFCDC_SC_CODE': s.atpt, 'SD_SCHUL_CODE': s.code};
+
+/// 학년별 반 목록 {학년: [반…]}
+Future<Map<int, List<String>>> classesOf(School s) async {
+  if (s.atpt.isEmpty || s.code.isEmpty) return const {};
+  final rows = await neisRows('classInfo', {..._base(s), 'AY': '${schoolYear(DateTime.now())}'});
+  final out = <int, Set<String>>{};
+  for (final r in rows) {
+    final g = int.tryParse('${r['GRADE'] ?? ''}');
+    final c = '${r['CLASS_NM'] ?? ''}'.trim();
+    if (g == null || c.isEmpty) continue;
+    out.putIfAbsent(g, () => <String>{}).add(c);
+  }
+  int n(String x) => int.tryParse(x) ?? 999;
+  return {for (final g in (out.keys.toList()..sort())) g: (out[g]!.toList()..sort((a, b) => n(a) != n(b) ? n(a).compareTo(n(b)) : a.compareTo(b)))};
+}
+
+class Lesson {
+  final String ymd;
+  final int period;
+  final String subject;
+  const Lesson(this.ymd, this.period, this.subject);
+}
+
+String _cleanSub(String s) => s.replaceAll(RegExp(r'^[-\s]+'), '').replaceAll(RegExp(r'\s+'), ' ').trim();
+
+/// 한 주(월~금) 시간표
+Future<List<Lesson>> weekLessons(School s, String grade, String cls, DateTime monday) async {
+  if (s.atpt.isEmpty || s.code.isEmpty) return const [];
+  final op = const {'초': 'elsTimetable', '중': 'misTimetable', '고': 'hisTimetable'}[s.kind];
+  if (op == null) return const [];
+  final fri = DateTime(monday.year, monday.month, monday.day + 4);
+  final rows = await neisRows(op, {
+    ..._base(s),
+    'AY': '${schoolYear(monday)}',
+    'GRADE': grade,
+    'CLASS_NM': cls,
+    'TI_FROM_YMD': ymd(monday),
+    'TI_TO_YMD': ymd(fri),
+  });
+  final seen = <String>{};
+  final out = <Lesson>[];
+  for (final r in rows) {
+    final d = '${r['ALL_TI_YMD'] ?? ''}';
+    final p = int.tryParse('${r['PERIO'] ?? ''}');
+    final sub = _cleanSub('${r['ITRT_CNTNT'] ?? ''}');
+    if (d.isEmpty || p == null || sub.isEmpty || !seen.add('$d-$p')) continue;
+    out.add(Lesson(d, p, sub));
+  }
+  out.sort((a, b) => a.ymd != b.ymd ? a.ymd.compareTo(b.ymd) : a.period.compareTo(b.period));
+  return out;
+}
+
+/// 학교 기본 정보 (주소·전화·홈페이지·개교기념일 등)
+Future<Map?> schoolInfo(School s) async {
+  if (s.atpt.isEmpty || s.code.isEmpty) return null;
+  final rows = await neisRows('schoolInfo', _base(s), size: 5);
+  return rows.isEmpty ? null : rows.first;
+}
+
+// 우리 아이 학년·반 (학교마다) — 「school.classes」 = {학교id: "3-2"} · 로그인하면 함께 백업
+final Map<String, String> _classes = {};
+bool _clsLoaded = false;
+
+Future<(String, String)?> myClass(String id) async {
+  if (!_clsLoaded) {
+    _clsLoaded = true;
+    try {
+      final s = await prefGet('school.classes');
+      if (s != null && s.isNotEmpty) _classes.addAll(Map<String, String>.from(jsonDecode(s)));
+    } catch (_) {}
+  }
+  final v = _classes[id];
+  if (v == null || !v.contains('-')) return null;
+  final i = v.indexOf('-');
+  return (v.substring(0, i), v.substring(i + 1));
+}
+
+Future<void> setMyClass(String id, String grade, String cls) async {
+  _classes[id] = '$grade-$cls';
+  await prefSet('school.classes', jsonEncode(_classes));
+}
