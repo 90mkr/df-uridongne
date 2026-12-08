@@ -136,18 +136,22 @@ class _ShellState extends State<Shell> {
     nav.push(MaterialPageRoute(builder: (ctx) => featurePage(ctx, f.id, c, f.page)));
   }
 
-  // 앱 아이콘을 길게 누르면 나오는 바로가기 (대표님 11-25: 급할 때 화장실 바로)
+  // 앱 아이콘을 길게 누르면 나오는 바로가기
+  // 11-25: 급할 때 화장실 하나 → 12-09 대표님: 바탕화면 바로가기 위젯과 같은 넷으로 바꿈 (화장실은 어쩌다 급할 때만이라 뺌)
   void _shortcuts() {
     if (kIsWeb) return;
     try {
       const qa = QuickActions();
       qa.initialize((type) {
-        final c = complex.value;
-        final f = featureById(type);
-        if (c == null || f == null || !mounted) return;
-        Navigator.of(context).push(MaterialPageRoute(builder: (ctx) => featurePage(ctx, f.id, c, f.page)));
+        if (!mounted) return;
+        _openFromWidget(type);
       });
-      qa.setShortcutItems(const [ShortcutItem(type: 'toilet', localizedTitle: '가까운 화장실')]);
+      qa.setShortcutItems(const [
+        ShortcutItem(type: 'go', localizedTitle: '어디 가세요? 길찾기'),
+        ShortcutItem(type: 'bus', localizedTitle: '단지 앞 버스'),
+        ShortcutItem(type: 'subway', localizedTitle: '지하철 도착'),
+        ShortcutItem(type: 'car', localizedTitle: '내 차 여기 세웠어요'),
+      ]);
     } catch (_) {}
   }
 
