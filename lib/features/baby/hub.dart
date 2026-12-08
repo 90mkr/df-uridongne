@@ -1,0 +1,204 @@
+// 우리 동네 육아 — 테마 첫 화면 (반려동물 방처럼: 위에 탭을 늘어놓지 않고 안에 칸 목록)
+// 맨 위: 「밤에 아이가 아프면」 (이 칸의 대표 기능) · 그 아래: 칸 8개 · 우리 아이 줄 · 자료 안내
+// 12-09 틀만 — 칸을 누르면 무엇이 나올지 안내하는 준비 화면. 자료를 붙인 칸부터 전문 화면으로 바꾼다.
+import 'package:flutter/material.dart';
+
+import '../../core/data.dart';
+import '../../core/feature.dart';
+import '../../core/icons.dart';
+import '../../core/theme.dart';
+import '../../core/ui.dart';
+import '../registry.dart' show featureById;
+import 'data.dart';
+
+// 밤(저녁 6시~아침 9시)·주말이면 「지금」 기준으로 말한다
+bool babyNightNow(DateTime t) => t.hour >= 18 || t.hour < 9 || t.weekday >= 6;
+
+class BabyHub extends StatelessWidget {
+  final Complex complex;
+  const BabyHub({super.key, required this.complex});
+
+  void _open(BuildContext context, BabyTile t) {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => BabySoonPage(tile: t, complex: complex)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = complex;
+    return DetailPage(
+      title: '우리 동네 육아',
+      icon: 'baby',
+      white: false,
+      body: ListView(padding: const EdgeInsets.fromLTRB(kPad, 16, kPad, 30), children: [
+        _NightCard(onOpen: (id) => _open(context, kBabyTiles.firstWhere((t) => t.id == id))),
+        const SizedBox(height: 22),
+        const MixTitle('육아', '생활', size: 15),
+        const SizedBox(height: 10),
+        Container(
+          decoration: cardBox(),
+          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+          child: LayoutBuilder(builder: (ctx, box) {
+            final per = box.maxWidth > 520 ? 8 : 4; // 칸 8개: 휴대폰 4칸씩 2줄, 넓은 화면 한 줄
+            final w = box.maxWidth / per;
+            return Wrap(children: [
+              for (final t in kBabyTiles)
+                SizedBox(
+                  width: w,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(5),
+                    onTap: () => _open(context, t),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+                      child: Column(children: [
+                        SizedBox(width: 46, height: 46, child: Center(child: LineIcon(t.icon, size: 38))),
+                        const SizedBox(height: 6),
+                        FittedBox(fit: BoxFit.scaleDown, child: Text(t.name, maxLines: 1, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: -0.4))),
+                        FittedBox(fit: BoxFit.scaleDown, child: Text(t.sub, maxLines: 1, style: T.tiny)),
+                      ]),
+                    ),
+                  ),
+                ),
+            ]);
+          }),
+        ),
+        const SizedBox(height: 22),
+        const _KidRow(),
+        const SizedBox(height: 18),
+        Text('${c.name} 둘레 기준 · 공공 자료는 늦을 수 있어요. 병원은 방문 전 전화로 확인하세요.', style: T.tiny),
+      ]),
+    );
+  }
+}
+
+// 「밤에 아이가 아프면」 — 열이 나는 밤에 이 앱을 여는 이유가 되도록 맨 위에 크게
+class _NightCard extends StatelessWidget {
+  final void Function(String id) onOpen;
+  const _NightCard({required this.onOpen});
+
+  @override
+  Widget build(BuildContext context) {
+    final night = babyNightNow(DateTime.now());
+    final rows = <(String, String, String, String)>[
+      // 칸 id, 아이콘, 이름, 설명
+      ('moon', 'night', night ? '지금 문 연 달빛어린이병원' : '달빛어린이병원', '밤·휴일 소아 진료'),
+      ('peds', 'hosp', night ? '지금 진료 중인 소아과' : '가까운 소아과', '토요일·야간 진료 표시'),
+    ];
+    return Container(
+      decoration: cardBox(),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const LineIcon('night', size: 30),
+          const SizedBox(width: 8),
+          const Expanded(child: MixTitle('밤에 아이가', '아프면', size: 16)),
+          if (night) const Pill('지금 밤·휴일', color: kBlue, bg: kSoft),
+        ]),
+        const SizedBox(height: 4),
+        Padding(
+          padding: const EdgeInsets.only(left: 38),
+          child: Text(night ? '응급실까지 가지 않아도 되는 곳부터 찾아 드려요' : '열이 나는 밤을 위해 미리 알아 두세요', style: T.small),
+        ),
+        const SizedBox(height: 12),
+        for (final r in rows)
+          InkWell(
+            onTap: () => onOpen(r.$1),
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 11),
+              decoration: const BoxDecoration(border: Border(top: BorderSide(color: kLine))),
+              child: Row(children: [
+                LineIcon(r.$2, size: 22),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(r.$3, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, letterSpacing: -0.3)),
+                    const SizedBox(height: 1),
+                    Text(r.$4, style: T.tiny),
+                  ]),
+                ),
+                const ComingSoon('자료 연결 준비 중'),
+                const SizedBox(width: 4),
+                const Icon(Icons.chevron_right, size: 18, color: kSub),
+              ]),
+            ),
+          ),
+        const SizedBox(height: 6),
+        Row(children: [
+          Expanded(child: Btn('119 전화', icon: 'phone', h: 40, onTap: () => callTel('119'))),
+          const SizedBox(width: 10),
+          Expanded(child: Btn('소아과 찾기', icon: 'hosp', h: 40, primary: true, onTap: () => onOpen('peds'))),
+        ]),
+        const SizedBox(height: 8),
+        Text('숨쉬기 힘들어하거나, 축 처지거나, 경련이 있으면 바로 119에 전화하세요.', style: T.tiny),
+      ]),
+    );
+  }
+}
+
+// 우리 아이 줄 — 아이를 등록하면 개월 수에 맞는 접종·어린이집 알림 (다음 단계, 로그인한 집만 백업)
+class _KidRow extends StatelessWidget {
+  const _KidRow();
+  @override
+  Widget build(BuildContext context) => Container(
+        decoration: cardBox(),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        child: Row(children: [
+          const LineIcon('baby', size: 30),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('우리 아이 등록', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, letterSpacing: -0.3)),
+              const SizedBox(height: 1),
+              Text('생일만 넣으면 다음 예방접종·검진 날을 챙겨 드려요', style: T.tiny),
+            ]),
+          ),
+          const ComingSoon('곧 열려요'),
+        ]),
+      );
+}
+
+// 칸 준비 화면 — 이 칸에 무엇이 나올지와 붙일 자료를 보여 준다 (자료를 붙이면 전문 화면으로 바꿈)
+class BabySoonPage extends StatelessWidget {
+  final BabyTile tile;
+  final Complex complex;
+  const BabySoonPage({super.key, required this.tile, required this.complex});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = tile;
+    final benefit = t.id == 'money' ? featureById('benefit') : null;
+    return DetailPage(
+      title: t.name,
+      icon: t.icon,
+      body: ListView(padding: const EdgeInsets.fromLTRB(kPad, 22, kPad, 30), children: [
+        Center(child: LineIcon(t.icon, size: 64)),
+        const SizedBox(height: 14),
+        Center(child: Text(t.intro, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, letterSpacing: -0.4, height: 1.4))),
+        const SizedBox(height: 6),
+        const Center(child: ComingSoon('지금 자료를 연결하고 있어요')),
+        const SizedBox(height: 22),
+        Container(
+          decoration: cardBox(),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('이 칸에서 보여 드릴 것', style: T.title),
+            const SizedBox(height: 8),
+            for (final s in t.shows)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Padding(padding: EdgeInsets.only(top: 7, right: 8), child: SizedBox(width: 4, height: 4, child: DecoratedBox(decoration: BoxDecoration(color: kSub, shape: BoxShape.circle)))),
+                  Expanded(child: Text(s, style: T.body)),
+                ]),
+              ),
+          ]),
+        ),
+        if (benefit != null) ...[
+          const SizedBox(height: 14),
+          Btn('지금은 「지원금·혜택」에서 보기', icon: 'benefit', primary: true, onTap: () => openFeature(context, benefit)),
+        ],
+        const SizedBox(height: 18),
+        Text('자료: ${t.src.join(' · ')}', style: T.tiny),
+      ]),
+    );
+  }
+}
