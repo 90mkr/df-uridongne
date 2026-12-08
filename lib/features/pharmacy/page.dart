@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
+import '../../core/dnmap.dart';
 
 import '../../core/data.dart';
 import '../../core/icons.dart';
@@ -779,6 +779,7 @@ class _PharmMap extends StatefulWidget {
 
 class _PharmMapState extends State<_PharmMap> {
   String? sel;
+  final ctl = DnMapCtl();
 
   @override
   Widget build(BuildContext context) {
@@ -793,58 +794,40 @@ class _PharmMapState extends State<_PharmMap> {
     }
 
     final order = [...list]..sort((a, b) => rank(a).compareTo(rank(b)));
+    // 12-08: 공용 지도(DnMap)로 — 휴대폰 앱에선 네이버 지도 (전엔 이 화면만 오픈스트리트맵을 직접 써서 흐린 지도가 나왔음)
     return Stack(children: [
-      FlutterMap(
-        options: MapOptions(
-          initialCenter: c.pos,
-          initialZoom: 15,
-          // 단지와 가까운 약국 몇 곳이 한 화면에 들어오게
-          initialCameraFit: list.isEmpty
-              ? null
-              : CameraFit.coordinates(coordinates: [c.pos, for (final p in list.take(8)) p.pos], padding: const EdgeInsets.fromLTRB(40, 120, 40, 170), maxZoom: 16, forceIntegerZoomLevel: true),
-          interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
-          onTap: (_, __) => setState(() => sel = null),
-        ),
-        children: [
-          TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'kr.designfeel.dongne'),
-          MarkerLayer(markers: [
-            Marker(
-              point: c.pos,
-              width: 130,
-              height: 46,
-              alignment: Alignment.topCenter,
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                  decoration: BoxDecoration(color: kInk, borderRadius: BorderRadius.circular(7)),
-                  child: Text(c.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.white)),
-                ),
-                const SizedBox(height: 2),
-                const LineIcon('apt', size: 20),
-              ]),
-            ),
-            for (final p in order)
-              Marker(
-                point: p.pos,
-                width: p.id == sel ? 160 : 30,
-                height: p.id == sel ? 64 : 36,
-                alignment: Alignment.topCenter,
-                child: GestureDetector(
-                  onTap: () => setState(() => sel = p.id),
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    if (p.id == sel)
-                      Container(
-                        margin: const EdgeInsets.only(bottom: 2),
-                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                        decoration: cardBox(),
-                        child: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
-                      ),
-                    _Pin(color: stateColor(p.stateBy(w)), on: p.id == sel),
-                  ]),
-                ),
+      DnMap(
+        center: c.pos,
+        zoom: 15,
+        ctl: ctl,
+        // 단지와 가까운 약국 몇 곳이 한 화면에 들어오게
+        onReady: () {
+          if (list.isNotEmpty) ctl.fit([c.pos, for (final p in list.take(8)) p.pos], const EdgeInsets.fromLTRB(40, 120, 40, 170), maxZoom: 16);
+        },
+        onMapTap: () => setState(() => sel = null),
+        marks: [
+          for (final p in order)
+            DnMark(
+              id: p.id,
+              pos: p.pos,
+              key: 'ph|${p.id}|${stateColor(p.stateBy(w)).toARGB32()}|${p.id == sel}',
+              size: p.id == sel ? const Size(160, 64) : const Size(30, 36),
+              z: rank(p),
+              onTap: () => setState(() => sel = p.id),
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  if (p.id == sel)
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 2),
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                      decoration: cardBox(),
+                      child: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: kInk)),
+                    ),
+                  _Pin(color: stateColor(p.stateBy(w)), on: p.id == sel),
+                ]),
               ),
-          ]),
-          const RichAttributionWidget(attributions: [TextSourceAttribution('OpenStreetMap')]),
+            ),
         ],
       ),
       Positioned(left: 12, right: 12, top: 12, child: widget.controls),
