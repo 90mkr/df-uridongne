@@ -17,7 +17,10 @@ import '../features/board/noti.dart';
 
 // 아이콘 뒤 옅은 빛 (칸마다 조금씩 다른 색)
 // 칸이 좁아 이름은 짧게 (낱말 중간에서 줄 바뀜 없게)
-const _short = {'weather': '날씨·미세먼지', 'board': '단지 이야기', 'events': '행사·축제', 'trash': '분리수거', 'pharmacy': '문 연 약국', 'postcode': '택배·우편', 'deals': '최근 거래', 'bus': '단지 앞 버스', 'roulette': '오늘 뭐 먹지?', 'school': '학교 생활', 'parking': '주차 어디?', 'mycar': '내 차 어디?', 'toilet': '공중화장실'};
+const _short = {'weather': '날씨·미세먼지', 'board': '단지 이야기', 'events': '행사·축제', 'trash': '분리수거', 'pharmacy': '문 연 약국', 'postcode': '택배·우편', 'deals': '최근 거래', 'bus': '단지 앞 버스', 'roulette': '오늘 뭐 먹지?', 'school': '학교 생활', 'parking': '주차 어디?', 'mycar': '내 차 어디?', 'toilet': '공중화장실', 'culture': '우리동네 문화'};
+
+// 테마 방 안으로 들어간 기능 — 생활 도구 칸에는 안 보임 (홈 카드·지도는 그대로). 12-09 행사·축제 → 우리동네 문화
+const _inTheme = {'events'};
 
 const _glow = [Color(0xFFFFE7B8), Color(0xFFD6F8E4), Color(0xFFE2FAEC), Color(0xFFFFD9DF), Color(0xFFD5F3DE), Color(0xFFFFE2CC)];
 
@@ -27,7 +30,7 @@ class ToolsTab extends StatelessWidget {
   Widget build(BuildContext context) {
     // 12-07 대표님: 가나다순 (보이는 이름 기준) — 예전 「화장실 맨 앞」은 이 순서로 바뀜
     String label(f) => _short[f.id] ?? f.name;
-    final list = [...features]..sort((a, b) => label(a).compareTo(label(b)));
+    final list = [...features.where((f) => !_inTheme.contains(f.id))]..sort((a, b) => label(a).compareTo(label(b)));
     final top = MediaQuery.of(context).padding.top;
     return Scaffold(
       backgroundColor: Colors.white,

@@ -10,6 +10,7 @@ import 'benefit/feature.dart';
 import 'board/feature.dart';
 import 'bus/feature.dart';
 import 'charger/feature.dart';
+import 'culture/feature.dart';
 import 'deals/feature.dart';
 import 'events/feature.dart';
 import 'fun/feature.dart';
@@ -45,6 +46,7 @@ final List<Feature> allFeatures = [
   ToiletFeature(), // 생활 도구 맨 앞: 가까운 화장실 (급할 때, 11-25)
   PetFeature(), // 생활 도구: 우리 동네 반려동물 (테마 — 안에 칸 목록, 반려동물 방이 대표님 허락으로 등록 11-26)
   BabyFeature(), // 생활 도구: 우리 동네 육아 (테마 — 밤에 아이가 아프면·소아과·수유실·놀이터·어린이집·유치원·접종·지원금, 12-09 지금은 틀만)
+  CultureFeature(), // 생활 도구: 우리동네 문화 (테마 — 행사·축제·공연·전시·도서관·강좌·영화관·공공시설·문화누리카드, 12-09 행사부터)
   TrafficFeature(), // 생활 도구: 실시간 교통 (색 도로·CCTV·이웃 제보, 12-09 — 지금은 화면 틀·예시 자료)
   GasFeature(), // 생활 도구
   ChargerFeature(),
