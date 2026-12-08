@@ -105,7 +105,11 @@ class _EventsPageState extends State<EventsPage> {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         titleSpacing: 0,
-        title: const Text('주변 행사·축제', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, letterSpacing: -0.4)),
+        title: const Row(children: [
+          LineIcon('event', size: 24),
+          SizedBox(width: 8),
+          Flexible(child: Text('주변 행사·축제', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, letterSpacing: -0.4))),
+        ]),
         actions: [
           if (isAdmin && pending > 0)
             TextButton(
@@ -255,7 +259,7 @@ class _EventsPageState extends State<EventsPage> {
   Widget _list(List<Ev> l) => ListView(
         padding: EdgeInsets.fromLTRB(kPad, 4, kPad, MediaQuery.of(context).padding.bottom + 70),
         children: [
-          for (final e in l) ...[_EvCard(e: e, c: widget.c, onTap: () => showEvent(context, e, widget.c)), const SizedBox(height: 14)],
+          for (final e in l) ...[_EvCard(e: e, c: widget.c, onTap: () => showEvent(context, e, widget.c)), const SizedBox(height: 10)],
         ],
       );
 }
@@ -380,14 +384,27 @@ Widget evPhoto(Ev e, {double? h, BoxFit fit = BoxFit.cover, int i = 0, bool full
   return ph();
 }
 
+// 목록 한 줄 — 웹진식: 왼쪽 사진(포스터 비율) · 오른쪽 종류·제목·기간·시간·장소·거리 (대표님 12-09)
 class _EvCard extends StatelessWidget {
   final Ev e;
   final Complex c;
   final VoidCallback onTap;
   const _EvCard({required this.e, required this.c, required this.onTap});
+
+  Widget _line(IconData ic, String t, {int max = 1, Color col = kSub}) => Padding(
+        padding: const EdgeInsets.only(top: 3),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Padding(padding: const EdgeInsets.only(top: 1.5), child: Icon(ic, size: 13, color: kMute)),
+          const SizedBox(width: 5),
+          Expanded(child: Text(t, maxLines: max, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: col, height: 1.4))),
+        ]),
+      );
+
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
+    final w = MediaQuery.of(context).size.width < 340 ? 96.0 : 108.0;
+    final fee = e.fee.isNotEmpty ? e.fee : (e.free ? '무료' : '');
     return shadowWrap(Material(
       color: Colors.transparent,
       child: InkWell(
@@ -395,30 +412,34 @@ class _EvCard extends StatelessWidget {
         onTap: onTap,
         child: Ink(
           decoration: cardBox(shadow: false),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(kRadius),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Stack(children: [
-                AspectRatio(aspectRatio: 16 / 9, child: evPhoto(e)),
-                Positioned(
-                  left: 10,
-                  top: 10,
-                  child: Row(children: [
-                    _Tag(e.kind, kEvColor[e.kind] ?? kBlue),
-                    if (e.liveAt(now)) ...[const SizedBox(width: 5), const _Tag('진행 중', Color(0xFF17181C))],
-                  ]),
-                ),
-              ]),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 11, 14, 12),
+          padding: const EdgeInsets.all(10),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: SizedBox(width: w, height: w * 1.3, child: evPhoto(e)),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 2),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(e.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, letterSpacing: -0.4, height: 1.3)),
-                  const SizedBox(height: 4),
-                  Text('${e.period}  ·  ${distText(meters(c.pos, e.pos))}${e.free ? '  ·  무료' : ''}', style: const TextStyle(fontSize: 12.5, color: kSub)),
+                  Row(children: [
+                    _Tag(e.kind, kEvColor[e.kind] ?? kBlue, small: true),
+                    if (e.liveAt(now)) ...[const SizedBox(width: 4), const _Tag('진행 중', Color(0xFF17181C), small: true)],
+                    const Spacer(),
+                    Text(distText(meters(c.pos, e.pos)), style: const TextStyle(fontSize: 11.5, color: kBlue, fontWeight: FontWeight.w700)),
+                  ]),
+                  const SizedBox(height: 7),
+                  Text(e.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, letterSpacing: -0.4, height: 1.3)),
+                  const SizedBox(height: 5),
+                  _line(Icons.calendar_today_outlined, e.period, col: kInk),
+                  if (e.time.isNotEmpty) _line(Icons.schedule_rounded, e.time),
+                  if (e.place.isNotEmpty) _line(Icons.place_outlined, e.place),
+                  if (fee.isNotEmpty) _line(Icons.confirmation_number_outlined, fee),
                 ]),
               ),
-            ]),
-          ),
+            ),
+          ]),
         ),
       ),
     ));
@@ -428,12 +449,13 @@ class _EvCard extends StatelessWidget {
 class _Tag extends StatelessWidget {
   final String t;
   final Color col;
-  const _Tag(this.t, this.col);
+  final bool small;
+  const _Tag(this.t, this.col, {this.small = false});
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(color: col, borderRadius: BorderRadius.circular(10)),
-        child: Text(t, style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w800)),
+        padding: EdgeInsets.symmetric(horizontal: small ? 8 : 10, vertical: small ? 2.5 : 4),
+        decoration: BoxDecoration(color: col, borderRadius: BorderRadius.circular(small ? 8 : 10)),
+        child: Text(t, style: TextStyle(color: Colors.white, fontSize: small ? 10.5 : 11.5, fontWeight: FontWeight.w800)),
       );
 }
 
