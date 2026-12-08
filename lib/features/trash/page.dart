@@ -304,7 +304,7 @@ class _TrashPageState extends State<TrashPage> {
     // 시간이 모두 같으면 머리 오른쪽에 한 번만, 다르면 품목 이름 밑에 짧게
     final times = {for (final k in kKinds) k: rangeText(i.hoursOf(k))};
     final same = times.values.toSet().length == 1;
-    const dayW = 40.0, rowH = 42.0, side = 10.0;
+    const dayW = 40.0, rowH = 32.0, side = 10.0;
 
     return Container(
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8), border: Border.all(color: kCardLine), boxShadow: kShadow),
@@ -343,45 +343,46 @@ class _TrashPageState extends State<TrashPage> {
               ),
           ]),
         ),
-        // 요일 줄
+        // 요일 줄 — 12-08 대표님: 「오늘」 글자 빼고 줄 색으로만, 체크는 동그라미 없이 작게, 줄 높이 줄이고 칸마다 세로선
         Padding(
-          padding: const EdgeInsets.fromLTRB(side, 0, side, 10),
-          child: Column(children: [
-            for (final d in _week.split(''))
-              Container(
-                height: rowH,
-                margin: const EdgeInsets.only(top: 2),
-                decoration: d == today
-                    ? BoxDecoration(color: const Color(0xFFEFF9F3), borderRadius: BorderRadius.circular(6))
-                    : const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFF0F2F5)))),
-                child: Row(children: [
-                  SizedBox(
-                    width: dayW,
-                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Text(d, style: TextStyle(fontSize: 14, fontWeight: d == today ? FontWeight.w800 : FontWeight.w600, color: d == today ? kBlue : (d == '일' ? const Color(0xFFE5484D) : kInk))),
-                      if (d == today) const Text('오늘', style: TextStyle(fontSize: 9, height: 1.1, fontWeight: FontWeight.w700, color: kBlue)),
-                    ]),
+          padding: const EdgeInsets.fromLTRB(side, 0, side, 12),
+          child: Container(
+            decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: _rule))),
+            child: Column(children: [
+              for (final d in _week.split(''))
+                Container(
+                  height: rowH,
+                  decoration: BoxDecoration(
+                    color: d == today ? const Color(0xFFEFF9F3) : null,
+                    border: const Border(top: BorderSide(color: _rule)),
                   ),
-                  for (final k in kKinds)
-                    Expanded(
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    SizedBox(
+                      width: dayW,
                       child: Center(
-                        child: i.daysOf(k).contains(d)
-                            ? Container(
-                                width: 26,
-                                height: 26,
-                                decoration: BoxDecoration(shape: BoxShape.circle, color: d == today ? kBlue : const Color(0xFFE3F4EA)),
-                                child: Icon(Icons.check_rounded, size: 17, color: d == today ? Colors.white : const Color(0xFF1FA463)),
-                              )
-                            : Container(width: 6, height: 6, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFE1E5EA))),
+                        child: Text(d, style: TextStyle(fontSize: 13.5, fontWeight: d == today ? FontWeight.w800 : FontWeight.w600, color: d == today ? kBlue : (d == '일' ? const Color(0xFFE5484D) : kInk))),
                       ),
                     ),
-                ]),
-              ),
-          ]),
+                    for (final k in kKinds)
+                      Expanded(
+                        child: Container(
+                          decoration: const BoxDecoration(border: Border(left: BorderSide(color: _rule))),
+                          alignment: Alignment.center,
+                          child: i.daysOf(k).contains(d)
+                              ? Icon(Icons.check_rounded, size: 16, color: d == today ? kBlue : const Color(0xFF3DB678))
+                              : Container(width: 4, height: 4, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFDDE1E6))),
+                        ),
+                      ),
+                  ]),
+                ),
+            ]),
+          ),
         ),
       ]),
     );
   }
+
+  static const _rule = Color(0xFFE9ECEF);
 
   // 입체 그림 (assets/icons/<name>.png), 없으면 선 아이콘
   Widget _art(String name, double size, Widget fallback) => Image.asset('assets/icons/$name.png', width: size, height: size, errorBuilder: (_, __, ___) => fallback);
