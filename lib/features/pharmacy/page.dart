@@ -834,7 +834,8 @@ class _PharmMapState extends State<_PharmMap> {
       Positioned(
         left: 12,
         right: 12,
-        bottom: 14,
+        // 12-08 대표님: 아래 「집/현위치」 단추와 겹침 → 그 단추 높이(바닥 여백에 들어 있음) 위로 올림
+        bottom: MediaQuery.of(context).padding.bottom + 10,
         child: picked != null
             ? _PickCard(place: picked, complex: c, when: w)
             : Center(
