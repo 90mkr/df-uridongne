@@ -625,10 +625,11 @@ def load_caches():
 def save_caches():
     # 비어 있으면 쓰지 않는다 (예전 좌표·기본정보를 빈 파일로 덮지 않게, 11-28)
     k = {a: v for a, v in KAPT_CACHE.items() if v}
-    g = {a: v for a, v in GEO.items() if v}
+    # 12-09: 브이월드가 「없음」이라 답한 주소도 [] 로 남겨, 하루 한도를 같은 주소에 다시 쓰지 않게
+    g = {a: (v if v else []) for a, v in GEO.items()}
     if k:
         dump("_kapt.json", k)
-    if g:
+    if any(g.values()):
         dump("_geo.json", g)
 
 
