@@ -79,7 +79,7 @@ def museum():
 
 
 def movie():
-    rows, total = pt.call_all(A + "1741000/movie_theaters/info", {"returnType": "json"}, rows=100, limit=80)  # 한 번에 100건까지만 줌
+    rows, total = pt.call_all(A + "1741000/movie_theaters/info", {"returnType": "json"}, rows=100, limit=600)  # 한 번에 100건까지만 줌 — 12-09: 80쪽(8천 건)에서 끊겨 인천은 6곳만 나와 송도 CGV 등이 빠졌음 → 끝까지
     print(f"영화상영관 인허가: {total}건")
     by = {}
     for x in rows:
@@ -95,7 +95,8 @@ def movie():
             continue
         base = re.sub(r"\s*(제?\s*\d+\s*관|\d+\s*층|IMAX관|[A-Z]+관|특별관|\([^)]*\))\s*$", "", n).strip() or n
         a = pt.pick(x, "ROAD_NM_ADDR", "LOTNO_ADDR")
-        key = f"{base}|{a[:20]}"
+        nb = re.sub(r"\s+", "", base)
+        key = f"{nb}|{ll[0]:.3f}|{ll[1]:.3f}"  # 같은 극장 여러 관은 이름+위치(약 100m)로 묶음 (주소 표기가 관마다 달라 갈라지던 것)
         o = by.get(key)
         if o:
             o["_k"] += 1
