@@ -13,12 +13,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: pip install -q pillow && python3 tool/fetch_icons.py
+      - run: pip install -q pillow
       - run: |
           git config user.name "아이콘 넣기"; git config user.email "icons@users.noreply.github.com"
-          git add assets/icons lib/core/icons.dart
-          git commit -qm "아이콘 받아 넣기 (입체 시리즈)" || exit 0
-          git pull -q --rebase && git push -q
+          # 도는 사이 다른 커밋이 올라오면 최신 본판에서 다시 해서 올린다 (12-09 한 번 충돌로 실패)
+          for i in 1 2 3 4; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            python3 tool/fetch_icons.py
+            git add assets/icons lib/core/icons.dart
+            git commit -qm "아이콘 받아 넣기 (입체 시리즈)" || exit 0
+            git push -q origin HEAD:main && break
+            sleep 5
+          done
           gh workflow run build.yml --ref main
         env:
           GH_TOKEN: ${{ github.token }}
