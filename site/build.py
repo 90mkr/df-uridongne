@@ -151,6 +151,7 @@ def page(path, title, desc, body, feat="", code="", cat="", crumbs=None, head_ti
 <meta property="og:title" content="{E(head_title or title)}"><meta property="og:description" content="{E(desc)}">
 <meta property="og:url" content="{canon}"><meta property="og:image" content="{SITE}/img/og.png">
 <meta name="theme-color" content="#17924F">
+<meta name="naver-site-verification" content="b6c25d628e217f6a68cd82bdbd0b2bd91c9f88bc">
 <link rel="icon" href="/img/favicon.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
