@@ -107,7 +107,41 @@ Future<List<School>> mySchoolList(Complex c) async {
   final ids = await loadMySchools();
   if (ids.isEmpty) return const [];
   final all = await schoolsOf(c.areaId);
-  return [for (final id in ids) ...all.where((s) => s.id == id)];
+  final out = [for (final id in ids) ...all.where((s) => s.id == id)];
+  await Future.wait([for (final s in out) loadLive(s)]);
+  return out;
+}
+
+// 급식·학사일정을 나이스에서 바로 받기 (12-09) — 모아 둔 자료가 비거나 오래돼도 우리 아이 학교는 늘 최신으로
+final Map<String, DateTime> _live = {};
+String _dish(String t) => t.replaceAll(RegExp(r'\([0-9.\s]*\)'), '').replaceAll(RegExp(r'[*#@]'), '').trim();
+
+Future<void> loadLive(School s) async {
+  if (s.atpt.isEmpty || s.code.isEmpty) return;
+  final at = _live[s.id];
+  if (at != null && DateTime.now().difference(at).inMinutes < 30) return;
+  _live[s.id] = DateTime.now();
+  final now = DateTime.now();
+  final to = now.add(const Duration(days: 21));
+  final r = await Future.wait([
+    neisRows('mealServiceDietInfo', {..._base(s), 'MLSV_FROM_YMD': ymd(now), 'MLSV_TO_YMD': ymd(to)}, size: 100),
+    neisRows('SchoolSchedule', {..._base(s), 'AA_FROM_YMD': ymd(now), 'AA_TO_YMD': ymd(now.add(const Duration(days: 60)))}, size: 200),
+  ]);
+  for (final m in r[0]) {
+    if (!'${m['MMEAL_SC_NM'] ?? '중식'}'.contains('중식')) continue;
+    final dishes = [for (final t in '${m['DDISH_NM'] ?? ''}'.split(RegExp(r'<br\s*/?>'))) if (_dish(t).isNotEmpty) _dish(t)];
+    if (dishes.isNotEmpty) s.meals['${m['MLSV_YMD']}'] = Meal(dishes, '${m['CAL_INFO'] ?? ''}'.trim());
+  }
+  if (r[1].isNotEmpty) {
+    final have = {for (final e in s.events) '${e.$1}|${e.$2}'};
+    for (final e in r[1]) {
+      final n = '${e['EVENT_NM'] ?? ''}'.trim();
+      final d = '${e['AA_YMD'] ?? ''}';
+      if (n.isEmpty || n == '토요휴업일' || !have.add('$d|$n')) continue;
+      s.events.add((d, n));
+    }
+    s.events.sort((a, b) => a.$1.compareTo(b.$1));
+  }
 }
 
 // 급식 알림 (학교마다): 켜면 아침 「지금 우리 단지」 카드에 오늘 급식을 맨 위로 (11-25)

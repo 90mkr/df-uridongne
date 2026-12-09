@@ -132,7 +132,11 @@ class _Page extends StatefulWidget {
 }
 
 class _PageState extends State<_Page> {
-  late final Future<List<School>> near = nearSchools(widget.c);
+  late final Future<List<School>> near = nearSchools(widget.c).then((v) async {
+    await loadMySchools();
+    await Future.wait([for (final s in v) if (mySchools.value.contains(s.id)) loadLive(s)]);
+    return v;
+  });
 
   @override
   void initState() {
@@ -148,6 +152,7 @@ class _PageState extends State<_Page> {
       ids.remove(s.id);
     } else {
       ids.add(s.id);
+      await loadLive(s); // 고르자마자 급식·학사일정을 나이스에서 바로
       await setHomeCardOn('m:school'); // 등록하면 홈에 학교 카드가 보이게
     }
     await setMySchools(ids);
