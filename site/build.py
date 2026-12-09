@@ -119,9 +119,10 @@ ICO_PIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
 ICO_MENU = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#17181C" stroke-width="1.6"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'
 
 
-def page(path, title, desc, body, feat="", code="", cat="", crumbs=None, head_title=None, lab="", h1=None, sub="", script="", ld=None):
-    """path 예: '/dongne/28185/' — 그 폴더의 index.html 로 쓴다"""
-    URLS.append(path)
+def page(path, title, desc, body, feat="", code="", cat="", crumbs=None, head_title=None, lab="", h1=None, sub="", script="", ld=None, thin=False):
+    """path 예: '/dongne/28185/' — 그 폴더의 index.html 로 쓴다. thin=True 면 검색 제외(내용이 적은 페이지)"""
+    if not thin:
+        URLS.append(path)
     canon = SITE + path
     nav = "".join(
         f'<a href="/{k}/" data-mylink="/{k}/{{c}}/"{" class=on" if feat == k or (k == "dongne" and feat in ("hub", "cat", "list")) else ""}>{E(n)}</a>'
@@ -145,7 +146,7 @@ def page(path, title, desc, body, feat="", code="", cat="", crumbs=None, head_ti
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{E(head_title or title)}</title>
 <meta name="description" content="{E(desc)}">
-<link rel="canonical" href="{canon}">
+<link rel="canonical" href="{canon}">{'<meta name="robots" content="noindex,follow">' if thin else ''}
 <meta property="og:type" content="website"><meta property="og:site_name" content="니즈콕">
 <meta property="og:title" content="{E(head_title or title)}"><meta property="og:description" content="{E(desc)}">
 <meta property="og:url" content="{canon}"><meta property="og:image" content="{SITE}/img/og.png">
@@ -266,7 +267,7 @@ document.querySelector('#tb tbody').innerHTML=h;b.parentNode.remove();var c=docu
          body, feat="cat", code=code, cat=cat,
          head_title=f"{gu} {cname} 전화번호·위치 {n:,}곳 – {g['sido']} {gu} | 니즈콕",
          crumbs=[("동네 전화번호부", "/dongne/"), (g["name"], f"/dongne/{code}/"), (cname, path)],
-         lab=f"{g['name']} · 동네 전화번호부", h1=f"<b>{E(gu)} {E(cname)}</b> 전화번호·위치",
+         lab=f"{g['name']} · 동네 전화번호부", h1=f"<b>{E(gu)} {E(cname)}</b> 전화번호·위치", thin=n < 5,
          sub=f"{E(cdesc)} {n:,}곳 — 이름이나 주소로 바로 찾고, 전화번호와 지도까지 한 번에.", script=script)
 
 
@@ -368,7 +369,7 @@ tr.setAttribute('data-o',st==='off'?'0':'1');tr.querySelector('.st').innerHTML='
 function show(){var n=0;rows.forEach(function(tr){var ok=mode==='all'||tr.getAttribute('data-o')==='1';tr.hidden=!ok;if(ok)n++});document.getElementById('cn').innerHTML=(mode==='open'?'지금 문 연 곳 <b>':'모두 <b>')+n+'</b>곳'}
 NK.$$('#sg button').forEach(function(b){b.onclick=function(){NK.$$('#sg button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');mode=b.getAttribute('data-v');show()}});show()})();</script>""" % json.dumps(hol)
     page(path, f"{gu} 문 연 약국", f"{g['name']} 지금 문 연 약국 {len(ph)}곳과 달빛어린이병원·응급실. 요일별·공휴일 운영 시간과 전화번호를 한눈에 확인하세요.", body,
-         feat="pharmacy", code=code, head_title=f"{gu} 문 연 약국·공휴일 약국·응급실 – {g['sido']} {gu} | 니즈콕",
+         feat="pharmacy", code=code, thin=len(ph) < 3, head_title=f"{gu} 문 연 약국·공휴일 약국·응급실 – {g['sido']} {gu} | 니즈콕",
          crumbs=[("문 연 약국", "/pharmacy/"), (g["name"], path)], lab=f"{g['name']} · 문 연 약국",
          h1=f"<b>{E(gu)}</b> 지금 문 연 약국", sub="지금 시간 기준으로 영업 중인 곳을 먼저 보여 드립니다. 밤·주말·공휴일에도 바로 확인하세요.", script=script)
 
@@ -425,7 +426,7 @@ NK.$$('[data-f]',r).forEach(function(td){td.style.fontWeight=td.getAttribute('da
 NK.$$('#fu button').forEach(function(b){b.onclick=function(){NK.$$('#fu button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');f=b.getAttribute('data-f');run()}});run()})();</script>"""
     cheapest = next((s for s in st if s.get("p", {}).get("B027")), None)
     desc = f"{g['name']} 주유소 {len(st)}곳의 오늘 휘발유·경유·LPG 가격을 싼 순서로." + (f" 오늘 휘발유 최저가 {cheapest['n']} {cheapest['p']['B027']:,}원." if cheapest else "")
-    page(path, f"{gu} 주유소 최저가", desc, body, feat="gas", code=code,
+    page(path, f"{gu} 주유소 최저가", desc, body, feat="gas", code=code, thin=len(st) < 3,
          head_title=f"{gu} 주유소 기름값 최저가 – 휘발유·경유·LPG | 니즈콕", crumbs=[("주유소 최저가", "/gas/"), (g["name"], path)],
          lab=f"{g['name']} · 주유소", h1=f"<b>{E(gu)}</b> 주유소 최저가", sub="오늘 가격 기준으로 싼 곳부터. 휘발유·경유·고급휘발유·LPG를 골라 보세요.", script=script)
     return st
@@ -463,7 +464,7 @@ def build_events(g, evs):
     body = (f'<div class="tools"><span class="cnt">진행 중·예정 <b>{len(evs)}</b>건</span></div><div class="ev" style="flex-wrap:wrap">{ev_cards(evs)}</div>'
             '<p class="note">한국관광공사·공연예술통합전산망 자료입니다. 일정은 바뀔 수 있으니 주최 측에 확인해 주세요.</p>')
     page(path, f"{gu} 축제·행사", f"{g['name']} 진행 중이거나 열릴 예정인 축제·공연·전시 {len(evs)}건. 날짜·장소·문의 전화를 한눈에 보세요.", body,
-         feat="events", code=code, head_title=f"{gu} 축제·행사·공연 일정 – {g['sido']} {gu} | 니즈콕",
+         feat="events", code=code, thin=len(evs) < 3, head_title=f"{gu} 축제·행사·공연 일정 – {g['sido']} {gu} | 니즈콕",
          crumbs=[("축제·행사", "/events/"), (g["name"], path)], lab=f"{g['name']} · 축제·행사", h1=f"<b>{E(gu)}</b> 축제·행사",
          sub="지금 열리고 있는 행사부터 다가오는 행사까지.")
 
@@ -507,7 +508,7 @@ def build_lotto(g, wins, draw):
              f'<div class="tw"><table class="t" id="tb"><thead><tr><th class="c">순위</th><th>판매점</th><th class="num">1등</th><th class="c">자동/수동/반자동</th><th class="c">최근 1등</th><th>주소</th></tr></thead><tbody>{rows}</tbody></table></div>'
              '<p class="note">동행복권 1등 당첨 판매점 자료로 셌습니다. 근처 구의 판매점도 함께 보여 드립니다.</p>')
     page(path, f"{gu} 로또 명당", f"{g['name']} 주변 로또 1등 당첨 판매점 순위. 1등 {wins[0].get('w', 0)}회 「{wins[0]['n']}」 등 명당의 주소와 당첨 이력을 확인하세요.", body,
-         feat="lotto", code=code, head_title=f"{gu} 로또 명당 – 1등 당첨 판매점 순위 | 니즈콕", crumbs=[("로또 명당", "/lotto/"), (g["name"], path)],
+         feat="lotto", code=code, thin=len(wins) < 3, head_title=f"{gu} 로또 명당 – 1등 당첨 판매점 순위 | 니즈콕", crumbs=[("로또 명당", "/lotto/"), (g["name"], path)],
          lab=f"{g['name']} · 로또", h1=f"<b>{E(gu)}</b> 로또 명당", sub="1등이 많이 나온 판매점부터. 최근 당첨번호도 함께.")
 
 
@@ -542,7 +543,7 @@ def build_deals(g, sales, rents, upd):
             f'<p class="note">국토교통부 실거래가 공개시스템 자료({E(upd or "")} 기준)입니다. 신고 뒤 취소된 거래가 남아 있을 수 있습니다.</p>')
     top = sales[0] if sales else None
     desc = f"{g['name']} 아파트 실거래가 — 매매 {len(sales):,}건·전월세 {len(rents):,}건." + (f" 최근 거래 {top[1]} {top[3]:.0f}㎡ {won(top[5])}원({ymd(top[0])})." if top else "")
-    page(path, f"{gu} 아파트 실거래가", desc, body, feat="deals", code=code, head_title=f"{gu} 아파트 실거래가 – 매매·전세·월세 최근 거래 | 니즈콕",
+    page(path, f"{gu} 아파트 실거래가", desc, body, feat="deals", code=code, thin=len(sales) + len(rents) < 5, head_title=f"{gu} 아파트 실거래가 – 매매·전세·월세 최근 거래 | 니즈콕",
          crumbs=[("아파트 실거래가", "/deals/"), (g["name"], path)], lab=f"{g['name']} · 실거래가", h1=f"<b>{E(gu)}</b> 아파트 실거래가",
          sub="최근 계약된 매매와 전세·월세를 날짜 순서로. 아파트 이름으로 바로 찾아보세요.")
 
@@ -581,13 +582,42 @@ def build_benefit(g):
             + (f'<div class="sec">{sh(SIDO_FULL.get(g["sido"], g["sido"]), "지원금·혜택")}<div class="tw"><table class="t bt">{head}<tbody>{tb(srows)}</tbody></table></div></div>' if srows else "")
             + '<p class="note">행정안전부 보조금24(공공서비스 정보) 자료입니다. 이름을 누르면 정부 안내 페이지에서 신청 방법을 볼 수 있습니다.</p>')
     page(path, f"{gu} 지원금·혜택", f"{g['name']}와(과) {g['sido']}에서 받을 수 있는 지원금·복지 혜택 {len(rows) + len(srows)}건을 분야별로 정리했습니다.", body,
-         feat="benefit", code=code, head_title=f"{gu} 지원금·복지 혜택 모음 – {g['sido']} {gu} | 니즈콕",
+         feat="benefit", code=code, thin=len(rows) + len(srows) < 5, head_title=f"{gu} 지원금·복지 혜택 모음 – {g['sido']} {gu} | 니즈콕",
          crumbs=[("지원금·혜택", "/benefit/"), (g["name"], path)], lab=f"{g['name']} · 지원금", h1=f"<b>{E(gu)}</b> 지원금·혜택",
          sub="우리 구와 시·도에서 주는 지원을 한곳에. 이름을 누르면 신청 안내로 갑니다.")
     return len(rows) + len(srows)
 
 
 # ---------------- 동네 허브 ----------------
+def hub_summary(g, counts, ph, st, evs, wins, sales, nben):
+    """동네마다 다른 요약 글 (같은 틀이어도 페이지 글이 달라지게)"""
+    gu, sido = g["gu"], g["sido"]
+    top = sorted([(n, c) for c, n in counts.items() if n], reverse=True)
+    out = []
+    if top:
+        t3 = ", ".join(f"{CATD[c][1]} {n:,}곳" for n, c in top[:3])
+        out.append(f"{E(sido)} {E(gu)}에는 니즈콕 동네 전화번호부 기준 가게 {sum(counts.values()):,}곳이 있고, {E(t3)} 순서로 많습니다.")
+    if ph:
+        nk = sum(1 for x in ph if x.get("k") == "k")
+        out.append(f"약국{'과 달빛어린이병원' if nk else ''}은 {len(ph)}곳이며, 지금 문 연 곳을 시간 기준으로 바로 확인할 수 있습니다.")
+    if st:
+        pr = [s["p"]["B027"] for s in st if s.get("p", {}).get("B027")]
+        if pr:
+            avg = (local("gas/index.json") or {}).get("avg", {}).get((gas_code(g) or "00")[:2], {}).get("B027", [0])[0]
+            diff = f"으로 {E(sido)} 평균보다 {abs(avg - min(pr)):,.0f}원 {'쌉니다' if min(pr) <= avg else '비쌉니다'}" if avg else "입니다"
+            out.append(f"주유소 {len(st)}곳 중 오늘 휘발유 최저가는 {min(pr):,}원{diff}.")
+    if sales:
+        d, n, u, ar, fl, p = sales[0]
+        out.append(f"최근 아파트 매매는 {ymd(d)} {E(n)} 전용 {ar:.0f}㎡ {won(p)}원 거래이고, 모두 {len(sales):,}건의 매매 기록이 있습니다.")
+    if wins:
+        out.append(f"로또 1등이 가장 많이 나온 판매점은 「{E(wins[0]['n'])}」({wins[0].get('w', 0)}회)입니다.")
+    if evs:
+        out.append(f"지금 열리고 있거나 곧 열릴 행사는 {len(evs)}건입니다.")
+    if nben:
+        out.append(f"{E(gu)}와 {E(sido)}에서 받을 수 있는 지원금·혜택은 {nben}건을 모아 두었습니다.")
+    return " ".join(out)
+
+
 def build_hub(g, counts, ph, st, evs, wins, sales, nben):
     code, gu = g["code"], g["gu"]
     path = f"/dongne/{code}/"
@@ -604,7 +634,8 @@ def build_hub(g, counts, ph, st, evs, wins, sales, nben):
     if wins:
         boxes += (f'<div class="card box rv" style="margin-top:14px"><h3>{ico("lotto")}<b>로또</b> 명당<a href="/lotto/{code}/">순위 ›</a></h3><ul class="li">' +
                   "".join(f'<li><span>{E(w["n"])}</span><span class="r s">1등 <b class="g">{w.get("w", 0)}</b>회</span></li>' for w in wins[:3]) + "</ul></div>")
-    hub = f'<div class="hub"><div>{left}'
+    summ = hub_summary(g, counts, ph, st, evs, wins, sales, nben)
+    hub = f'<p class="txt rv" style="margin:0 0 26px">{summ}</p><div class="hub"><div>{left}'
     if sales:
         hub += (f'<div class="sec rv">{sh("최근", "아파트 실거래", ("전체 보기", f"/deals/{code}/"))}<div class="tw"><table class="t" style="min-width:520px"><tbody>' +
                 "".join(f'<tr><td class="c muted">{md(d)}</td><td class="nm">{E(n)}</td><td class="num">{ar:.0f}㎡</td><td class="c muted">{fl}층</td><td class="num"><b>{won(p)}</b></td></tr>' for d, n, u, ar, fl, p in sales[:7]) +
@@ -728,6 +759,10 @@ def main():
     shutil.copy(os.path.join(ROOT, "brand", "favicon.png"), os.path.join(OUT, "img", "favicon.png"))
     shutil.copy(os.path.join(ROOT, "brand", "Icon-192.png"), os.path.join(OUT, "img", "logo.png"))
     shutil.copy(os.path.join(ROOT, "brand", "Icon-512.png"), os.path.join(OUT, "img", "og.png"))
+
+    rd = os.path.join(ROOT, "site", "static", "root")  # 검색엔진 소유 확인 파일 등
+    for f in os.listdir(rd) if os.path.isdir(rd) else []:
+        shutil.copy(os.path.join(rd, f), os.path.join(OUT, f))
 
     regs = load_regions()
     by = defaultdict(list)
