@@ -218,7 +218,7 @@ class PlacesPage extends StatefulWidget {
 class _PlacesPageState extends State<PlacesPage> {
   List<(Place, double)>? all;
   String chip = '';
-  bool map = true;
+  bool map = false; // 12-09 대표님: 목록이 먼저, 지도는 버튼으로
 
   @override
   void initState() {
@@ -303,10 +303,20 @@ class _PlacesPageState extends State<PlacesPage> {
       icon: widget.icon,
       actions: [
         if ((all ?? const []).isNotEmpty)
-          TextButton.icon(
-            onPressed: () => setState(() => map = !map),
-            icon: Icon(map ? Icons.view_list_outlined : Icons.map_outlined, size: 18, color: kBlue),
-            label: Text(map ? '목록' : '지도', style: const TextStyle(color: kBlue, fontWeight: FontWeight.w700)),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: FilledButton.icon( // 12-09 대표님: 지도 보기 버튼이 잘 보이게
+              onPressed: () => setState(() => map = !map),
+              icon: Icon(map ? Icons.view_list_outlined : Icons.map_outlined, size: 17),
+              label: Text(map ? '목록 보기' : '지도 보기', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+              style: FilledButton.styleFrom(
+                backgroundColor: kBlue,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                minimumSize: const Size(0, 34),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(2)),
+              ),
+            ),
           ),
       ],
       body: Column(children: [
