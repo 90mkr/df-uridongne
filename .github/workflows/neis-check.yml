@@ -1,0 +1,16 @@
+name: 나이스 열쇠 확인
+on:
+  push:
+    branches: [ probe-run ]
+permissions: { contents: write }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tool/neis_check.py
+        env:
+          NEIS_KEY: ${{ secrets.NEIS_KEY }}
+      - run: |
+          git config user.name "check"; git config user.email "check@users.noreply.github.com"
+          git add neis-check.json && git commit -m "나이스 열쇠 확인 결과" && git push origin HEAD:probe-run
