@@ -22,6 +22,16 @@ const _short = {'weather': '날씨·미세먼지', 'board': '단지 이야기', 
 // 테마 방 안으로 들어간 기능 — 생활 도구 칸에는 안 보임 (홈 카드·지도는 그대로). 12-09 행사·축제 → 우리동네 문화
 const _inTheme = {'events'};
 
+// 생활 도구 묶음 (12-09 대표님: 「교통정보·자동차생활처럼 제목 적고 한 줄로 아이콘」) — 묶음 안 순서는 자주 쓰는 순
+const _groups = <(String, String, List<String>)>[
+  ('교통', '정보', ['bus', 'subway', 'traffic']),
+  ('자동차', '생활', ['gas', 'charger', 'parking', 'mycar']),
+  ('동네', '생활', ['phonebook', 'pharmacy', 'toilet', 'trash', 'postcode', 'benefit', 'deals', 'board']),
+  ('가족', '문화', ['baby', 'pet', 'school', 'culture']),
+  ('날씨', '일정', ['weather', 'schedule', 'anniv', 'alarm']),
+  ('재미', '', ['roulette', 'lotto', 'fun']),
+];
+
 const _glow = [Color(0xFFFFE7B8), Color(0xFFD6F8E4), Color(0xFFE2FAEC), Color(0xFFFFD9DF), Color(0xFFD5F3DE), Color(0xFFFFE2CC)];
 
 class ToolsTab extends StatelessWidget {
@@ -30,7 +40,17 @@ class ToolsTab extends StatelessWidget {
   Widget build(BuildContext context) {
     // 12-07 대표님: 가나다순 (보이는 이름 기준) — 예전 「화장실 맨 앞」은 이 순서로 바뀜
     String label(f) => _short[f.id] ?? f.name;
-    final list = [...features.where((f) => !_inTheme.contains(f.id))]..sort((a, b) => label(a).compareTo(label(b)));
+    final list = [...features.where((f) => !_inTheme.contains(f.id))];
+    // 묶음 (12-09 대표님) — 묶음에 없는 새 기능은 맨 아래 「그 밖의 도구」에 가나다순
+    final groups = <(String, String, List<Feature>)>[];
+    final used = <String>{};
+    for (final g in _groups) {
+      final l = [for (final id in g.$3) ...list.where((f) => f.id == id)];
+      used.addAll(g.$3);
+      if (l.isNotEmpty) groups.add((g.$1, g.$2, l));
+    }
+    final rest = list.where((f) => !used.contains(f.id)).toList()..sort((a, b) => label(a).compareTo(label(b)));
+    if (rest.isNotEmpty) groups.add(('그 밖의', '도구', rest));
     final top = MediaQuery.of(context).padding.top;
     return Scaffold(
       backgroundColor: Colors.white,
@@ -60,57 +80,29 @@ class ToolsTab extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(kPad, 4, kPad, 28),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              // 12-09 대표님: 항목이 많아 묶음으로 — 묶음 제목 + 아이콘 한 줄 (넘치면 옆으로 밀기)
               LayoutBuilder(builder: (context, c) {
-                final cols = c.maxWidth > 560 ? 6 : 4; // 대표님 11-24: 한 줄에 4개
+                // 한 줄에 보이는 칸: 휴대폰 4칸 + 다음 칸이 살짝 보이게, 넓은 화면 6칸
+                final show = c.maxWidth > 560 ? 6.4 : 4.4;
                 const gap = 9.0;
-                final w = (c.maxWidth - gap * (cols - 1)) / cols;
-                return Wrap(spacing: gap, runSpacing: gap, children: [
-                  for (final (i, f) in list.indexed)
+                final w = (c.maxWidth - gap * (show.floor())) / show;
+                return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  for (final (gn, g) in groups.indexed) ...[
+                    MixTitle(g.$1, g.$2, size: 16),
+                    const SizedBox(height: 8),
                     SizedBox(
-                      width: w,
-                      height: w * 1.12,
-                      child: Material(
-                        color: Colors.transparent,
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(9),
-                          onTap: () => openFeature(context, f),
-                          child: Ink(
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(9),
-                              border: Border.all(color: const Color(0xFFE8F3ED)),
-                              boxShadow: const [BoxShadow(color: Color(0x1417472B), blurRadius: 10)],
-                            ),
-                            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                              Stack(alignment: Alignment.center, children: [
-                                Container(
-                                  width: w * 0.62,
-                                  height: w * 0.62,
-                                  decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [_glow[i % _glow.length], _glow[i % _glow.length].withValues(alpha: 0)])),
-                                ),
-                                LineIcon(f.icon, size: w * 0.44),
-                              ]),
-                              const SizedBox(height: 2),
-                              Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 4),
-                                child: Text(_short[f.id] ?? f.name,
-                                    maxLines: 1,
-                                    textAlign: TextAlign.center,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, height: 1.2, letterSpacing: -0.4)),
-                              ),
-                              if (!f.ready)
-                                Container(
-                                  margin: const EdgeInsets.only(top: 3),
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
-                                  decoration: BoxDecoration(color: const Color(0xFFEFF2F6), borderRadius: BorderRadius.circular(5)),
-                                  child: const Text('준비 중', style: TextStyle(fontSize: 9.5, color: kSub)),
-                                ),
-                            ]),
-                          ),
-                        ),
+                      height: w * 1.12 + 20, // 그림자 자리
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        clipBehavior: Clip.none,
+                        padding: const EdgeInsets.only(top: 4, bottom: 16),
+                        itemCount: g.$3.length,
+                        separatorBuilder: (_, __) => const SizedBox(width: gap),
+                        itemBuilder: (_, k) => _ToolTile(f: g.$3[k], w: w, glow: _glow[(gn * 2 + k) % _glow.length]),
                       ),
                     ),
+                    const SizedBox(height: 10),
+                  ],
                 ]);
               }),
               const SizedBox(height: 26),
@@ -215,3 +207,56 @@ const _flatGuide = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
     '<path d="M7 12c6-2 11-1.5 17 2v25c-6-3.5-11-4-17-2z" fill="#DDF3E6"/><path d="M41 12c-6-2-11-1.5-17 2v25c6-3.5 11-4 17-2z" fill="#F2FAF5"/>'
     '<path d="M7 12c6-2 11-1.5 17 2v25c-6-3.5-11-4-17-2zM41 12c-6-2-11-1.5-17 2v25c6-3.5 11-4 17-2z" $_st/>'
     '<path d="M29 20c3-1 5-1 8 0M29 26c3-1 5-1 8 0" $_st/></svg>';
+
+// 생활 도구 칸 하나 (흰 상자 + 옅은 빛 + 입체 아이콘 + 이름)
+class _ToolTile extends StatelessWidget {
+  final Feature f;
+  final double w;
+  final Color glow;
+  const _ToolTile({required this.f, required this.w, required this.glow});
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: w,
+        height: w * 1.12,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(9),
+            onTap: () => openFeature(context, f),
+            child: Ink(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(9),
+                border: Border.all(color: const Color(0xFFE8F3ED)),
+                boxShadow: const [BoxShadow(color: Color(0x1417472B), blurRadius: 10)],
+              ),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Stack(alignment: Alignment.center, children: [
+                  Container(
+                    width: w * 0.62,
+                    height: w * 0.62,
+                    decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [glow, glow.withValues(alpha: 0)])),
+                  ),
+                  LineIcon(f.icon, size: w * 0.44),
+                ]),
+                const SizedBox(height: 2),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(_short[f.id] ?? f.name, maxLines: 1, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, height: 1.2, letterSpacing: -0.4)),
+                  ),
+                ),
+                if (!f.ready)
+                  Container(
+                    margin: const EdgeInsets.only(top: 3),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+                    decoration: BoxDecoration(color: const Color(0xFFEFF2F6), borderRadius: BorderRadius.circular(5)),
+                    child: const Text('준비 중', style: TextStyle(fontSize: 9.5, color: kSub)),
+                  ),
+              ]),
+            ),
+          ),
+        ),
+      );
+}
