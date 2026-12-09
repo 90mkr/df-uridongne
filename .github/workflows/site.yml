@@ -1,0 +1,45 @@
+name: PC 사이트
+
+# needzkok.com PC·검색용 반응형 사이트 (대표님 12-09)
+# site/build.py 가 앱과 같은 자료로 전국 동네 페이지를 만들어 site 가지에 올린다.
+# 올리고 나면 「앱 제작」이 이어서 게시한다 (workflow_run).
+
+on:
+  push:
+    branches: [ main ]
+    paths: [ 'site/**', '.github/workflows/site.yml' ]
+  schedule:
+    # 매일 한국 시각 05:47 (주유소·약국·행사 자료가 새로 모인 뒤)
+    - cron: '47 20 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pc-site
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: 저장소 받기
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: 전국 동네 페이지 만들기
+        run: python3 -u site/build.py build/site
+
+      - name: site 가지에 올리기 (한 판만 남김)
+        run: |
+          cd build/site
+          git init -q -b site
+          git config user.name "df-uridongne"
+          git config user.email "dfmail@naver.com"
+          git add -A
+          git commit -q -m "PC 사이트 $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" site:site
+          echo "페이지 $(find . -name index.html | wc -l)개 · $(du -sh --exclude=.git . | cut -f1)"

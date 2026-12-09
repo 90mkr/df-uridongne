@@ -4,7 +4,7 @@ import re
 import sys
 
 v = sys.argv[1]
-web = "build/web"
+web = sys.argv[2] if len(sys.argv) > 2 else "build/web"
 
 # 1) 판 번호 파일 (매번 새로 받아 봄)
 with open(f"{web}/version.json", "w", encoding="utf-8") as f:

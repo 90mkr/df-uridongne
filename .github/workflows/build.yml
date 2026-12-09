@@ -12,6 +12,10 @@ on:
     - cron: '23 19 * * *'   # 매일 새벽 4시 23분(한국) 전국 지하철 노선·역 순서(KRIC) — 하루 한 번만 (대표님 12-01)
     - cron: '20 12 * * 6'
     - cron: '7 0 * * 0'
+  # PC 사이트(site 가지)를 새로 만들면 다시 게시 (대표님 12-09)
+  workflow_run:
+    workflows: [ "PC 사이트" ]
+    types: [ completed ]
   workflow_dispatch:
     inputs:
       areas:
@@ -40,7 +44,7 @@ permissions:
 
 jobs:
   collect:
-    if: github.event_name != 'push'
+    if: github.event_name != 'push' && github.event_name != 'workflow_run'
     runs-on: ubuntu-latest
     steps:
       - name: 저장소 받기
@@ -133,24 +137,31 @@ jobs:
           python3 tool/brand.py web
           sed -i 's#<title>.*</title>#<title>니즈콕 – 필요한 걸 콕, 우리 동네 생활정보</title>#' web/index.html
           flutter pub get
-          flutter build web --release --base-href / \
+          flutter build web --release --base-href /app/ \
             --dart-define=DATA_GO_KR_KEY="$DATA_GO_KR_KEY" --dart-define=OPINET_KEY="$OPINET_KEY" \
             --dart-define=AIRKOREA_KEY="$AIRKOREA_KEY" --dart-define=EV_KEY="$EV_KEY" --dart-define=NEIS_KEY="$NEIS_KEY"
 
-      - name: 최신 업체 자료 넣기
+      - name: PC 사이트 + 앱(/app/) + 자료 묶기
         run: |
-          mkdir -p build/web/data build/web/policy
-          cp -r web/data/. build/web/data/
-          cp web/postcode.html web/board.html web/stats.html build/web/
-          cp web/policy/*.html build/web/policy/
+          # 대표님 12-09: needzkok.com 은 PC·검색용 반응형 사이트, 앱 웹판은 /app/
+          rm -rf build/out && mkdir -p build/out
+          (git fetch -q --depth=1 origin site && git archive origin/site | tar -x -C build/out) || echo "PC 사이트 아직 없음"
+          cp -r build/web build/out/app
+          mkdir -p build/out/data build/out/policy
+          cp -r web/data/. build/out/data/
+          cp web/postcode.html web/board.html web/stats.html build/out/
+          cp web/postcode.html build/out/app/
+          cp web/policy/*.html build/out/policy/
+          # PC 사이트가 아직 없으면 예전처럼 앱으로
+          [ -f build/out/index.html ] || printf '<!doctype html><meta charset=utf-8><script>location.replace("/app/"+location.search)</script>' > build/out/index.html
           # 자체 주소 needzkok.com (12-06 대표님)
-          echo needzkok.com > build/web/CNAME
+          echo needzkok.com > build/out/CNAME
           # 전국 점검표 (probe-check.yml 이 checkup 갈래에 올림) → /checkup/
-          mkdir -p build/web/checkup
-          (git fetch -q --depth=1 origin checkup && git archive origin/checkup | tar -x -C build/web/checkup) || echo "점검표 아직 없음"
+          mkdir -p build/out/checkup
+          (git fetch -q --depth=1 origin checkup && git archive origin/checkup | tar -x -C build/out/checkup) || echo "점검표 아직 없음"
 
       - name: 새 화면이 바로 보이게 (판 번호 찍기)
-        run: python3 tool/stamp_web.py ${{ github.run_id }}
+        run: python3 tool/stamp_web.py ${{ github.run_id }} build/out/app
 
       - name: 미리보기 게시 준비
         uses: actions/configure-pages@v5
@@ -158,7 +169,7 @@ jobs:
       - name: 크롬 미리보기 올리기
         uses: actions/upload-pages-artifact@v3
         with:
-          path: build/web
+          path: build/out
 
   deploy:
     needs: web
