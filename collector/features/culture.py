@@ -135,8 +135,13 @@ def movie():
         if o:
             o["_k"] += 1
             continue
-        by[key] = {"id": pt.pick(x, "MNG_NO") or key, "n": base, "s": "영화관", "a": a, "tel": pt.pick(x, "TELNO"), "y": ll[0], "x": ll[1], "_k": 1}
+        by[key] = {"id": key, "n": base, "s": "영화관", "a": a, "tel": pt.pick(x, "TELNO"), "y": ll[0], "x": ll[1], "_k": 1}
     print(f"  좌표 없던 것 {nocrd}건 중 주소로 찾은 것 {geo}건")
+    ids = [pt.pick(x, "MNG_NO") for x in rows]
+    print(f"  관리번호 겹침: {len(ids) - len(set(ids))}건 (저장 키는 이름+위치로)")
+    for o in by.values():
+        if "연수구" in (o.get("a") or ""):
+            print(f"  저장 예정 · 연수구: {o['n']} ({o['y']}, {o['x']})")
     out = []
     for o in by.values():
         k = o.pop("_k")
