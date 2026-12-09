@@ -61,7 +61,7 @@ class CultureHub extends StatelessWidget {
             final per = box.maxWidth > 520 ? 8 : 4; // 칸 8개: 휴대폰 4칸씩 2줄, 넓은 화면 한 줄
             final w = box.maxWidth / per;
             return Wrap(children: [
-              for (final t in kCultureTiles)
+              for (final t in kCultureTiles.where((t) => t.ready)) // 12-09 대표님: 자료 없는 빈 칸은 붙일 때까지 숨김
                 SizedBox(
                   width: w,
                   child: InkWell(
