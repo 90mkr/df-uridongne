@@ -1,15 +1,17 @@
 // 우리 동네 육아 — 테마 첫 화면 (반려동물 방처럼: 위에 탭을 늘어놓지 않고 안에 칸 목록)
 // 맨 위: 「밤에 아이가 아프면」 (이 칸의 대표 기능) · 그 아래: 칸 8개 · 우리 아이 줄 · 자료 안내
-// 12-09 틀만 — 칸을 누르면 무엇이 나올지 안내하는 준비 화면. 자료를 붙인 칸부터 전문 화면으로 바꾼다.
+// 12-09 소아과·밤 진료·놀이터 자료 연결 (나머지 칸은 준비 화면)
 import 'package:flutter/material.dart';
 
 import '../../core/data.dart';
 import '../../core/feature.dart';
 import '../../core/icons.dart';
+import '../../core/places.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../registry.dart' show featureById;
 import 'data.dart';
+import 'places.dart';
 
 // 밤(저녁 6시~아침 9시)·주말이면 「지금」 기준으로 말한다
 bool babyNightNow(DateTime t) => t.hour >= 18 || t.hour < 9 || t.weekday >= 6;
@@ -19,7 +21,14 @@ class BabyHub extends StatelessWidget {
   const BabyHub({super.key, required this.complex});
 
   void _open(BuildContext context, BabyTile t) {
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => BabySoonPage(tile: t, complex: complex)));
+    final c = complex;
+    final Widget page = switch (t.id) {
+      'peds' => PlacesPage(title: '가까운 소아과', icon: t.icon, at: c.pos, atName: c.name, load: pedsNear, top: pedsTop(false), chips: const ['야간 진료', '오늘 휴일 진료'], empty: '5km 안에서 소아청소년과를 찾지 못했어요'),
+      'moon' => PlacesPage(title: '밤·휴일 소아 진료', icon: t.icon, at: c.pos, atName: c.name, load: nightPeds, top: pedsTop(true), empty: '오늘 밤·휴일에 진료하는 소아과를 5km 안에서 찾지 못했어요.\n급하면 119(응급의료 상담)에 전화하세요.'),
+      'play' => PlacesPage(title: '놀이터', icon: t.icon, at: c.pos, atName: c.name, load: playNear, chips: const ['실내', '실외', '공원', '아파트', '키즈카페'], note: '행정안전부 어린이놀이시설 정보 (운영 중인 곳). 아파트 놀이터는 입주민 전용일 수 있어요.'),
+      _ => BabySoonPage(tile: t, complex: c),
+    };
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
   }
 
   @override
@@ -115,8 +124,6 @@ class _NightCard extends StatelessWidget {
                     Text(r.$4, style: T.tiny),
                   ]),
                 ),
-                const ComingSoon('자료 연결 준비 중'),
-                const SizedBox(width: 4),
                 const Icon(Icons.chevron_right, size: 18, color: kSub),
               ]),
             ),
@@ -192,6 +199,10 @@ class BabySoonPage extends StatelessWidget {
               ),
           ]),
         ),
+        if (t.id == 'nursing' && featureById('toilet') != null) ...[
+          const SizedBox(height: 14),
+          Btn('지금은 기저귀 교환대 있는 공중화장실로 찾기', icon: 'toilet', primary: true, onTap: () => openFeature(context, featureById('toilet')!)),
+        ],
         if (benefit != null) ...[
           const SizedBox(height: 14),
           Btn('지금은 「지원금·혜택」에서 보기', icon: 'benefit', primary: true, onTap: () => openFeature(context, benefit)),

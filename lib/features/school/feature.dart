@@ -11,6 +11,7 @@ import '../../core/icons.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import 'data.dart';
+import 'academy.dart';
 import 'tabs.dart';
 import '../../core/remote.dart';
 
@@ -34,7 +35,7 @@ class SchoolFeature extends Feature {
   @override
   int get order => 62;
   @override
-  String get version => '0.3.0';
+  String get version => '0.4.0';
   @override
   bool get ready => true;
   @override
@@ -437,6 +438,7 @@ class _MineState extends State<_Mine> {
         if (tab == 1) SchoolTimeTab(key: ValueKey('t${s.id}'), s: s, now: now),
         if (tab == 2) SchoolSchedTab(s: s, now: now),
         if (tab == 3) SchoolInfoTab(s: s, c: widget.c),
+        if (tab == 4) SchoolAcademyTab(key: ValueKey('a${s.id}'), s: s, c: widget.c),
       ]),
     );
   }

@@ -21,7 +21,7 @@ class CultureFeature extends Feature {
   @override
   int get order => 7; // 육아(6) 뒤
   @override
-  String get version => '0.1.0';
+  String get version => '0.2.0';
   @override
   bool get ready => true;
   @override

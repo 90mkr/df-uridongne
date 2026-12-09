@@ -32,6 +32,7 @@ const kCultureTiles = <CultureTile>[
     intro: '우리 동네 공연장에서 하는 공연을 날짜순으로 보여 드려요.',
     shows: ['지금 하는 공연 · 곧 막 올리는 공연', '연극·뮤지컬·클래식·국악·아동 나눠 보기', '무료 공연만 골라 보기', '공연장 길찾기 · 예매 바로가기'],
     src: ['예술경영지원센터 공연예술통합전산망(KOPIS) 공연목록·공연시설', '한국문화정보원 한눈에보는문화정보 (공연·전시)'],
+    ready: true,
   ),
   CultureTile(
     id: 'exhibit',
@@ -41,6 +42,7 @@ const kCultureTiles = <CultureTile>[
     intro: '가까운 박물관·미술관과 지금 하는 전시예요.',
     shows: ['지금 하는 전시 · 끝나는 날', '관람 시간 · 쉬는 날 · 관람료 (어린이·어른)', '오늘 문 열었는지'],
     src: ['전국박물관미술관정보표준데이터', '한국문화정보원 한눈에보는문화정보 (전시)'],
+    ready: true,
   ),
   CultureTile(
     id: 'library',
@@ -50,6 +52,7 @@ const kCultureTiles = <CultureTile>[
     intro: '가까운 도서관이 오늘 여는지부터 보여 드려요.',
     shows: ['오늘 여는지 · 문 닫는 시간 · 쉬는 날', '열람 좌석 수 · 대출 권수·기간', '우리 동네 인기 대출 책', '도서관 강좌'],
     src: ['전국도서관표준데이터', '국립중앙도서관 도서관 정보나루 (인기 대출·소장 여부, 열쇠 따로)'],
+    ready: true,
   ),
   CultureTile(
     id: 'class',
@@ -59,6 +62,7 @@ const kCultureTiles = <CultureTile>[
     intro: '주민센터·평생학습관·도서관에서 여는 강좌예요.',
     shows: ['지금 접수 중인 강좌 (마감 가까운 순)', '요일·시간 · 수강료 (무료만 보기)', '어린이·어른·어르신 나눠 보기', '신청 바로가기'],
     src: ['전국평생학습강좌표준데이터', '각 지자체 도서관 문화강좌'],
+    ready: true,
   ),
   CultureTile(
     id: 'movie',
@@ -68,6 +72,7 @@ const kCultureTiles = <CultureTile>[
     intro: '가까운 영화관과 요즘 많이 보는 영화예요.',
     shows: ['가까운 영화관 · 길찾기 · 예매 바로가기', '어제 박스오피스 순위', '영화 할인 수요일 알림'],
     src: ['영화진흥위원회 박스오피스 (KOBIS, 열쇠 따로)', '전국 영화상영관 인허가 자료'],
+    ready: true,
   ),
   CultureTile(
     id: 'rent',

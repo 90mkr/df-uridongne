@@ -19,7 +19,7 @@ class SchoolTabs extends StatelessWidget {
   final int on;
   final ValueChanged<int> onTap;
   const SchoolTabs({super.key, required this.on, required this.onTap});
-  static const names = ['급식', '시간표', '학사일정', '학교 정보'];
+  static const names = ['급식', '시간표', '학사일정', '학교 정보', '학원'];
 
   @override
   Widget build(BuildContext context) => Container(
@@ -167,8 +167,18 @@ class _TimeState extends State<SchoolTimeTab> {
           }
           final dayL = all.where((l) => l.ymd == ymd(days[sel])).toList();
           final maxP = all.map((l) => l.period).fold(0, (a, b) => b > a ? b : a);
+          // 지금 몇 교시 (대표님 12-09: 다른 앱처럼 지금 시간으로 몇 교시인지까지)
+          final bell = bellTimes(widget.s.kind, maxP < 7 ? 7 : maxP);
+          final isToday = days[sel] == today;
+          final nowM = widget.now.hour * 60 + widget.now.minute;
+          final lastP = dayL.isEmpty ? 0 : dayL.map((l) => l.period).reduce((a, b) => b > a ? b : a);
+          final cur = isToday ? nowPeriod(bell, nowM, lastP) : null;
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             const SizedBox(height: 10),
+            if (cur != null && dayL.isNotEmpty) ...[
+              _NowBar(cur: cur, lessons: dayL, bell: bell),
+              const SizedBox(height: 8),
+            ],
             if (dayL.isEmpty)
               const Padding(padding: EdgeInsets.fromLTRB(4, 10, 4, 10), child: Text('이날은 수업이 없어요', style: T.small, textAlign: TextAlign.center))
             else
@@ -177,14 +187,26 @@ class _TimeState extends State<SchoolTimeTab> {
                 child: Column(children: [
                   for (final (i, l) in dayL.indexed) ...[
                     if (i > 0) const Divider(height: 1, color: kLine),
-                    SizedBox(
-                      height: 44,
-                      child: Row(children: [
-                        SizedBox(width: 62, child: Text('${l.period}교시', textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: kSub))),
-                        Expanded(child: Text(l.subject, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, letterSpacing: -0.3))),
-                        const SizedBox(width: 12),
-                      ]),
-                    ),
+                    Builder(builder: (_) {
+                      final on = cur != null && cur.$1 == l.period && cur.$2;
+                      final t = l.period <= bell.length ? bell[l.period - 1] : null;
+                      return Container(
+                        height: 48,
+                        color: on ? const Color(0xFFF1FCF6) : null,
+                        child: Row(children: [
+                          SizedBox(
+                            width: 70,
+                            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                              Text('${l.period}교시', style: TextStyle(fontSize: 12, fontWeight: on ? FontWeight.w800 : FontWeight.w500, color: on ? kBlue : kSub)),
+                              if (t != null) Text('${hm(t.$1)}~${hm(t.$2)}', style: const TextStyle(fontSize: 10, color: kMute)),
+                            ]),
+                          ),
+                          Expanded(child: Text(l.subject, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, letterSpacing: -0.3))),
+                          if (on) const Padding(padding: EdgeInsets.only(right: 10), child: Pill('지금 수업 중', color: kBlue, bg: kSoft)),
+                          const SizedBox(width: 6),
+                        ]),
+                      );
+                    }),
                   ],
                 ]),
               ),
@@ -220,7 +242,7 @@ class _TimeState extends State<SchoolTimeTab> {
           ]);
         },
       ),
-      const Padding(padding: EdgeInsets.fromLTRB(4, 10, 4, 4), child: Text('학교가 나이스에 올린 시간표예요. 바뀐 수업은 다를 수 있어요.', style: T.tiny)),
+      const Padding(padding: EdgeInsets.fromLTRB(4, 10, 4, 4), child: Text('학교가 나이스에 올린 시간표예요. 바뀐 수업은 다를 수 있어요. 수업 시각은 보통 시간표 기준이라 학교마다 몇 분씩 다를 수 있어요.', style: T.tiny)),
     ]);
   }
 
@@ -494,4 +516,59 @@ class _InfoState extends State<SchoolInfoTab> {
           ]);
         },
       );
+}
+
+// ---------------- 수업 시각 (보통 시간표) ----------------
+// 나이스에는 종 시간이 없어 학교급별 보통 시간으로 계산 (초 40분 · 중 45분 · 고 50분 수업, 쉬는 시간 10분, 4교시 뒤 점심 50분)
+List<(int, int)> bellTimes(String kind, int n) {
+  final len = kind == '초' ? 40 : (kind == '중' ? 45 : 50);
+  var t = kind == '고' ? 8 * 60 + 40 : 9 * 60;
+  final out = <(int, int)>[];
+  for (var p = 1; p <= n; p++) {
+    out.add((t, t + len));
+    t += len + (p == 4 ? 50 : 10);
+  }
+  return out;
+}
+
+String hm(int m) => '${(m ~/ 60).toString().padLeft(2, '0')}:${(m % 60).toString().padLeft(2, '0')}';
+
+/// 지금 (교시, 수업 중인가) — 수업 전이면 (1, false), 쉬는 시간이면 (다음 교시, false), 끝났으면 null
+(int, bool)? nowPeriod(List<(int, int)> bell, int now, int last) {
+  if (last <= 0) return null;
+  for (var p = 1; p <= last && p <= bell.length; p++) {
+    final (a, b) = bell[p - 1];
+    if (now < a) return (p, false);
+    if (now < b) return (p, true);
+  }
+  return null;
+}
+
+// 오늘 시간표 위 한 줄 — 「지금 3교시 · 수학 (10:50까지)」 / 「쉬는 시간 · 다음 4교시 과학」
+class _NowBar extends StatelessWidget {
+  final (int, bool) cur;
+  final List<Lesson> lessons;
+  final List<(int, int)> bell;
+  const _NowBar({required this.cur, required this.lessons, required this.bell});
+  @override
+  Widget build(BuildContext context) {
+    final (p, inClass) = cur;
+    final sub = lessons.where((l) => l.period == p).map((l) => l.subject).firstOrNull ?? '';
+    final t = p <= bell.length ? bell[p - 1] : null;
+    final first = p == 1 && !inClass;
+    final lunch = !inClass && p == 5;
+    final head = inClass ? '지금 $p교시' : (first ? '곧 1교시' : (lunch ? '점심시간' : '쉬는 시간'));
+    final tail = inClass ? '$sub${t == null ? '' : ' · ${hm(t.$2)}까지'}' : '다음 $p교시 $sub${t == null ? '' : ' · ${hm(t.$1)} 시작'}';
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
+      decoration: BoxDecoration(color: inClass ? kBlue : const Color(0xFFF1FCF6), borderRadius: BorderRadius.circular(kRadius)),
+      child: Row(children: [
+        Icon(inClass ? Icons.menu_book_rounded : Icons.notifications_none_rounded, size: 18, color: inClass ? Colors.white : kBlue),
+        const SizedBox(width: 8),
+        Text(head, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, letterSpacing: -0.3, color: inClass ? Colors.white : kBlue)),
+        const SizedBox(width: 8),
+        Expanded(child: Text(tail, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: inClass ? Colors.white : kInk))),
+      ]),
+    );
+  }
 }

@@ -20,7 +20,7 @@ class BabyFeature extends Feature {
   @override
   int get order => 6; // 반려동물(5) 바로 뒤
   @override
-  String get version => '0.1.0';
+  String get version => '0.2.0';
   @override
   bool get ready => true;
   @override

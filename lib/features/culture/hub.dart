@@ -10,7 +10,9 @@ import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../events/data.dart';
 import '../events/page.dart';
+import '../../core/places.dart';
 import 'data.dart';
+import 'places.dart';
 
 const _wk = ['', '월', '화', '수', '목', '금', '토', '일'];
 
@@ -25,7 +27,17 @@ class CultureHub extends StatelessWidget {
 
   void _open(BuildContext context, CultureTile t) {
     if (t.id == 'events') return _openEvents(context);
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => CultureSoonPage(tile: t, complex: complex)));
+    final c = complex;
+    final now = DateTime.now();
+    final Widget page = switch (t.id) {
+      'library' => PlacesPage(title: '도서관', icon: t.icon, at: c.pos, atName: c.name, load: libraryNear, chips: const ['공공', '작은'], note: '공공데이터포털 전국도서관표준데이터 기준이에요. 쉬는 날은 도서관 사정에 따라 바뀔 수 있어요.'),
+      'exhibit' => PlacesPage(title: '전시 · 박물관·미술관', icon: t.icon, at: c.pos, atName: c.name, load: exhibitNear, chips: const ['전시', '박물관', '미술관', '무료'], line: showLine, note: '한국문화정보원 문화정보 · 전국박물관미술관정보표준데이터 기준이에요.'),
+      'show' => PlacesPage(title: '공연', icon: t.icon, at: c.pos, atName: c.name, load: showNear, chips: const ['연극', '뮤지컬', '음악', '국악', '무용', '아동'], line: showLine, empty: '15km 안에서 두 달 안 공연을 찾지 못했어요', note: '한국문화정보원 한눈에보는문화정보 기준이에요. 예매는 공연장에서 확인하세요.'),
+      'movie' => PlacesPage(title: '영화관', icon: t.icon, at: c.pos, atName: c.name, load: movieNear, top: wedTop(now), note: '행정안전부 영화상영관 인허가 정보(영업 중) 기준이에요.'),
+      'class' => ClassPage(complex: c),
+      _ => CultureSoonPage(tile: t, complex: c),
+    };
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
   }
 
   @override
