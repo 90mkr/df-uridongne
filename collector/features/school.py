@@ -257,6 +257,22 @@ def main_national():
     days = [d for d in days if d.weekday() < 5]
     schools = {}
     new_geo = 0
+    # 좌표: 전국초중등학교위치표준데이터 (12-09 승인) — 브이월드가 해외 자동 접속을 막아 좌표가 비던 것을 대신함
+    std_pos = {}
+    try:
+        import placetiles as pt
+        rows, total = pt.std("tn_pubr_public_elesch_mskul_lc_api")
+        for r in rows:
+            ll = pt.latlng(r.get("latitude"), r.get("longitude"))
+            n = (r.get("schoolNm") or "").strip()
+            if not ll or not n:
+                continue
+            sido = (r.get("rdnmadr") or r.get("lnmadr") or "")[:2]
+            std_pos[(n, sido)] = list(ll)
+            std_pos.setdefault((n, ""), list(ll))
+        print(f"학교 위치 표준데이터 {len(rows)}곳 (전체 {total})")
+    except Exception as e:  # noqa: BLE001
+        print("학교 위치 표준데이터 실패:", e)
     for at in ATPT:
         info = neis_all("schoolInfo", {"ATPT_OFCDC_SC_CODE": at})
         for r in info:
@@ -265,6 +281,9 @@ def main_national():
             code = r.get("SD_SCHUL_CODE", "")
             if not k or not code:
                 continue
+            sp = std_pos.get((n, (r.get("LCTN_SC_NM") or "")[:2])) or std_pos.get((n, ""))
+            if sp:
+                geo[code] = sp
             if code not in geo and VKEY and new_geo < GEO_MAX:
                 addr = re.sub(r"\s*\(.*$", "", (r.get("ORG_RDNMA") or "").strip())
                 geo[code] = vworld(addr) if addr else None
