@@ -218,7 +218,7 @@ class _TimeState extends State<SchoolTimeTab> {
                         color: on ? const Color(0xFFF1FCF6) : null,
                         child: Row(children: [
                           SizedBox(
-                            width: 70,
+                            width: 105, // 12-09 대표님: 교시 칸 1.5배
                             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                               Text('${l.period}교시', style: TextStyle(fontSize: 12, fontWeight: on ? FontWeight.w800 : FontWeight.w500, color: on ? kBlue : kSub)),
                               if (t != null) Text('${hm(t.$1)}~${hm(t.$2)}', style: const TextStyle(fontSize: 10, color: kMute)),
