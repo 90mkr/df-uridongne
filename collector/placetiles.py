@@ -178,6 +178,8 @@ def fresh(folder, days):
         return False
     try:
         m = json.load(open(os.path.join(DATA, folder, "meta.json"), encoding="utf-8"))
+        if m.get("error") or not m.get("count"):
+            return False
         return datetime.now(KST) - datetime.fromisoformat(m["updated"]) < timedelta(days=days)
     except Exception:  # noqa: BLE001
         return False

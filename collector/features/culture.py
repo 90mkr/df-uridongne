@@ -79,7 +79,7 @@ def museum():
 
 
 def movie():
-    rows, total = pt.call_all(A + "1741000/movie_theaters/info", {"returnType": "json"}, rows=1000)
+    rows, total = pt.call_all(A + "1741000/movie_theaters/info", {"returnType": "json"}, rows=100, limit=80)  # 한 번에 100건까지만 줌
     print(f"영화상영관 인허가: {total}건")
     by = {}
     for x in rows:
