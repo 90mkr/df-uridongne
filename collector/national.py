@@ -340,7 +340,15 @@ def relay_fill(pairs):
 def clean_road(a):
     """도로명주소 뒤 괄호·건물 이름·층수를 떼고 「… 로/길 번호」까지만."""
     a = re.sub(r"\(.*?\)", "", a or "").strip()
-    m = re.match(r"(.*?(?:로|길)\s*\d+(?:-\d+)?)", a)
+    # 12-09: 「인천타워대로54번길 19」가 「…대로54」에서 잘리던 것 고침 — 번호 뒤가 띄어쓰기·쉼표·끝일 때만
+    m = re.match(r"(.*?(?:로|길)\s*(?:지하\s*)?\d+(?:-\d+)?)(?=\s|,|$)", a)
+    return (m.group(1) if m else a).strip()
+
+
+def clean_lot(a):
+    """지번 주소 뒤 「어울림공원」「일원」 같은 글을 떼고 「… 동/리/가 (산)번지」까지만."""
+    a = re.sub(r"\(.*?\)", "", a or "").strip()
+    m = re.match(r"(.*?(?:동|리|가|로)\d*가?\s+(?:산\s*)?\d+(?:-\d+)?)(?=\s|,|$|번지)", a)
     return (m.group(1) if m else a).strip()
 
 
@@ -543,7 +551,7 @@ def build_toilets(regions, bld):
             if c and c != road:
                 out.append((c, "road"))
         if lot:
-            out.append((re.sub(r"\(.*?\)", "", lot).strip(), "parcel"))
+            out.append((clean_lot(lot), "parcel"))
         return out
 
     global VW_DEADLINE  # 시간은 화장실 위치 찾기를 시작할 때부터 셈
