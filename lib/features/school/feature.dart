@@ -460,13 +460,13 @@ class _MealRow extends StatelessWidget {
     return Container(
       margin: EdgeInsets.symmetric(vertical: today ? 4 : 0),
       padding: const EdgeInsets.fromLTRB(8, 11, 8, 11),
-      decoration: today ? BoxDecoration(color: const Color(0xFFF1FCF6), borderRadius: BorderRadius.circular(7)) : null,
+      decoration: today ? BoxDecoration(color: const Color(0xFFF1FCF6), borderRadius: BorderRadius.circular(2)) : null,
       child: Row(children: [
         Container(
           width: 64,
           padding: const EdgeInsets.symmetric(vertical: 6),
           alignment: Alignment.center,
-          decoration: BoxDecoration(color: today ? kBlue : const Color(0xFFE9F8EF), borderRadius: BorderRadius.circular(8)),
+          decoration: BoxDecoration(color: today ? kBlue : const Color(0xFFE9F8EF), borderRadius: BorderRadius.circular(2)),
           child: Text(label, style: TextStyle(fontSize: near ? 13 : 12, fontWeight: FontWeight.w800, color: today ? Colors.white : const Color(0xFF18452B), letterSpacing: -0.3)),
         ),
         // 12-09 대표님: 숟가락 아이콘은 빼고 반찬 칸을 넓게
