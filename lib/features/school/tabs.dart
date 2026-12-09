@@ -173,8 +173,18 @@ class _TimeState extends State<SchoolTimeTab> {
           final nowM = widget.now.hour * 60 + widget.now.minute;
           final lastP = dayL.isEmpty ? 0 : dayL.map((l) => l.period).reduce((a, b) => b > a ? b : a);
           final cur = isToday ? nowPeriod(bell, nowM, lastP) : null;
+          // 학교가 한 주를 1교시만 올려 둔 경우 (12-09 인천은송초 3-1: 나이스 자료 자체가 요일마다 1교시 1건)
+          final thin = maxP <= 1;
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             const SizedBox(height: 10),
+            if (thin) ...[
+              Container(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                decoration: BoxDecoration(color: const Color(0xFFF6F8F7), borderRadius: BorderRadius.circular(kRadius)),
+                child: const Text('학교가 이번 주 시간표를 나이스에 1교시만 올려 두었어요.\n학교가 나머지를 채우면 바로 보여 드려요. 지난주·다음 주는 ‹ › 로 볼 수 있어요.', style: TextStyle(fontSize: 12, height: 1.45, color: kSub)),
+              ),
+              const SizedBox(height: 8),
+            ],
             if (cur != null && dayL.isNotEmpty) ...[
               _NowBar(cur: cur, lessons: dayL, bell: bell),
               const SizedBox(height: 8),
