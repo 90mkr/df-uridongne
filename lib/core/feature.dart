@@ -20,6 +20,7 @@ import 'package:latlong2/latlong.dart';
 
 import 'data.dart';
 import 'here.dart';
+import 'review_ask.dart';
 import 'theme.dart';
 
 enum Slot { header, hero, half, section, wide, tool, info, tail }  // tail: 본문 맨 아래(생활 도구 위) 큰 카드 — 늦게 뜨는 실시간 자료(예: 버스)  // info: 홈이 아니라 「단지 정보」 화면(단지 이름 누르면)에 나오는 카드
@@ -106,5 +107,6 @@ class Brief {
 void openFeature(BuildContext context, Feature f) {
   final c = complex.value;
   if (c == null) return;
-  Navigator.of(context).push(MaterialPageRoute(builder: (ctx) => featurePage(ctx, f.id, c, f.page)));
+  // 12-09 대표님: 기능 화면을 보고 나온 직후가 리뷰 창 띄우기 좋은 때 (review_ask.dart)
+  Navigator.of(context).push(MaterialPageRoute(builder: (ctx) => featurePage(ctx, f.id, c, f.page))).then((_) => reviewAfterFeature());
 }

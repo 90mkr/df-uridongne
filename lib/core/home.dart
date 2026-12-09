@@ -15,6 +15,7 @@ import 'data.dart';
 import 'feature.dart';
 import 'icons.dart';
 import 'banners.dart';
+import 'review_ask.dart';
 import 'theme.dart';
 import 'here.dart';
 import 'ui.dart';
@@ -173,7 +174,9 @@ class _HomeTabState extends State<HomeTab> {
                 Center(child: _EditBtn(onTap: () => setState(() => editing = true))),
                 const SizedBox(height: 16), // 12-05 대표님: 단추와 안내 글이 너무 붙음
                 const Text('공공데이터·카카오 장소 정보 기준이에요.\n방문 전 전화로 한 번 확인해 주세요.', textAlign: TextAlign.center, style: T.tiny), // 어중간하게 꺾이지 않게 아예 두 줄
-                const SizedBox(height: 34), // 광고 배너와는 떨어뜨림
+                const SizedBox(height: 22),
+                const RateLine(), // 12-09 대표님: 늘 보이는 리뷰 한 줄 (앱에서만)
+                const SizedBox(height: 26), // 광고 배너와는 떨어뜨림
                 const HomeBanners(), // 맨 아래 배너 (디자인필 · 콕플)
                 const SizedBox(height: 16),
                 const WebInstallBar(), // 12-09 대표님: 웹브라우저(needzkok.com)로 열었을 때만 맨 아래 「앱 설치」 바로가기 — 앱 안에선 안 보임

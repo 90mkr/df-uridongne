@@ -10,6 +10,7 @@ import 'core/nmap.dart';
 import 'core/probe.dart';
 import 'core/remote.dart';
 
+import 'core/review_ask.dart';
 import 'core/shell.dart';
 import 'core/theme.dart';
 
@@ -31,6 +32,7 @@ Future<void> main() async {
     systemNavigationBarDividerColor: Colors.white,
   ));
   runApp(const DongneApp());
+  reviewOnLaunch(); // 리뷰 받기: 첫 실행 날짜·여는 횟수 (12-09)
   logLaunch(); // 설치·이용 집계 (기다리지 않음, 실패해도 앱은 그대로)
   if (probeMode) runProbe(); // 전국 자동 점검 (주소에 ?probe=1 일 때만)
 }

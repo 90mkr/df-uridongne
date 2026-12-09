@@ -25,6 +25,7 @@ dependencies:
   mobile_scanner: any
   image_picker: any
   flutter_local_notifications: ^19.0.0
+  in_app_review: ^2.0.10 # 리뷰 받기 — 앱 안 별점 창 (12-09)
   quick_actions: ^1.1.0 # 앱 아이콘 길게 누르기 바로가기 (가까운 화장실, 11-25)
   timezone: any
   android_intent_plus: any

@@ -1,5 +1,6 @@
 // 내 정보 탭 (본부 방만 고침): 로그인 · 우리 단지 · 정책 · 관리자
 import 'package:flutter/material.dart';
+import 'review_ask.dart';
 
 import 'account.dart';
 import 'complex_pick.dart';
@@ -139,6 +140,7 @@ class MeTab extends StatelessWidget {
                     _label('도움'),
                     _group([
                       _row(Icons.help_outline_rounded, '사용 방법', '처음 안내 · 기능 설명', () => openGuide(context)),
+                      const RateLine(flat: true), // 12-09 대표님: 리뷰 남기기
                       _row(Icons.campaign_outlined, '오류 신고 · 개선 제안', '적극 반영해 드려요', () => openFeedback(context, area: c?.areaId ?? '')),
                       if (isAdmin) _row(Icons.inbox_outlined, '받은 의견 (관리자)', '', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FeedbackAdminPage()))),
                       if (isAdmin) _row(Icons.storefront_outlined, '받은 가게 신청 (관리자)', '없는 가게 · 사장님 등록', () => openReqAdmin(context)), // 12-07
