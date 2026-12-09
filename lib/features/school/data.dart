@@ -186,9 +186,21 @@ Future<List<Lesson>> weekLessons(School s, String grade, String cls, DateTime mo
     'TI_FROM_YMD': ymd(monday),
     'TI_TO_YMD': ymd(fri),
   });
+  // 한 번에 다 안 온 날(견본 호출 5건 제한 등)은 그날만 따로 다시 받는다 (12-09 대표님: 「1교시 것만 나와」)
+  final all = [...rows];
+  final got = {for (final r in rows) '${r['ALL_TI_YMD'] ?? ''}'};
+  if (rows.length < 20) {
+    final miss = [for (var i = 0; i < 5; i++) DateTime(monday.year, monday.month, monday.day + i)].where((d) => !got.contains(ymd(d)));
+    final more = await Future.wait([
+      for (final d in miss) neisRows(op, {..._base(s), 'AY': '${schoolYear(monday)}', 'GRADE': grade, 'CLASS_NM': cls, 'ALL_TI_YMD': ymd(d)}),
+    ]);
+    for (final m in more) {
+      all.addAll(m);
+    }
+  }
   final seen = <String>{};
   final out = <Lesson>[];
-  for (final r in rows) {
+  for (final r in all) {
     final d = '${r['ALL_TI_YMD'] ?? ''}';
     final p = int.tryParse('${r['PERIO'] ?? ''}');
     final sub = _cleanSub('${r['ITRT_CNTNT'] ?? ''}');
