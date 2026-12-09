@@ -250,10 +250,20 @@ class _Row extends StatelessWidget {
               ]),
             ),
             const SizedBox(width: 8),
-            IconButton(
-              tooltip: '길안내',
+            // 12-09 대표님: 선 두 점 그림은 뭔지 모름 → 걷는 사람 + 「길안내」 글자
+            OutlinedButton.icon(
               onPressed: () => startNav(context, name: t.name, lat: t.pos.latitude, lng: t.pos.longitude, walk: true),
-              icon: const LineIcon('route', size: 26),
+              icon: const Icon(Icons.directions_walk_rounded, size: 16),
+              label: const Text('길안내'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: kBlue,
+                side: const BorderSide(color: Color(0xFFC8E6D4)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(2)),
+                minimumSize: const Size(0, 34),
+                padding: const EdgeInsets.fromLTRB(8, 0, 11, 0),
+                textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                visualDensity: VisualDensity.compact,
+              ),
             ),
           ]),
         ),
