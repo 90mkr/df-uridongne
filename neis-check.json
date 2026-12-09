@@ -1,0 +1,18 @@
+{
+ "key_len": 32,
+ "schoolInfo": {
+  "code": "INFO-000",
+  "total": 1,
+  "rows": 1
+ },
+ "mealServiceDietInfo": {
+  "code": "INFO-000",
+  "total": 7,
+  "rows": 7
+ },
+ "hisTimetable": {
+  "code": "INFO-000",
+  "total": 252,
+  "rows": 100
+ }
+}
