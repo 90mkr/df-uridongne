@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../core/box_tabs.dart';
 import '../../core/data.dart';
 import '../../core/fb.dart';
 import '../../core/feature.dart';
@@ -144,44 +145,33 @@ class _BoardPageState extends State<BoardPage> {
       ),
       body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         // 12-03 대표님: 굵은 글씨+두꺼운 밑줄은 정신없음 → 가는 선 가로 탭, 칸 폭 똑같이 · 네 번째 「재미코너」
-        Container(
-          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: kLine))),
-          child: Row(children: [
-            for (final (v, label) in scopes)
-              Expanded(
-                child: InkWell(
-                  onTap: () {
-                    if (scope == v) return;
-                    setState(() {
-                      scope = v;
-                      if (v == 3) return;
-                      all = null;
-                      extra = const [];
-                      if (v == 2 && (cat == 'dong' || cat == 'news')) cat = '';
-                    });
-                    if (v != 3) _load();
-                  },
-                  child: Container(
-                    height: 44,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(border: Border(bottom: BorderSide(color: scope == v ? kInk : Colors.transparent))),
-                    child: Text(label,
-                        style: TextStyle(
-                          fontSize: 14.5,
-                          letterSpacing: -0.4,
-                          fontWeight: scope == v ? FontWeight.w700 : FontWeight.w400,
-                          color: scope == v ? kInk : kMute,
-                        )),
-                  ),
-                ),
-              ),
-          ]),
+        // 12-09 대표님: 글자+밑줄 말고 테두리 있는 상자 탭으로
+        Padding(
+          padding: const EdgeInsets.fromLTRB(kPad, 8, kPad, 0),
+          child: BoxTabs(
+            labels: [for (final (_, label) in scopes) label],
+            on: scopes.indexWhere((x) => x.$1 == scope).clamp(0, scopes.length - 1).toInt(),
+            height: 42,
+            fontSize: 14.5,
+            onTap: (i) {
+              final v = scopes[i].$1;
+              if (scope == v) return;
+              setState(() {
+                scope = v;
+                if (v == 3) return;
+                all = null;
+                extra = const [];
+                if (v == 2 && (cat == 'dong' || cat == 'news')) cat = '';
+              });
+              if (v != 3) _load();
+            },
+          ),
         ),
         if (scope == 3) Expanded(child: FunCorner(c: widget.c)),
         if (scope != 3)
         Container(
-          color: const Color(0xFFF4F6F8),
-          padding: const EdgeInsets.fromLTRB(kPad, 9, kPad, 9),
+          color: Colors.white, // 고른 탭(흰 바탕)과 이어지게 (12-09 상자 탭)
+          padding: const EdgeInsets.fromLTRB(kPad, 10, kPad, 4),
           child: Text.rich(TextSpan(children: [
             TextSpan(text: band.$1, style: const TextStyle(color: kBlue, fontWeight: FontWeight.w700)),
             TextSpan(text: band.$2),

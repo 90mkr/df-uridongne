@@ -2,6 +2,7 @@
 // 급식 · 시간표 · 학사일정 · 학교 정보 — 시간표·학교 정보는 화면을 열 때 나이스에서 바로 받음
 import 'package:flutter/material.dart';
 
+import '../../core/box_tabs.dart';
 import '../../core/data.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
@@ -22,23 +23,7 @@ class SchoolTabs extends StatelessWidget {
   static const names = ['급식', '시간표', '학사일정', '학교 정보', '학원'];
 
   @override
-  Widget build(BuildContext context) => Container(
-        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: kLine))),
-        child: Row(children: [
-          for (final (i, n) in names.indexed)
-            Expanded(
-              child: InkWell(
-                onTap: () => onTap(i),
-                child: Container(
-                  height: 40,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(border: Border(bottom: BorderSide(color: i == on ? kBlue : Colors.transparent))),
-                  child: Text(n, style: TextStyle(fontSize: 13.5, letterSpacing: -0.3, fontWeight: i == on ? FontWeight.w800 : FontWeight.w500, color: i == on ? kBlue : kSub)),
-                ),
-              ),
-            ),
-        ]),
-      );
+  Widget build(BuildContext context) => BoxTabs(labels: names, on: on, onTap: onTap, height: 40, fontSize: 13.5);
 }
 
 // ---------------- 시간표 ----------------
