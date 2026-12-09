@@ -56,7 +56,7 @@ const kBabyTiles = <BabyTile>[
     id: 'daycare',
     name: '어린이집',
     sub: '정원·빈자리',
-    icon: 'baby',
+    icon: 'daycare',
     intro: '우리 단지 둘레 어린이집을 한눈에 비교해요.',
     shows: ['국공립·민간·가정 나눠 보기', '정원과 지금 다니는 아이 수', '통학 차량 · 평가인증'],
     src: ['한국사회보장정보원 어린이집 정보 (어린이집정보공개포털 열쇠 따로)'],
