@@ -196,13 +196,13 @@ Future<bool> setDone(Post p, bool v) async {
   }
 }
 
-// 조회수: 한 휴대폰에서 한 글은 한 번만 셈
-// 12-09 대표님: 아래 글은 당분간 열 때마다(클릭할 때마다) 올라가게 — 다시 한 번만 세려면 이 목록에서 빼면 됨
-const everyClickTitles = {'안녕하세요. 앱개발자입니다.'};
+// 조회수: 12-09 대표님 — 동네 이야기가 아직 한산해서 당분간 모든 글(내 글 포함)이 열 때마다 +1
+// 다시 「한 휴대폰에서 한 글은 한 번만」으로 돌리려면 everyClick 을 false 로
+const everyClick = true;
 Future<Post> countView(Post p) async {
   if (me == null) return p;
   final k = 'board.seen.${p.id}';
-  if (!everyClickTitles.contains(p.title.trim()) && await prefGet(k) != null) return p;
+  if (!everyClick && await prefGet(k) != null) return p;
   try {
     await db.collection('dn_posts').doc(p.id).update({'v': fs.FieldValue.increment(1)});
     await prefSet(k, '1');
