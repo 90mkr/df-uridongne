@@ -149,13 +149,13 @@ class _TimeState extends State<SchoolTimeTab> {
           if (i > 0) const SizedBox(width: 2),
           Expanded(
             child: InkWell(
-              borderRadius: BorderRadius.zero,
+              borderRadius: BorderRadius.circular(2),
               onTap: () => setState(() => sel = i),
               child: Container(
                 height: 50,
                 decoration: BoxDecoration(
                   color: i == sel ? kBlue : Colors.white,
-                  borderRadius: BorderRadius.zero,
+                  borderRadius: BorderRadius.circular(2),
                   border: Border.all(color: i == sel ? kBlue : kLine),
                 ),
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -193,7 +193,7 @@ class _TimeState extends State<SchoolTimeTab> {
             if (thin) ...[
               Container(
                 padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-                decoration: BoxDecoration(color: const Color(0xFFF6F8F7), borderRadius: BorderRadius.circular(kRadius)),
+                decoration: BoxDecoration(color: const Color(0xFFF6F8F7), borderRadius: BorderRadius.circular(2)),
                 child: const Text('학교가 이번 주 시간표를 나이스에 1교시만 올려 두었어요.\n학교가 나머지를 채우면 바로 보여 드려요. 지난주·다음 주는 ‹ › 로 볼 수 있어요.', style: TextStyle(fontSize: 12, height: 1.45, color: kSub)),
               ),
               const SizedBox(height: 8),
@@ -206,7 +206,7 @@ class _TimeState extends State<SchoolTimeTab> {
               const Padding(padding: EdgeInsets.fromLTRB(4, 10, 4, 10), child: Text('이날은 수업이 없어요', style: T.small, textAlign: TextAlign.center))
             else
               Container(
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(kRadius), border: Border.all(color: kLine)),
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(2), border: Border.all(color: kLine)),
                 child: Column(children: [
                   for (final (i, l) in dayL.indexed) ...[
                     if (i > 0) const Divider(height: 1, color: kLine),
@@ -240,7 +240,7 @@ class _TimeState extends State<SchoolTimeTab> {
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Container(
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(kRadius), border: Border.all(color: kLine)),
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(2), border: Border.all(color: kLine)),
                 clipBehavior: Clip.antiAlias,
                 child: Table(
                   defaultColumnWidth: const FixedColumnWidth(62),
@@ -380,7 +380,7 @@ class _SchedState extends State<SchoolSchedTab> {
               final isPick = d == pick;
               final color = isToday ? Colors.white : (off || c == 0 ? _sun : (c == 6 ? _sat : kInk));
               return InkWell(
-                borderRadius: BorderRadius.circular(5),
+                borderRadius: BorderRadius.circular(2),
                 onTap: e == null ? null : () => setState(() => pick = isPick ? null : d),
                 child: SizedBox(
                   height: 44,
@@ -543,7 +543,7 @@ class _NowBar extends StatelessWidget {
     final tail = inClass ? '$sub${t == null ? '' : ' · ${hm(t.$2)}까지'}' : '다음 $p교시 $sub${t == null ? '' : ' · ${hm(t.$1)} 시작'}';
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
-      decoration: BoxDecoration(color: inClass ? kBlue : const Color(0xFFF1FCF6), borderRadius: BorderRadius.circular(kRadius)),
+      decoration: BoxDecoration(color: inClass ? kBlue : const Color(0xFFF1FCF6), borderRadius: BorderRadius.circular(2)),
       child: Row(children: [
         Icon(inClass ? Icons.menu_book_rounded : Icons.notifications_none_rounded, size: 18, color: inClass ? Colors.white : kBlue),
         const SizedBox(width: 8),
@@ -569,7 +569,7 @@ class _Drop extends StatelessWidget {
         width: width,
         height: 36,
         padding: const EdgeInsets.only(left: 10, right: 4),
-        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFD5DBD8))),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(2), border: Border.all(color: const Color(0xFFD5DBD8))),
         child: DropdownButtonHideUnderline(
           child: DropdownButton<String>(
             value: value,
@@ -577,7 +577,7 @@ class _Drop extends StatelessWidget {
             isDense: true,
             hint: Text(hint, style: const TextStyle(fontSize: 13.5, color: kMute)),
             icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: kSub),
-            borderRadius: BorderRadius.zero,
+            borderRadius: BorderRadius.circular(2),
             menuMaxHeight: 320,
             style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: kInk, letterSpacing: -0.3),
             items: [for (final (v, t) in items) DropdownMenuItem(value: v, child: Text(t))],

@@ -90,7 +90,7 @@ class _AcState extends State<SchoolAcademyTab> {
                       selectedColor: kBlue,
                       backgroundColor: Colors.white,
                       side: BorderSide(color: realm == r ? kBlue : kLine),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(2)),
                       onSelected: (_) => setState(() => realm = r),
                     ),
                   ),
