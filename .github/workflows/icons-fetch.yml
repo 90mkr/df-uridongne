@@ -1,0 +1,24 @@
+name: 아이콘 받아 넣기
+# requests/icons-fetch.json 이 바뀌면: 그림을 받아 흰 바탕 지우고 assets/icons/ 에 넣은 뒤 앱 제작(build)을 다시 돌린다 (12-09)
+on:
+  push:
+    branches: [ main ]
+    paths: [ 'requests/icons-fetch.json' ]
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q pillow && python3 tool/fetch_icons.py
+      - run: |
+          git config user.name "아이콘 넣기"; git config user.email "icons@users.noreply.github.com"
+          git add assets/icons lib/core/icons.dart
+          git commit -qm "아이콘 받아 넣기 (입체 시리즈)" || exit 0
+          git pull -q --rebase && git push -q
+          gh workflow run build.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
