@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../core/box_tabs.dart';
 import '../../core/data.dart';
 import '../../core/places.dart';
 import '../../core/theme.dart';
@@ -101,27 +102,12 @@ class _ClassState extends State<ClassPage> {
           bool free(Lecture l) => l.fee.isEmpty || l.fee.replaceAll(RegExp(r'\D'), '') == '0' || l.fee.contains('무료');
           v = v.where((l) => switch (f) { '접수 중' => open(l), '무료' => free(l), '어린이' => l.who.contains('아동') || l.who.contains('어린이') || l.who.contains('초등'), '어르신' => l.who.contains('노인') || l.who.contains('어르신'), _ => true }).toList();
           return ListView(padding: const EdgeInsets.fromLTRB(kPad, 10, kPad, 30), children: [
-            SizedBox(
-              height: 36,
-              child: ListView(scrollDirection: Axis.horizontal, children: [
-                for (final c in ['', '접수 중', '무료', '어린이', '어르신'])
-                  Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: ChoiceChip(
-                      label: Text(c.isEmpty ? '전체' : c),
-                      selected: f == c,
-                      showCheckmark: false,
-                      visualDensity: VisualDensity.compact,
-                      labelStyle: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: f == c ? Colors.white : kInk),
-                      selectedColor: kBlue,
-                      backgroundColor: Colors.white,
-                      side: BorderSide(color: f == c ? kBlue : kLine),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
-                      onSelected: (_) => setState(() => f = c),
-                    ),
-                  ),
-              ]),
+            BoxTabs( // 12-09 대표님: 학교 생활처럼 상자 탭
+              labels: const ['전체', '접수 중', '무료', '어린이', '어르신'],
+              on: const ['', '접수 중', '무료', '어린이', '어르신'].indexOf(f).clamp(0, 4),
+              onTap: (i) => setState(() => f = const ['', '접수 중', '무료', '어린이', '어르신'][i]),
             ),
+            const SizedBox(height: 4),
             const SizedBox(height: 8),
             Text('${sggKey(widget.complex.addr).replaceAll('_', ' ')} 강좌 ${v.length}개 · 접수 마감 가까운 순', style: T.small),
             if (v.isEmpty)

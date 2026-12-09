@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
+import 'box_tabs.dart';
 import 'data.dart';
 import 'feature.dart';
 import 'icons.dart';
@@ -309,27 +310,15 @@ class _PlacesPageState extends State<PlacesPage> {
           ),
       ],
       body: Column(children: [
-        if (widget.chips.isNotEmpty)
-          SizedBox(
-            height: 46,
-            child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.fromLTRB(kPad, 8, kPad, 6), children: [
-              for (final c in ['', ...widget.chips])
-                Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: ChoiceChip(
-                    label: Text(c.isEmpty ? '전체' : c),
-                    selected: chip == c,
-                    showCheckmark: false,
-                    visualDensity: VisualDensity.compact,
-                    labelStyle: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: chip == c ? Colors.white : kInk),
-                    selectedColor: kBlue,
-                    backgroundColor: Colors.white,
-                    side: BorderSide(color: chip == c ? kBlue : kLine),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
-                    onSelected: (_) => setState(() => chip = c),
-                  ),
-                ),
-            ]),
+        if (widget.chips.isNotEmpty) // 12-09 대표님: 위 거르기 버튼도 학교 생활처럼 상자 탭으로
+          Padding(
+            padding: const EdgeInsets.fromLTRB(kPad, 10, kPad, 0),
+            child: BoxTabs(
+              labels: ['전체', ...widget.chips],
+              on: ['', ...widget.chips].indexOf(chip).clamp(0, widget.chips.length),
+              onTap: (i) => setState(() => chip = i == 0 ? '' : widget.chips[i - 1]),
+              fontSize: widget.chips.length > 4 ? 13 : 14,
+            ),
           ),
         Expanded(child: body),
       ]),
