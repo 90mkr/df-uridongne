@@ -327,7 +327,7 @@ class _KindBox extends StatelessWidget {
   const _KindBox({required this.title, required this.children});
   @override
   Widget build(BuildContext context) => Container(
-        decoration: cardBox(r: 2),
+        decoration: cardBox(r: 0, shadow: false),
         clipBehavior: Clip.antiAlias,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Container(
@@ -366,7 +366,7 @@ class _MineState extends State<_Mine> {
       if (m != null) days.add((d, m));
     }
     return Container(
-      decoration: cardBox(r: 2),
+      decoration: cardBox(r: 0, shadow: false),
       padding: const EdgeInsets.fromLTRB(14, 16, 14, 8),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
