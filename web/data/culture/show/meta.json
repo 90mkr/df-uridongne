@@ -1,0 +1,21 @@
+{
+ "updated": "2026-12-09T18:14+09:00",
+ "count": 770,
+ "tiles": 117,
+ "tile": 10,
+ "source": "한국문화정보원 한눈에보는문화정보",
+ "sample": {
+  "serviceName": "공연",
+  "seq": "393376",
+  "title": "[대학로] 대표 코미디 연극 &lt;오백에 삼십&gt;",
+  "startDate": "20151121",
+  "endDate": "20261231",
+  "place": "JTN아트홀",
+  "realmName": "연극",
+  "area": "서울",
+  "sigungu": "종로구",
+  "thumbnail": "http://www.culture.go.kr/upload/ucms/oneCltInfo/2026/202608/a4629ff32ba140548694a7230176c392.jpg",
+  "gpsX": "127.00393230387",
+  "gpsY": "37.5766441213197"
+ }
+}
