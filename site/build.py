@@ -824,7 +824,7 @@ def main():
         for u in sorted(set(URLS)):
             f.write(f"<url><loc>{SITE}{u}</loc><lastmod>{day}</lastmod></url>\n")
         f.write("</urlset>\n")
-    open(os.path.join(OUT, "robots.txt"), "w").write(f"User-agent: *\nAllow: /\nDisallow: /app/\nDisallow: /board.html\nDisallow: /stats.html\nDisallow: /checkup/\nSitemap: {SITE}/sitemap.xml\n")
+    open(os.path.join(OUT, "robots.txt"), "w").write(f"#DaumWebMasterTool:73e22e10ce1167620a566c6bff2298491c315b5fe0b2ef89d625cd192df9b625:4uCzzLUqxujtcV2gmf/uxw==\nUser-agent: *\nAllow: /\nDisallow: /app/\nDisallow: /board.html\nDisallow: /stats.html\nDisallow: /checkup/\nSitemap: {SITE}/sitemap.xml\n")
     print("페이지", len(set(URLS)), "개 →", OUT)
 
 
