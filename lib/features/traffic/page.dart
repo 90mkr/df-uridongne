@@ -18,7 +18,7 @@ const _jam = Color(0xFFE5383B); // 정체
 
 enum _Tab { all, cctv, report }
 
-String _icon(RType t) => t == RType.jam ? 'traffic' : (t == RType.work ? 'repair' : 'report');
+String _icon(RType t) => rIcon(t);
 
 class TrafficPage extends StatefulWidget {
   final Complex complex;
@@ -215,7 +215,7 @@ class _RecentBox extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 5),
                 child: Row(children: [
-                  LineIcon(_icon(r.type), size: 18),
+                  LineIcon(_icon(r.type), size: 20),
                   const SizedBox(width: 7),
                   Text(r.type.word, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, height: 1.2)),
                   const Text(' · ', style: TextStyle(fontSize: 12.5, color: kMute, height: 1.2)),
@@ -317,7 +317,7 @@ class _CamMark extends StatelessWidget {
             width: 30,
             height: 30,
             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(5), border: Border.all(color: kCardLine)),
-            child: const Center(child: LineIcon('cctv', size: 20, line: kInk, fill: kSoftGreen)),
+            child: const Center(child: LineIcon('cctv', size: 22)),
           ),
           Container(width: 1, height: 6, color: kInk.withValues(alpha: 0.5)),
         ]),
@@ -335,7 +335,7 @@ class _RepMark extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(6, 4, 9, 4),
             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(5), border: Border.all(color: kCardLine)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              LineIcon(_icon(type), size: 16, line: kInk, fill: kSoftYellow),
+              LineIcon(_icon(type), size: 18),
               const SizedBox(width: 3),
               Text(type.word, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: kInk, height: 1.1)),
             ]),

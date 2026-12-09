@@ -37,7 +37,7 @@ class TrafficFeature extends Feature {
       for (final k in sampleCctv(c.pos))
         MapPoint(id: 'cctv_${k.id}', name: k.name, sub: '교통 CCTV · ${k.road}', pos: k.pos, icon: 'cctv', onTap: (ctx) => showCctv(ctx, k, c)),
       for (final r in reports.value)
-        MapPoint(id: 'rep_${r.id}', name: '${r.type.word} · ${r.text}', sub: '이웃 제보 · ${agoText(r.at)}', pos: r.pos, icon: 'report', onTap: (ctx) => showReport(ctx, r, c)),
+        MapPoint(id: 'rep_${r.id}', name: '${r.type.word} · ${r.text}', sub: '이웃 제보 · ${agoText(r.at)}', pos: r.pos, icon: rIcon(r.type), onTap: (ctx) => showReport(ctx, r, c)),
     ];
   }
 }

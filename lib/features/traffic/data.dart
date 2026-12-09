@@ -23,6 +23,9 @@ extension RTypeX on RType {
   String get long => const ['막혀요', '사고 났어요', '공사 중', '길 막음', '기타 알림'][index];
 }
 
+// 12-09 제보 종류별 입체 아이콘 (교통=신호등·사고=경고판·공사=고깔·통제=차단막대)
+String rIcon(RType t) => const ['traffic', 't_accident', 't_work', 't_closed', 't_accident'][t.index];
+
 class Report {
   final String id, text;
   final RType type;
