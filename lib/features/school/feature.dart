@@ -175,14 +175,14 @@ class _PageState extends State<_Page> {
           left: 0,
           right: 0,
           top: 0,
-          height: top + 250,
+          height: top + 320, // 12-10 대표님: 상자를 30% 내려 학교 그림이 더 보이게
           child: ClipRect(
             child: Stack(fit: StackFit.expand, children: [
-              Positioned(left: 0, right: 0, top: 0, bottom: 2, child: artImage('assets/art/school_head.jpg', fit: BoxFit.cover, alignment: Alignment.centerRight, filterQuality: FilterQuality.medium) /* 12-02 대표님: 실사 사진 → 입체 애니메이션풍 학교 */),
+              Positioned(left: 0, right: 0, top: 0, bottom: 2, child: artImage('assets/art/school_head.jpg', fit: BoxFit.cover, alignment: Alignment.centerRight, filterQuality: FilterQuality.high) /* 12-02 대표님: 실사 사진 → 입체 애니메이션풍 학교 */),
               // 아래 끝을 바탕색으로 덮어 녹임 (사진 끝 줄이 남지 않게 — 페이드 효과 대신 덮개)
               DecoratedBox(
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [kBg.withValues(alpha: 0), kBg.withValues(alpha: 0), kBg, kBg], stops: const [0, 0.55, 1, 1]),
+                  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [kBg.withValues(alpha: 0), kBg.withValues(alpha: 0), kBg, kBg], stops: const [0, 0.8, 1, 1]), // 12-10: 뿌옇게 번지는 구간은 아래 끝 20%만
                 ),
               ),
             ]),
@@ -193,8 +193,8 @@ class _PageState extends State<_Page> {
           left: 0,
           right: 0,
           top: 0,
-          height: top + 150,
-          child: const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xE6FFFFFF), Color(0x99FFFFFF), Color(0x00FFFFFF)], stops: [0, 0.45, 0.8]))),
+          height: top + 120, // 12-10 대표님 「필터 핀트가 안 맞음」: 글자 뒤만 옅게, 그림(나무·학교)엔 덮지 않음
+          child: const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xCCFFFFFF), Color(0x66FFFFFF), Color(0x00FFFFFF)], stops: [0, 0.35, 0.6]))),
         ),
         FutureBuilder<List<School>>(
           future: near,
@@ -215,7 +215,7 @@ class _PageState extends State<_Page> {
                     padding: EdgeInsets.fromLTRB(8, 2, 0, 0),
                     child: Text('급식·시간표·학사일정을 한곳에서.\n학교가 나이스에 올린 자료라 바뀔 수 있어요.', style: TextStyle(fontSize: 12.5, color: Color(0xFF3F4756), height: 1.4)),
                   ),
-                  const SizedBox(height: 70),
+                  const SizedBox(height: 145),
                   if (snap.connectionState != ConnectionState.done)
                     const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: kBlue, strokeWidth: 2)))
                   else ...[
