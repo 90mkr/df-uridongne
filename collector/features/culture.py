@@ -78,30 +78,65 @@ def museum():
     pt.save("culture/museum", out, "공공데이터포털 전국박물관미술관정보표준데이터", minimum=300, sample=rows[0] if rows else None)
 
 
-def movie():
-    rows, total = pt.call_all(A + "1741000/movie_theaters/info", {"returnType": "json"}, rows=100, limit=600)  # 한 번에 100건까지만 줌 — 12-09: 80쪽(8천 건)에서 끊겨 인천은 6곳만 나와 송도 CGV 등이 빠졌음 → 끝까지
-    print(f"영화상영관 인허가: {total}건")
-    by = {}
-    for x in rows:
-        if pt.pick(x, "SALS_STTS_CD") not in ("01", "1") and "영업" not in pt.pick(x, "SALS_STTS_NM", "DTL_SALS_STTS_NM"):
+def _kakao_ll(addr, name=""):
+    """좌표가 빠진 인허가 자료는 주소(없으면 이름)로 카카오에서 좌표를 찾음 (12-09 송도 극장들이 좌표 없이 빠지던 것)"""
+    key = os.environ.get("KAKAO_REST_KEY", "").strip()
+    if not key or not (addr or name):
+        return None
+    import urllib.parse
+    import urllib.request
+    for kind, q in (("address", addr), ("keyword", name)):
+        if not q:
             continue
         try:
-            lat, lng = pt.tm5174_to_wgs(float(pt.pick(x, "CRD_INFO_X")), float(pt.pick(x, "CRD_INFO_Y")))
+            req = urllib.request.Request(f"https://dapi.kakao.com/v2/local/search/{kind}.json?" + urllib.parse.urlencode({"query": q, "size": 1}), headers={"Authorization": f"KakaoAK {key}"})
+            d = json.loads(urllib.request.urlopen(req, timeout=10).read().decode())
+            if d.get("documents"):
+                doc = d["documents"][0]
+                return pt.latlng(float(doc["y"]), float(doc["x"]))
         except Exception:  # noqa: BLE001
+            pass
+    return None
+
+
+def movie():
+    rows, total = pt.call_all(A + "1741000/movie_theaters/info", {"returnType": "json"}, rows=100, limit=600)  # 한 번에 100건까지만 줌
+    print(f"영화상영관 인허가: {total}건 · 받은 것 {len(rows)}건")
+    by = {}
+    nocrd = geo = 0
+    for x in rows:
+        st = pt.pick(x, "SALS_STTS_CD", "DTL_SALS_STTS_CD")
+        nm = pt.pick(x, "SALS_STTS_NM", "DTL_SALS_STTS_NM")
+        if st not in ("01", "1", "13") and "영업" not in nm:
             continue
-        ll = pt.latlng(lat, lng)
+        if "폐업" in nm or "휴업" in nm or pt.pick(x, "CLSBIZ_YMD"):
+            continue
         n = pt.pick(x, "BPLC_NM")
+        a = pt.pick(x, "ROAD_NM_ADDR", "LOTNO_ADDR")
+        ll = None
+        try:
+            lat, lng = pt.tm5174_to_wgs(float(pt.pick(x, "CRD_INFO_X")), float(pt.pick(x, "CRD_INFO_Y")))
+            ll = pt.latlng(lat, lng)
+        except Exception:  # noqa: BLE001
+            ll = None
+        if not ll:
+            nocrd += 1
+            ll = _kakao_ll(a, n)
+            if ll:
+                geo += 1
+        if "연수구" in a:
+            print(f"  연수구: {n} · {nm} · 좌표 {'있음' if ll else '없음'}")
         if not ll or not n:
             continue
         base = re.sub(r"\s*(제?\s*\d+\s*관|\d+\s*층|IMAX관|[A-Z]+관|특별관|\([^)]*\))\s*$", "", n).strip() or n
-        a = pt.pick(x, "ROAD_NM_ADDR", "LOTNO_ADDR")
         nb = re.sub(r"\s+", "", base)
-        key = f"{nb}|{ll[0]:.3f}|{ll[1]:.3f}"  # 같은 극장 여러 관은 이름+위치(약 100m)로 묶음 (주소 표기가 관마다 달라 갈라지던 것)
+        key = f"{nb}|{ll[0]:.3f}|{ll[1]:.3f}"  # 같은 극장 여러 관은 이름+위치(약 100m)로 묶음
         o = by.get(key)
         if o:
             o["_k"] += 1
             continue
         by[key] = {"id": pt.pick(x, "MNG_NO") or key, "n": base, "s": "영화관", "a": a, "tel": pt.pick(x, "TELNO"), "y": ll[0], "x": ll[1], "_k": 1}
+    print(f"  좌표 없던 것 {nocrd}건 중 주소로 찾은 것 {geo}건")
     out = []
     for o in by.values():
         k = o.pop("_k")
