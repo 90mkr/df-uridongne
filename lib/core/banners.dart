@@ -2,10 +2,12 @@
 // 목록·그림은 web/data/banners.json 에서 받음 → 그림만 바꾸면 앱을 새로 깔지 않아도 바뀜
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 
 import 'data.dart';
 import 'home.dart' show homeRefresh;
+import 'theme.dart';
 import 'ui.dart';
 
 class HomeBanners extends StatefulWidget {
@@ -94,5 +96,70 @@ class _HomeBannersState extends State<HomeBanners> {
           ]),
         ),
     ]);
+  }
+}
+
+// 웹 「앱 설치」 바로가기 (대표님 12-09)
+// needzkok.com 을 휴대폰·좁은 창 브라우저로 열었을 때만 홈 맨 아래에 보인다.
+// 설치한 앱 안에서는 안 보이고, PC 소개 화면의 휴대폰 틀 안(?in=1)도 왼쪽에 이미 설치 단추가 있어 뺀다.
+const kPlayUrl = 'https://play.google.com/store/apps/details?id=kr.designfeel.dongne';
+
+class WebInstallBar extends StatelessWidget {
+  const WebInstallBar({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    if (!kIsWeb || Uri.base.queryParameters['in'] == '1') return const SizedBox.shrink();
+    final ios = defaultTargetPlatform == TargetPlatform.iOS; // 아이폰 앱은 아직 심사 중
+    return Padding(
+      padding: const EdgeInsets.only(top: 6, bottom: 4),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(kRadius),
+          border: Border.all(color: kCardLine),
+          boxShadow: const [BoxShadow(color: Color(0x0D000000), blurRadius: 12)],
+        ),
+        child: Row(children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(9),
+            child: Image.network('icons/Icon-192.png', width: 42, height: 42, errorBuilder: (_, __, ___) => const SizedBox(width: 42, height: 42)),
+          ),
+          const SizedBox(width: 11),
+          const Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              Text('니즈콕 앱으로 더 편하게', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: kInk, height: 1.25)),
+              SizedBox(height: 2),
+              Text('바탕화면 위젯·알림까지 쓸 수 있어요', style: TextStyle(fontSize: 11.5, color: kSub, height: 1.3)),
+            ]),
+          ),
+          const SizedBox(width: 8),
+          ios
+              ? Container(
+                  height: 34,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(border: Border.all(color: kLine), borderRadius: BorderRadius.circular(5)),
+                  child: const Text('아이폰 앱 준비 중', style: TextStyle(fontSize: 12, color: kMute, fontWeight: FontWeight.w600)),
+                )
+              : Material(
+                  color: kBlue,
+                  borderRadius: BorderRadius.circular(5),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(5),
+                    onTap: () => openUrl(kPlayUrl),
+                    child: const SizedBox(
+                      height: 34,
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 16),
+                        child: Center(child: Text('앱 설치', style: TextStyle(fontSize: 13, color: Colors.white, fontWeight: FontWeight.w700))),
+                      ),
+                    ),
+                  ),
+                ),
+        ]),
+      ),
+    );
   }
 }

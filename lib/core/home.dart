@@ -176,6 +176,7 @@ class _HomeTabState extends State<HomeTab> {
                 const SizedBox(height: 34), // 광고 배너와는 떨어뜨림
                 const HomeBanners(), // 맨 아래 배너 (디자인필 · 콕플)
                 const SizedBox(height: 16),
+                const WebInstallBar(), // 12-09 대표님: 웹브라우저(needzkok.com)로 열었을 때만 맨 아래 「앱 설치」 바로가기 — 앱 안에선 안 보임
                   ]),
                 ),
                   ),
