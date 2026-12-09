@@ -99,6 +99,16 @@ def _kakao_ll(addr, name=""):
     return None
 
 
+
+def _movie_name(n):
+    """「메가박스중앙(주) 송도지점 DOLBY」→「메가박스 송도」, 「CGV인천14 제9관[CGV아트하우스]」→「CGV인천14」"""
+    b = re.sub(r"\[[^\]]*\]|\([^)]*\)|㈜|주식회사", " ", n)
+    b = b.replace("메가박스중앙", "메가박스")
+    b = re.sub(r"\s*(제?\s*\d+\s*관|\d+\s*층|IMAX관?|[A-Za-z]+관|특별관|DOLBY|돌비\S*|르?리클라이너|컴포트|부티크|스위트|4DX|SCREENX|MX)\s*", " ", b)
+    b = re.sub(r"(\S+)지점", r"\1", b)
+    b = re.sub(r"\s+", " ", b).strip()
+    return b or n.strip()
+
 def movie():
     rows, total = pt.call_all(A + "1741000/movie_theaters/info", {"returnType": "json"}, rows=100, limit=600)  # 한 번에 100건까지만 줌
     print(f"영화상영관 인허가: {total}건 · 받은 것 {len(rows)}건")
@@ -124,24 +134,18 @@ def movie():
             ll = _kakao_ll(a, n)
             if ll:
                 geo += 1
-        if "연수구" in a:
-            print(f"  연수구: {n} · {nm} · 좌표 {'있음' if ll else '없음'}")
         if not ll or not n:
             continue
-        base = re.sub(r"\s*(제?\s*\d+\s*관|\d+\s*층|IMAX관|[A-Z]+관|특별관|\([^)]*\))\s*$", "", n).strip() or n
-        nb = re.sub(r"\s+", "", base)
-        key = f"{nb}|{ll[0]:.3f}|{ll[1]:.3f}"  # 같은 극장 여러 관은 이름+위치(약 100m)로 묶음
+        base = _movie_name(n)
+        key = f"{ll[0]:.3f}|{ll[1]:.3f}"  # 같은 건물(약 100m) 안 여러 관·특별관은 한 극장으로 묶음
         o = by.get(key)
         if o:
             o["_k"] += 1
+            if len(base) < len(o["n"]):
+                o["n"] = base
             continue
         by[key] = {"id": key, "n": base, "s": "영화관", "a": a, "tel": pt.pick(x, "TELNO"), "y": ll[0], "x": ll[1], "_k": 1}
-    print(f"  좌표 없던 것 {nocrd}건 중 주소로 찾은 것 {geo}건")
-    ids = [pt.pick(x, "MNG_NO") for x in rows]
-    print(f"  관리번호 겹침: {len(ids) - len(set(ids))}건 (저장 키는 이름+위치로)")
-    for o in by.values():
-        if "연수구" in (o.get("a") or ""):
-            print(f"  저장 예정 · 연수구: {o['n']} ({o['y']}, {o['x']})")
+    print(f"  좌표 없던 것 {nocrd}건 중 주소로 찾은 것 {geo}건 · 극장 {len(by)}곳")
     out = []
     for o in by.values():
         k = o.pop("_k")
