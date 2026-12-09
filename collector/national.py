@@ -306,7 +306,7 @@ def relay_fill(pairs):
     def one(chunk):
         if time.time() > VW_DEADLINE:
             return
-        body = json.dumps({"key": VKEY, "items": [{"a": a, "t": t} for a, t in chunk]}).encode()
+        body = json.dumps({"key": VKEY, "items": [{"a": a[6:] if t == "place" else a, "t": t} for a, t in chunk]}).encode()
         res = None
         for t in range(3):
             try:
@@ -326,6 +326,11 @@ def relay_fill(pairs):
         for (a, _), v in zip(chunk, res or []):
             if isinstance(v, list):
                 GEO[a] = (float(v[0]), float(v[1]))
+            elif isinstance(v, dict) and "p" in v:
+                # 장소 검색: 같은 시군구 주소인 첫 결과만 (엉뚱한 지역 같은 이름 공원 막기)
+                sgg = a.split()[1] if len(a.split()) > 2 else ""
+                hit = next((r for r in v["p"] if sgg and sgg in (r[3] or "")), None)
+                GEO[a] = (float(hit[0]), float(hit[1])) if hit else None
             elif v is None:
                 GEO[a] = None
             elif isinstance(v, dict) and shown[0] < 5:
@@ -560,15 +565,29 @@ def build_toilets(regions, bld):
     use_relay = bool(VKEY and RELAY)
 
     def find(it):
-        for a, kind in tries_of(it):
+        pq = place_query(it)
+        for a, kind in tries_of(it) + ([pq] if pq else []):
             yx = GEO.get(a) or (bld.get(road_key(a)) if kind == "road" else None)
             if yx:
                 return yx
-            if VKEY and not use_relay:
+            if VKEY and not use_relay and kind != "place":
                 yx = vworld(a, kind)
                 if yx:
                     return yx
         return None
+
+    PLACE_WORD = re.compile(r"공원|유원지|광장|해수욕장|해변|수변|둘레길|등산로|약수터|체육|운동장|산림|숲|휴양|캠핑|생태|하천|천변|주차장|쉼터|전망|공영")
+
+    def place_query(it):
+        """주소로 못 찾는 공원 화장실은 「시도 시군구 공원이름」으로 장소 검색 (12-09)."""
+        name = re.sub(r"\(.*?\)", "", it.get("RSTRM_NM") or "")
+        name = re.sub(r"(공중|개방)?화장실|남자|여자|[-_ ]?\d+$|\d+호$", "", name).strip(" -_")
+        if not name or not PLACE_WORD.search(name):
+            return None
+        addr = (it.get("LCTN_ROAD_NM_ADDR") or it.get("LCTN_LOTNO_ADDR") or "").split()
+        if len(addr) < 2:
+            return None
+        return ("place:" + " ".join(addr[:2]) + " " + name, "place")
 
     if use_relay:
         # 건물 위치로 못 찾는 것만 모아, 도로명 → 괄호 뗀 도로명 → 지번 순서로 차례차례 중계에 묻는다
@@ -582,6 +601,10 @@ def build_toilets(regions, bld):
                     need.append(tr[0])
             if not need or time.time() > VW_DEADLINE:
                 break
+            relay_fill(need)
+        # 4단계: 그래도 못 찾은 공원 화장실은 이름으로 장소 검색
+        need = [q for it in lst if not find(it) for q in [place_query(it)] if q and q[0] not in GEO]
+        if need and time.time() < VW_DEADLINE:
             relay_fill(need)
 
     found = {}
@@ -600,7 +623,7 @@ def build_toilets(regions, bld):
         if not yx:
             miss += 1
             # 12-09: 못 찾는 주소가 어떤 모양인지 보려고 인천 연수구 몇 건을 남김
-            if "연수구" in (road + (it.get("LCTN_LOTNO_ADDR") or "")) and miss_shown[0] < 25:
+            if "송도" in (road + (it.get("LCTN_LOTNO_ADDR") or "")) and miss_shown[0] < 60:
                 miss_shown[0] += 1
                 print("  못 찾음 예:", (it.get("RSTRM_NM") or "")[:20], "| 도로명:", road[:50], "| 지번:", (it.get("LCTN_LOTNO_ADDR") or "")[:50])
             continue
