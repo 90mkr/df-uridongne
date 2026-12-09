@@ -96,7 +96,7 @@ class _TimeState extends State<SchoolTimeTab> {
     final today = _day(widget.now);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const SizedBox(height: 8),
-      // 12-09 대표님: 학년·반은 그누보드 메뉴처럼 드롭박스 둘을 한 줄에
+      // 12-09 대표님: 학년·반은 그누보드 메뉴처럼 드롭박스 둘을 한 줄에 · 드롭박스·요일 칸 직각, 사이 2px
       FutureBuilder<Map<int, List<String>>>(
         future: classes,
         builder: (_, snap) {
@@ -118,7 +118,7 @@ class _TimeState extends State<SchoolTimeTab> {
                 if (v != grade) cls = null;
               }),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: 2),
             _Drop(
               width: 72,
               hint: '반',
@@ -146,16 +146,16 @@ class _TimeState extends State<SchoolTimeTab> {
       const SizedBox(height: 8),
       Row(children: [
         for (final (i, d) in days.indexed) ...[
-          if (i > 0) const SizedBox(width: 6),
+          if (i > 0) const SizedBox(width: 2),
           Expanded(
             child: InkWell(
-              borderRadius: BorderRadius.circular(5),
+              borderRadius: BorderRadius.zero,
               onTap: () => setState(() => sel = i),
               child: Container(
                 height: 50,
                 decoration: BoxDecoration(
                   color: i == sel ? kBlue : Colors.white,
-                  borderRadius: BorderRadius.circular(5),
+                  borderRadius: BorderRadius.zero,
                   border: Border.all(color: i == sel ? kBlue : kLine),
                 ),
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -569,7 +569,7 @@ class _Drop extends StatelessWidget {
         width: width,
         height: 36,
         padding: const EdgeInsets.only(left: 10, right: 4),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(5), border: Border.all(color: const Color(0xFFD5DBD8))),
+        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFD5DBD8))),
         child: DropdownButtonHideUnderline(
           child: DropdownButton<String>(
             value: value,
@@ -577,7 +577,7 @@ class _Drop extends StatelessWidget {
             isDense: true,
             hint: Text(hint, style: const TextStyle(fontSize: 13.5, color: kMute)),
             icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: kSub),
-            borderRadius: BorderRadius.circular(5),
+            borderRadius: BorderRadius.zero,
             menuMaxHeight: 320,
             style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: kInk, letterSpacing: -0.3),
             items: [for (final (v, t) in items) DropdownMenuItem(value: v, child: Text(t))],
