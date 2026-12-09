@@ -585,11 +585,16 @@ def build_toilets(regions, bld):
                 found[i] = yx
     out = defaultdict(list)
     miss = 0
+    miss_shown = [0]
     for i, it in enumerate(lst):
         road = (it.get("LCTN_ROAD_NM_ADDR") or "").strip()
         yx = found.get(i) if VKEY else (GEO.get(road) or bld.get(road_key(road)))
         if not yx:
             miss += 1
+            # 12-09: 못 찾는 주소가 어떤 모양인지 보려고 인천 연수구 몇 건을 남김
+            if "연수구" in (road + (it.get("LCTN_LOTNO_ADDR") or "")) and miss_shown[0] < 25:
+                miss_shown[0] += 1
+                print("  못 찾음 예:", (it.get("RSTRM_NM") or "")[:20], "| 도로명:", road[:50], "| 지번:", (it.get("LCTN_LOTNO_ADDR") or "")[:50])
             continue
         near = [r for r in regions if r["bbox"][0] <= yx[1] <= r["bbox"][2] and r["bbox"][1] <= yx[0] <= r["bbox"][3]]
         if not near:
