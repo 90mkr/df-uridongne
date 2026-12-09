@@ -21,13 +21,13 @@ if ('serviceWorker' in navigator) {
     vp.content = 'width=device-width, initial-scale=1';
     document.head.appendChild(vp);
   }
-  var WIDE = 900;
+  var WIDE = 1200; // 12-09 대표님: 태블릿 폭까지는 앱 화면 (전엔 900)
   var q = location.search;
   var inner = window.self !== window.top || /[?&]in=1/.test(q);
   var full = /[?&]full=1/.test(q);
-  // 손가락 화면 휴대폰은 폭과 상관없이 앱만 (크롬 「데스크톱 사이트」를 켜도)
+  // 손가락 화면(휴대폰·폴드 펼침·태블릿)은 폭과 상관없이 앱만 (크롬 「데스크톱 사이트」를 켜도) — 12-09 폴드7 펼치면 PC 화면이 뜨던 것 고침
   var phone = false;
-  try { phone = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600; } catch (e) {}
+  try { phone = matchMedia('(pointer: coarse)').matches || (matchMedia('(hover: none)').matches && navigator.maxTouchPoints > 0); } catch (e) {}
   if (inner || full || phone || window.innerWidth < WIDE) {
     if (!inner && !full && !phone) watch(false);
     _flutter.loader.load();
