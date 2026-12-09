@@ -718,10 +718,10 @@ def build_home(regs):
             '<div class="card pick"><h3><b>동네</b>를 골라 주세요</h3><p>한 번 고르면 다음에 와도 기억해 둡니다.</p>'
             '<select id="selSido" aria-label="시·도"></select><select id="selGu" aria-label="시·군·구"></select>'
             '<button class="btn g" id="goGu" type="button">이 동네 생활정보 보기</button></div></div></section>')
-    # 휴대폰 첫 방문은 지금처럼 앱으로 (검색 로봇은 넘기지 않음)
+    # 휴대폰·폴드 펼침·태블릿(손가락 화면)·폭 1200 미만 첫 방문은 앱으로 (검색 로봇은 넘기지 않음) — 12-09 대표님
     script = """<script>(function(){var q=location.search;if(/[?&](in|full|probe)=1/.test(q)){location.replace('/app/'+q);return}
 if(/bot|crawl|spider|yeti|daum|bing|google/i.test(navigator.userAgent)||/[?&]site=1/.test(q))return;
-try{if(matchMedia('(pointer: coarse)').matches&&Math.min(screen.width,screen.height)<600&&sessionStorage.getItem('nk.site')!=='1')location.replace('/app/'+q)}catch(e){}})();</script>"""
+try{var t=matchMedia('(pointer: coarse)').matches||(matchMedia('(hover: none)').matches&&navigator.maxTouchPoints>0);if((t||innerWidth<1200)&&sessionStorage.getItem('nk.site')!=='1')location.replace('/app/'+q)}catch(e){}})();</script>"""
     ld = [{"@context": "https://schema.org", "@type": "WebSite", "name": "니즈콕", "url": SITE + "/"},
           {"@context": "https://schema.org", "@type": "MobileApplication", "name": "니즈콕", "operatingSystem": "ANDROID", "applicationCategory": "LifestyleApplication",
            "offers": {"@type": "Offer", "price": "0", "priceCurrency": "KRW"}, "url": PLAY}]
