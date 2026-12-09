@@ -284,7 +284,8 @@ def main_national():
             sp = std_pos.get((n, (r.get("LCTN_SC_NM") or "")[:2])) or std_pos.get((n, ""))
             if sp:
                 geo[code] = sp
-            if code not in geo and VKEY and new_geo < GEO_MAX:
+            # 브이월드는 표준데이터에 없는 학교만, 한 번에 조금만 (해외 자동 접속을 막아 오래 걸림)
+            if code not in geo and VKEY and new_geo < (0 if std_pos else GEO_MAX):
                 addr = re.sub(r"\s*\(.*$", "", (r.get("ORG_RDNMA") or "").strip())
                 geo[code] = vworld(addr) if addr else None
                 new_geo += 1
