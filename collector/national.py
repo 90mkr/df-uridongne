@@ -521,15 +521,29 @@ def toilet_all():
         items = (body.get("items") or {})
         items = items.get("item") if isinstance(items, dict) else items
         return (items if isinstance(items, list) else ([items] if items else [])), int(body.get("totalCount") or 0)
+    # 12-09: 공공데이터 하루 호출 한도(1,000번)에 걸리면 자료를 못 받아, 받은 원본을 하루 동안 저장해 다시 씀
+    keep = ("MNG_NO", "RSTRM_NM", "SE_NM", "LCTN_ROAD_NM_ADDR", "LCTN_LOTNO_ADDR", "MALE_TOILT_CNT", "MALE_URNL_CNT",
+            "FEMALE_TOILT_CNT", "MALE_FRDBL_TOILT_CNT", "FEMALE_FRDBL_TOILT_CNT", "DIAP_EXCHCON_EN", "EMRGNCBLL_INSTL_YN",
+            "RSTRM_ENTRAN_CCTV_INSTL_EN", "OPN_HR", "OPN_HR_DTL", "MNG_INST_NM", "TELNO")
+    cache = os.path.join(OUT, "_toilet_raw.json")
+    try:
+        c = json.load(open(cache, encoding="utf-8"))
+        if time.time() - c.get("t", 0) < 20 * 3600 and c.get("items"):
+            print(f"  화장실 원본 저장본 사용 {len(c['items']):,}곳")
+            return c["items"]
+    except Exception:
+        c = None
     first, total = page(1)
     if not total:
         print("  화장실 자료 못 받음")
-        return []
+        return (c or {}).get("items") or []
     out = list(first)
     with ThreadPoolExecutor(6) as ex:
         for items, _ in ex.map(page, range(2, math.ceil(total / 100) + 1)):
             out += items
     print(f"  화장실 {len(out):,}/{total:,}곳")
+    if len(out) > total * 0.9:
+        dump("_toilet_raw.json", {"t": time.time(), "items": [{k: it.get(k) for k in keep if it.get(k) not in (None, "")} for it in out]})
     return out
 
 
