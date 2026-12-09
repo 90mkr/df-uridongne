@@ -75,7 +75,8 @@ class Place {
   bool offOn(DateTime t) {
     if (off.isEmpty) return false;
     final d = _wd[t.weekday];
-    return RegExp('(매주\\s*)?$d요일|$d\\s*휴').hasMatch(off) && !off.contains('$d요일 제외');
+    // 「매주 월요일」·「일+월+법정공휴일」·「월요일 휴관」 — 앞뒤가 다른 한글·숫자면 요일이 아님 (「1월1일」·「공휴일」)
+    return RegExp('(^|[^가-힣0-9])$d(요일)?(?=[^가-힣0-9]|\$|휴)').hasMatch(off) && !off.contains('$d요일 제외');
   }
 
   /// 지금 열려 있나 (모르면 null)
@@ -230,7 +231,7 @@ class _PlacesPageState extends State<PlacesPage> {
     if (chip.isEmpty) return true;
     final f = widget.match;
     if (f != null) return f(p, chip);
-    return p.sub.contains(chip) || p.tags.any((g) => g.contains(chip));
+    return p.sub.contains(chip) || p.name.contains(chip) || p.tags.any((g) => g.contains(chip));
   }
 
   String _line(Place p, double m) {
