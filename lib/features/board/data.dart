@@ -200,7 +200,6 @@ Future<bool> setDone(Post p, bool v) async {
 // 다시 「한 휴대폰에서 한 글은 한 번만」으로 돌리려면 everyClick 을 false 로
 const everyClick = true;
 Future<Post> countView(Post p) async {
-  if (me == null) return p;
   final k = 'board.seen.${p.id}';
   if (!everyClick && await prefGet(k) != null) return p;
   try {

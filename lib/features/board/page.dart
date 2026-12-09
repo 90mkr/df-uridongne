@@ -259,9 +259,9 @@ class _BoardPageState extends State<BoardPage> {
                       if (me == null)
                         Padding(
                           padding: const EdgeInsets.fromLTRB(kPad, 8, kPad, 4),
-                          child: Text('로그인하면 이웃 글을 보고 쓸 수 있어요', style: T.small),
+                          child: Text('글쓰기·댓글은 로그인한 주민만 할 수 있어요', style: T.small),
                         ),
-                      if (l.isEmpty && me != null)
+                      if (l.isEmpty)
                         Padding(
                           padding: const EdgeInsets.fromLTRB(kPad, 28, kPad, 20),
                           child: Text(

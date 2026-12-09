@@ -96,7 +96,7 @@ class _HomeCardState extends State<_HomeCard> {
             else if (v.isEmpty)
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
-                child: Text(me == null ? '로그인하면 ${widget.c.isHome ? _town : widget.c.name} 이웃 글을 볼 수 있어요' : '${widget.c.isHome ? _town : widget.c.name} 이웃과 나눔·소식을 나눠 보세요. 첫 글을 남겨 주세요!', style: T.small),
+                child: Text('${widget.c.isHome ? _town : widget.c.name} 이웃과 나눔·소식을 나눠 보세요. 첫 글을 남겨 주세요!', style: T.small),
               )
             else
               for (final p in v.take(3))

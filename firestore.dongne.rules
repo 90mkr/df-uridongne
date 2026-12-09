@@ -80,7 +80,8 @@
 
     // 우리 단지 게시판 (11-24): 로그인 회원이 읽고 씀 · 글쓴이만 지우기/나눔 완료 · 댓글 수(n)는 누구나 ±1 · 관리자 모두
     match /dn_posts/{id} {
-      allow read: if request.auth != null;
+      // 12-09 대표님: 보는 건 누구나(로그인 없이도) · 쓰기·댓글·공감은 로그인한 주민만
+      allow read: if true;
       allow create: if request.auth != null
         && request.resource.data.keys().hasOnly(['cid', 'area', 'cat', 't', 'b', 'uid', 'name', 'at', 'n', 'done', 'ph', 'th', 'av', 'dong', 'v'])
         && request.resource.data.uid == request.auth.uid
@@ -100,14 +101,14 @@
             && request.resource.data.n == resource.data.n + 1 && request.resource.data.ca == request.time)
         || (request.auth != null && resource.data.uid == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done']))
         // 12-02 조회수(v)는 누구나 +1 · 공감(r.감정)은 한 번에 한 감정만 ±1
-        || (request.auth != null && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['v'])
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['v'])
             && request.resource.data.v == resource.data.get('v', 0) + 1)
         || (request.auth != null && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['r'])
             && request.resource.data.r.keys().hasOnly(['like', 'lol', 'wow', 'sad', 'cheer'])
             && request.resource.data.r.diff(resource.data.get('r', {})).affectedKeys().size() == 1);
       allow delete: if (request.auth != null && resource.data.uid == request.auth.uid) || isAdmin();
       match /cm/{c} {
-        allow read: if request.auth != null;
+        allow read: if true;
         allow create: if request.auth != null
           && request.resource.data.keys().hasOnly(['b', 'uid', 'name', 'at', 'av'])
           && request.resource.data.uid == request.auth.uid
