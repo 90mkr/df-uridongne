@@ -119,6 +119,12 @@ ICO_PIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
 ICO_MENU = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#17181C" stroke-width="1.6"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'
 
 
+# 12-09 대표님: 「1200 이하는 무조건 앱 버전」 — 모든 페이지 맨 앞에서 넘김 (검색 로봇·?site=1 점검용만 그대로)
+REDIR = """<script>(function(){var q=location.search;if(/[?&](in|full|probe)=1/.test(q)){location.replace('/app/'+q);return}
+if(/bot|crawl|spider|yeti|daum|bing|google/i.test(navigator.userAgent)||/[?&]site=1/.test(q))return;
+try{var w=Math.min(innerWidth||9999,document.documentElement.clientWidth||9999),t=matchMedia('(pointer: coarse)').matches||(matchMedia('(hover: none)').matches&&navigator.maxTouchPoints>0);if(t||w<=1200)location.replace('/app/'+q)}catch(e){}})();</script>"""
+
+
 def page(path, title, desc, body, feat="", code="", cat="", crumbs=None, head_title=None, lab="", h1=None, sub="", script="", ld=None, thin=False):
     """path 예: '/dongne/28185/' — 그 폴더의 index.html 로 쓴다. thin=True 면 검색 제외(내용이 적은 페이지)"""
     if not thin:
@@ -142,7 +148,7 @@ def page(path, title, desc, body, feat="", code="", cat="", crumbs=None, head_ti
         loc = f'<nav class="loc"><div class="wrap">{"".join(items)}</div></nav>'
         ld = (ld or []) + [{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": bl}]
     lds = "".join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>' for x in (ld or []))
-    doc = f"""<!doctype html><html lang="ko"><head><meta charset="utf-8">
+    doc = f"""<!doctype html><html lang="ko"><head><meta charset="utf-8">{REDIR}
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{E(head_title or title)}</title>
 <meta name="description" content="{E(desc)}">
@@ -718,10 +724,7 @@ def build_home(regs):
             '<div class="card pick"><h3><b>동네</b>를 골라 주세요</h3><p>한 번 고르면 다음에 와도 기억해 둡니다.</p>'
             '<select id="selSido" aria-label="시·도"></select><select id="selGu" aria-label="시·군·구"></select>'
             '<button class="btn g" id="goGu" type="button">이 동네 생활정보 보기</button></div></div></section>')
-    # 휴대폰·폴드 펼침·태블릿(손가락 화면)·폭 1200 미만 첫 방문은 앱으로 (검색 로봇은 넘기지 않음) — 12-09 대표님
-    script = """<script>(function(){var q=location.search;if(/[?&](in|full|probe)=1/.test(q)){location.replace('/app/'+q);return}
-if(/bot|crawl|spider|yeti|daum|bing|google/i.test(navigator.userAgent)||/[?&]site=1/.test(q))return;
-try{var t=matchMedia('(pointer: coarse)').matches||(matchMedia('(hover: none)').matches&&navigator.maxTouchPoints>0);if((t||innerWidth<1200)&&sessionStorage.getItem('nk.site')!=='1')location.replace('/app/'+q)}catch(e){}})();</script>"""
+    script = ""  # 넘기기는 모든 페이지 공통 REDIR 로 (12-09)
     ld = [{"@context": "https://schema.org", "@type": "WebSite", "name": "니즈콕", "url": SITE + "/"},
           {"@context": "https://schema.org", "@type": "MobileApplication", "name": "니즈콕", "operatingSystem": "ANDROID", "applicationCategory": "LifestyleApplication",
            "offers": {"@type": "Offer", "price": "0", "priceCurrency": "KRW"}, "url": PLAY}]
