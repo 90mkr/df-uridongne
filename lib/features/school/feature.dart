@@ -62,8 +62,8 @@ class SchoolFeature extends Feature {
       final s = mine.first;
       final m = s.meals[ymd(now)];
       if (m != null && m.dishes.isNotEmpty) {
-        final on = await mealAlarmOn(s.id); // 급식 알림을 켠 학교는 아침에 맨 위로
-        return Brief(icon: 'school', kicker: '오늘 급식 · ${s.name}', bold: m.dishes.first, rest: m.dishes.length > 1 ? ' · ${m.dishes.skip(1).take(2).join(' · ')}' : '', sub: m.cal, score: on ? 85 : 35);
+        // 12-09: 「급식 알림」 단추를 없앰 — 우리 아이 학교를 등록한 집은 평일 오전 알림판에 오늘 급식을 늘 먼저
+        return Brief(icon: 'school', kicker: '오늘 급식 · ${s.name}', bold: m.dishes.first, rest: m.dishes.length > 1 ? ' · ${m.dishes.skip(1).take(2).join(' · ')}' : '', sub: m.cal, score: 85);
       }
     }
     return null;
@@ -132,6 +132,7 @@ class _Page extends StatefulWidget {
 }
 
 class _PageState extends State<_Page> {
+  var pick = 0; // 학교가 둘 이상일 때 보고 있는 학교 (12-09)
   late final Future<List<School>> near = nearSchools(widget.c).then((v) async {
     await loadMySchools();
     await Future.wait([for (final s in v) if (mySchools.value.contains(s.id)) loadLive(s)]);
@@ -218,7 +219,21 @@ class _PageState extends State<_Page> {
                   if (snap.connectionState != ConnectionState.done)
                     const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: kBlue, strokeWidth: 2)))
                   else ...[
-                    for (final s in mine) ...[_Mine(s: s, c: widget.c, now: now, onRemove: () => _toggle(s)), const SizedBox(height: 14)],
+                    if (mine.isNotEmpty) ...[
+                      Builder(builder: (_) {
+                        final i = pick.clamp(0, mine.length - 1).toInt();
+                        final sc = mine[i];
+                        return _Mine(
+                          key: ValueKey('mine${sc.id}'),
+                          s: sc,
+                          c: widget.c,
+                          now: now,
+                          onRemove: () => _toggle(sc),
+                          switcher: mine.length < 2 ? null : _SchoolSwitch(names: [for (final m in mine) shortSchool(m.name)], on: i, onTap: (k) => setState(() => pick = k)),
+                        );
+                      }),
+                      const SizedBox(height: 14),
+                    ],
                     const SizedBox(height: 10),
                     Row(children: [
                       Container(width: 3, height: 18, decoration: BoxDecoration(color: kBlue, borderRadius: BorderRadius.circular(2))),
@@ -331,30 +346,14 @@ class _Mine extends StatefulWidget {
   final Complex c;
   final DateTime now;
   final VoidCallback onRemove;
-  const _Mine({required this.s, required this.c, required this.now, required this.onRemove});
+  final Widget? switcher; // 학교가 둘 이상일 때 바꿔 보기 스위치 (12-09)
+  const _Mine({super.key, required this.s, required this.c, required this.now, required this.onRemove, this.switcher});
   @override
   State<_Mine> createState() => _MineState();
 }
 
 class _MineState extends State<_Mine> {
-  var alarm = false;
   var tab = 0; // 0 급식 · 1 시간표 · 2 학사일정 · 3 학교 정보
-
-  @override
-  void initState() {
-    super.initState();
-    mealAlarmOn(widget.s.id).then((v) {
-      if (mounted) setState(() => alarm = v);
-    });
-  }
-
-  Future<void> _alarm(BuildContext context) async {
-    final on = !alarm;
-    await setMealAlarm(widget.s.id, on);
-    if (!mounted) return;
-    setState(() => alarm = on);
-    toast(this.context, on ? '아침마다 「지금 우리 단지」에 오늘 급식을 먼저 보여 드려요' : '급식 알림을 껐어요');
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -375,40 +374,29 @@ class _MineState extends State<_Mine> {
           const LineIcon('school', size: 32),
           const SizedBox(width: 10),
           Expanded(child: Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18.5, fontWeight: FontWeight.w800, letterSpacing: -0.6))),
-          // 좁은 폰: 학교 이름이 잘리지 않게 종 아이콘만
-          if (MediaQuery.of(context).size.width < 400)
-            IconButton(
-              tooltip: '급식 알림',
-              visualDensity: VisualDensity.compact,
-              onPressed: () => _alarm(context),
-              icon: Icon(alarm ? Icons.notifications_active_rounded : Icons.notifications_none_rounded, size: 23, color: kBlue),
-            )
-          else
-          OutlinedButton.icon(
-            onPressed: () async {
-              final on = !alarm;
-              await setMealAlarm(s.id, on);
-              if (!mounted) return;
-              setState(() => alarm = on);
-              toast(context, on ? '아침마다 「지금 우리 단지」에 오늘 급식을 먼저 보여 드려요' : '급식 알림을 껐어요');
+          // 12-09 대표님: 급식 알림·별 단추 빼고 — 학교가 둘 이상이면 집/현위치처럼 바꿔 보는 스위치, 빼기는 「⋯」 안에
+          if (widget.switcher != null) ...[const SizedBox(width: 6), widget.switcher!],
+          PopupMenuButton<String>(
+            tooltip: '더 보기',
+            icon: const Icon(Icons.more_vert_rounded, size: 22, color: kSub),
+            padding: EdgeInsets.zero,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(2)),
+            onSelected: (v) async {
+              if (v != 'del') return;
+              final ok = await showDialog<bool>(
+                context: context,
+                builder: (d) => AlertDialog(
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                  content: Text('${s.name}을(를) 우리 아이 학교에서 뺄까요?', style: const TextStyle(fontSize: 14.5, height: 1.5)),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('취소', style: TextStyle(color: kSub))),
+                    TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('빼기', style: TextStyle(color: Color(0xFFD13B40), fontWeight: FontWeight.w800))),
+                  ],
+                ),
+              );
+              if (ok == true) widget.onRemove();
             },
-            icon: Icon(alarm ? Icons.notifications_active_rounded : Icons.notifications_none_rounded, size: 17),
-            label: const Text('급식 알림'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: alarm ? Colors.white : kBlue,
-              backgroundColor: alarm ? kBlue : Colors.white,
-              side: BorderSide(color: alarm ? kBlue : const Color(0xFFC8F2DA)),
-              shape: const StadiumBorder(),
-              minimumSize: const Size(0, 34),
-              padding: const EdgeInsets.fromLTRB(11, 0, 14, 0),
-              textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
-            ),
-          ),
-          IconButton(
-            tooltip: '우리 아이 학교에서 빼기',
-            visualDensity: VisualDensity.compact,
-            onPressed: widget.onRemove,
-            icon: const Icon(Icons.star_rounded, size: 26, color: Color(0xFFFFB020)),
+            itemBuilder: (_) => const [PopupMenuItem(value: 'del', child: Text('우리 아이 학교에서 빼기', style: TextStyle(fontSize: 14)))],
           ),
         ]),
         // 다가오는 쉬는 날 하나만 (나머지 일정은 「학사일정」 탭)
@@ -420,7 +408,7 @@ class _MineState extends State<_Mine> {
               final (d, n) = ev.firstWhere((e) => isOff(e.$2));
               return Container(
                 padding: const EdgeInsets.fromLTRB(10, 5, 13, 5),
-                decoration: BoxDecoration(color: const Color(0x14E5484D), borderRadius: BorderRadius.circular(10)),
+                decoration: BoxDecoration(color: const Color(0x14E5484D), borderRadius: BorderRadius.circular(2)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   const Icon(Icons.calendar_month_rounded, size: 14, color: Color(0xFFD13B40)),
                   const SizedBox(width: 5),
@@ -476,4 +464,44 @@ class _MealRow extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// 학교 이름 줄이기: 인천은송초등학교 → 은송초
+String shortSchool(String n) {
+  var t = n.trim();
+  for (final p in const ['서울', '부산', '대구', '인천', '광주', '대전', '울산', '세종', '경기', '강원', '충북', '충남', '전북', '전남', '경북', '경남', '제주']) {
+    if (t.startsWith(p) && t.length > p.length + 4) {
+      t = t.substring(p.length);
+      break;
+    }
+  }
+  return t.replaceAll('초등학교', '초').replaceAll('중학교', '중').replaceAll('고등학교', '고');
+}
+
+/// 우리 아이 학교 바꿔 보기 — 홈 「집 | 현위치」처럼 옅은 회색 바탕 + 고른 쪽만 녹색 (12-09)
+class _SchoolSwitch extends StatelessWidget {
+  final List<String> names;
+  final int on;
+  final ValueChanged<int> onTap;
+  const _SchoolSwitch({required this.names, required this.on, required this.onTap});
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(2),
+        decoration: BoxDecoration(color: const Color(0xFFF1F3F5), borderRadius: BorderRadius.circular(2), border: Border.all(color: const Color(0xFFE3E6EA))),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          for (final (i, n) in names.indexed)
+            InkWell(
+              borderRadius: BorderRadius.circular(2),
+              onTap: i == on ? null : () => onTap(i),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                height: 28,
+                alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(horizontal: 9),
+                decoration: BoxDecoration(color: i == on ? kBlue : Colors.transparent, borderRadius: BorderRadius.circular(2)),
+                child: Text(n, maxLines: 1, style: TextStyle(fontSize: 12.5, letterSpacing: -0.3, fontWeight: i == on ? FontWeight.w800 : FontWeight.w600, color: i == on ? Colors.white : kSub)),
+              ),
+            ),
+        ]),
+      );
 }
