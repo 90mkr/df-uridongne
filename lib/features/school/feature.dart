@@ -463,15 +463,14 @@ class _MealRow extends StatelessWidget {
       decoration: today ? BoxDecoration(color: const Color(0xFFF1FCF6), borderRadius: BorderRadius.circular(7)) : null,
       child: Row(children: [
         Container(
-          width: 70,
+          width: 64,
           padding: const EdgeInsets.symmetric(vertical: 6),
           alignment: Alignment.center,
           decoration: BoxDecoration(color: today ? kBlue : const Color(0xFFE9F8EF), borderRadius: BorderRadius.circular(8)),
           child: Text(label, style: TextStyle(fontSize: near ? 13 : 12, fontWeight: FontWeight.w800, color: today ? Colors.white : const Color(0xFF18452B), letterSpacing: -0.3)),
         ),
-        const SizedBox(width: 10),
-        const Icon(Icons.restaurant_rounded, size: 18, color: kBlue),
-        const SizedBox(width: 9),
+        // 12-09 대표님: 숟가락 아이콘은 빼고 반찬 칸을 넓게
+        const SizedBox(width: 12),
         // 반찬 이름 가운데서 줄이 갈리지 않게 (대표님 규칙) — 글자 사이를 붙이고 「 · 」에서만 줄바꿈
         Expanded(child: Text(m.dishes.map((d) => d.split('').join('\u2060')).join('\u00A0· '), style: const TextStyle(fontSize: 13, height: 1.4, color: kInk, letterSpacing: -0.2))),
       ]),
