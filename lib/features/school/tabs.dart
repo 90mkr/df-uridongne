@@ -37,7 +37,6 @@ class SchoolTimeTab extends StatefulWidget {
 
 class _TimeState extends State<SchoolTimeTab> {
   String? grade, cls;
-  var picking = false;
   String? pg; // 고르는 중인 학년
   late DateTime monday;
   late int sel;
@@ -52,13 +51,12 @@ class _TimeState extends State<SchoolTimeTab> {
     // 주말이면 다음 주
     monday = t.weekday <= 5 ? t.subtract(Duration(days: t.weekday - 1)) : t.add(Duration(days: 8 - t.weekday));
     sel = t.weekday <= 5 ? t.weekday - 1 : 0;
+    classes = classesOf(widget.s);
     myClass(widget.s.id).then((v) {
       if (!mounted) return;
       setState(() {
         loaded = true;
-        if (v == null) {
-          picking = true;
-        } else {
+        if (v != null) {
           grade = v.$1;
           cls = v.$2;
           _load();
@@ -86,7 +84,7 @@ class _TimeState extends State<SchoolTimeTab> {
     setState(() {
       grade = g;
       cls = c;
-      picking = false;
+      pg = null;
       _load();
     });
   }
@@ -94,27 +92,57 @@ class _TimeState extends State<SchoolTimeTab> {
   @override
   Widget build(BuildContext context) {
     if (!loaded) return const _Wait();
-    if (picking) return _picker();
     final days = [for (var i = 0; i < 5; i++) monday.add(Duration(days: i))];
     final today = _day(widget.now);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const SizedBox(height: 8),
-      Row(children: [
-        const SizedBox(width: 4),
-        Text('$grade학년 $cls반', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, letterSpacing: -0.4)),
-        const SizedBox(width: 6),
-        InkWell(
-          onTap: () => setState(() {
-            picking = true;
-            pg = grade;
-          }),
-          child: const Padding(padding: EdgeInsets.all(6), child: Text('바꾸기', style: TextStyle(fontSize: 12, color: kSub, decoration: TextDecoration.underline))),
+      // 12-09 대표님: 학년·반은 그누보드 메뉴처럼 드롭박스 둘을 한 줄에
+      FutureBuilder<Map<int, List<String>>>(
+        future: classes,
+        builder: (_, snap) {
+          var map = snap.data ?? const <int, List<String>>{};
+          if (snap.connectionState == ConnectionState.done && map.isEmpty) {
+            final gMax = widget.s.kind == '초' ? 6 : 3;
+            map = {for (var g = 1; g <= gMax; g++) g: [for (var c = 1; c <= 12; c++) '$c']};
+          }
+          final g = pg ?? grade;
+          final cs = g == null ? const <String>[] : (map[int.tryParse(g) ?? 0] ?? const <String>[]);
+          return Row(children: [
+            _Drop(
+              width: 82,
+              hint: '학년',
+              value: g != null && map.containsKey(int.tryParse(g)) ? g : null,
+              items: [for (final k in map.keys) ('$k', '$k학년')],
+              onChanged: (v) => setState(() {
+                pg = v;
+                if (v != grade) cls = null;
+              }),
+            ),
+            const SizedBox(width: 6),
+            _Drop(
+              width: 72,
+              hint: '반',
+              value: cls != null && cs.contains(cls) && (pg == null || pg == grade) ? cls : null,
+              items: [for (final c in cs) (c, '$c반')],
+              onChanged: (v) {
+                if (v != null && g != null) _pick(g, v);
+              },
+            ),
+            const Spacer(),
+            if (grade != null && cls != null) ...[
+              _Arrow(Icons.chevron_left_rounded, '지난주', () => _week(-1)),
+              Text('${days.first.month}.${days.first.day}–${days.last.month}.${days.last.day}', style: const TextStyle(fontSize: 11.5, color: kSub)),
+              _Arrow(Icons.chevron_right_rounded, '다음 주', () => _week(1)),
+            ],
+          ]);
+        },
+      ),
+      if (grade == null || cls == null)
+        const Padding(
+          padding: EdgeInsets.fromLTRB(4, 16, 4, 12),
+          child: Text('우리 아이 학년·반을 고르면 시간표가 나와요.\n한 번 고르면 다음부터 바로 보여 드려요.', style: T.small, textAlign: TextAlign.center),
         ),
-        const Spacer(),
-        _Arrow(Icons.chevron_left_rounded, '지난주', () => _week(-1)),
-        Text('${days.first.month}.${days.first.day} – ${days.last.month}.${days.last.day}', style: const TextStyle(fontSize: 12, color: kSub)),
-        _Arrow(Icons.chevron_right_rounded, '다음 주', () => _week(1)),
-      ]),
+      if (grade != null && cls != null) ...[
       const SizedBox(height: 8),
       Row(children: [
         for (final (i, d) in days.indexed) ...[
@@ -238,6 +266,7 @@ class _TimeState extends State<SchoolTimeTab> {
         },
       ),
       const Padding(padding: EdgeInsets.fromLTRB(4, 10, 4, 4), child: Text('학교가 나이스에 올린 시간표예요. 바뀐 수업은 다를 수 있어요. 수업 시각은 보통 시간표 기준이라 학교마다 몇 분씩 다를 수 있어요.', style: T.tiny)),
+      ],
     ]);
   }
 
@@ -254,48 +283,6 @@ class _TimeState extends State<SchoolTimeTab> {
           style: TextStyle(fontSize: head || sub ? 11.5 : 12, height: 1.2, color: sub ? kSub : (head && on ? kBlue : kInk), fontWeight: head ? FontWeight.w700 : FontWeight.w500),
         ),
       );
-
-  Widget _picker() {
-    classes ??= classesOf(widget.s);
-    return FutureBuilder<Map<int, List<String>>>(
-      future: classes,
-      builder: (_, snap) {
-        if (snap.connectionState != ConnectionState.done) return const _Wait();
-        var map = snap.data ?? const <int, List<String>>{};
-        // 나이스에 반 정보가 없으면 흔한 범위로
-        if (map.isEmpty) {
-          final gMax = widget.s.kind == '초' ? 6 : 3;
-          map = {for (var g = 1; g <= gMax; g++) g: [for (var c = 1; c <= 12; c++) '$c']};
-        }
-        final cs = pg == null ? const <String>[] : (map[int.tryParse(pg!) ?? 0] ?? const <String>[]);
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(4, 12, 4, 6),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const Text('우리 아이 학년·반을 골라 주세요', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 3),
-            const Text('한 번 고르면 다음부터 바로 시간표가 나와요', style: T.small),
-            const SizedBox(height: 12),
-            Wrap(spacing: 6, runSpacing: 6, children: [
-              for (final g in map.keys) ChoiceChipBox('$g학년', on: pg == '$g', onTap: () => setState(() => pg = '$g')),
-            ]),
-            if (cs.isNotEmpty) ...[
-              const SizedBox(height: 14),
-              Wrap(spacing: 6, runSpacing: 6, children: [
-                for (final c in cs) ChoiceChipBox('$c반', on: pg == grade && c == cls, onTap: () => _pick(pg!, c)),
-              ]),
-            ],
-            if (grade != null) ...[
-              const SizedBox(height: 10),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton(onPressed: () => setState(() => picking = false), child: const Text('그대로 두기', style: TextStyle(fontSize: 12.5, color: kSub))),
-              ),
-            ],
-          ]),
-        );
-      },
-    );
-  }
 }
 
 class _Arrow extends StatelessWidget {
@@ -566,4 +553,36 @@ class _NowBar extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// 그누보드 메뉴 같은 드롭박스 (학년·반 고르기, 12-09)
+class _Drop extends StatelessWidget {
+  final double width;
+  final String hint;
+  final String? value;
+  final List<(String, String)> items;
+  final ValueChanged<String?> onChanged;
+  const _Drop({required this.width, required this.hint, required this.value, required this.items, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: width,
+        height: 36,
+        padding: const EdgeInsets.only(left: 10, right: 4),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(5), border: Border.all(color: const Color(0xFFD5DBD8))),
+        child: DropdownButtonHideUnderline(
+          child: DropdownButton<String>(
+            value: value,
+            isExpanded: true,
+            isDense: true,
+            hint: Text(hint, style: const TextStyle(fontSize: 13.5, color: kMute)),
+            icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: kSub),
+            borderRadius: BorderRadius.circular(5),
+            menuMaxHeight: 320,
+            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: kInk, letterSpacing: -0.3),
+            items: [for (final (v, t) in items) DropdownMenuItem(value: v, child: Text(t))],
+            onChanged: items.isEmpty ? null : onChanged,
+          ),
+        ),
+      );
 }
