@@ -82,26 +82,18 @@ class ToolsTab extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               // 12-09 대표님: 항목이 많아 묶음으로 — 묶음 제목 + 아이콘 한 줄 (넘치면 옆으로 밀기)
               LayoutBuilder(builder: (context, c) {
-                // 한 줄에 보이는 칸: 휴대폰 4칸 + 다음 칸이 살짝 보이게, 넓은 화면 6칸
-                final show = c.maxWidth > 560 ? 6.4 : 4.4;
+                // 12-09 대표님: 옆으로 밀지 말고 길면 2줄로 — 휴대폰 4칸, 넓은 화면 6칸씩 줄바꿈
+                final cols = c.maxWidth > 560 ? 6 : 4;
                 const gap = 9.0;
-                final w = (c.maxWidth - gap * (show.floor())) / show;
+                final w = (c.maxWidth - gap * (cols - 1)) / cols;
                 return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   for (final (gn, g) in groups.indexed) ...[
                     MixTitle(g.$1, g.$2, size: 16),
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      height: w * 1.12 + 20, // 그림자 자리
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        clipBehavior: Clip.none,
-                        padding: const EdgeInsets.only(top: 4, bottom: 16),
-                        itemCount: g.$3.length,
-                        separatorBuilder: (_, __) => const SizedBox(width: gap),
-                        itemBuilder: (_, k) => _ToolTile(f: g.$3[k], w: w, glow: _glow[(gn * 2 + k) % _glow.length]),
-                      ),
-                    ),
                     const SizedBox(height: 10),
+                    Wrap(spacing: gap, runSpacing: gap, children: [
+                      for (final (k, f) in g.$3.indexed) _ToolTile(f: f, w: w, glow: _glow[(gn * 2 + k) % _glow.length]),
+                    ]),
+                    const SizedBox(height: 24),
                   ],
                 ]);
               }),
