@@ -210,10 +210,44 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
     return best;
   }
 
+  // 버스 GPS 를 도로 선 위로 붙이기 (자석) — 가장 가까운 선 위 지점의 거리(m). near 가 있으면 그 근처(왕복 겹친 길) 우선
+  double? _snap(LatLng p, double? near) {
+    final sh = _shape!, cum = _cum!;
+    final k = 111320.0, c = math.cos(p.latitude * math.pi / 180);
+    double? bestM, bestScore;
+    for (var i = 1; i < sh.length; i++) {
+      final ax = (sh[i - 1].longitude - p.longitude) * k * c, ay = (sh[i - 1].latitude - p.latitude) * k;
+      final bx = (sh[i].longitude - p.longitude) * k * c, by = (sh[i].latitude - p.latitude) * k;
+      final dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+      var t = l2 <= 0 ? 0.0 : -(ax * dx + ay * dy) / l2;
+      t = t.clamp(0.0, 1.0);
+      final qx = ax + dx * t, qy = ay + dy * t;
+      final d = math.sqrt(qx * qx + qy * qy);
+      if (d > 120) continue;
+      final m = cum[i - 1] + (cum[i] - cum[i - 1]) * t;
+      final score = d + (near == null ? 0 : (m - near).abs() * 0.05);
+      if (bestScore == null || score < bestScore) {
+        bestScore = score;
+        bestM = m;
+      }
+    }
+    return bestM;
+  }
+
+  double? _nextAfterM(double m) {
+    double? best;
+    for (final x in _stopM.values) {
+      if (x > m && (best == null || x < best)) best = x;
+    }
+    return best;
+  }
+
   void _setTargets() {
     if (_cum == null) return;
     for (final b in buses) {
-      final m = _stopM[b.ord];
+      // 12-11: 정류장 번호만 쓰면 30초마다 정류장 자리로만 옮겨짐 → 실제 GPS 를 선에 붙여 씀
+      final near = _curM[b.vehicleNo] ?? _stopM[b.ord];
+      final m = (b.pos == null ? null : _snap(b.pos!, near)) ?? _stopM[b.ord];
       if (m == null) continue;
       final v = b.vehicleNo;
       _ordOf[v] = b.ord;
@@ -246,8 +280,9 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
         if (nx > tgt) nx = tgt;
       } else {
         // 따라잡은 뒤에는 다음 정류장 앞까지 천천히
-        final ns = _nextStopM(_ordOf[v] ?? 0);
-        final cap = ns == null ? cur : ns - 15;
+        var ns = _nextStopM(_ordOf[v] ?? 0);
+        if (ns != null && ns - 15 <= cur) ns = _nextAfterM(cur + 20); // GPS 가 정류장을 이미 지났으면 그다음 정류장까지
+        final cap = ns == null ? cur + 300 : ns - 15;
         nx = math.min(cur + _creep * dt, math.max(cur, cap));
         _tgtM[v] = math.max(tgt, nx);
       }
