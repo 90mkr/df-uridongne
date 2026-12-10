@@ -267,6 +267,35 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
     return null;
   }
 
+  // 버스가 향한 방향 (북쪽 0도, 시계 방향 라디안) — 12-10 대표님: 카카오처럼 버스 모양이 길 방향으로
+  final Map<String, double> _hdg = {};
+  double _bear(LatLng p, LatLng q) {
+    final dx = (q.longitude - p.longitude) * math.cos(p.latitude * math.pi / 180), dy = q.latitude - p.latitude;
+    return math.atan2(dx, dy);
+  }
+
+  double _headOf(BusOnRoute b) {
+    final v = b.vehicleNo;
+    LatLng? p, q;
+    final m = _curM[v];
+    if (_cum != null && m != null) {
+      p = _at(m - 12);
+      q = _at(m + 12);
+    } else {
+      p = _from[v];
+      q = _to[v] ?? _posOf(b);
+      if (p == null || q == null || (p.latitude - q.latitude).abs() + (p.longitude - q.longitude).abs() < 1e-6) {
+        final i = list.indexWhere((r) => r.ord == b.ord);
+        if (i >= 0 && i + 1 < list.length) {
+          p = list[i].pos;
+          q = list[i + 1].pos;
+        }
+      }
+    }
+    if (p != null && q != null && (p.latitude - q.latitude).abs() + (p.longitude - q.longitude).abs() > 1e-7) _hdg[v] = _bear(p, q);
+    return _hdg[v] ?? 0;
+  }
+
   // 지금 화면에 그릴 위치 (이전 → 새 위치 사이를 부드럽게)
   LatLng? _shown(BusOnRoute b) {
     final m = _curM[b.vehicleNo];
@@ -401,6 +430,54 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
     );
   }
 
+  // 위에서 내려다본 버스 (길 방향으로 돌고, 번호는 몸통에 — 거꾸로 서지 않게)
+  Widget _busIcon(double ang, Color col, bool on) {
+    var ta = ang - math.pi / 2; // 글자는 몸통 길이 방향
+    while (ta > math.pi / 2) {
+      ta -= math.pi;
+    }
+    while (ta < -math.pi / 2) {
+      ta += math.pi;
+    }
+    final dark = Color.lerp(col, Colors.black, 0.35)!;
+    return SizedBox(
+      width: 46,
+      height: 46,
+      child: Stack(alignment: Alignment.center, children: [
+        Transform.rotate(
+          angle: ang,
+          child: Container(
+            width: 19,
+            height: 42,
+            decoration: BoxDecoration(
+              color: col,
+              borderRadius: BorderRadius.circular(5),
+              border: Border.all(color: on ? kInk : Colors.white, width: 1.5),
+              boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 3, offset: Offset(0, 1))],
+            ),
+            child: Column(children: [
+              // 앞 유리
+              Container(margin: const EdgeInsets.fromLTRB(2, 2, 2, 0), height: 6, decoration: BoxDecoration(color: dark, borderRadius: BorderRadius.circular(2))),
+              const Spacer(),
+              // 뒤 유리
+              Container(margin: const EdgeInsets.fromLTRB(3, 0, 3, 2), height: 3, decoration: BoxDecoration(color: dark, borderRadius: BorderRadius.circular(1))),
+            ]),
+          ),
+        ),
+        Transform.rotate(
+          angle: ta,
+          child: SizedBox(
+            width: 28,
+            height: 13,
+            child: FittedBox(
+              child: Text(a.routeNo, maxLines: 1, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: -0.4, height: 1.1)),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+
   // ---- 지도 ----
   Widget _mapView() {
     final line = _shape ?? [for (final r in list) if (r.pos != null) r.pos!];
@@ -458,20 +535,11 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
                 DnMark(
                   id: 'bus_${b.vehicleNo}',
                   pos: p,
-                  key: 'bus|${sel == b.vehicleNo}',
-                  size: const Size(34, 34),
+                  key: 'bus2|${a.routeNo}|${sel == b.vehicleNo}|${((_headOf(b) * 180 / math.pi).round() ~/ 10 * 10)}',
+                  size: const Size(46, 46),
                   z: 30,
                   onTap: () => setState(() => sel = sel == b.vehicleNo ? null : b.vehicleNo),
-                  child: Container(
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      gradient: kBusGrad,
-                      borderRadius: BorderRadius.circular(4),
-                      border: Border.all(color: sel == b.vehicleNo ? kInk : Colors.white, width: 1.5),
-                    ),
-                    child: const Icon(Icons.directions_bus_rounded, size: 20, color: Colors.white),
-                  ),
+                  child: _busIcon(((_headOf(b) * 180 / math.pi).round() ~/ 10 * 10) * math.pi / 180, busTypeColor(info?.type ?? a.type), sel == b.vehicleNo),
                 ),
             // 고른 버스 안내
             if (selBus != null && _shown(selBus) != null)
