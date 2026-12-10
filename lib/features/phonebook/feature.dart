@@ -189,9 +189,9 @@ class _PhonebookPageState extends State<PhonebookPage> {
       backgroundColor: Colors.white,
       // 12-01 대표님: 맨 아래 「우리 가게 등록하기」가 기준 단추에 가려짐 → 아래 여백(기준 단추 높이만큼)
       // 12-11 대표님: 녹색 알약 머리 2/3 크기 + 스크롤해도 위에 딱 고정
-      body: Column(children: [
-        Container(color: Colors.white, padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top + 10, bottom: 6), child: const PillHead('동네 전화번호부')),
-        Expanded(child: ListView(padding: EdgeInsets.only(bottom: MediaQuery.of(context).padding.bottom + 24), children: [
+      // 12-11 대표님: 머리 뒤 흰 띠 없이 투명 — 목록이 알약 뒤로 지나가게
+      body: Stack(children: [
+        Positioned.fill(child: ListView(padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top + 50, bottom: MediaQuery.of(context).padding.bottom + 24), children: [
         Container(
             color: Colors.white,
             padding: const EdgeInsets.fromLTRB(kPad, 10, kPad, 6),
@@ -348,6 +348,7 @@ class _PhonebookPageState extends State<PhonebookPage> {
             ]),
           ),
       ])),
+        Positioned(left: 0, top: MediaQuery.of(context).padding.top + 10, child: const PillHead('동네 전화번호부')),
       ]),
     );
   }

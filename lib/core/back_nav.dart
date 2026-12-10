@@ -189,8 +189,8 @@ class PillHead extends StatelessWidget {
             padding: const EdgeInsets.only(left: 11, right: 18),
             decoration: const BoxDecoration(boxShadow: [BoxShadow(color: Color(0x2217924F), blurRadius: 10)]),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.arrow_back_ios_new_rounded, size: 12, color: Colors.white),
-              const SizedBox(width: 9),
+              const Icon(Icons.arrow_back_rounded, size: 16, color: Colors.white),
+              const SizedBox(width: 11),
               Text(title, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.4, decoration: TextDecoration.none)),
             ]),
           ),
