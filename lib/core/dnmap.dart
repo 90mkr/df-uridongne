@@ -115,7 +115,7 @@ class _DnMapState extends State<DnMap> {
               point: m.pos,
               width: m.size.width,
               height: m.size.height,
-              alignment: Alignment.topCenter,
+              alignment: m.center ? Alignment.center : Alignment.topCenter,
               child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: m.onTap, child: m.child),
             ),
         ]),

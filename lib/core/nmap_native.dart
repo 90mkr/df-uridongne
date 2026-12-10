@@ -304,7 +304,7 @@ class _NRichState extends State<_NRich> {
         img = await NOverlayImage.fromWidget(widget: m.child, size: m.size, context: context);
         _img[m.key] = img;
       }
-      final mk = NMarker(id: m.id, position: _n(m.pos), icon: img, size: m.size, anchor: const NPoint(0.5, 1));
+      final mk = NMarker(id: m.id, position: _n(m.pos), icon: img, size: m.size, anchor: m.center ? const NPoint(0.5, 0.5) : const NPoint(0.5, 1));
       if (m.z != 0) mk.setGlobalZIndex(200000 + m.z);
       if (m.onTap != null) mk.setOnTapListener((_) => m.onTap!());
       set.add(mk);

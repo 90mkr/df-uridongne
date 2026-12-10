@@ -31,7 +31,8 @@ class DnMark {
   final Size size;
   final VoidCallback? onTap;
   final int z; // 클수록 위
-  const DnMark({required this.id, required this.pos, required this.child, required this.size, required this.key, this.onTap, this.z = 0});
+  final bool center; // true 면 그림 한가운데가 그 위치 (버스처럼 선 위에 딱 올라가야 하는 것)
+  const DnMark({required this.id, required this.pos, required this.child, required this.size, required this.key, this.onTap, this.z = 0, this.center = false});
 }
 
 class DnLine {

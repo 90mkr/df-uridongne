@@ -511,8 +511,9 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
                 DnMark(
                   id: 'bus_${b.vehicleNo}',
                   pos: p,
-                  key: 'bus3|${a.routeNo}|${sel == b.vehicleNo}|${((_headOf(b) * 180 / math.pi).round() ~/ 10 * 10)}',
+                  key: 'bus4|${a.routeNo}|${sel == b.vehicleNo}|${((_headOf(b) * 180 / math.pi).round() ~/ 10 * 10)}',
                   size: const Size(64, 56),
+                  center: true,
                   z: 30,
                   onTap: () => setState(() => sel = sel == b.vehicleNo ? null : b.vehicleNo),
                   child: _busIcon(((_headOf(b) * 180 / math.pi).round() ~/ 10 * 10) * math.pi / 180, busTypeColor(info?.type ?? a.type), sel == b.vehicleNo),
@@ -934,7 +935,7 @@ class _BusPainter extends CustomPainter {
   @override
   void paint(Canvas c, Size sz) {
     const len = 30.0, wid = 14.0, h = 7.0;
-    final cx = sz.width / 2, cy = sz.height / 2 - 1;
+    final cx = sz.width / 2, cy = sz.height / 2 - h / 2; // 지붕~바닥 가운데가 그림 한가운데(=선 위 위치)
     final body = RRect.fromRectAndRadius(Rect.fromCenter(center: Offset.zero, width: wid, height: len), const Radius.circular(4));
     final side = Color.lerp(col, Colors.black, 0.18)!;
     final glass = Color.lerp(col, Colors.black, 0.72)!;
