@@ -18,6 +18,7 @@ import 'home_widget.dart';
 import 'loc_ask.dart';
 import 'here.dart';
 import 'home_layout.dart';
+import 'back_nav.dart';
 import 'map_tab.dart';
 import 'me.dart';
 import 'theme.dart';
@@ -46,6 +47,12 @@ class _ShellState extends State<Shell> {
     mapAsk.addListener(_toMap);
     homeEditAsk.addListener(_toHome);
     homeToolsAsk.addListener(_toTools);
+    // 「‹ 이전」 단추·휴대폰 뒤로: 하단바 다른 칸(전화번호부 등)에서는 홈으로 (12-10 대표님)
+    goHomeTab = _backTab;
+  }
+
+  void _backTab() {
+    if (mounted) setState(() => tab = tab == 5 ? _before : 0);
   }
 
   // 홈 아이콘 줄 끝 「전체 보기」 → 생활 도구 탭
@@ -185,11 +192,15 @@ class _ShellState extends State<Shell> {
         ];
         return Scaffold(
           body: PopScope(
-            canPop: tab != 5,
+            // 홈 칸에서만 앱을 닫고, 다른 칸(전화번호부·생활 도구 등)에서는 홈으로 (12-10 대표님)
+            canPop: tab == 0,
             onPopInvokedWithResult: (didPop, _) {
-              if (!didPop && tab == 5) setState(() => tab = _before);
+              if (!didPop) _backTab();
             },
-            child: IndexedStack(index: tab, children: pages),
+            child: Builder(builder: (_) {
+              if (shellTab.value != tab) WidgetsBinding.instance.addPostFrameCallback((_) => shellTab.value = tab);
+              return IndexedStack(index: tab, children: pages);
+            }),
           ),
           bottomNavigationBar: _nav(),
         );

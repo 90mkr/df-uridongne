@@ -51,6 +51,10 @@ class BackNavObserver extends NavigatorObserver {
 
 final backNav = BackNavObserver();
 
+// 하단바 칸 (0 = 홈). 홈이 아닌 칸에서도 「‹ 이전」 단추가 나와 홈으로 돌아가게 (12-10 대표님)
+final shellTab = ValueNotifier<int>(0);
+VoidCallback? goHomeTab;
+
 /// MaterialApp.builder 안에서 화면 위에 겹쳐 놓는 「‹ 이전」 단추
 /// 12-10 대표님: 반투명으로, 꾹 눌러서 원하는 자리로 옮길 수 있게 (옮긴 자리는 이 휴대폰에 기억)
 class BackFab extends StatefulWidget {
@@ -96,11 +100,15 @@ class _BackFabState extends State<BackFab> {
       valueListenable: backNav.depth,
       builder: (_, d, __) => ValueListenableBuilder<bool>(
         valueListenable: backNav.popup,
-        builder: (_, pop, __) {
-          final show = d > 0 && !pop && !kb;
+        builder: (_, pop, __) => ValueListenableBuilder<int>(
+        valueListenable: shellTab,
+        builder: (_, tab, __) {
+          final show = (d > 0 || tab != 0) && !pop && !kb;
+          // 하단바가 있는 칸(전화번호부 등)에서는 하단바 위로 띄움
+          final y = d > 0 ? top : top.clamp(minY, (size.height - _h - 88).clamp(minY, size.height));
           return Positioned(
             left: left,
-            top: top,
+            top: y,
             child: IgnorePointer(
               ignoring: !show,
               child: AnimatedOpacity(
@@ -108,7 +116,7 @@ class _BackFabState extends State<BackFab> {
                 opacity: !show ? 0 : (_drag ? 1 : 0.62),
                 duration: const Duration(milliseconds: 160),
                 child: GestureDetector(
-                  onTap: () => navKey.currentState?.maybePop(),
+                  onTap: () => backNav.depth.value > 0 ? navKey.currentState?.maybePop() : goHomeTab?.call(),
                   onLongPressStart: (_) {
                     HapticFeedback.selectionClick();
                     setState(() => _drag = true);
@@ -149,6 +157,7 @@ class _BackFabState extends State<BackFab> {
             ),
           );
         },
+        ),
       ),
     );
   }
