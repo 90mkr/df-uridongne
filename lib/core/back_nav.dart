@@ -180,18 +180,18 @@ class PillHead extends StatelessWidget {
       child: Material(
         color: const Color(0xFF17924F),
         elevation: 0,
-        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.horizontal(right: Radius.circular(26))),
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.horizontal(right: Radius.circular(17))),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => nav.canPop() ? nav.maybePop() : goHomeTab?.call(),
           child: Container(
-            height: 50,
-            padding: const EdgeInsets.only(left: 16, right: 26),
-            decoration: const BoxDecoration(boxShadow: [BoxShadow(color: Color(0x2217924F), blurRadius: 14)]),
+            height: 34,
+            padding: const EdgeInsets.only(left: 11, right: 18),
+            decoration: const BoxDecoration(boxShadow: [BoxShadow(color: Color(0x2217924F), blurRadius: 10)]),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.arrow_back_ios_new_rounded, size: 17, color: Colors.white),
-              const SizedBox(width: 14),
-              Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.5, decoration: TextDecoration.none)),
+              const Icon(Icons.arrow_back_ios_new_rounded, size: 12, color: Colors.white),
+              const SizedBox(width: 9),
+              Text(title, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.4, decoration: TextDecoration.none)),
             ]),
           ),
         ),

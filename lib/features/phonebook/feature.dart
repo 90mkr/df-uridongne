@@ -188,9 +188,10 @@ class _PhonebookPageState extends State<PhonebookPage> {
     return Scaffold(
       backgroundColor: Colors.white,
       // 12-01 대표님: 맨 아래 「우리 가게 등록하기」가 기준 단추에 가려짐 → 아래 여백(기준 단추 높이만큼)
-      body: ListView(padding: EdgeInsets.only(bottom: MediaQuery.of(context).padding.bottom + 24), children: [
-        // 12-11 대표님 시안: 왼쪽 끝에서 튀어나온 녹색 알약 머리 (‹ 되돌아가기 + 제목) — 모든 화면 통일 전 여기서 먼저 시험
-        Padding(padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top + 12, bottom: 4), child: const PillHead('동네 전화번호부')),
+      // 12-11 대표님: 녹색 알약 머리 2/3 크기 + 스크롤해도 위에 딱 고정
+      body: Column(children: [
+        Container(color: Colors.white, padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top + 10, bottom: 6), child: const PillHead('동네 전화번호부')),
+        Expanded(child: ListView(padding: EdgeInsets.only(bottom: MediaQuery.of(context).padding.bottom + 24), children: [
         Container(
             color: Colors.white,
             padding: const EdgeInsets.fromLTRB(kPad, 10, kPad, 6),
@@ -346,6 +347,7 @@ class _PhonebookPageState extends State<PhonebookPage> {
         Text('업체 정보는 카카오 장소 정보를 바탕으로 모았어요${updatedOf(c.areaId).isEmpty ? '' : ' · ${updatedOf(c.areaId)} 기준'}', style: T.tiny),
             ]),
           ),
+      ])),
       ]),
     );
   }
