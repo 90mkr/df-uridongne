@@ -41,8 +41,9 @@ class _OfficePageState extends State<OfficePage> {
         .toList()
       ..sort((a, b) => meters(from, a.pos).compareTo(meters(from, b.pos)));
     final h = MediaQuery.of(context).size.height;
-    final minH = h * 0.3, maxH = h * 0.72;
-    final mh = (mapH ?? minH).clamp(minH, maxH);
+    // 12-10 대표님: 목록을 올리면 지도 위로 올라와야 함 → 기본 30% 에서 14% 까지 줄어들며 목록이 올라옴
+    final defH = h * 0.3, minH = h * 0.14, maxH = h * 0.72;
+    final mh = (mapH ?? defH).clamp(minH, maxH);
     void grow(double d) => setState(() => mapH = (mh + d).clamp(minH, maxH));
     return PostPage(
       title: '우체국·택배 접수',
@@ -74,7 +75,7 @@ class _OfficePageState extends State<OfficePage> {
         GestureDetector(
           behavior: HitTestBehavior.opaque,
           onVerticalDragUpdate: (d) => grow(d.delta.dy),
-          onTap: () => setState(() => mapH = mh > minH + 10 ? minH : maxH),
+          onTap: () => setState(() => mapH = mh > defH + 10 ? defH : maxH),
           child: SizedBox(
             height: 22,
             width: double.infinity,

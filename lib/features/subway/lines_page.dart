@@ -577,7 +577,20 @@ class _LinesPageState extends State<LinesPage> {
                   onVerticalDragEnd: (_) => setState(_initialView),
                   child: _grip(true),
                 ),
-                Expanded(child: SingleChildScrollView(child: _bottomFull(a))),
+                // 12-10 대표님: 아래 정보를 올리면 지도 밑으로 숨지 말고 지도 위로 올라오게 — 올리는 만큼 지도가 줄어듦
+                Expanded(
+                  child: NotificationListener<ScrollNotification>(
+                    onNotification: (n) {
+                      if (n is ScrollUpdateNotification && n.dragDetails != null && (n.scrollDelta ?? 0) > 0 && h > 140) {
+                        setState(() => _mapH = (h - (n.scrollDelta ?? 0)).clamp(140.0, h));
+                      } else if (n is OverscrollNotification && n.overscroll < 0 && n.dragDetails != null) {
+                        setState(() => _mapH = (h - n.overscroll).clamp(140.0, math.max(140.0, total - 200.0)));
+                      }
+                      return false;
+                    },
+                    child: SingleChildScrollView(physics: const ClampingScrollPhysics(), child: _bottomFull(a)),
+                  ),
+                ),
               ]);
             }),
     );

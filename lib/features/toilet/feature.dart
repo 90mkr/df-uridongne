@@ -14,6 +14,7 @@ import '../../core/nav.dart';
 import '../../core/remote.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
+import '../../core/collapse_head.dart';
 import 'data.dart';
 
 const _green = Color(0xFF16A34A);
@@ -132,12 +133,16 @@ class _ToiletPageState extends State<ToiletPage> {
     // 12-09 대표님: 버스 화면처럼 머리에 동화풍 그림 (공원 공중화장실)
     return Scaffold(
       backgroundColor: Colors.white,
-      body: Column(children: [
-        _ToiletHeader(
+      // 12-10 대표님: 목록·지도를 위로 올리면 그림 띠가 얇은 제목 줄로 접혀 자리를 내줌
+      body: CollapseHead(
+        fullH: MediaQuery.paddingOf(context).top + (list.isEmpty ? 118 : 150),
+        slimH: MediaQuery.paddingOf(context).top + 58,
+        slimAction: list.isEmpty ? null : _GlassBtn(map ? '목록' : '지도', map ? Icons.view_list_outlined : Icons.map_outlined, () => setState(() => map = !map)),
+        header: _ToiletHeader(
           trailing: list.isEmpty ? null : _GlassBtn(map ? '목록으로 보기' : '지도로 보기', map ? Icons.view_list_outlined : Icons.map_outlined, () => setState(() => map = !map)),
         ),
-        Expanded(child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: body))),
-      ]),
+        body: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: body)),
+      ),
     );
   }
 

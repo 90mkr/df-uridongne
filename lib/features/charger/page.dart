@@ -12,6 +12,7 @@ import '../../core/me.dart' show openLogin;
 import '../../core/nav.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
+import '../../core/collapse_head.dart';
 import 'data.dart';
 import 'watch.dart';
 import '../../core/remote.dart';
@@ -170,7 +171,14 @@ class _ChargerPageState extends State<ChargerPage> {
           : empty
               ? Column(children: [_head(), Expanded(child: inner(_empty()))])
               : mapView
-                  ? Column(children: [_head(), Expanded(child: _map(list))])
+                  // 12-10 대표님: 지도를 위로 밀면 그림 띠가 얇은 제목 줄로 접혀 지도가 넓어짐 (끌어 내리면 다시 펼침)
+                  ? CollapseHead(
+                      fullH: MediaQuery.paddingOf(context).top + 274,
+                      slimH: MediaQuery.paddingOf(context).top + 62,
+                      slimAction: _GlassBtn(icon: const Icon(Icons.format_list_bulleted_rounded, size: 18, color: kInk), text: '목록', onTap: () => setState(() => mapView = false)),
+                      header: _head(),
+                      body: _map(list),
+                    )
                   : _list(list, inner),
     );
   }

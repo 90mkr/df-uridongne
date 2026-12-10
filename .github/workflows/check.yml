@@ -27,7 +27,7 @@ jobs:
 
   # 커밋 글에 [화면] 이 있으면: 웹으로 만들어 휴대폰·태블릿 화면 사진을 shots-check 갈래에 올림
   shots:
-    if: contains(github.event.head_commit.message, '[화면]')
+    if: contains(github.event.head_commit.message, '[화면')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -60,7 +60,11 @@ jobs:
           (cd /tmp/site && python3 -m http.server 8765 > /dev/null 2>&1 &)
           sleep 2
           fc-list | grep -i -q noto.*cjk || sudo apt-get install -y -q fonts-noto-cjk > /dev/null
+          # 커밋 글에 [화면:폰버스,폰화장실] 처럼 적으면 그 화면만 찍음 (12-10)
+          export SHOT_ONLY="$(printf '%s' "$MSG" | grep -o '\[화면:[^]]*\]' | head -1 | sed 's/^\[화면://; s/\]$//')"
           python .github/shot/shot.py "http://localhost:8765/df-uridongne/" shots
+        env:
+          MSG: ${{ github.event.head_commit.message }}
 
       - name: 사진 올리기
         if: always()

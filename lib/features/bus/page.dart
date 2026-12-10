@@ -10,6 +10,7 @@ import '../../core/here.dart' show ComplexHere;
 import '../../core/map.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
+import '../../core/collapse_head.dart';
 import 'data.dart';
 import 'go_page.dart';
 import 'route_page.dart';
@@ -30,8 +31,6 @@ class _BusPageState extends State<BusPage> {
   Set<String> pins = {};
   var sel = 0;
   var loading = true;
-  double? _mapH; // 지도 높이 (손잡이로 조절, null = 기본)
-  bool _dragging = false;
   var mapView = false; // 대표님 12-01: 버스 카드 누르면 정류장 목록(도착 정보)이 먼저, 지도는 「지도로 보기」로 (11-25엔 지도가 먼저였음)
   // 지도 화면: 아래 창에 보일 정류장들의 도착 정보 (정류장마다 따로 30초 새로 고침)
   List<Stop> pair = []; // 가까운 정류장 2곳 (양방향)
@@ -196,35 +195,39 @@ class _BusPageState extends State<BusPage> {
     toast(context, on ? '자주 타는 정류장으로 고정했어요' : '고정을 풀었어요');
   }
 
+  void _toggleMap() {
+    setState(() => mapView = !mapView);
+    if (mapView) {
+      for (final s in _shown) {
+        _fetchOne(s);
+      }
+    } else {
+      _fetch();
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: kBg,
-        body: Column(children: [
-          BusHeader(
+        // 12-10 대표님: 목록·지도를 위로 올리면 그림 띠가 얇은 제목 줄로 접혀 자리를 내줌
+        body: CollapseHead(
+          fullH: MediaQuery.paddingOf(context).top + (stops.isEmpty ? 104 : 136),
+          slimH: MediaQuery.paddingOf(context).top + 58,
+          slimAction: stops.isEmpty ? null : BusPillBtn(mapView ? '목록' : '지도', mapView ? Icons.view_list_outlined : Icons.map_outlined, _toggleMap, glass: true),
+          header: BusHeader(
             title: '단지 앞 버스',
             trailing: stops.isEmpty
                 ? null
-                : BusPillBtn(mapView ? '목록으로 보기' : '지도로 보기', mapView ? Icons.view_list_outlined : Icons.map_outlined, () {
-                    setState(() => mapView = !mapView);
-                    if (mapView) {
-                      for (final s in _shown) {
-                        _fetchOne(s);
-                      }
-                    } else {
-                      _fetch();
-                    }
-                  }, glass: true),
+                : BusPillBtn(mapView ? '목록으로 보기' : '지도로 보기', mapView ? Icons.view_list_outlined : Icons.map_outlined, _toggleMap, glass: true),
           ),
-          Expanded(
-            child: loading
-                ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
-                : stops.isEmpty
-                    ? _empty()
-                    : mapView
-                        ? _mapPanel()
-                        : Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: _list())),
-          ),
-        ]),
+          body: loading
+              ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
+              : stops.isEmpty
+                  ? _empty()
+                  : mapView
+                      ? _mapPanel()
+                      : Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: _list())),
+        ),
       );
 
   Widget _empty() => Center(
@@ -529,69 +532,20 @@ class _BusPageState extends State<BusPage> {
             Expanded(child: map),
           ]);
         }
-        // 12-07 대표님: 지도가 너무 작음 → 기본을 키우고(화면의 55%), 손잡이를 끌거나 눌러 높이 조절
-        // 세 단계로 맞춰 멈춤: 지도 작게(30%) · 보통(55%) · 크게(80%)
-        final hh = box.maxHeight;
-        final hiMax = hh - 150 < 140 ? 140.0 : hh - 150;
-        final snaps = [hh * 0.30, hh * 0.55, hh * 0.80];
-        final mh = (_mapH ?? snaps[1]).clamp(140.0, hiMax);
-        return Stack(children: [
-          AnimatedPositioned(
-            duration: _dragging ? Duration.zero : const Duration(milliseconds: 220),
-            curve: Curves.easeOutCubic,
-            left: 0,
-            right: 0,
-            top: 0,
-            height: mh + 20,
-            child: map,
-          ),
-          AnimatedPositioned(
-            duration: _dragging ? Duration.zero : const Duration(milliseconds: 220),
-            curve: Curves.easeOutCubic,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            top: mh,
-            child: Container(
-              decoration: const BoxDecoration(
-                color: kBg,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(10)),
-                boxShadow: [BoxShadow(color: Color(0x1A124F2B), blurRadius: 14)],
-              ),
-              child: Column(children: [
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onVerticalDragStart: (_) => setState(() => _dragging = true),
-                  onVerticalDragUpdate: (d) => setState(() => _mapH = (mh + d.delta.dy).clamp(140.0, hiMax)),
-                  onVerticalDragEnd: (d) => setState(() {
-                    _dragging = false;
-                    final v = d.primaryVelocity ?? 0;
-                    final cur = _mapH ?? snaps[1];
-                    if (v.abs() > 500) {
-                      // 빠르게 튕기면 그 방향 다음 단계로
-                      _mapH = v > 0 ? snaps.firstWhere((x) => x > cur + 1, orElse: () => snaps.last) : snaps.lastWhere((x) => x < cur - 1, orElse: () => snaps.first);
-                    } else {
-                      _mapH = snaps.reduce((a, b) => (a - cur).abs() < (b - cur).abs() ? a : b);
-                    }
-                  }),
-                  // 손잡이를 누르면 지도 크게 ↔ 보통
-                  onTap: () => setState(() => _mapH = (mh - snaps[2]).abs() < 2 ? snaps[1] : snaps[2]),
-                  child: SizedBox(
-                    height: 24,
-                    width: double.infinity,
-                    child: Center(
-                      child: Container(width: 40, height: 4, decoration: BoxDecoration(color: const Color(0xFFC5CDD9), borderRadius: BorderRadius.circular(2))),
-                    ),
-                  ),
-                ),
-                Expanded(child: _panel(top: 2)),
-              ]),
-            ),
-          ),
-        ]);
+        // 12-07 대표님: 지도가 너무 작음 → 기본 55%, 손잡이로 높이 조절 (작게 30% · 보통 55% · 크게 80%)
+        // 12-10 대표님: 아래 창은 끌어 올리면 지도 위로 올라옴 (창 안 목록을 올려도 창이 먼저 올라옴)
+        return MapSheet(
+          initial: 0.45,
+          min: 0.18,
+          max: 0.92,
+          snaps: const [0.45, 0.7],
+          color: kBg,
+          map: map,
+          sheet: (sc) => _panel(top: 0, sc: sc, handle: MapSheet.handle()),
+        );
       });
 
-  Widget _panel({double top = 10}) {
+  Widget _panel({double top = 10, ScrollController? sc, Widget? handle}) {
     final shown = _shown;
     final t = shown.map((s) => atOf[s.id]).whereType<DateTime>().fold<DateTime?>(null, (m, x) => m == null || x.isBefore(m) ? x : m);
     final left = t == null ? _refreshSec : (_refreshSec - DateTime.now().difference(t).inSeconds).clamp(0, _refreshSec);
@@ -600,7 +554,8 @@ class _BusPageState extends State<BusPage> {
       onRefresh: () async {
         await Future.wait([for (final s in shown) _fetchOne(s)]);
       },
-      child: ListView(padding: EdgeInsets.fromLTRB(kPad, top, kPad, 28), children: [
+      child: ListView(controller: sc, padding: EdgeInsets.fromLTRB(kPad, top, kPad, 28), children: [
+        if (handle != null) handle,
         GoBar(c: widget.complex),
         const SizedBox(height: 14),
         Row(children: [

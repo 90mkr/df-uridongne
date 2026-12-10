@@ -17,6 +17,7 @@ import '../../core/ui.dart';
 import '../../core/data.dart' show getJson, dataBase;
 import 'data.dart';
 import 'widgets.dart';
+import '../../core/collapse_head.dart';
 
 const _every = Duration(seconds: 30);
 
@@ -33,7 +34,6 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
   LatLng? _cam;
   double _z = 15;
   List<LatLng>? _shape; // 12-10 대표님: 실제 도로 모양 (collector/features/bus_shape.py), 없으면 정류장끼리 곧은 선
-  double? _mapH; // 12-10 대표님: 지도 높이 손잡이로 조절 (null = 기본)
   late final AnimationController _move = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400))..addListener(() => setState(() {}));
 
   RouteInfo? info;
@@ -228,77 +228,61 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
 
   // ---- 화면 ----
   @override
-  Widget build(BuildContext context) => Scaffold(
-        backgroundColor: kBg,
-        body: Column(children: [
-          BusHeader(
-            title: '${a.routeNo}번 노선',
-            actions: [
-              IconButton(
-                tooltip: fav ? '즐겨찾기 풀기' : '즐겨찾기',
-                onPressed: _toggleFav,
-                icon: Icon(fav ? Icons.star_rounded : Icons.star_outline_rounded, size: 26, color: fav ? const Color(0xFFF5B400) : kInk),
-              ),
-              IconButton(tooltip: '공유', onPressed: _share, icon: const Icon(Icons.share_outlined, size: 23, color: kInk)),
-              const SizedBox(width: 4),
-            ],
-          ),
-          Expanded(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 900),
-                child: LayoutBuilder(builder: (context, box) {
-                  final wide = box.maxWidth >= 640;
-                  return Column(children: [
-                    Builder(builder: (context) {
-                      // 12-10 대표님 「버스 지도 높이 조절 안 됨」: 정류장 화면처럼 손잡이를 끌거나 눌러 높이 조절
-                      final base = (box.maxHeight * (wide ? 0.42 : 0.38)).clamp(230.0, 440.0);
-                      final hiMax = (box.maxHeight - 160).clamp(230.0, 2000.0);
-                      final mh = (_mapH ?? base).clamp(160.0, hiMax);
-                      return Column(children: [
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(kPad, 18, kPad, 0), // 머리띠와 지도 사이 띄움 (대표님 11-25)
-                          child: SizedBox(height: mh, child: _mapView()),
-                        ),
-                        GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onVerticalDragUpdate: (d) => setState(() => _mapH = (mh + d.delta.dy).clamp(160.0, hiMax)),
-                          // 누르면 크게 ↔ 기본
-                          onTap: () => setState(() => _mapH = (mh - hiMax).abs() < 2 ? base : hiMax),
-                          child: SizedBox(
-                            height: 22,
-                            width: double.infinity,
-                            child: Center(
-                              child: Container(width: 40, height: 4, decoration: BoxDecoration(color: const Color(0xFFC5CDD9), borderRadius: BorderRadius.circular(2))),
-                            ),
-                          ),
-                        ),
-                      ]);
-                    }),
-                    Expanded(
-                      child: ListView(padding: const EdgeInsets.fromLTRB(kPad, 2, kPad, 28), children: [
-                        _infoCard(wide),
-                        const SizedBox(height: 12),
-                        if (wide)
-                          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Expanded(flex: 3, child: _tabsPanel()),
-                            const SizedBox(width: 12),
-                            Expanded(flex: 2, child: _actions()),
-                          ])
-                        else ...[
-                          _actions(),
-                          const SizedBox(height: 12),
-                          _tabsPanel(),
-                        ],
-                      ]),
-                    ),
-                  ]);
-                }),
-              ),
+  Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
+    // 12-10 대표님: 지도를 올리면 그림 띠 위로 올라가고, 아래 정보 창은 지도 위로 올라오게 (밑으로 숨지 않게)
+    return Scaffold(
+      backgroundColor: kBg,
+      body: CollapseHead(
+        fullH: top + 104,
+        slimH: top + 58,
+        header: BusHeader(
+          title: '${a.routeNo}번 노선',
+          actions: [
+            IconButton(
+              tooltip: fav ? '즐겨찾기 풀기' : '즐겨찾기',
+              onPressed: _toggleFav,
+              icon: Icon(fav ? Icons.star_rounded : Icons.star_outline_rounded, size: 26, color: fav ? const Color(0xFFF5B400) : kInk),
             ),
+            IconButton(tooltip: '공유', onPressed: _share, icon: const Icon(Icons.share_outlined, size: 23, color: kInk)),
+            const SizedBox(width: 4),
+          ],
+        ),
+        body: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 900),
+            child: LayoutBuilder(builder: (context, box) {
+              final wide = box.maxWidth >= 640;
+              return MapSheet(
+                initial: 0.42,
+                min: 0.14,
+                max: 0.92,
+                snaps: const [0.42, 0.7],
+                color: kBg,
+                map: Padding(padding: const EdgeInsets.fromLTRB(kPad, 12, kPad, 0), child: _mapView()),
+                sheet: (sc) => ListView(controller: sc, padding: const EdgeInsets.fromLTRB(kPad, 0, kPad, 28), children: [
+                  MapSheet.handle(),
+                  _infoCard(wide),
+                  const SizedBox(height: 12),
+                  if (wide)
+                    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Expanded(flex: 3, child: _tabsPanel()),
+                      const SizedBox(width: 12),
+                      Expanded(flex: 2, child: _actions()),
+                    ])
+                  else ...[
+                    _actions(),
+                    const SizedBox(height: 12),
+                    _tabsPanel(),
+                  ],
+                ]),
+              );
+            }),
           ),
-        ]),
-      );
+        ),
+      ),
+    );
+  }
 
   // ---- 지도 ----
   Widget _mapView() {
