@@ -6,6 +6,7 @@
 // 노선 경로 좌표(도로를 따라 그리는 선)는 TAGO 에 없어 정류장을 잇는다.
 // 서울시 버스 API(노선 경로 좌표 제공)를 붙이면 서울은 도로를 따라 그린다 — 다음 단계.
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -73,6 +74,7 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
   void dispose() {
     _t?.cancel(); // 화면을 닫으면 자동 갱신 멈춤
     _move.dispose();
+    _tick?.cancel();
     super.dispose();
   }
 
@@ -82,6 +84,7 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
       final p = (j is Map ? j['p'] : null) as List?;
       if (p == null || p.length < 2 || !mounted) return;
       setState(() => _shape = [for (final q in p) LatLng((q[0] as num).toDouble(), (q[1] as num).toDouble())]);
+      _prepRoad();
     } catch (_) {}
   }
 
@@ -90,6 +93,7 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
     if (!mounted) return;
     info = r[0] as RouteInfo?;
     list = r[1] as List<RouteStop>;
+    _prepRoad();
     loading = false;
     setState(() {});
     await _live(first: true);
@@ -112,6 +116,7 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
         ..clear()
         ..addAll(snap);
       buses = b;
+      _setTargets();
       _to
         ..clear()
         ..addAll({for (final x in b) if (_posOf(x) != null) x.vehicleNo: _posOf(x)!});
@@ -127,6 +132,133 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
     }
   }
 
+
+  // ---- 12-10 대표님 「카카오처럼 버스가 길 따라 싹 움직이게」 ----
+  // 노선 도로 모양(_shape) 위의 「출발점부터 몇 m」로 버스 자리를 다룬다.
+  // · 새 위치(30초마다)가 오면 그 자리까지 길을 따라 2초 안에 따라잡고
+  // · 그다음엔 보통 버스 속도(약 시속 18km)로 다음 정류장 쪽으로 천천히 굴리되 다음 정류장 앞에서 멈춰 기다림
+  // · 뒤로 가는 건 300m 넘게 어긋날 때만 (작은 어긋남은 그 자리에서 기다림)
+  List<double>? _cum; // 도로 모양 점마다 출발점부터 거리(m)
+  final Map<int, double> _stopM = {}; // 정류장 순번 → 거리
+  final Map<String, double> _curM = {}, _tgtM = {};
+  final Map<String, int> _ordOf = {};
+  Timer? _tick;
+  static const _creep = 5.0; // m/s
+
+  static double _dist(LatLng a, LatLng b) {
+    final k = 111320.0, c = math.cos(a.latitude * math.pi / 180);
+    final dy = (a.latitude - b.latitude) * k, dx = (a.longitude - b.longitude) * k * c;
+    return math.sqrt(dx * dx + dy * dy);
+  }
+
+  void _prepRoad() {
+    final sh = _shape;
+    if (sh == null || sh.length < 2 || list.isEmpty) return;
+    final cum = <double>[0];
+    for (var i = 1; i < sh.length; i++) {
+      cum.add(cum.last + _dist(sh[i - 1], sh[i]));
+    }
+    _cum = cum;
+    _stopM.clear();
+    // 정류장 순서대로, 앞 정류장 다음부터 가장 가까운 점 (왕복 노선이 같은 길을 두 번 지나도 헷갈리지 않게)
+    var from = 0;
+    final stops = [...list]..sort((x, y) => x.ord.compareTo(y.ord));
+    for (final st in stops) {
+      final p = st.pos;
+      if (p == null) continue;
+      var best = from, bd = double.infinity;
+      for (var i = from; i < sh.length; i++) {
+        if (cum[i] - cum[from] > 6000) break;
+        final d = _dist(sh[i], p);
+        if (d < bd) {
+          bd = d;
+          best = i;
+        }
+      }
+      if (bd < 400) {
+        _stopM[st.ord] = cum[best];
+        from = best;
+      }
+    }
+    _setTargets();
+    _tick ??= Timer.periodic(const Duration(milliseconds: 100), (_) => _step(0.1));
+  }
+
+  LatLng _at(double m) {
+    final sh = _shape!, cum = _cum!;
+    if (m <= 0) return sh.first;
+    if (m >= cum.last) return sh.last;
+    var lo = 0, hi = cum.length - 1;
+    while (hi - lo > 1) {
+      final mid = (lo + hi) >> 1;
+      if (cum[mid] <= m) {
+        lo = mid;
+      } else {
+        hi = mid;
+      }
+    }
+    final seg = cum[hi] - cum[lo];
+    final t = seg <= 0 ? 0.0 : (m - cum[lo]) / seg;
+    return LatLng(sh[lo].latitude + (sh[hi].latitude - sh[lo].latitude) * t, sh[lo].longitude + (sh[hi].longitude - sh[lo].longitude) * t);
+  }
+
+  double? _nextStopM(int ord) {
+    double? best;
+    _stopM.forEach((o, m) {
+      if (o > ord && (best == null || m < best!)) best = m;
+    });
+    return best;
+  }
+
+  void _setTargets() {
+    if (_cum == null) return;
+    for (final b in buses) {
+      final m = _stopM[b.ord];
+      if (m == null) continue;
+      final v = b.vehicleNo;
+      _ordOf[v] = b.ord;
+      final cur = _curM[v];
+      if (cur == null) {
+        _curM[v] = m;
+        _tgtM[v] = m;
+      } else if (m >= cur) {
+        _tgtM[v] = m; // 앞으로 왔으면 길 따라 따라잡기
+      } else if (cur - m > 300) {
+        _curM[v] = m; // 크게 어긋나면 그 자리로
+        _tgtM[v] = m;
+      } else {
+        _tgtM[v] = cur; // 조금 앞서 굴렸으면 그 자리에서 기다림
+      }
+    }
+    final live = {for (final b in buses) b.vehicleNo};
+    _curM.removeWhere((k, _) => !live.contains(k));
+    _tgtM.removeWhere((k, _) => !live.contains(k));
+  }
+
+  void _step(double dt) {
+    if (!mounted || _cum == null || _curM.isEmpty) return;
+    var moved = false;
+    _curM.forEach((v, cur) {
+      final tgt = _tgtM[v] ?? cur;
+      double nx;
+      if (tgt > cur + 1) {
+        nx = cur + math.max((tgt - cur) * dt / 2.0, _creep * dt * 3); // 2초 안에 따라잡기
+        if (nx > tgt) nx = tgt;
+      } else {
+        // 따라잡은 뒤에는 다음 정류장 앞까지 천천히
+        final ns = _nextStopM(_ordOf[v] ?? 0);
+        final cap = ns == null ? cur : ns - 15;
+        nx = math.min(cur + _creep * dt, math.max(cur, cap));
+        _tgtM[v] = math.max(tgt, nx);
+      }
+      if ((nx - cur).abs() > 0.05) {
+        _curM[v] = nx;
+        moved = true;
+      }
+    });
+    if (moved) setState(() {});
+  }
+
   LatLng? _posOf(BusOnRoute b) {
     if (b.pos != null) return b.pos;
     for (final r in list) {
@@ -137,6 +269,8 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
 
   // 지금 화면에 그릴 위치 (이전 → 새 위치 사이를 부드럽게)
   LatLng? _shown(BusOnRoute b) {
+    final m = _curM[b.vehicleNo];
+    if (_cum != null && m != null) return _at(m);
     final to = _to[b.vehicleNo] ?? _posOf(b);
     if (to == null) return null;
     final from = _from[b.vehicleNo];
