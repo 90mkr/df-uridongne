@@ -17,7 +17,11 @@ const Map<String, String> kIconBody = {
   'fun': '<rect x="9" y="9" width="30" height="30" rx="6" fill="F"/><circle cx="17" cy="17" r="2.2"/><circle cx="31" cy="31" r="2.2"/><circle cx="24" cy="24" r="2.2"/>',
   // 카페: 잔과 받침
   'cafe': '<path d="M11 17h22v10c0 6-5 10-11 10s-11-4-11-10z" fill="F"/><path d="M33 20h3a4 4 0 0 1 0 8h-3"/><path d="M8 41h28"/><path d="M18 12c-1-1 1-3 0-5M24 12c-1-1 1-3 0-5"/>',
-  // 마트·편의점: 장바구니 수레
+  // 헬스장: 아령 (12-10)
+  'gym': '<rect x="13" y="15" width="6" height="18" rx="2" fill="F"/><rect x="29" y="15" width="6" height="18" rx="2" fill="F"/><path d="M8 19v10M40 19v10M19 24h10"/>',
+  // 편의점: 간판 단 작은 가게 (12-10)
+  'cvs': '<path d="M8 19h32v21H8z" fill="F"/><path d="M6 11h36v8H6z"/><path d="M19 40V29h10v11"/><path d="M12 25h4M32 25h4"/><path d="M17 14.5h3M27 14.5h4"/>',
+  // 마트·슈퍼: 장바구니 수레
   'mart': '<path d="M6 9h5l4 21h22l4-15H13" /><path d="M14 15h27l-4 15H15z" fill="F" stroke="none"/><circle cx="18" cy="37" r="2.6"/><circle cx="33" cy="37" r="2.6"/>',
   // 병원: 건물과 십자
   'hosp': '<rect x="9" y="12" width="30" height="28" rx="2" fill="F"/><path d="M24 18v10M19 23h10"/><path d="M20 40v-6h8v6"/><path d="M17 12V8h14v4"/>',

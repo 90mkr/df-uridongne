@@ -21,20 +21,23 @@ class Cat {
 
 // 업종 (아이콘 이름 = id). 앞의 8개가 단지 홈 카드에 나온다.
 // 12-07 대표님 순서: 병원·약국·음식점·세탁소·미용실·학원·철물·설비·반찬·떡집 (나머지는 「더 보기」)
+// 12-10 편의점을 마트에서 떼어 음식점 다음에 둠 (반찬·떡집은 「더 보기」 첫 칸으로)
 const kCats = [
   Cat('hosp', '병원', '의원·치과·한의원'),
   Cat('pharm', '약국', '약국'),
   Cat('food', '음식점', '밥집·분식·배달'),
+  Cat('cvs', '편의점', 'GS25·CU·세븐일레븐 등'), // 12-10 대표님: 자주 찾는 곳이라 따로
   Cat('laundry', '세탁소', '세탁·빨래방'),
   Cat('hair', '미용실', '미용실·헤어'),
   Cat('acad', '학원', '학원·교습소'),
   Cat('hardware', '철물·설비', '철물·인테리어·설비'),
   Cat('ricecake', '반찬·떡집', '반찬가게·떡집'),
+  Cat('gym', '헬스장', '헬스·피트니스·PT'), // 12-10 대표님: 따로
   Cat('repair', '수선·열쇠', '옷 수선·열쇠·구두'),
   Cat('kids', '어린이집', '어린이집·유치원'),
   Cat('flower', '꽃집', '꽃·화원'),
   Cat('cafe', '카페', '커피·디저트'),
-  Cat('mart', '마트·편의점', '장보기'),
+  Cat('mart', '마트·슈퍼', '장보기·정육·과일'),
   Cat('bank', '은행', '은행·금융'),
   Cat('car', '자동차', '세차·정비'),
   Cat('pet', '반려동물', '동물병원·애견미용'),
@@ -110,6 +113,16 @@ class Shop {
 }
 
 final Map<String, List<Shop>> _cache = {};
+
+// 예전 자료는 편의점이 「mart」에 섞여 있음 → 업종 소분류가 편의점이면 「cvs」로 (12-10)
+List<String> _cats(Map s) {
+  final cs = [for (final c in (s['c'] as List? ?? const [])) '$c'];
+  if ('${s['s'] ?? ''}'.contains('편의점')) {
+    cs.remove('mart');
+    if (!cs.contains('cvs')) cs.insert(0, 'cvs');
+  }
+  return cs;
+}
 final Map<String, List<Shop>> _kokTops = {};
 final Map<String, String> _updated = {};
 
@@ -121,7 +134,8 @@ List<Shop> kokTops(String areaId) => _kokTops[areaId] ?? const [];
 const _liveRules = <String, List<(String, String, List<String>)>>{
   'food': [('c', 'FD6', [])],
   'cafe': [('c', 'CE7', [])],
-  'mart': [('c', 'MT1', []), ('c', 'CS2', [])],
+  'mart': [('c', 'MT1', [])],
+  'cvs': [('c', 'CS2', [])],
   'hosp': [('c', 'HP8', [])],
   'pharm': [('c', 'PM9', [])],
   'kids': [('c', 'PS3', [])],
@@ -137,6 +151,7 @@ const _liveRules = <String, List<(String, String, List<String>)>>{
   'car': [('k', '세차장', ['세차']), ('k', '카센터', ['카센터', '정비', '자동차'])],
   'pet': [('k', '동물병원', ['동물', '펫', '애견', '애완']), ('k', '애견미용', ['애견', '펫', '강아지', '도그'])],
   'public': [('c', 'PO3', [])],
+  'gym': [('k', '헬스장', ['헬스', '피트니스', '휘트니스', 'GYM', 'Gym', 'gym', 'PT'])],
 };
 
 Future<List<Shop>> _liveShops(Complex c) async {
@@ -204,7 +219,7 @@ Future<List<Shop>> shopsOf(String areaId, {Complex? at}) async {
   final list = <Shop>[
     for (final s in (j['shops'] as List? ?? const []))
       if (s is Map && s['y'] != null && s['x'] != null)
-        Shop('${s['id']}', '${s['n'] ?? ''}', [for (final c in (s['c'] as List? ?? const [])) '$c'], '${s['s'] ?? ''}', '${s['a'] ?? ''}', '${s['t'] ?? ''}',
+        Shop('${s['id']}', '${s['n'] ?? ''}', _cats(s), '${s['s'] ?? ''}', '${s['a'] ?? ''}', '${s['t'] ?? ''}',
             (s['y'] as num).toDouble(), (s['x'] as num).toDouble())
   ];
   _updated[areaId] = '${j['updated'] ?? ''}';

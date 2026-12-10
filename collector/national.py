@@ -46,7 +46,8 @@ CAT_RULES = [
     ("cafe", ("I212", "I21001", "I21008")),
     ("ricecake", ("I21002", "G20509")),
     ("food", ("I2",)),
-    ("mart", ("G20404", "G20405", "G20499", "G20503", "G20505", "G20506", "G20507", "G20504")),
+    ("cvs", ("G20405",)),  # 편의점 따로 (12-10 대표님)
+    ("mart", ("G20404", "G20499", "G20503", "G20505", "G20506", "G20507", "G20504")),
     ("pharm", ("G21501",)),
     ("hosp", ("Q101", "Q102")),
     ("acad", ("P1",)),
@@ -107,6 +108,49 @@ def sdsc_page(code, page):
     return j["body"].get("items") or [], int(j["body"].get("totalCount") or 0)
 
 
+def sdsc_rect_page(rect, page):
+    j = dg("B553077/api/open/sdsc2/storeListInRectangle", minx=f"{rect[0]:.4f}", miny=f"{rect[1]:.4f}", maxx=f"{rect[2]:.4f}", maxy=f"{rect[3]:.4f}",
+           numOfRows=1000, pageNo=page, type="json")
+    if not j or "body" not in j:
+        return None, 0
+    return j["body"].get("items") or [], int(j["body"].get("totalCount") or 0)
+
+
+# 12-10: 광주·전남이 「전남광주통합특별시」로 합쳐진 뒤 시도 번호(29·46·12)로는 한 곳도 안 나옴 → 지도 네모 칸으로 훑어 받는다
+SIDO_BOX = {"전남광주": (125.95, 33.85, 127.95, 35.55)}
+
+
+def sdsc_box(name, box, step=0.1):
+    seen, out = set(), []
+    x0, y0, x1, y1 = box
+    cells = []
+    y = y0
+    while y < y1:
+        x = x0
+        while x < x1:
+            cells.append((x, y, min(x + step, x1), min(y + step, y1)))
+            x += step
+        y += step
+
+    def cell(r):
+        first, total = sdsc_rect_page(r, 1)
+        items = list(first or [])
+        for p in range(2, math.ceil(total / 1000) + 1):
+            more, _ = sdsc_rect_page(r, p)
+            items += more or []
+        return items
+
+    with ThreadPoolExecutor(8) as ex:
+        for items in ex.map(cell, cells):
+            for it in items:
+                k = it.get("bizesId")
+                if k and k not in seen:
+                    seen.add(k)
+                    out.append(it)
+    print(f"  상가(네모 칸 {len(cells)}개로) {len(out):,}곳")
+    return out
+
+
 def sdsc_sido(code):
     first, total = sdsc_page(code, 1)
     if not first:
@@ -125,6 +169,8 @@ def sdsc_sido(code):
 
 def shop_of(it):
     c = cat_of(it.get("indsSclsCd") or "")
+    if not c and re.search(r"헬스|피트니스|휘트니스", it.get("indsSclsNm") or ""):  # 헬스장 따로 (12-10 대표님)
+        c = "gym"
     if not c:
         return None
     try:
@@ -447,10 +493,15 @@ def norm_name(t):
     return re.sub(r"[\s·\-_.,&]", "", t).lower()
 
 
+LIC_UNTIL = [0.0]  # 인허가 전화번호 받기 마감 시각 (12-10: 응답이 막히면 5시간 내내 여기서 멈춰 전국 자료가 11-25 뒤로 한 번도 못 바뀜)
+
+
 def lic_page(svc, page):
+    if LIC_UNTIL[0] and time.time() > LIC_UNTIL[0]:
+        return None, 0
     calls[svc] += 1
     q = {"serviceKey": KEY, "pageNo": page, "numOfRows": 100, "returnType": "json"}
-    j = get_json(f"https://apis.data.go.kr/1741000/{svc}/info?" + urllib.parse.urlencode(q), tries=3)
+    j = get_json(f"https://apis.data.go.kr/1741000/{svc}/info?" + urllib.parse.urlencode(q), tries=2, timeout=30)
     if not j:
         return None, 0
     body = (j.get("response") or {}).get("body") or {}
@@ -464,7 +515,11 @@ def lic_page(svc, page):
 def license_index():
     """도로명주소(도로명+번호) → [(상호, 전화)]  (영업 중이고 전화가 있는 곳만)"""
     idx = defaultdict(list)
+    LIC_UNTIL[0] = time.time() + float(os.environ.get("LIC_MIN") or 40) * 60
     for svc in LICENSES:
+        if time.time() > LIC_UNTIL[0]:
+            print(f"  인허가: 시간 다 씀 — {svc}부터 건너뜀 (가게는 전화번호 없이 그대로 만듦, 번호는 누를 때 카카오로 찾음)")
+            break
         first, total = lic_page(svc, 1)
         if first is None:
             print(f"  인허가 {svc}: 막힘 (활용신청 필요)")
@@ -880,6 +935,8 @@ def main():
             continue
         print(f"[{sname} {code}]")
         raw = sdsc_sido(code)
+        if not raw and sname in SIDO_BOX and sname not in done_names:
+            raw = sdsc_box(sname, SIDO_BOX[sname])
         if not raw:
             continue
         shops = [s for s in (shop_of(it) for it in raw) if s]
