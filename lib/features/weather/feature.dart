@@ -1,14 +1,17 @@
 // 날씨·미세먼지 (이 폴더는 날씨 담당 방만 고침)
 //  ─ 단지 홈 머리 줄: 하늘 그림 · 기온 · 미세먼지 등급 (누르면 상세)
 //  ─ 상세: 지금 날씨 → 미세먼지 → 오늘 생활 안내 → 시간별 → 내일·모레
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../core/data.dart';
 import '../../core/feature.dart';
 import '../../core/home_layout.dart';
 import '../../core/icons.dart';
+import '../../core/kk.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import 'api.dart';
@@ -19,6 +22,7 @@ import 'sky.dart';
 part 'life.dart';
 part 'dust.dart';
 part 'days.dart';
+part 'places.dart';
 
 class WeatherFeature extends Feature {
   @override
@@ -32,7 +36,7 @@ class WeatherFeature extends Feature {
   @override
   int get order => 10;
   @override
-  String get version => '0.8.0';
+  String get version => '0.9.0';
   @override
   bool get ready => true;
   @override
@@ -229,23 +233,76 @@ class _WeatherPage extends StatefulWidget {
 class _WeatherPageState extends State<_WeatherPage> {
   Weather? w;
   bool loading = true;
+  // 12-10 대표님: 다른 지역도 골라 보고, 저장한 지역끼리 눌러서 왔다 갔다
+  Complex? alt; // null 이면 우리 단지(앱 기준 위치)
+  List<Complex> saved = [];
+  int _ask = 0; // 빨리 바꿔 누를 때 늦게 온 옛 지역 날씨가 덮지 않게
+
+  Complex get cur => alt ?? widget.c;
 
   @override
   void initState() {
     super.initState();
     w = cachedWeather(widget.c);
     _load();
+    _loadPlaces().then((v) {
+      if (mounted) setState(() => saved = v);
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant _WeatherPage old) {
+    super.didUpdateWidget(old);
+    if (old.c.id != widget.c.id && alt == null) {
+      w = cachedWeather(widget.c);
+      _load();
+    }
   }
 
   Future<void> _load({bool force = false}) async {
+    final n = ++_ask;
+    final at = cur;
     setState(() => loading = true);
-    final v = await weatherFor(widget.c, force: force);
-    if (!mounted) return;
+    final v = await weatherFor(at, force: force);
+    if (!mounted || n != _ask) return;
     setState(() {
-      w = v ?? w;
+      w = v ?? cachedWeather(at);
       loading = false;
     });
   }
+
+  void _go(Complex? p) {
+    if ((p?.id) == (alt?.id)) return;
+    setState(() {
+      alt = p;
+      w = cachedWeather(cur);
+    });
+    _load();
+  }
+
+  Future<void> _add() async {
+    final p = await _pickPlace(context, widget.c.pos);
+    if (p == null || !mounted) return;
+    final have = saved.where((x) => x.id == p.id || x.name == p.name).firstOrNull;
+    if (have == null) {
+      final list = [...saved, p];
+      if (list.length > _kPlaceMax) list.removeAt(0);
+      setState(() => saved = list);
+      await _savePlaces(list);
+    }
+    _go(have ?? p);
+  }
+
+  Future<void> _remove(Complex p) async {
+    final list = saved.where((x) => x.id != p.id).toList();
+    setState(() => saved = list);
+    await _savePlaces(list);
+    if (!mounted) return;
+    if (alt?.id == p.id) _go(null);
+    toast(context, '「${p.name}」을(를) 뺐어요');
+  }
+
+  Widget get _tabs => _PlaceTabs(home: widget.c, saved: saved, on: alt, onPick: _go, onAdd: _add, onRemove: _remove);
 
   @override
   Widget build(BuildContext context) {
@@ -263,7 +320,11 @@ class _WeatherPageState extends State<_WeatherPage> {
         ),
       ],
       body: w == null
-          ? Center(
+          ? Column(children: [
+              const SizedBox(height: 12),
+              _tabs,
+              Expanded(
+                child: Center(
               child: loading
                   ? const CircularProgressIndicator(strokeWidth: 2)
                   : Padding(
@@ -278,7 +339,9 @@ class _WeatherPageState extends State<_WeatherPage> {
                         SizedBox(width: 160, child: Btn('다시 받기', onTap: () => _load(force: true))),
                       ]),
                     ),
-            )
+                ),
+              ),
+            ])
           : RefreshIndicator(
               onRefresh: () => _load(force: true),
               child: ListView(
@@ -286,18 +349,22 @@ class _WeatherPageState extends State<_WeatherPage> {
                 children: [
                   // 12-07 대표님: 맨 위 하늘은 홈 띠와 똑같이 (시각·날씨·계절 따라 하늘·단지 그림이 바뀜)
                   SkyScene(
-                    c: widget.c,
+                    key: ValueKey('wxp_${cur.id}'),
+                    c: cur,
                     w: w,
                     height: kWxHeroHeight,
                     builder: (context, lite) => Padding(
                       padding: const EdgeInsets.fromLTRB(kPad, 40, kPad, 0),
-                      child: _Now(w: w!, c: widget.c, lite: lite),
+                      child: _Now(w: w!, c: cur, lite: lite),
                     ),
                   ),
+                  // 12-10 대표님: 지역 칸 — 우리 단지 · 저장한 지역 · 지역 추가 (옆으로 밀기)
+                  const SizedBox(height: 10),
+                  _tabs,
+                  const SizedBox(height: 12),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: kPad),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      const SizedBox(height: 2),
                       // 12-07 대표님: 반려동물처럼 홈 맨 위 날씨 하늘을 켜고 끄기 — 켜면 늘 맨 위, 끄면 아파트 단지 그림 한 장면
                       const _HomeTopToggle(),
                       const SizedBox(height: 6),
@@ -309,7 +376,7 @@ class _WeatherPageState extends State<_WeatherPage> {
                       if (w!.dust != null || w!.dustDays.isNotEmpty) ...[_DustCard(d: w!.dust, days: w!.dustDays), const SizedBox(height: 12)],
                       if (w!.days.length > 1) ...[_DaysCard(days: w!.days, nowTemp: w!.temp), const SizedBox(height: 12)],
                       // 레이더는 맨 아래 (12-05 대표님)
-                      RadarCard(c: widget.c, wet: _rainSoon(w!)),
+                      RadarCard(key: ValueKey('wxr_${cur.id}'), c: cur, wet: _rainSoon(w!)),
                       const SizedBox(height: 12),
                       const _AlarmCard(),
                       const SizedBox(height: 14),
