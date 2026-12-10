@@ -14,6 +14,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../core/theme.dart';
 import '../../core/ui.dart';
+import '../../core/data.dart' show getJson, dataBase;
 import 'data.dart';
 import 'widgets.dart';
 
@@ -31,6 +32,7 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
   final _map = DnMapCtl();
   LatLng? _cam;
   double _z = 15;
+  List<LatLng>? _shape; // 12-10 대표님: 실제 도로 모양 (collector/features/bus_shape.py), 없으면 정류장끼리 곧은 선
   double? _mapH; // 12-10 대표님: 지도 높이 손잡이로 조절 (null = 기본)
   late final AnimationController _move = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400))..addListener(() => setState(() {}));
 
@@ -59,6 +61,7 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
   void initState() {
     super.initState();
     _load();
+    _loadShape();
     _t = Timer.periodic(_every, (_) => _live());
     isFavRoute(s.city, a.routeId).then((v) {
       if (mounted) setState(() => fav = v);
@@ -70,6 +73,15 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
     _t?.cancel(); // 화면을 닫으면 자동 갱신 멈춤
     _move.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadShape() async {
+    try {
+      final j = await getJson('${dataBase}bus/shape/${s.city}_${a.routeId}.json');
+      final p = (j is Map ? j['p'] : null) as List?;
+      if (p == null || p.length < 2 || !mounted) return;
+      setState(() => _shape = [for (final q in p) LatLng((q[0] as num).toDouble(), (q[1] as num).toDouble())]);
+    } catch (_) {}
   }
 
   Future<void> _load() async {
@@ -290,7 +302,7 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
 
   // ---- 지도 ----
   Widget _mapView() {
-    final line = [for (final r in list) if (r.pos != null) r.pos!];
+    final line = _shape ?? [for (final r in list) if (r.pos != null) r.pos!];
     final selBus = buses.where((b) => b.vehicleNo == sel).firstOrNull;
     return Container(
       decoration: cardBox(),
