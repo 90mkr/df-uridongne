@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:play_install_referrer/play_install_referrer.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'data.dart' show complex;
 import 'fb.dart';
 
 const _kDev = 'dn_dev';
@@ -27,6 +28,8 @@ Future<String> _source() async {
   try {
     final d = await PlayInstallReferrer.installReferrer;
     final raw = d.installReferrer ?? '';
+    // 12-10: 구글 광고로 온 설치는 utm_source 대신 gclid 꼬리표가 붙어 와서 「알 수 없음」으로 잡히던 것
+    if (raw.contains('gclid') || raw.contains('utm_medium=cpc') || raw.contains('adwords')) return 'google-ads';
     final m = RegExp(r'utm_source=([^&]+)').firstMatch(raw);
     final s = m == null ? '' : Uri.decodeComponent(m.group(1)!);
     return s.length > 40 ? s.substring(0, 40) : s;
@@ -35,7 +38,8 @@ Future<String> _source() async {
   }
 }
 
-const _kVer = '0.2.3';
+// 앱 판 번호 — 출시할 때 pubspec.yaml 의 version 과 같이 바꾼다 (12-10: 0.2.3 에 묶여 있던 것)
+const _kVer = '0.2.5';
 
 /// 앱이 아무것도 저장하기 전에 본 「이미 저장값이 있었나」 — main 맨 앞에서 [snapLaunch] 로 잡는다.
 bool _hadPrefs = false;
@@ -74,12 +78,47 @@ Future<void> logLaunch() async {
     }
 
     if (p.getString(_kOpenDay) != day) {
+      // 12-10: 어느 지역 이용자인지 (고른 단지 주소의 시·도 + 시·군·구, 예 「인천 연수구」) — 단지를 불러올 때까지 잠깐 기다림
+      for (var i = 0; i < 12 && complex.value == null; i++) {
+        await Future.delayed(const Duration(milliseconds: 500));
+      }
       await db.collection('dn_opens').doc('${day}_$id').set({
         'at': fs.FieldValue.serverTimestamp(),
         'day': day,
         'p': plat,
+        'v': _kVer,
+        'sd': _region(),
       });
       await p.setString(_kOpenDay, day);
     }
+  } catch (_) {}
+}
+
+String _region() {
+  final w = (complex.value?.addr ?? '').trim().split(RegExp(r'\s+'));
+  if (w.isEmpty || w.first.isEmpty) return '';
+  final r = w.length > 1 ? '${w[0]} ${w[1]}' : w[0];
+  return r.length > 20 ? r.substring(0, 20) : r;
+}
+
+/// 12-10 기능별 사용 순위: 기능 화면을 열 때 한 번 (한 기기·한 기능·하루 한 건 — 같은 날 여러 번 열어도 1)
+/// 개인정보 없음: 뜻 없는 기기 번호 + 기능 이름 + 날짜만.
+final _usedToday = <String>{};
+Future<void> logUse(String fid) async {
+  if (kIsWeb) return;
+  try {
+    final day = _day(DateTime.now());
+    final key = '${day}_$fid';
+    if (!_usedToday.add(key)) return;
+    if (!await fbReady()) return;
+    final p = await SharedPreferences.getInstance();
+    final id = p.getString(_kDev);
+    if (id == null) return;
+    final f = fid.length > 20 ? fid.substring(0, 20) : fid;
+    await db.collection('dn_uses').doc('${day}_${id}_$f').set({
+      'at': fs.FieldValue.serverTimestamp(),
+      'day': day,
+      'f': f,
+    });
   } catch (_) {}
 }

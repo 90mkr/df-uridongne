@@ -20,6 +20,7 @@ import 'package:latlong2/latlong.dart';
 
 import 'data.dart';
 import 'here.dart';
+import 'installstat.dart' show logUse;
 import 'review_ask.dart';
 import 'theme.dart';
 
@@ -107,6 +108,7 @@ class Brief {
 void openFeature(BuildContext context, Feature f) {
   final c = complex.value;
   if (c == null) return;
+  logUse(f.id); // 12-10 기능별 사용 순위 (needzkok.com/stats.html)
   // 12-09 대표님: 기능 화면을 보고 나온 직후가 리뷰 창 띄우기 좋은 때 (review_ask.dart)
   Navigator.of(context).push(MaterialPageRoute(builder: (ctx) => featurePage(ctx, f.id, c, f.page))).then((_) => reviewAfterFeature());
 }

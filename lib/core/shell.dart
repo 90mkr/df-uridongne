@@ -23,6 +23,7 @@ import 'me.dart';
 import 'theme.dart';
 import 'tools_tab.dart';
 import 'guide.dart';
+import 'installstat.dart' show logUse;
 import 'push.dart';
 import 'remote.dart';
 import 'settings_sync.dart';
@@ -216,7 +217,12 @@ class _ShellState extends State<Shell> {
               Expanded(
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  onTap: () => setState(() => tab = items[i].$3),
+                  onTap: () {
+                    setState(() => tab = items[i].$3);
+                    // 12-10 사용 순위: 하단 칸 전화번호부·동네 이야기도 세어 봄
+                    if (items[i].$3 == 1) logUse('phonebook');
+                    if (items[i].$3 == 2) logUse('board');
+                  },
                   // 고른 칸 (대표님 11-24 「이전 방식이 더 좋음」): 원래 색 아이콘 + 옅은 파랑 바탕 + 파랑 글자 + 위 파랑 줄
                   child: Stack(children: [
                     Positioned(

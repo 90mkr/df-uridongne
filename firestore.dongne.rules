@@ -162,11 +162,23 @@
         && request.resource.data.up is bool;
       allow read, delete: if isAdmin();
     }
+    // 12-10: 판 번호(v)·지역(sd, 「인천 연수구」처럼) 더함 — 옛 판은 없이 들어옴
     match /dn_opens/{id} {
       allow create: if id.size() <= 34
-        && request.resource.data.keys().hasOnly(['at', 'day', 'p'])
+        && request.resource.data.keys().hasOnly(['at', 'day', 'p', 'v', 'sd'])
         && request.resource.data.at == request.time
         && request.resource.data.day is string && request.resource.data.day.size() == 8
-        && request.resource.data.p in ['android', 'ios'];
+        && request.resource.data.p in ['android', 'ios']
+        && request.resource.data.get('v', '') is string && request.resource.data.get('v', '').size() <= 20
+        && request.resource.data.get('sd', '') is string && request.resource.data.get('sd', '').size() <= 20;
+      allow read, delete: if isAdmin();
+    }
+    // 12-10 기능별 사용 순위: 한 기기·한 기능·하루 한 건 · 보기는 관리자
+    match /dn_uses/{id} {
+      allow create: if id.size() <= 60
+        && request.resource.data.keys().hasOnly(['at', 'day', 'f'])
+        && request.resource.data.at == request.time
+        && request.resource.data.day is string && request.resource.data.day.size() == 8
+        && request.resource.data.f is string && request.resource.data.f.size() <= 20;
       allow read, delete: if isAdmin();
     }

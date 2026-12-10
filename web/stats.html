@@ -56,6 +56,39 @@
   .err{color:#C0392B;font-size:12.5px;margin-top:10px;min-height:16px}
   .note{color:var(--mute);font-size:11.5px;margin-top:14px;line-height:1.4}
   .out{background:none;border:0;color:var(--mute);font:inherit;font-size:12px;cursor:pointer;margin-left:10px}
+  .sec{margin-top:26px}
+  .sec>h3{font-size:16px;font-weight:800;letter-spacing:-.03em;margin-bottom:4px}
+  .sec>p.d{font-size:12px;color:var(--sub);margin-bottom:10px}
+  .trend{display:flex;align-items:flex-end;gap:6px;height:150px;border-bottom:1px solid var(--line);padding-top:16px}
+  .trend .g{flex:1;display:flex;align-items:flex-end;gap:2px;height:100%}
+  .trend .g div{flex:1;border-radius:2px 2px 0 0;min-height:1px;position:relative}
+  .trend .g .a{background:var(--g)}
+  .trend .g .o{background:#CFE6D8}
+  .trend .g div b{position:absolute;top:-14px;left:50%;transform:translateX(-50%);font-size:10px;color:var(--sub);font-weight:600}
+  .days{display:flex;gap:6px;margin-top:4px}
+  .days span{flex:1;text-align:center;font-size:10px;color:var(--mute)}
+  .lg{display:flex;gap:14px;font-size:11.5px;color:var(--sub);margin-top:8px}
+  .lg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+  .ret{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:10px}
+  .ret .n strong{font-size:28px}
+  .ret .n small{display:block;font-size:11.5px;color:var(--mute);margin-top:2px}
+  .hb{display:flex;flex-direction:column;gap:6px}
+  .hb p{display:grid;grid-template-columns:110px 1fr 38px;align-items:center;gap:8px;font-size:12.5px}
+  .hb p span{color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hb p i{display:block;height:14px;border-radius:2px;background:#CFE6D8}
+  .hb p i.top{background:var(--g)}
+  .hb p b{text-align:right;font-weight:700}
+  td.c{text-align:center}
+  .tbl th.c{text-align:center}
+  @media(max-width:720px){
+    .ret{grid-template-columns:1fr 1fr 1fr;gap:6px}
+    .ret .n{padding:12px 10px}
+    .ret .n strong{font-size:22px}
+    .trend{gap:3px}
+    .days{gap:3px}
+    .days span:nth-child(even){visibility:hidden}
+    .hb p{grid-template-columns:90px 1fr 32px}
+  }
   @media(max-width:720px){
     .wrap{padding:20px 20px 40px}
     .nums{grid-template-columns:1fr 1fr}
@@ -104,13 +137,61 @@
     <table><thead><tr><th>시각</th><th>유입</th><th>기기</th><th>버전</th></tr></thead><tbody id="list"></tbody></table>
     <div class="empty" id="listEmpty">오늘은 아직 새 설치가 없습니다</div>
   </div>
+
+  <section class="sec">
+    <h3>최근 14일 흐름</h3>
+    <p class="d">하루 새 설치와 그날 앱을 연 사람 수입니다. 쇼츠를 올린 날, 광고를 바꾼 날과 맞춰 보세요.</p>
+    <div class="box">
+      <div class="trend" id="trend"></div>
+      <div class="days" id="days"></div>
+      <div class="lg"><span><i style="background:var(--g)"></i>새 설치</span><span><i style="background:#CFE6D8"></i>앱 연 사람</span><span id="avg"></span></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h3>다시 쓰는 비율 (재방문율)</h3>
+    <p class="d">깔고 나서 다시 여는 사람이 얼마나 되는지 봅니다. 이 숫자가 높아야 광고비가 남습니다.</p>
+    <div class="ret">
+      <div class="n"><span>다음 날 다시 염</span><strong id="r1">-</strong><small id="r1n"></small></div>
+      <div class="n"><span>3일 안에 다시 염</span><strong id="r3">-</strong><small id="r3n"></small></div>
+      <div class="n"><span>7일 안에 다시 염</span><strong id="r7">-</strong><small id="r7n"></small></div>
+    </div>
+    <div class="box">
+      <table class="tbl"><thead><tr><th>설치한 날</th><th class="c">설치</th><th class="c">다음 날</th><th class="c">3일 안</th><th class="c">7일 안</th></tr></thead><tbody id="coh"></tbody></table>
+      <div class="empty" id="cohEmpty" hidden>아직 하루가 지난 설치가 없습니다</div>
+    </div>
+  </section>
+
+  <div class="row sec">
+    <div>
+      <h3 style="font-size:16px;font-weight:800;margin-bottom:4px">많이 쓰는 기능</h3>
+      <p class="d" style="font-size:12px;color:var(--sub);margin-bottom:10px">최근 7일, 그 기능을 연 사람 수 (한 사람 하루 한 번)</p>
+      <div class="box"><div class="hb" id="uses"><div class="empty">다음 업데이트(0.2.5)부터 모입니다</div></div></div>
+    </div>
+    <div>
+      <h3 style="font-size:16px;font-weight:800;margin-bottom:4px">어느 지역에서 쓰나</h3>
+      <p class="d" style="font-size:12px;color:var(--sub);margin-bottom:10px">최근 7일 이용자, 고른 단지 기준</p>
+      <div class="box"><div class="hb" id="region"><div class="empty">다음 업데이트(0.2.5)부터 모입니다</div></div></div>
+    </div>
+  </div>
+
+  <section class="sec">
+    <h3>동네 이야기 활동</h3>
+    <p class="d">최근 14일 하루 새 글 수입니다 (니즈콕 소식 제외). 커뮤니티가 살아나는지 봅니다.</p>
+    <div class="box">
+      <div class="trend" id="ptrend" style="height:110px"></div>
+      <div class="days" id="pdays"></div>
+      <div class="lg"><span id="psum"></span></div>
+    </div>
+  </section>
+
   <p class="note">· 이 기록은 집계 기능이 들어간 업데이트 이후 설치부터 잡힙니다.<br>· 업데이트로 넘어온 기존 사용자는 새 설치 숫자에서 뺍니다.</p>
 </div>
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, collection, query, where, onSnapshot, getCountFromServer } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getFirestore, collection, query, where, onSnapshot, getCountFromServer, getDocs, Timestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const app = initializeApp({
   apiKey: 'AIzaSyCtAYeMr_86li7WmmkXUL6Nx0ae8xmG5ME',
@@ -120,9 +201,11 @@ const app = initializeApp({
 });
 const auth = getAuth(app), db = getFirestore(app);
 const $ = (id) => document.getElementById(id);
-const SRC = { youtube: '유튜브', instagram: '인스타그램', 'google-play': '스토어 검색', '(not set)': '알 수 없음', '': '알 수 없음' };
+const SRC = { 'google-ads': '구글 광고', youtube: '유튜브', instagram: '인스타그램', 'google-play': '스토어 검색', '(not set)': '알 수 없음', '': '알 수 없음' };
+const FN = { alarm:'알람', anniv:'기념일', baby:'육아', benefit:'지원금·혜택', board:'동네 이야기', bus:'단지 앞 버스', charger:'충전소', culture:'우리동네 문화', deals:'최근 거래', events:'주변 행사', fun:'재미', gas:'주유소', lotto:'복권', medical:'의료·안전', parking:'주차', pet:'반려동물', pharmacy:'문 연 약국', phonebook:'전화번호부', postcode:'택배·우편', roulette:'오늘 뭐 먹지', schedule:'일정', school:'학교 생활', subway:'지하철', toilet:'공중화장실', traffic:'실시간 교통', trash:'쓰레기·분리수거', weather:'날씨' };
 const pad = (n) => String(n).padStart(2, '0');
 const dayKey = (d) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
+let moreT = setInterval(() => { if (auth.currentUser) more(); }, 120000);
 let unsub = [], lastToday = null, seen = new Set(), firstLoad = true;
 
 function setNum(el, v) {
@@ -158,13 +241,88 @@ function start() {
   unsub.push(onSnapshot(query(collection(db, 'dn_opens'), where('day', '==', today)), (s) => setNum($('nOpen'), s.size), () => {}));
 }
 
+
+// ---------- 12-10 더 보기: 14일 흐름 · 재방문율 · 기능 순위 · 지역 · 동네 이야기 ----------
+const addDays = (k, n) => { const d = new Date(+k.slice(0, 4), +k.slice(4, 6) - 1, +k.slice(6, 8)); d.setDate(d.getDate() + n); return dayKey(d); };
+const md = (k) => `${+k.slice(4, 6)}.${+k.slice(6, 8)}`;
+const pct = (a, b) => b ? Math.round((a / b) * 100) + '%' : '—';
+function hbars(el, entries, name) {
+  if (!entries.length) return;
+  const mx = Math.max(...entries.map((e) => e[1]));
+  el.innerHTML = entries.map(([k, v], i) => `<p><span>${name(k)}</span><i class="${i < 3 ? 'top' : ''}" style="width:${Math.max(2, (v / mx) * 100)}%"></i><b>${v}</b></p>`).join('');
+}
+function vbars(trendEl, daysEl, keys, series) {
+  const mx = Math.max(1, ...series.flatMap((s) => keys.map((k) => s.m[k] || 0)));
+  trendEl.innerHTML = keys.map((k) => `<div class="g">${series.map((s) => { const v = s.m[k] || 0; return `<div class="${s.c}" style="height:${(v / mx) * 100}%">${v && s.label ? `<b>${v}</b>` : ''}</div>`; }).join('')}</div>`).join('');
+  daysEl.innerHTML = keys.map((k) => `<span>${md(k)}</span>`).join('');
+}
+async function more() {
+  try {
+    const today = dayKey(new Date());
+    const start = addDays(today, -13), keys = Array.from({ length: 14 }, (_, i) => addDays(start, i));
+    const [ins, ops] = await Promise.all([
+      getDocs(query(collection(db, 'dn_installs'), where('day', '>=', addDays(today, -20)))),
+      getDocs(query(collection(db, 'dn_opens'), where('day', '>=', addDays(today, -20)))),
+    ]);
+    const installs = ins.docs.map((d) => ({ id: d.id, ...d.data() })).filter((r) => !r.up);
+    const opens = ops.docs.map((d) => ({ id: d.id, ...d.data() }));
+    // 흐름
+    const im = {}, om = {};
+    installs.forEach((r) => { im[r.day] = (im[r.day] || 0) + 1; });
+    opens.forEach((r) => { om[r.day] = (om[r.day] || 0) + 1; });
+    vbars($('trend'), $('days'), keys, [{ m: im, c: 'a', label: true }, { m: om, c: 'o', label: false }]);
+    const last7 = keys.slice(-8, -1);
+    const avgI = last7.reduce((a, k) => a + (im[k] || 0), 0) / 7, avgO = last7.reduce((a, k) => a + (om[k] || 0), 0) / 7;
+    $('avg').textContent = `어제까지 7일 평균 · 설치 ${avgI.toFixed(1)} · 앱 연 사람 ${avgO.toFixed(1)}`;
+    // 재방문율: 기기별 연 날
+    const od = {};
+    opens.forEach((r) => { const dev = r.id.slice(9); (od[dev] = od[dev] || new Set()).add(r.day); });
+    const back = (r, n) => { for (let i = 1; i <= n; i++) if (od[r.id]?.has(addDays(r.day, i))) return true; return false; };
+    const tot = { 1: [0, 0], 3: [0, 0], 7: [0, 0] }, rows = [];
+    const cohorts = [...new Set(installs.map((r) => r.day))].sort().reverse();
+    cohorts.forEach((day) => {
+      const g = installs.filter((r) => r.day === day), cells = [];
+      [1, 3, 7].forEach((n) => {
+        if (addDays(day, n) >= today) { cells.push('<td class="c t">—</td>'); return; } // 아직 그 날이 다 안 지남
+        const k = g.filter((r) => back(r, n)).length;
+        tot[n][0] += k; tot[n][1] += g.length;
+        cells.push(`<td class="c">${pct(k, g.length)} <span class="t" style="font-size:11px">(${k})</span></td>`);
+      });
+      if (day < today) rows.push(`<tr><td class="t">${md(day)}</td><td class="c">${g.length}</td>${cells.join('')}</tr>`);
+    });
+    $('coh').innerHTML = rows.join(''); $('cohEmpty').hidden = rows.length > 0;
+    [1, 3, 7].forEach((n) => { $('r' + n).textContent = pct(tot[n][0], tot[n][1]); $('r' + n + 'n').textContent = tot[n][1] ? `${tot[n][1]}명 중 ${tot[n][0]}명` : '아직 기간이 안 지남'; });
+    // 지역 (최근 7일)
+    const from7 = addDays(today, -6), rg = {};
+    const seenDev = new Set();
+    opens.filter((r) => r.day >= from7 && r.sd).sort((a, b) => (a.day < b.day ? 1 : -1)).forEach((r) => { const dev = r.id.slice(9); if (seenDev.has(dev)) return; seenDev.add(dev); rg[r.sd] = (rg[r.sd] || 0) + 1; });
+    hbars($('region'), Object.entries(rg).sort((a, b) => b[1] - a[1]).slice(0, 12), (k) => k);
+  } catch (e) { console.warn('더 보기', e); }
+  try {
+    const today = dayKey(new Date());
+    const us = await getDocs(query(collection(db, 'dn_uses'), where('day', '>=', addDays(today, -6))));
+    const fm = {};
+    us.docs.forEach((d) => { const r = d.data(); fm[r.f] = (fm[r.f] || 0) + 1; });
+    hbars($('uses'), Object.entries(fm).sort((a, b) => b[1] - a[1]).slice(0, 15), (k) => FN[k] || k);
+  } catch (e) { console.warn('기능 순위', e); }
+  try {
+    const today = dayKey(new Date()), start = addDays(today, -13), keys = Array.from({ length: 14 }, (_, i) => addDays(start, i));
+    const d0 = new Date(+start.slice(0, 4), +start.slice(4, 6) - 1, +start.slice(6, 8));
+    const ps = await getDocs(query(collection(db, 'dn_posts'), where('at', '>=', Timestamp.fromDate(d0))));
+    const pm = {}; let n = 0, cm = 0;
+    ps.docs.forEach((d) => { const r = d.data(); if (r.cid === 'nk_news' || !r.at) return; const k = dayKey(r.at.toDate()); pm[k] = (pm[k] || 0) + 1; n++; cm += r.n || 0; });
+    vbars($('ptrend'), $('pdays'), keys, [{ m: pm, c: 'a', label: true }]);
+    $('psum').textContent = `14일 동안 새 글 ${n}개 · 그 글에 달린 댓글 ${cm}개`;
+  } catch (e) { $('psum').textContent = '글 기록을 불러오지 못했습니다'; console.warn('게시판', e); }
+}
+
 setInterval(() => { tick(); if (lastToday && dayKey(new Date()) !== lastToday && auth.currentUser) start(); }, 1000);
 tick();
 
 onAuthStateChanged(auth, (u) => {
   const ok = !!u;
   $('login').hidden = ok; $('app').hidden = !ok;
-  if (ok) start(); else { unsub.forEach((f) => f()); unsub = []; }
+  if (ok) { start(); more(); } else { unsub.forEach((f) => f()); unsub = []; }
 });
 const fail = (e) => { $('err').textContent = e?.code === 'auth/unauthorized-domain' ? '이 주소가 로그인 허용 목록에 없습니다. (' + e.code + ')' : '로그인하지 못했습니다. 관리자 계정인지 확인해 주세요. (' + (e?.code || '') + ')'; };
 getRedirectResult(auth).catch(fail);
