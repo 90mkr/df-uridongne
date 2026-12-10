@@ -189,7 +189,7 @@ class PillHead extends StatelessWidget {
             padding: const EdgeInsets.only(left: 11, right: 18),
             decoration: const BoxDecoration(boxShadow: [BoxShadow(color: Color(0x2217924F), blurRadius: 10)]),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.arrow_back_rounded, size: 16, color: Colors.white),
+              const CustomPaint(size: Size(34, 18), painter: _SpearArrow()),
               const SizedBox(width: 11),
               Text(title, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.4, decoration: TextDecoration.none)),
             ]),
@@ -198,4 +198,26 @@ class PillHead extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 12-11 대표님: 되돌아가기 화살표가 제일 중요 — 머리 2배, 꼬리 3배 긴 창 모양
+class _SpearArrow extends CustomPainter {
+  const _SpearArrow();
+  @override
+  void paint(Canvas c, Size s) {
+    final p = Paint()
+      ..color = Colors.white
+      ..strokeWidth = 2.2
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..style = PaintingStyle.stroke;
+    final m = s.height / 2;
+    c.drawLine(Offset(1.5, m), Offset(s.width - 1, m), p); // 꼬리
+    c.drawPath(Path()
+      ..moveTo(9.5, 1.5)
+      ..lineTo(1.5, m)
+      ..lineTo(9.5, s.height - 1.5), p); // 머리
+  }
+  @override
+  bool shouldRepaint(covariant CustomPainter o) => false;
 }
