@@ -105,7 +105,8 @@ class _BackFabState extends State<BackFab> {
         builder: (_, tab, __) {
           // 홈 첫 화면에서는 절대 안 보임 (눌러도 갈 곳이 바깥뿐이라, 12-10 대표님) — 실제로 돌아갈 화면이 있을 때만
           final canPop = navKey.currentState?.canPop() ?? false;
-          final show = (tab != 0 || (d > 0 && canPop)) && !pop && !kb;
+          // 머리에 녹색 알약(PillHead)이 있는 칸(지금은 동네 전화번호부 = 1)은 알약이 대신하므로 숨김 (12-11 시험)
+          final show = ((tab != 0 && tab != 1) || (d > 0 && canPop)) && !pop && !kb;
           // 하단바가 있는 칸(전화번호부 등)에서는 하단바 위로 띄움
           final y = (d > 0 && canPop) ? top : top.clamp(minY, (size.height - _h - 88).clamp(minY, size.height));
           return Positioned(
@@ -159,6 +160,40 @@ class _BackFabState extends State<BackFab> {
             ),
           );
         },
+        ),
+      ),
+    );
+  }
+}
+
+/// 12-11 대표님 시안: 화면 맨 위 왼쪽 끝에서 튀어나온 녹색 알약 — 맨 왼쪽 「‹」 되돌아가기 + 오른쪽 화면 제목
+/// (모든 화면 머리를 이것으로 통일할지 보려고 먼저 동네 전화번호부에 시험)
+class PillHead extends StatelessWidget {
+  final String title;
+  const PillHead(this.title, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final nav = Navigator.of(context);
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Material(
+        color: const Color(0xFF17924F),
+        elevation: 0,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.horizontal(right: Radius.circular(26))),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => nav.canPop() ? nav.maybePop() : goHomeTab?.call(),
+          child: Container(
+            height: 50,
+            padding: const EdgeInsets.only(left: 16, right: 26),
+            decoration: const BoxDecoration(boxShadow: [BoxShadow(color: Color(0x2217924F), blurRadius: 14)]),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.arrow_back_ios_new_rounded, size: 17, color: Colors.white),
+              const SizedBox(width: 14),
+              Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.5, decoration: TextDecoration.none)),
+            ]),
+          ),
         ),
       ),
     );

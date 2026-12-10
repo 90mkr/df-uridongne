@@ -7,6 +7,7 @@ import '../../core/here.dart';
 import '../../core/data.dart';
 import '../../core/feature.dart';
 import '../../core/icons.dart';
+import '../../core/back_nav.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import 'card.dart';
@@ -188,16 +189,8 @@ class _PhonebookPageState extends State<PhonebookPage> {
       backgroundColor: Colors.white,
       // 12-01 대표님: 맨 아래 「우리 가게 등록하기」가 기준 단추에 가려짐 → 아래 여백(기준 단추 높이만큼)
       body: ListView(padding: EdgeInsets.only(bottom: MediaQuery.of(context).padding.bottom + 24), children: [
-        // 12-01 대표님: 위 배경 그림·하늘색 띠 모두 빼고 제목만, 높이 확 줄임
-        Padding(
-          padding: EdgeInsets.fromLTRB(Navigator.of(context).canPop() ? 4 : kPad, MediaQuery.of(context).padding.top + 8, kPad, 4),
-          child: Row(children: [
-            if (Navigator.of(context).canPop()) IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded, color: kInk)),
-            const LineIcon('book', size: 32),
-            const SizedBox(width: 8),
-            const Text('동네 전화번호부', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.6)),
-          ]),
-        ),
+        // 12-11 대표님 시안: 왼쪽 끝에서 튀어나온 녹색 알약 머리 (‹ 되돌아가기 + 제목) — 모든 화면 통일 전 여기서 먼저 시험
+        Padding(padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top + 12, bottom: 4), child: const PillHead('동네 전화번호부')),
         Container(
             color: Colors.white,
             padding: const EdgeInsets.fromLTRB(kPad, 10, kPad, 6),
