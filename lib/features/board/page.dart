@@ -637,7 +637,7 @@ class _ReadPageState extends State<PostReadPage> {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         titleSpacing: 0,
-        title: Text(p.cid == 'all' ? '전국톡 · ${boardName(p.cat)}' : p.cat == 'dong' && p.dong.isNotEmpty ? '${p.dong}동 게시판' : boardName(p.cat), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+        title: Text(p.cid == 'nk_news' ? '니즈콕 소식' : p.cid == 'all' ? '전국톡 · ${boardName(p.cat)}' : p.cat == 'dong' && p.dong.isNotEmpty ? '${p.dong}동 게시판' : boardName(p.cat), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
         actions: [IconButton(onPressed: _menu, icon: const Icon(Icons.more_vert_rounded))],
       ),
       body: Column(children: [

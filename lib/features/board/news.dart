@@ -24,7 +24,7 @@ Future<List<Post>> newsList({bool fresh = false}) async {
     final l = [for (final d in q.docs) Post.of(d.id, d.data())].where((p) => p.name == kOfficialName).toList()..sort((a, b) => b.at.compareTo(a.at));
     _cache = l;
     return l;
-  } catch (e) {
+  } catch (_) {
     return const [];
   }
 }
@@ -251,9 +251,18 @@ class _NewsWritePageState extends State<_NewsWritePage> {
 
   Future<void> _send() async {
     final title = t.text.trim(), body = b.text.trim();
-    if (title.length < 2) return _say('제목을 두 글자 이상 적어 주세요');
-    if (body.length > 1000) return _say('내용은 1,000자까지예요');
-    if (!isAdmin) return _say('관리자만 쓸 수 있어요');
+    if (title.length < 2) {
+      _say('제목을 두 글자 이상 적어 주세요');
+      return;
+    }
+    if (body.length > 1000) {
+      _say('내용은 1,000자까지예요');
+      return;
+    }
+    if (!isAdmin) {
+      _say('관리자만 쓸 수 있어요');
+      return;
+    }
     setState(() => busy = true);
     try {
       await db.collection('dn_posts').add({
