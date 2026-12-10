@@ -595,7 +595,7 @@ class _NewsTabState extends State<NewsTab> {
                 ]),
                 const SizedBox(height: 4),
                 Expanded(
-                  child: Text(p.body, maxLines: 4, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, height: 1.45, color: kSub)),
+                  child: Text(p.body.replaceAll(RegExp(r'\n\s*\n+'), '\n'), maxLines: 4, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, height: 1.45, color: kSub)),
                 ),
                 const SizedBox(height: 4),
                 Row(children: [

@@ -518,7 +518,7 @@ class _Row extends StatelessWidget {
                 ),
                 if (preview && p.body.isNotEmpty) ...[
                   const SizedBox(height: 4),
-                  Text(p.body, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, color: kSub, height: 1.4)),
+                  Text(p.body.replaceAll(RegExp(r'\n\s*\n+'), '\n'), maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, color: kSub, height: 1.4)),
                 ],
               ]),
             ),
