@@ -511,6 +511,42 @@ def add_phones(shops, idx):
 # ---------------- 4) 공중화장실 (행정안전부 공중화장실정보) ----------------
 # 2025-02부터 원천에서 좌표가 빠짐 → 도로명주소를 브이월드로 좌표로 바꾸고(없으면 같은 건물 가게 좌표), 동네별 toilet_<동네>.json
 
+
+# ---------------- 카카오 위치 찾기 (12-10, 브이월드로 못 찾은 화장실) ----------------
+KKEY = os.environ.get("KAKAO_REST_KEY", "").strip()
+
+
+def _kakao(path, q):
+    calls["kakao"] += 1
+    try:
+        req = urllib.request.Request("https://dapi.kakao.com/v2/local/search/" + path + "?" + urllib.parse.urlencode(q), headers={"Authorization": "KakaoAK " + KKEY})
+        with urllib.request.urlopen(req, timeout=10) as r:
+            return (json.load(r).get("documents") or [])
+    except Exception:
+        return []
+
+
+def kakao_addr(a):
+    for d in _kakao("address.json", {"query": a, "size": 1})[:1]:
+        try:
+            return (float(d["y"]), float(d["x"]))
+        except Exception:
+            pass
+    return None
+
+
+def kakao_place(q, gu):
+    """「시도 시군구 공원이름」 — 결과 주소가 같은 시군구일 때만 씀"""
+    for d in _kakao("keyword.json", {"query": q, "size": 3}):
+        if gu and gu not in (d.get("address_name") or ""):
+            continue
+        try:
+            return (float(d["y"]), float(d["x"]))
+        except Exception:
+            pass
+    return None
+
+
 def toilet_all():
     first, total = None, 0
     def page(n):
@@ -621,6 +657,28 @@ def build_toilets(regions, bld):
         need = [q for it in lst if not find(it) for q in [place_query(it)] if q and q[0] not in GEO]
         if need and time.time() < VW_DEADLINE:
             relay_fill(need)
+
+    # 12-10: 브이월드로도 못 찾은 절반(약 2만 2천 곳)은 카카오 주소·장소 검색으로 한 번 더 (하루 10만 번 안)
+    if KKEY:
+        left = [it for it in lst if not find(it)]
+        print(f"  카카오로 다시 찾기 {len(left):,}곳")
+        def kfill(it):
+            for a, kind in tries_of(it):
+                yx = kakao_addr(a)
+                if yx:
+                    GEO[a] = yx
+                    return 1
+            pq = place_query(it)
+            if pq:
+                q = pq[0][6:]
+                yx = kakao_place(q, q.split()[1] if len(q.split()) > 1 else "")
+                if yx:
+                    GEO[pq[0]] = yx
+                    return 1
+            return 0
+        with ThreadPoolExecutor(8) as ex:
+            got = sum(ex.map(kfill, left))
+        print(f"  카카오로 찾음 {got:,}곳 · 부른 횟수 {calls['kakao']:,}")
 
     found = {}
     if use_relay:

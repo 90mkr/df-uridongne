@@ -52,6 +52,7 @@ jobs:
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
           VWORLD_KEY: ${{ secrets.VWORLD_KEY }}
+          KAKAO_REST_KEY: ${{ secrets.KAKAO_REST_KEY }}   # 12-10: 브이월드로 못 찾은 화장실 위치
           SIDO: ${{ github.event.inputs.sido }}
           REUSE: ${{ github.event.inputs.reuse || (github.event.schedule == '47 19 * * *' && '1') || '' }}
           APTS: ${{ github.event.inputs.apts || (github.event.schedule == '47 19 * * *' && '0') || '1' }}
