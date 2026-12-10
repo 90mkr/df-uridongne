@@ -145,6 +145,7 @@ class MeTab extends StatelessWidget {
                       _row(Icons.help_outline_rounded, '사용 방법', '처음 안내 · 기능 설명', () => openGuide(context)),
                       const RateLine(flat: true), // 12-09 대표님: 리뷰 남기기
                       _row(Icons.feedback_outlined, '오류 신고 · 개선 제안', '적극 반영해 드려요', () => openFeedback(context, area: c?.areaId ?? '')),
+                      if (isAdmin) _row(Icons.insights_outlined, '설치·이용 통계 (관리자)', '실시간 현황', () => openUrl('${kSiteUrl}stats.html')), // 12-11 대표님: 브라우저로 열림(관리자 로그인 유지)
                       if (isAdmin) _row(Icons.forum_outlined, '전체 글 보기 (관리자)', '다른 지역 글까지', () => openAllPostsAdmin(context)), // 12-10
                       if (isAdmin) _row(Icons.inbox_outlined, '받은 의견 (관리자)', '', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FeedbackAdminPage()))),
                       if (isAdmin) _row(Icons.storefront_outlined, '받은 가게 신청 (관리자)', '없는 가게 · 사장님 등록', () => openReqAdmin(context)), // 12-07
