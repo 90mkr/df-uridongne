@@ -31,6 +31,7 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
   final _map = DnMapCtl();
   LatLng? _cam;
   double _z = 15;
+  double? _mapH; // 12-10 대표님: 지도 높이 손잡이로 조절 (null = 기본)
   late final AnimationController _move = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400))..addListener(() => setState(() {}));
 
   RouteInfo? info;
@@ -237,12 +238,33 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
                 child: LayoutBuilder(builder: (context, box) {
                   final wide = box.maxWidth >= 640;
                   return Column(children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(kPad, 18, kPad, 0), // 머리띠와 지도 사이 띄움 (대표님 11-25)
-                      child: SizedBox(height: (box.maxHeight * (wide ? 0.42 : 0.38)).clamp(230.0, 440.0), child: _mapView()),
-                    ),
+                    Builder(builder: (context) {
+                      // 12-10 대표님 「버스 지도 높이 조절 안 됨」: 정류장 화면처럼 손잡이를 끌거나 눌러 높이 조절
+                      final base = (box.maxHeight * (wide ? 0.42 : 0.38)).clamp(230.0, 440.0);
+                      final hiMax = (box.maxHeight - 160).clamp(230.0, 2000.0);
+                      final mh = (_mapH ?? base).clamp(160.0, hiMax);
+                      return Column(children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(kPad, 18, kPad, 0), // 머리띠와 지도 사이 띄움 (대표님 11-25)
+                          child: SizedBox(height: mh, child: _mapView()),
+                        ),
+                        GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onVerticalDragUpdate: (d) => setState(() => _mapH = (mh + d.delta.dy).clamp(160.0, hiMax)),
+                          // 누르면 크게 ↔ 기본
+                          onTap: () => setState(() => _mapH = (mh - hiMax).abs() < 2 ? base : hiMax),
+                          child: SizedBox(
+                            height: 22,
+                            width: double.infinity,
+                            child: Center(
+                              child: Container(width: 40, height: 4, decoration: BoxDecoration(color: const Color(0xFFC5CDD9), borderRadius: BorderRadius.circular(2))),
+                            ),
+                          ),
+                        ),
+                      ]);
+                    }),
                     Expanded(
-                      child: ListView(padding: const EdgeInsets.fromLTRB(kPad, 12, kPad, 28), children: [
+                      child: ListView(padding: const EdgeInsets.fromLTRB(kPad, 2, kPad, 28), children: [
                         _infoCard(wide),
                         const SizedBox(height: 12),
                         if (wide)
