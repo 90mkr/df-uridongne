@@ -331,18 +331,18 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
   }
 
   // ---- 지도 범위 ----
+  // 12-11 대표님: 처음 열 때 노선을 넓게 다 보여 주면 너무 작음 → 내 정류장 둘레를 가깝게(16 단계).
+  // 가장 가까운 오는 버스가 900m 안이면 그 버스까지만 같이 담음.
   void _fitMine() {
-    final pts = <LatLng>[s.pos];
-    final c = _coming.take(3).map(_posOf).whereType<LatLng>().toList();
-    if (c.isNotEmpty) {
-      pts.addAll(c);
-    } else if (_here >= 0) {
-      for (var k = (_here - 5).clamp(0, list.length); k <= (_here + 2).clamp(0, list.length - 1); k++) {
-        final p = list[k].pos;
-        if (p != null) pts.add(p);
-      }
+    final c = _coming.take(1).map(_posOf).whereType<LatLng>().toList();
+    if (c.isNotEmpty && _dist(s.pos, c.first) < 900) {
+      _fit([s.pos, c.first], max: 16.5);
+    } else {
+      if (!ready) return;
+      try {
+        _map.move(s.pos, 16);
+      } catch (_) {}
     }
-    _fit(pts, max: 16.5);
   }
 
   void _fitAll() => _fit([for (final r in list) if (r.pos != null) r.pos!], max: 15);
@@ -465,7 +465,7 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
         // 네이버 지도 (대표님 11-28: 노선 상세만 옛날 지도로 나옴 → 버스 화면과 같은 네이버 지도)
         DnMap(
           center: s.pos,
-          zoom: 15,
+          zoom: 16,
           ctl: _map,
           showComplex: false,
           onReady: () {
