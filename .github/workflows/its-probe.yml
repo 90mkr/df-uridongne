@@ -1,0 +1,12 @@
+name: its-probe
+on:
+  push:
+    branches: [probe-its]
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tool/its_probe.py
+        env:
+          ITS_KEY: ${{ secrets.ITS_KEY }}
