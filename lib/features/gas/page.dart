@@ -170,7 +170,6 @@ class _GasPageState extends State<GasPage> {
           top: top + 8,
           child: Row(children: [
             PillHead(narrow ? '싼 주유소 찾기' : '가격 싼 주유소 찾기', inset: side + 2),
-            ),
             const Spacer(),
             if (canMap)
               _GlassBtn(

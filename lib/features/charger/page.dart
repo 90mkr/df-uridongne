@@ -214,8 +214,7 @@ class _ChargerPageState extends State<ChargerPage> {
           right: side + kPad - 6,
           top: top + 8,
           child: Row(children: [
-            const PillHead('전기차 충전소', inset: side + 2),
-            ),
+            PillHead('전기차 충전소', inset: side + 2),
             const Spacer(),
             _GlassBtn(icon: Image.asset('assets/icons/car.png', width: 20, height: 20), text: '내 차', onTap: () => showMyCar(context)),
             const SizedBox(width: 6),
