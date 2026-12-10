@@ -4,6 +4,7 @@
 // ─ 카드: 흰 바탕 + 둥근 모서리 14 + 1px 옅은 회색 선 + 아주 옅은 그림자(아래로 처지지 않게 고르게).
 // ─ 화면 바탕은 아주 옅은 회색(kBg), 카드는 흰색. 테두리는 1px 넘게 쓰지 않는다.
 // ─ 아이콘: 가는 선 + 옅은 면 (icons.dart의 LineIcon). 동그라미 안에 넣지 않는다.
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
 const kBlue = Color(0xFF17924F); // 강조 — 12-01 대표님: 파랑 → 네이버 같은 녹색 (이름은 그대로 kBlue)
