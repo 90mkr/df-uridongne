@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'core/back_nav.dart';
 import 'core/font_size.dart';
 import 'core/home_layout.dart';
 import 'core/installstat.dart';
@@ -45,6 +46,8 @@ class DongneApp extends StatelessWidget {
         title: '$kAppName – 우리 동네, 필요한 것만 콕',
         debugShowCheckedModeBanner: false,
         theme: dongneTheme(),
+        navigatorKey: navKey,
+        navigatorObservers: [backNav], // 「‹ 이전」 단추가 하위 화면인지 알게 (12-10)
         // 휴대폰 글자 크기를 아주 크게 해 둔 분도 화면이 깨지지 않게 조금만 따라감
         builder: (context, child) {
           final mq = MediaQuery.of(context);
@@ -66,7 +69,8 @@ class DongneApp extends StatelessWidget {
                   padding: mq.padding.copyWith(bottom: 0),
                   viewPadding: mq.viewPadding.copyWith(bottom: (mq.viewPadding.bottom - nav).clamp(0, double.infinity)),
                 ),
-                child: child!,
+                // 하위 화면 왼쪽 아래 「‹ 이전」 단추 (12-10 대표님: 위까지 손 안 뻗고 이전으로)
+                child: Stack(children: [child!, const BackFab()]),
               ),
             ),
           );
