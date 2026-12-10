@@ -103,9 +103,11 @@ class _BackFabState extends State<BackFab> {
         builder: (_, pop, __) => ValueListenableBuilder<int>(
         valueListenable: shellTab,
         builder: (_, tab, __) {
-          final show = (d > 0 || tab != 0) && !pop && !kb;
+          // 홈 첫 화면에서는 절대 안 보임 (눌러도 갈 곳이 바깥뿐이라, 12-10 대표님) — 실제로 돌아갈 화면이 있을 때만
+          final canPop = navKey.currentState?.canPop() ?? false;
+          final show = (tab != 0 || (d > 0 && canPop)) && !pop && !kb;
           // 하단바가 있는 칸(전화번호부 등)에서는 하단바 위로 띄움
-          final y = d > 0 ? top : top.clamp(minY, (size.height - _h - 88).clamp(minY, size.height));
+          final y = (d > 0 && canPop) ? top : top.clamp(minY, (size.height - _h - 88).clamp(minY, size.height));
           return Positioned(
             left: left,
             top: y,
@@ -116,7 +118,7 @@ class _BackFabState extends State<BackFab> {
                 opacity: !show ? 0 : (_drag ? 1 : 0.62),
                 duration: const Duration(milliseconds: 160),
                 child: GestureDetector(
-                  onTap: () => backNav.depth.value > 0 ? navKey.currentState?.maybePop() : goHomeTab?.call(),
+                  onTap: () => (navKey.currentState?.canPop() ?? false) ? navKey.currentState?.maybePop() : goHomeTab?.call(),
                   onLongPressStart: (_) {
                     HapticFeedback.selectionClick();
                     setState(() => _drag = true);
