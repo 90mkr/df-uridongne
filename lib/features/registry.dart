@@ -16,6 +16,7 @@ import 'events/feature.dart';
 import 'fun/feature.dart';
 import 'gas/feature.dart';
 import 'lotto/feature.dart';
+import 'medical/feature.dart';
 import 'parking/feature.dart';
 import 'pharmacy/feature.dart';
 import 'pet/feature.dart';
@@ -40,6 +41,7 @@ final List<Feature> allFeatures = [
   BusFeature(), // 맨 아래 큰 카드: 단지 앞 버스
   RouletteFeature(), // 맨 아래 큰 카드: 오늘 뭐 먹지? 룰렛 (원판이 카드 밖으로)
   SubwayFeature(), // 맨 아래 큰 카드: 가까운 역 지하철 (시간표 기준)
+  MedicalFeature(), // 생활 도구: 의료·안전 (응급실 실시간 빈 병상·아이 진료·병의원·약국, 12-10)
   PharmacyFeature(), // 반쪽: 지금 문 연 약국
   PhonebookFeature(), // 묶음: 동네 전화번호부
   DealsFeature(), // 한 줄: 우리 단지 최근 거래

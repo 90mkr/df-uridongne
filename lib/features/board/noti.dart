@@ -28,6 +28,7 @@ class _BoardNotiPageState extends State<BoardNotiPage> {
         for (final s in ['complex', 'town'])
           for (final b in kBoards) '$s.${b.$1}',
         'mycomment',
+        'rain',
       ];
 
   Future<void> _load() async {
@@ -40,6 +41,7 @@ class _BoardNotiPageState extends State<BoardNotiPage> {
   String _topic(String key) {
     final c = widget.c;
     if (key == 'mycomment') return userTopic(me?.uid ?? '');
+    if (key == 'rain') return rainTopic(widget.c.areaId);
     final p = key.split('.');
     return boardTopic(p[0] == 'town' ? 'a_${c.areaId}' : c.id, p[1]);
   }
@@ -78,8 +80,13 @@ class _BoardNotiPageState extends State<BoardNotiPage> {
       title: '알림 설정',
       white: false,
       body: ListView(padding: const EdgeInsets.fromLTRB(kPad, 14, kPad, 30), children: [
-        const Text('받고 싶은 게시판만 켜 두세요. 처음엔 공지·소식만 켜져 있어요.', style: T.small),
+        const Text('받고 싶은 알림만 켜 두세요. 처음엔 게시판 공지·소식만 켜져 있어요.', style: T.small),
         const SizedBox(height: 12),
+        // 12-10 대표님: 생활 알림 — 동네 예보를 보고 서버가 보냄
+        if (c.areaId.isNotEmpty)
+          _group('날씨 · 생활', [
+            _sw('rain', '비 오기 전', '$town에 비·눈이 새로 예보되고 1시간 이상 남았을 때 하루 한 번'),
+          ]),
         if (!c.isHome) _group('우리 단지 · ${c.name}', [for (final b in kBoards) _sw('complex.${b.$1}', b.$3)]),
         if (c.areaId.isNotEmpty) _group('우리 동네 · $town', [for (final b in kBoards) _sw('town.${b.$1}', b.$3)]),
         _group('그 밖에', [

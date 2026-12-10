@@ -1,5 +1,5 @@
 name: 알림 보내기
-# 본부 방만 고침. 15분마다 새 글·새 댓글을 보고 게시판 알림을 보낸다 (FIREBASE_SA 비밀이 있어야 동작).
+# 본부 방만 고침. 15분마다 새 글·새 댓글을 보고 게시판 알림을 보낸다 · 매시 한 번 비 오기 전 알림(12-10) (FIREBASE_SA 비밀이 있어야 동작).
 on:
   workflow_dispatch:
   schedule:
@@ -13,6 +13,7 @@ jobs:
     timeout-minutes: 8
     env:
       FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+      DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
     steps:
       - uses: actions/checkout@v4
         if: env.FIREBASE_SA != ''
@@ -25,6 +26,11 @@ jobs:
       - name: 보내기
         if: env.FIREBASE_SA != ''
         run: pip install -q google-auth requests && python3 collector/push_send.py
+      # 12-10: 비 오기 전 알림 — 매시 0~14분 실행 때만 (아침 7시~밤 9시, 동네마다 하루 한 번)
+      - name: 비 오기 전 알림
+        if: env.FIREBASE_SA != ''
+        continue-on-error: true
+        run: python3 collector/rain_push.py
       - uses: actions/cache/save@v4
         if: env.FIREBASE_SA != ''
         with:

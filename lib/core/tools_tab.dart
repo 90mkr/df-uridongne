@@ -17,19 +17,22 @@ import '../features/board/noti.dart';
 
 // 아이콘 뒤 옅은 빛 (칸마다 조금씩 다른 색)
 // 칸이 좁아 이름은 짧게 (낱말 중간에서 줄 바뀜 없게)
-const _short = {'weather': '날씨·미세먼지', 'board': '단지 이야기', 'events': '행사·축제', 'trash': '분리수거', 'pharmacy': '문 연 약국', 'postcode': '택배·우편', 'deals': '최근 거래', 'bus': '단지 앞 버스', 'roulette': '오늘 뭐 먹지?', 'school': '학교 생활', 'parking': '주차 어디?', 'mycar': '내 차 어디?', 'toilet': '공중화장실', 'culture': '우리동네 문화'};
+const _short = {'weather': '날씨·미세먼지', 'board': '단지 이야기', 'events': '행사·축제', 'trash': '분리수거', 'pharmacy': '문 연 약국', 'postcode': '택배·우편', 'deals': '최근 거래', 'bus': '단지 앞 버스', 'roulette': '오늘 뭐 먹지?', 'school': '학교 생활', 'parking': '주차 어디?', 'mycar': '내 차 어디?', 'toilet': '공중화장실', 'culture': '우리동네 문화', 'medical': '의료·안전', 'baby': '육아', 'pet': '반려동물'};
 
 // 테마 방 안으로 들어간 기능 — 생활 도구 칸에는 안 보임 (홈 카드·지도는 그대로). 12-09 행사·축제 → 우리동네 문화
 const _inTheme = {'events'};
 
-// 생활 도구 묶음 (12-09 대표님: 「교통정보·자동차생활처럼 제목 적고 한 줄로 아이콘」) — 묶음 안 순서는 자주 쓰는 순
+// 생활 도구 묶음 (12-09 대표님: 「교통정보·자동차생활처럼 제목 적고 한 줄로 아이콘」)
+// 12-10 대표님: 「메뉴가 많으니 그룹과 분류도 잘 나눠야」 — 쓰는 때(급할 때·매일·가끔·놀 때) 기준으로 다시 묶음.
+// 묶음 순서 = 자주·급하게 찾는 순, 묶음 안 순서도 자주 쓰는 순. 한 묶음은 4~6칸 (휴대폰 4칸 기준 1~2줄)
 const _groups = <(String, String, List<String>)>[
   ('교통', '정보', ['bus', 'subway', 'traffic']),
+  ('의료', '안전', ['medical', 'pharmacy', 'toilet']), // 급할 때
+  ('날씨', '일정', ['weather', 'schedule', 'anniv', 'alarm']), // 매일
+  ('동네', '생활', ['phonebook', 'trash', 'postcode', 'benefit', 'deals', 'board']),
   ('자동차', '생활', ['gas', 'charger', 'parking', 'mycar']),
-  ('동네', '생활', ['phonebook', 'pharmacy', 'toilet', 'trash', 'postcode', 'benefit', 'deals', 'board']),
-  ('가족', '문화', ['baby', 'pet', 'school', 'culture']),
-  ('날씨', '일정', ['weather', 'schedule', 'anniv', 'alarm']),
-  ('재미', '', ['roulette', 'lotto', 'fun']),
+  ('가족', '생활', ['baby', 'school', 'pet']),
+  ('문화', '여가', ['culture', 'roulette', 'lotto', 'fun']), // 행사·공연 + 재미
 ];
 
 const _glow = [Color(0xFFFFE7B8), Color(0xFFD6F8E4), Color(0xFFE2FAEC), Color(0xFFFFD9DF), Color(0xFFD5F3DE), Color(0xFFFFE2CC)];

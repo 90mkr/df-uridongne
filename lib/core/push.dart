@@ -18,6 +18,8 @@ String _safe(String s) => s.replaceAll(RegExp(r'[^a-zA-Z0-9\-_.~%]'), '_');
 
 String boardTopic(String boardKey, String cat) => _safe('dn_b_${boardKey}_$cat');
 String userTopic(String uid) => _safe('dn_u_$uid');
+// 비 오기 전 알림 (12-10): 동네(시군구) 단위 — 서버가 매시 그 동네 예보를 보고 하루 한 번 보냄 (collector/rain_push.py)
+String rainTopic(String areaId) => _safe('dn_rain_$areaId');
 
 // 기본값: 공지·소식만 켜짐, 내 글 댓글 켜짐
 bool defaultOn(String key) => key.endsWith('.news') || key == 'mycomment';
@@ -70,6 +72,13 @@ Future<void> syncPush(Complex c, [List<String> cats = kPushCats]) async {
         final t = boardTopic(k, cat);
         on ? await FirebaseMessaging.instance.subscribeToTopic(t) : await FirebaseMessaging.instance.unsubscribeFromTopic(t);
       }
+    }
+    // 비 오기 전 알림 — 동네가 바뀌면 옛 동네 주제는 끔
+    final prevArea = await prefGet('push.rainArea') ?? '';
+    if (prevArea.isNotEmpty && prevArea != c.areaId) await FirebaseMessaging.instance.unsubscribeFromTopic(rainTopic(prevArea));
+    if (c.areaId.isNotEmpty) {
+      await pushOn('rain') ? await FirebaseMessaging.instance.subscribeToTopic(rainTopic(c.areaId)) : await FirebaseMessaging.instance.unsubscribeFromTopic(rainTopic(c.areaId));
+      await prefSet('push.rainArea', c.areaId);
     }
     final u = me;
     if (u != null) {
