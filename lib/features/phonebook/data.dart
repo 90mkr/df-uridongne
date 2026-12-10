@@ -32,7 +32,7 @@ const kCats = [
   Cat('acad', '학원', '학원·교습소'),
   Cat('hardware', '철물·설비', '철물·인테리어·설비'),
   Cat('ricecake', '반찬·떡집', '반찬가게·떡집'),
-  Cat('gym', '헬스장', '헬스·피트니스·PT'), // 12-10 대표님: 따로
+  Cat('gym', '헬스·운동', '헬스·필라테스·요가·댄스·복싱·주짓수'), // 12-10 대표님: 헬스&운동 묶음
   Cat('repair', '수선·열쇠', '옷 수선·열쇠·구두'),
   Cat('kids', '어린이집', '어린이집·유치원'),
   Cat('flower', '꽃집', '꽃·화원'),
@@ -134,6 +134,10 @@ List<String> _cats(Map s) {
   } else if (sub.contains('문구') || n.contains('문구') || n.contains('문방구')) {
     own = 'stationery';
   }
+  // 헬스·운동: 학원으로 잡힌 필라테스·요가·댄스·복싱·주짓수도 이 칸으로 (12-10)
+  if (own == null && RegExp(r'헬스|피트니스|필라테스|요가|댄스|무용|발레|복싱|권투|주짓수|격투').hasMatch('$n $sub')) {
+    if (cs.remove('acad') || cs.isEmpty) own = 'gym';
+  }
   if (own != null) {
     cs.remove('mart');
     if (!cs.contains(own)) cs.insert(0, own);
@@ -171,7 +175,14 @@ const _liveRules = <String, List<(String, String, List<String>)>>{
   'daiso': [('k', '다이소', ['다이소'])],
   'olive': [('k', '올리브영', ['올리브영'])],
   'stationery': [('k', '문구점', ['문구', '문방구', '팬시', '알파'])],
-  'gym': [('k', '헬스장', ['헬스', '피트니스', '휘트니스', 'GYM', 'Gym', 'gym', 'PT'])],
+  'gym': [
+    ('k', '헬스장', ['헬스', '피트니스', '휘트니스', 'GYM', 'Gym', 'gym', 'PT']),
+    ('k', '필라테스', ['필라테스', 'pilates', 'Pilates', 'PILATES']),
+    ('k', '요가', ['요가', 'yoga', 'Yoga', 'YOGA']),
+    ('k', '댄스학원', ['댄스', '무용', 'dance', 'Dance', 'DANCE', '발레']),
+    ('k', '복싱', ['복싱', '권투', '킥복싱', 'boxing', 'Boxing', 'BOXING']),
+    ('k', '주짓수', ['주짓수', 'jiu', 'Jiu', 'JIU', 'MMA', '격투']),
+  ],
 };
 
 Future<List<Shop>> _liveShops(Complex c) async {

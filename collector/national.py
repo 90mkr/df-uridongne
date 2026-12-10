@@ -169,7 +169,7 @@ def sdsc_sido(code):
 
 def shop_of(it):
     c = cat_of(it.get("indsSclsCd") or "")
-    if not c and re.search(r"헬스|피트니스|휘트니스", it.get("indsSclsNm") or ""):  # 헬스장 따로 (12-10 대표님)
+    if (not c or c == "acad") and re.search(r"헬스|피트니스|휘트니스|필라테스|요가|댄스|무용|발레|복싱|권투|주짓수|격투", (it.get("indsSclsNm") or "") + " " + (it.get("bizesNm") or "")):  # 헬스·운동 따로 — 헬스·필라테스·요가·댄스·복싱·주짓수 (12-10 대표님)
         c = "gym"
     nm0 = it.get("bizesNm") or ""
     if "다이소" in nm0:  # 다이소·올리브영·문구점 따로 (12-10 대표님)
