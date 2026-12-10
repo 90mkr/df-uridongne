@@ -2,7 +2,10 @@
 // ① 화면 왼쪽 끝에서 오른쪽으로 밀기 — theme.dart 의 pageTransitionsTheme (아이폰식 넘김)
 // ② 휴대폰·브라우저 「뒤로」 — 앱 안 이전 화면으로 (MaterialApp 기본 동작, 웹은 한 칸씩)
 // ③ 화면 왼쪽 아래 떠 있는 작은 「‹ 이전」 단추 — 하위 화면에서만, 글자판·아래 창이 떠 있을 땐 숨김
+//    반투명, 꾹 눌러 끌면 원하는 자리로 옮김 (자리 기억)
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 final navKey = GlobalKey<NavigatorState>();
 
@@ -49,12 +52,46 @@ class BackNavObserver extends NavigatorObserver {
 final backNav = BackNavObserver();
 
 /// MaterialApp.builder 안에서 화면 위에 겹쳐 놓는 「‹ 이전」 단추
-class BackFab extends StatelessWidget {
+/// 12-10 대표님: 반투명으로, 꾹 눌러서 원하는 자리로 옮길 수 있게 (옮긴 자리는 이 휴대폰에 기억)
+class BackFab extends StatefulWidget {
   const BackFab({super.key});
 
   @override
+  State<BackFab> createState() => _BackFabState();
+}
+
+class _BackFabState extends State<BackFab> {
+  static const _w = 76.0, _h = 40.0, _key = 'back_fab_pos';
+  Offset? _pos; // 화면 안 비율 (0~1), 없으면 왼쪽 아래 기본 자리
+  bool _drag = false;
+
+  @override
+  void initState() {
+    super.initState();
+    SharedPreferences.getInstance().then((p) {
+      final v = p.getStringList(_key);
+      if (v != null && v.length == 2 && mounted) {
+        setState(() => _pos = Offset(double.tryParse(v[0]) ?? 0, double.tryParse(v[1]) ?? 1));
+      }
+    });
+  }
+
+  Future<void> _save() async {
+    final p = await SharedPreferences.getInstance();
+    final o = _pos;
+    if (o != null) await p.setStringList(_key, ['${o.dx}', '${o.dy}']);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final kb = MediaQuery.of(context).viewInsets.bottom > 0;
+    final mq = MediaQuery.of(context);
+    final kb = mq.viewInsets.bottom > 0;
+    final size = mq.size;
+    final minY = mq.padding.top + 8, maxY = size.height - _h - 16;
+    final maxX = size.width - _w - 8;
+    // 비율 → 실제 위치 (화면 크기가 바뀌어도 같은 쪽에 남게)
+    final left = _pos == null ? 14.0 : (8 + _pos!.dx * (maxX - 8)).clamp(8.0, maxX);
+    final top = _pos == null ? maxY : (minY + _pos!.dy * (maxY - minY)).clamp(minY, maxY);
     return ValueListenableBuilder<int>(
       valueListenable: backNav.depth,
       builder: (_, d, __) => ValueListenableBuilder<bool>(
@@ -62,32 +99,48 @@ class BackFab extends StatelessWidget {
         builder: (_, pop, __) {
           final show = d > 0 && !pop && !kb;
           return Positioned(
-            left: 14,
-            bottom: 16,
+            left: left,
+            top: top,
             child: IgnorePointer(
               ignoring: !show,
               child: AnimatedOpacity(
-                opacity: show ? 1 : 0,
-                duration: const Duration(milliseconds: 180),
-                child: Material(
-                  color: Colors.white.withValues(alpha: 0.96),
-                  shape: const StadiumBorder(side: BorderSide(color: Color(0xFFE3E6E8))),
-                  elevation: 0,
-                  shadowColor: Colors.transparent,
-                  child: InkWell(
-                    customBorder: const StadiumBorder(),
-                    onTap: () => navKey.currentState?.maybePop(),
+                // 평소엔 반투명, 누르거나 옮기는 동안만 또렷하게
+                opacity: !show ? 0 : (_drag ? 1 : 0.62),
+                duration: const Duration(milliseconds: 160),
+                child: GestureDetector(
+                  onTap: () => navKey.currentState?.maybePop(),
+                  onLongPressStart: (_) {
+                    HapticFeedback.selectionClick();
+                    setState(() => _drag = true);
+                  },
+                  onLongPressMoveUpdate: (e) {
+                    final nx = (e.globalPosition.dx - _w / 2).clamp(8.0, maxX);
+                    final ny = (e.globalPosition.dy - _h / 2).clamp(minY, maxY);
+                    setState(() => _pos = Offset(
+                          maxX > 8 ? (nx - 8) / (maxX - 8) : 0,
+                          maxY > minY ? (ny - minY) / (maxY - minY) : 1,
+                        ));
+                  },
+                  onLongPressEnd: (_) {
+                    setState(() => _drag = false);
+                    _save();
+                  },
+                  child: AnimatedScale(
+                    scale: _drag ? 1.08 : 1,
+                    duration: const Duration(milliseconds: 120),
                     child: Container(
-                      height: 40,
-                      padding: const EdgeInsets.only(left: 10, right: 14),
-                      decoration: const ShapeDecoration(
-                        shape: StadiumBorder(),
-                        shadows: [BoxShadow(color: Color(0x14000000), blurRadius: 12)],
+                      width: _w,
+                      height: _h,
+                      decoration: ShapeDecoration(
+                        color: Colors.white,
+                        shape: const StadiumBorder(side: BorderSide(color: Color(0xFFDDE1E4))),
+                        shadows: [BoxShadow(color: Color(_drag ? 0x26000000 : 0x14000000), blurRadius: _drag ? 18 : 12)],
                       ),
-                      child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                      child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                         Icon(Icons.chevron_left_rounded, size: 22, color: Color(0xFF3A4046)),
                         SizedBox(width: 1),
-                        Text('이전', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Color(0xFF3A4046), letterSpacing: -0.2)),
+                        Text('이전', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Color(0xFF3A4046), letterSpacing: -0.2, decoration: TextDecoration.none)),
+                        SizedBox(width: 4),
                       ]),
                     ),
                   ),
