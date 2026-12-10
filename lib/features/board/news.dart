@@ -265,7 +265,7 @@ class _NewsWritePageState extends State<_NewsWritePage> {
     }
     setState(() => busy = true);
     try {
-      await db.collection('dn_posts').add({
+      final doc = <String, dynamic>{
         'cid': kNewsCid,
         'area': '',
         'cat': 'news',
@@ -281,13 +281,20 @@ class _NewsWritePageState extends State<_NewsWritePage> {
         'av': -1,
         'dong': '',
         'v': 0,
-      });
+      };
+      // 게시된 파이어베이스 규칙이 옛 모양(프로필 그림·동·조회수 칸 없음)이면 그 칸을 빼고 한 번 더 (게시판과 같은 방식, 12-10)
+      try {
+        await db.collection('dn_posts').add(doc);
+      } catch (_) {
+        await db.collection('dn_posts').add(doc..remove('av')..remove('dong')..remove('v'));
+      }
       _cache = null;
       newsTick.value++;
       if (mounted) Navigator.pop(context, true);
-    } catch (_) {
+    } catch (e) {
       if (mounted) setState(() => busy = false);
-      _say('올리지 못했어요');
+      final code = e is fs.FirebaseException ? ' (${e.code})' : '';
+      _say('올리지 못했어요$code');
     }
   }
 
