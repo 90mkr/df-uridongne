@@ -117,7 +117,20 @@ class _ToiletPageState extends State<ToiletPage> {
                               onTap: (ctx) => showToilet(ctx, x.$1, x.$2)),
                       ],
                     )
-                  : ListView(padding: const EdgeInsets.fromLTRB(kPad, 14, kPad, 30), children: [
+                  : const SizedBox();
+    // 12-09 대표님: 버스 화면처럼 머리에 동화풍 그림 (공원 공중화장실)
+    return Scaffold(
+      backgroundColor: Colors.white,
+      // 12-10 대표님: 목록은 처음엔 그림 머리가 다 보이고, 스크롤하면 그림을 넘어 위로 올라감 (그림 조각을 남기지 않음)
+      body: !loading && list.isNotEmpty && !map
+          ? ArtScrollPage(
+              fullH: MediaQuery.paddingOf(context).top + 150,
+              bg: Colors.white,
+              maxWidth: 720,
+              padding: const EdgeInsets.fromLTRB(kPad, 14, kPad, 30),
+              header: _ToiletHeader(trailing: _GlassBtn(map ? '목록으로 보기' : '지도로 보기', map ? Icons.view_list_outlined : Icons.map_outlined, () => setState(() => map = !map))),
+              slimBar: SlimBar(icon: const LineIcon('toilet', size: 26), title: '가까운 공중화장실', actions: [_GlassBtn('지도', Icons.map_outlined, () => setState(() => map = true))]),
+              children: [
                       Text(fromGps ? '지금 계신 곳에서 가까운 순' : '${widget.complex.name} 기준 · 위치를 켜면 지금 계신 곳 기준', style: T.small),
                       const SizedBox(height: 10),
                       _Hero(t: list.first.$1, m: list.first.$2, now: now),
@@ -129,20 +142,12 @@ class _ToiletPageState extends State<ToiletPage> {
                       ],
                       const SizedBox(height: 16),
                       const Text('공공데이터(행정안전부 공중화장실정보) 기준이라 개방 시간은 현장 사정에 따라 다를 수 있어요.', style: T.tiny),
-                    ]);
-    // 12-09 대표님: 버스 화면처럼 머리에 동화풍 그림 (공원 공중화장실)
-    return Scaffold(
-      backgroundColor: Colors.white,
-      // 12-10 대표님: 목록·지도를 위로 올리면 그림 띠가 얇은 제목 줄로 접혀 자리를 내줌
-      body: CollapseHead(
-        fullH: MediaQuery.paddingOf(context).top + (list.isEmpty ? 118 : 150),
-        slimH: MediaQuery.paddingOf(context).top + 58,
-        slimAction: list.isEmpty ? null : _GlassBtn(map ? '목록' : '지도', map ? Icons.view_list_outlined : Icons.map_outlined, () => setState(() => map = !map)),
-        header: _ToiletHeader(
-          trailing: list.isEmpty ? null : _GlassBtn(map ? '목록으로 보기' : '지도로 보기', map ? Icons.view_list_outlined : Icons.map_outlined, () => setState(() => map = !map)),
-        ),
-        body: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: body)),
-      ),
+                    ],
+            )
+          : Column(children: [
+              _ToiletHeader(trailing: list.isEmpty ? null : _GlassBtn(map ? '목록으로 보기' : '지도로 보기', map ? Icons.view_list_outlined : Icons.map_outlined, () => setState(() => map = !map))),
+              Expanded(child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: body))),
+            ]),
     );
   }
 

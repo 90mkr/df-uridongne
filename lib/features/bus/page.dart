@@ -11,6 +11,7 @@ import '../../core/map.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../../core/collapse_head.dart';
+import '../../core/icons.dart';
 import 'data.dart';
 import 'go_page.dart';
 import 'route_page.dart';
@@ -207,28 +208,40 @@ class _BusPageState extends State<BusPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        backgroundColor: kBg,
-        // 12-10 대표님: 목록·지도를 위로 올리면 그림 띠가 얇은 제목 줄로 접혀 자리를 내줌
-        body: CollapseHead(
-          fullH: MediaQuery.paddingOf(context).top + (stops.isEmpty ? 104 : 136),
-          slimH: MediaQuery.paddingOf(context).top + 58,
-          slimAction: stops.isEmpty ? null : BusPillBtn(mapView ? '목록' : '지도', mapView ? Icons.view_list_outlined : Icons.map_outlined, _toggleMap, glass: true),
-          header: BusHeader(
-            title: '단지 앞 버스',
-            trailing: stops.isEmpty
-                ? null
-                : BusPillBtn(mapView ? '목록으로 보기' : '지도로 보기', mapView ? Icons.view_list_outlined : Icons.map_outlined, _toggleMap, glass: true),
-          ),
-          body: loading
-              ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
-              : stops.isEmpty
-                  ? _empty()
-                  : mapView
-                      ? _mapPanel()
-                      : Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: _list())),
+  Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
+    final wide = MediaQuery.sizeOf(context).width >= 760;
+    final header = BusHeader(
+      title: '단지 앞 버스',
+      trailing: stops.isEmpty ? null : BusPillBtn(mapView ? '목록으로 보기' : '지도로 보기', mapView ? Icons.view_list_outlined : Icons.map_outlined, _toggleMap, glass: true),
+    );
+    if (wide && mapView && !loading && stops.isNotEmpty) {
+      return Scaffold(backgroundColor: kBg, body: Column(children: [header, Expanded(child: _mapPanelWide())]));
+    }
+    // 12-10 대표님: 처음엔 그림 머리가 다 보이고, 스크롤하면 그림을 넘어 지도·정보가 위로 올라옴 (정보가 지도 밑으로 숨지 않게)
+    final ready = !loading && stops.isNotEmpty;
+    return Scaffold(
+      backgroundColor: kBg,
+      body: ArtScrollPage(
+        fullH: top + (stops.isEmpty ? 104 : 136),
+        header: header,
+        slimBar: SlimBar(
+          icon: const LineIcon('bus', size: 26),
+          title: '단지 앞 버스',
+          actions: [if (stops.isNotEmpty) BusPillBtn(mapView ? '목록' : '지도', mapView ? Icons.view_list_outlined : Icons.map_outlined, _toggleMap, glass: true)],
         ),
-      );
+        map: ready && mapView ? _mapWidget() : null,
+        maxWidth: mapView ? 900 : 720,
+        padding: mapView ? const EdgeInsets.fromLTRB(kPad, 2, kPad, 28) : const EdgeInsets.fromLTRB(0, 18, 0, 30),
+        onRefresh: !ready ? null : (mapView ? _refreshShown : _fetch),
+        children: loading
+            ? const [Padding(padding: EdgeInsets.only(top: 60), child: Center(child: CircularProgressIndicator(strokeWidth: 2)))]
+            : stops.isEmpty
+                ? [_empty()]
+                : (mapView ? _panelItems() : _listItems()),
+      ),
+    );
+  }
 
   Widget _empty() => Center(
         child: Padding(
@@ -244,11 +257,14 @@ class _BusPageState extends State<BusPage> {
         ),
       );
 
-  Widget _list() {
+  Widget _list() => RefreshIndicator(
+        onRefresh: _fetch,
+        child: ListView(padding: const EdgeInsets.fromLTRB(0, 18, 0, 30), children: _listItems()),
+      );
+
+  List<Widget> _listItems() {
     final s = stop!;
-    return RefreshIndicator(
-      onRefresh: _fetch,
-      child: ListView(padding: const EdgeInsets.fromLTRB(0, 18, 0, 30), children: [
+    return [
         _tabs(),
         const SizedBox(height: 14),
         Padding(padding: const EdgeInsets.symmetric(horizontal: kPad), child: _stopCard(s)),
@@ -258,8 +274,7 @@ class _BusPageState extends State<BusPage> {
           const SizedBox(height: 12),
           Padding(padding: const EdgeInsets.symmetric(horizontal: kPad), child: _routeCard(s, byRoute(arr!).first.first, firstInfo!)),
         ],
-      ]),
-    );
+    ];
   }
 
   // 둘레 정류장 고르기 (옆으로 밀기)
@@ -505,9 +520,7 @@ class _BusPageState extends State<BusPage> {
 
   // ---------------- 지도 + 아래 창 (대표님 11-25) ----------------
   // 열자마자 가까운 정류장 2곳(양방향) 도착 정보가 아래 창에. 지도 정류장은 작은 버스 아이콘만, 누르면 이름·방면
-  Widget _mapPanel() => LayoutBuilder(builder: (context, box) {
-        final wide = box.maxWidth >= 760;
-        final map = DongneMap(
+  Widget _mapWidget() => DongneMap(
           center: c.pos,
           zoom: 16.6,
           icon: 'bus',
@@ -524,38 +537,31 @@ class _BusPageState extends State<BusPage> {
               ),
           ],
         );
-        if (wide) {
-          // 태블릿: 왼쪽 창 · 오른쪽 지도
-          return Row(children: [
-            SizedBox(width: (box.maxWidth * 0.42).clamp(360.0, 460.0), child: Container(color: kBg, child: _panel(top: 14))),
-            Container(width: 1, color: kLine),
-            Expanded(child: map),
-          ]);
-        }
-        // 12-07 대표님: 지도가 너무 작음 → 기본 55%, 손잡이로 높이 조절 (작게 30% · 보통 55% · 크게 80%)
-        // 12-10 대표님: 아래 창은 끌어 올리면 지도 위로 올라옴 (창 안 목록을 올려도 창이 먼저 올라옴)
-        return MapSheet(
-          initial: 0.45,
-          min: 0.18,
-          max: 0.92,
-          snaps: const [0.45, 0.7],
-          color: kBg,
-          map: map,
-          sheet: (sc) => _panel(top: 0, sc: sc, handle: MapSheet.handle()),
-        );
-      });
 
-  Widget _panel({double top = 10, ScrollController? sc, Widget? handle}) {
+  // 태블릿(넓은 화면): 왼쪽 창 · 오른쪽 지도
+  Widget _mapPanelWide() => LayoutBuilder(builder: (context, box) => Row(children: [
+        SizedBox(width: (box.maxWidth * 0.42).clamp(360.0, 460.0), child: Container(color: kBg, child: _panel(top: 14))),
+        Container(width: 1, color: kLine),
+        Expanded(child: _mapWidget()),
+      ]));
+
+  Widget _panel({double top = 10}) {
+    return RefreshIndicator(
+      onRefresh: _refreshShown,
+      child: ListView(padding: EdgeInsets.fromLTRB(kPad, top, kPad, 28), children: _panelItems()),
+    );
+  }
+
+  Future<void> _refreshShown() async {
+    await Future.wait([for (final s in _shown) _fetchOne(s)]);
+  }
+
+  List<Widget> _panelItems() {
     final shown = _shown;
     final t = shown.map((s) => atOf[s.id]).whereType<DateTime>().fold<DateTime?>(null, (m, x) => m == null || x.isBefore(m) ? x : m);
     final left = t == null ? _refreshSec : (_refreshSec - DateTime.now().difference(t).inSeconds).clamp(0, _refreshSec);
     final anyBusy = shown.any((s) => busy.contains(s.id));
-    return RefreshIndicator(
-      onRefresh: () async {
-        await Future.wait([for (final s in shown) _fetchOne(s)]);
-      },
-      child: ListView(controller: sc, padding: EdgeInsets.fromLTRB(kPad, top, kPad, 28), children: [
-        if (handle != null) handle,
+    return [
         GoBar(c: widget.complex),
         const SizedBox(height: 14),
         Row(children: [
@@ -603,8 +609,7 @@ class _BusPageState extends State<BusPage> {
         ),
         const SizedBox(height: 12),
         const Text('지도의 버스 아이콘을 누르면 그 정류장 도착 정보가 보여요  ·  국토교통부 TAGO', textAlign: TextAlign.center, style: T.tiny),
-      ]),
-    );
+    ];
   }
 
   // 정류장 한 곳: 이름 · 방면 · 거리 / 버스별 한 줄 「103 · 3분 후 · 2정거장 전」

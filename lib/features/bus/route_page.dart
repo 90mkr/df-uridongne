@@ -18,6 +18,7 @@ import '../../core/data.dart' show getJson, dataBase;
 import 'data.dart';
 import 'widgets.dart';
 import '../../core/collapse_head.dart';
+import '../../core/icons.dart';
 
 const _every = Duration(seconds: 30);
 
@@ -230,56 +231,38 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
-    // 12-10 대표님: 지도를 올리면 그림 띠 위로 올라가고, 아래 정보 창은 지도 위로 올라오게 (밑으로 숨지 않게)
+    final acts = [
+      IconButton(
+        tooltip: fav ? '즐겨찾기 풀기' : '즐겨찾기',
+        onPressed: _toggleFav,
+        icon: Icon(fav ? Icons.star_rounded : Icons.star_outline_rounded, size: 26, color: fav ? const Color(0xFFF5B400) : kInk),
+      ),
+      IconButton(tooltip: '공유', onPressed: _share, icon: const Icon(Icons.share_outlined, size: 23, color: kInk)),
+    ];
+    final wide = MediaQuery.sizeOf(context).width >= 640;
+    // 12-10 대표님: 처음엔 그림 머리가 다 보이고, 스크롤하면 그림을 넘어 지도·정보가 위로 올라옴 (정보가 지도 밑으로 숨지 않게)
     return Scaffold(
       backgroundColor: kBg,
-      body: CollapseHead(
+      body: ArtScrollPage(
         fullH: top + 104,
-        slimH: top + 58,
-        header: BusHeader(
-          title: '${a.routeNo}번 노선',
-          actions: [
-            IconButton(
-              tooltip: fav ? '즐겨찾기 풀기' : '즐겨찾기',
-              onPressed: _toggleFav,
-              icon: Icon(fav ? Icons.star_rounded : Icons.star_outline_rounded, size: 26, color: fav ? const Color(0xFFF5B400) : kInk),
-            ),
-            IconButton(tooltip: '공유', onPressed: _share, icon: const Icon(Icons.share_outlined, size: 23, color: kInk)),
-            const SizedBox(width: 4),
+        header: BusHeader(title: '${a.routeNo}번 노선', actions: [...acts, const SizedBox(width: 4)]),
+        slimBar: SlimBar(icon: const LineIcon('bus', size: 26), title: '${a.routeNo}번 노선', actions: acts),
+        map: _mapView(),
+        children: [
+          _infoCard(wide),
+          const SizedBox(height: 12),
+          if (wide)
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(flex: 3, child: _tabsPanel()),
+              const SizedBox(width: 12),
+              Expanded(flex: 2, child: _actions()),
+            ])
+          else ...[
+            _actions(),
+            const SizedBox(height: 12),
+            _tabsPanel(),
           ],
-        ),
-        body: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 900),
-            child: LayoutBuilder(builder: (context, box) {
-              final wide = box.maxWidth >= 640;
-              return MapSheet(
-                initial: 0.42,
-                min: 0.14,
-                max: 0.92,
-                snaps: const [0.42, 0.7],
-                color: kBg,
-                map: Padding(padding: const EdgeInsets.fromLTRB(kPad, 12, kPad, 0), child: _mapView()),
-                sheet: (sc) => ListView(controller: sc, padding: const EdgeInsets.fromLTRB(kPad, 0, kPad, 28), children: [
-                  MapSheet.handle(),
-                  _infoCard(wide),
-                  const SizedBox(height: 12),
-                  if (wide)
-                    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Expanded(flex: 3, child: _tabsPanel()),
-                      const SizedBox(width: 12),
-                      Expanded(flex: 2, child: _actions()),
-                    ])
-                  else ...[
-                    _actions(),
-                    const SizedBox(height: 12),
-                    _tabsPanel(),
-                  ],
-                ]),
-              );
-            }),
-          ),
-        ),
+        ],
       ),
     );
   }

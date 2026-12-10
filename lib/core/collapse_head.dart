@@ -1,187 +1,156 @@
-// 머리 그림 접기 · 지도 위로 올라오는 정보 창 (12-10 대표님)
-// 「지도 화면에서 위 배경 그림이 자리를 차지하고 앉아 있다 — 지도를 올리면 그 위로 올라가고,
-//   지도 밑 정보를 올리면 지도 위로 올라와야지 밑으로 들어가면 안 된다」
-//
-// CollapseHead: 머리(그림 띠)를 본문을 위로 끄는 순간 얇은 제목 줄로 접는다.
-//   - 본문(목록·지도)에서 손가락을 위로 끌면 접힘, 목록 맨 위에서 아래로 당기면 다시 펼침
-//   - 접힌 머리 줄을 아래로 끌거나 눌러도 펼침
-// MapSheet: 지도 위에 정보 창을 올린다. 창을 끌어 올리면 지도를 덮으며 올라오고(지도 밑으로 숨지 않음),
-//   창 안 목록을 올려도 먼저 창이 올라온다. 지도는 창 위로 보이는 만큼만 차지해서 지도 단추가 가려지지 않는다.
+// 그림 머리 + 지도 + 정보가 한 번에 스크롤되는 화면 (12-10 대표님)
+// 「처음엔 위 그림이 보이고, 스크롤하면 그림을 넘어 지도가 그 자리까지 올라가고, 정보도 지도 위로 올라오게.
+//   그림 일부만 띠처럼 남겨 두면 없는 것보다 못하다」
+// - 처음: 그림 머리 전체가 보임
+// - 위로 스크롤: 그림 머리는 위로 넘어가고, 맨 위에는 흰 얇은 제목 줄(←·제목·단추)만 남음 (그림 조각을 남기지 않음)
+// - 지도 아래 손잡이: 끌거나 눌러서 지도 높이 조절
+// - 정보(목록)는 지도 아래에 이어져서, 올리면 지도를 밀고 위로 올라옴 (지도 밑으로 숨지 않음)
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
-class CollapseHead extends StatefulWidget {
-  final Widget header; // 높이 fullH 인 머리 (제목 줄은 맨 위 slimH 안에 있어야 함)
-  final double fullH, slimH;
-  final Widget body;
-  final Widget? slimAction; // 접혔을 때 제목 줄 오른쪽에 보일 단추 (그림 띠 아래쪽에 있던 「지도로 보기」 등이 접히며 가려지므로)
-  const CollapseHead({super.key, required this.header, required this.fullH, required this.slimH, required this.body, this.slimAction});
+import 'theme.dart';
+
+/// 접혔을 때 남는 흰 제목 줄 (← · 아이콘 · 제목 · 오른쪽 단추)
+class SlimBar extends StatelessWidget {
+  final Widget? icon;
+  final String title;
+  final List<Widget> actions;
+  const SlimBar({super.key, this.icon, required this.title, this.actions = const []});
 
   @override
-  State<CollapseHead> createState() => _CollapseHeadState();
+  Widget build(BuildContext context) => Row(children: [
+        IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded, size: 24, color: kInk)),
+        if (icon != null) ...[icon!, const SizedBox(width: 8)],
+        Flexible(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: -0.5, color: kInk))),
+        const Spacer(),
+        ...actions,
+        const SizedBox(width: 8),
+      ]);
 }
 
-class _CollapseHeadState extends State<CollapseHead> with SingleTickerProviderStateMixin {
-  late final _t = AnimationController(vsync: this, duration: const Duration(milliseconds: 240)); // 0 펼침 · 1 접힘
-  double? _downY;
-  bool _fired = false;
+class ArtScrollPage extends StatefulWidget {
+  final Widget header; // 높이 fullH 인 그림 머리
+  final double fullH; // 상태줄 포함
+  final Widget slimBar;
+  final Widget? map; // 없으면 그림 머리 + 정보만
+  final double mapFrac; // 처음 지도 높이 = (화면 - 그림 머리) × 이 비율
+  final List<Widget> children;
+  final Future<void> Function()? onRefresh;
+  final double maxWidth;
+  final EdgeInsets padding;
+  final Color bg;
+  const ArtScrollPage({
+    super.key,
+    required this.header,
+    required this.fullH,
+    required this.slimBar,
+    this.map,
+    this.mapFrac = 0.62,
+    required this.children,
+    this.onRefresh,
+    this.maxWidth = 900,
+    this.padding = const EdgeInsets.fromLTRB(kPad, 4, kPad, 30),
+    this.bg = kBg,
+  });
 
   @override
-  void dispose() {
-    _t.dispose();
-    super.dispose();
-  }
+  State<ArtScrollPage> createState() => _ArtScrollPageState();
+}
 
-  void _collapse() {
-    if (_t.value < 1 && _t.status != AnimationStatus.forward) _t.animateTo(1, curve: Curves.easeOutCubic);
-  }
+class _ArtScrollPageState extends State<ArtScrollPage> {
+  double? mh; // 지도 높이 (손잡이로 바꾼 값)
 
-  void _expand() {
-    if (_t.value > 0 && _t.status != AnimationStatus.reverse) _t.animateBack(0, curve: Curves.easeOutCubic);
-  }
 
   @override
   Widget build(BuildContext context) {
-    final span = (widget.fullH - widget.slimH).clamp(1.0, 2000.0);
-    return Column(children: [
-      GestureDetector(
-        behavior: HitTestBehavior.translucent,
-        onVerticalDragUpdate: (d) => _t.value = (_t.value - d.delta.dy / span).clamp(0.0, 1.0),
-        onVerticalDragEnd: (d) {
-          final v = d.primaryVelocity ?? 0;
-          (v > 300 || (v.abs() <= 300 && _t.value < 0.5)) ? _expand() : _collapse();
-        },
-        child: AnimatedBuilder(
-          animation: _t,
-          builder: (_, child) {
-            final t = Curves.easeOut.transform(_t.value);
-            final h = widget.fullH - span * t;
-            return SizedBox(
-              height: h,
-              child: Stack(children: [
-                ClipRect(
-                  child: OverflowBox(alignment: Alignment.topCenter, minHeight: widget.fullH, maxHeight: widget.fullH, child: child),
+    final top = MediaQuery.paddingOf(context).top;
+    final slimH = top + 56;
+    return LayoutBuilder(builder: (context, box) {
+      final vh = box.maxHeight;
+      // 넓은 화면에서도 가운데 maxWidth 안에 (글자는 왼쪽 정렬 그대로)
+      Widget inner(Widget w, double pad) => Center(child: SizedBox(width: math.min(box.maxWidth - pad, widget.maxWidth), child: w));
+      final base = ((vh - widget.fullH) * widget.mapFrac).clamp(220.0, 900.0);
+      final hiMax = (vh - slimH - 70).clamp(240.0, 2000.0);
+      final h = (mh ?? base).clamp(160.0, hiMax);
+      Widget view = CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
+        slivers: [
+          SliverPersistentHeader(pinned: true, delegate: _HeadDelegate(widget.header, widget.fullH, slimH, top, widget.slimBar, widget.bg)),
+          if (widget.map != null)
+            SliverToBoxAdapter(
+              child: inner(Column(children: [
+                Padding(padding: const EdgeInsets.fromLTRB(kPad, 10, kPad, 0), child: SizedBox(height: h, child: ClipRRect(borderRadius: BorderRadius.circular(10), child: widget.map))),
+                // 지도 높이 손잡이 — 끌어서 조절, 누르면 크게 ↔ 기본
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onVerticalDragUpdate: (d) => setState(() => mh = (h + d.delta.dy).clamp(160.0, hiMax)),
+                  onTap: () => setState(() => mh = (h - hiMax).abs() < 2 ? base : hiMax),
+                  child: SizedBox(
+                    height: 24,
+                    width: double.infinity,
+                    child: Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: const Color(0xFFC5CDD9), borderRadius: BorderRadius.circular(2)))),
+                  ),
                 ),
-                if (widget.slimAction != null && t > 0.5)
-                  Positioned(
-                    right: 12,
-                    top: MediaQuery.paddingOf(context).top + 6,
-                    height: 48,
-                    child: Opacity(opacity: ((t - 0.5) / 0.5).clamp(0.0, 1.0), child: Center(child: widget.slimAction!)),
-                  ),
-                // 접힌 상태: 아래 끝에 옅은 선 + 가운데 손잡이 (끌어 내리면 그림이 다시 나옴)
-                if (t > 0.6)
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    child: IgnorePointer(
-                      child: Opacity(
-                        opacity: ((t - 0.6) / 0.4).clamp(0.0, 1.0),
-                        child: Column(mainAxisSize: MainAxisSize.min, children: [
-                          Container(width: 30, height: 3, decoration: BoxDecoration(color: const Color(0x33000000), borderRadius: BorderRadius.circular(2))),
-                          const SizedBox(height: 3),
-                          Container(height: 1, color: const Color(0x14000000)),
-                        ]),
-                      ),
-                    ),
-                  ),
-              ]),
-            );
-          },
-          child: widget.header,
-        ),
-      ),
-      Expanded(
-        child: Listener(
-          onPointerDown: (e) {
-            _downY = e.position.dy;
-            _fired = false;
-          },
-          onPointerMove: (e) {
-            final y0 = _downY;
-            if (y0 == null || _fired) return;
-            if (y0 - e.position.dy > 26) {
-              _fired = true;
-              _collapse(); // 본문을 위로 끌면 (목록을 올리거나 지도를 위로 밀면) 그림 띠를 접음
-            }
-          },
-          onPointerUp: (_) => _downY = null,
-          child: NotificationListener<ScrollNotification>(
-            onNotification: (n) {
-              if (n.metrics.axis != Axis.vertical) return false;
-              // 목록 맨 위에서 아래로 더 당기면 다시 펼침
-              if (n is OverscrollNotification && n.overscroll < 0 && n.dragDetails != null) _expand();
-              if (n is ScrollUpdateNotification && n.dragDetails != null && n.metrics.pixels <= 0 && (n.scrollDelta ?? 0) < 0) _expand();
-              return false;
-            },
-            child: widget.body,
+              ]), 0),
+            ),
+          SliverPadding(
+            padding: widget.padding,
+            sliver: SliverList(delegate: SliverChildListDelegate([for (final c in widget.children) inner(c, widget.padding.horizontal)])),
           ),
+          // 정보가 짧아도 지도·정보를 끝까지 올려 볼 수 있게 아래 여유
+          SliverToBoxAdapter(child: SizedBox(height: widget.map == null ? 0 : vh * 0.35)),
+        ],
+      );
+      if (widget.onRefresh != null) view = RefreshIndicator(onRefresh: widget.onRefresh!, edgeOffset: widget.fullH, child: view);
+      return view;
+    });
+  }
+}
+
+class _HeadDelegate extends SliverPersistentHeaderDelegate {
+  final Widget header, slimBar;
+  final double full, slim, top;
+  final Color bg;
+  _HeadDelegate(this.header, this.full, this.slim, this.top, this.slimBar, this.bg);
+
+  @override
+  double get maxExtent => full;
+  @override
+  double get minExtent => slim;
+
+  @override
+  Widget build(BuildContext context, double shrink, bool overlaps) {
+    final t = (shrink / (full - slim).clamp(1.0, 9999.0)).clamp(0.0, 1.0);
+    // 그림은 위로 넘어가며 흐려지고, 다 넘어가면 흰 제목 줄만 남음 (그림 조각을 남기지 않음)
+    final fade = ((t - 0.55) / 0.45).clamp(0.0, 1.0);
+    return Stack(fit: StackFit.expand, children: [
+      ClipRect(
+        child: OverflowBox(
+          alignment: Alignment.bottomCenter,
+          minHeight: full,
+          maxHeight: full,
+          child: IgnorePointer(ignoring: fade > 0.5, child: header),
         ),
       ),
-    ]);
-  }
-}
-
-/// 지도 + 위로 끌어 올리는 정보 창
-class MapSheet extends StatefulWidget {
-  final Widget map;
-  final Widget Function(ScrollController sc) sheet; // 창 안 목록 — 꼭 sc 를 써야 함 (맨 앞에 MapSheet.handle 을 넣으면 손잡이)
-  final double initial, min, max;
-  final List<double> snaps;
-  final Color color;
-  const MapSheet({super.key, required this.map, required this.sheet, this.initial = 0.45, this.min = 0.16, this.max = 0.9, this.snaps = const [0.45, 0.7], this.color = const Color(0xFFF6F8F7)});
-
-  static Widget handle([VoidCallback? onTap]) => GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: SizedBox(
-          height: 24,
-          child: Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: const Color(0xFFC5CDD9), borderRadius: BorderRadius.circular(2)))),
-        ),
-      );
-
-  @override
-  State<MapSheet> createState() => _MapSheetState();
-}
-
-class _MapSheetState extends State<MapSheet> {
-  late double ext = widget.initial;
-  final ctl = DraggableScrollableController();
-
-  @override
-  void dispose() {
-    ctl.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
-        final h = box.maxHeight;
-        return Stack(children: [
-          // 지도는 창 위로 보이는 만큼만 (지도 단추가 창에 가려지지 않게) — 창이 아주 높이 오르면 지도는 그 아래 그대로
-          Positioned(left: 0, right: 0, top: 0, height: (h * (1 - ext) + 14).clamp(h * (1 - widget.max) + 14, h), child: widget.map),
-          NotificationListener<DraggableScrollableNotification>(
-            onNotification: (n) {
-              if ((n.extent - ext).abs() > 0.002) setState(() => ext = n.extent);
-              return false;
-            },
-            child: DraggableScrollableSheet(
-              controller: ctl,
-              initialChildSize: widget.initial,
-              minChildSize: widget.min,
-              maxChildSize: widget.max,
-              snap: true,
-              snapSizes: [for (final s in widget.snaps) if (s > widget.min && s < widget.max) s],
-              builder: (context, sc) => DecoratedBox(
-                decoration: BoxDecoration(
-                  color: widget.color,
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-                  boxShadow: const [BoxShadow(color: Color(0x1F124F2B), blurRadius: 16)],
-                ),
-                child: ClipRRect(borderRadius: const BorderRadius.vertical(top: Radius.circular(12)), child: widget.sheet(sc)),
+      if (fade > 0)
+        Positioned.fill(
+          child: IgnorePointer(
+            ignoring: fade < 0.5,
+            child: Opacity(
+              opacity: fade,
+              child: Container(
+                decoration: const BoxDecoration(color: Colors.white, border: Border(bottom: BorderSide(color: Color(0xFFEDEFF1)))),
+                padding: EdgeInsets.only(top: top),
+                alignment: Alignment.centerLeft,
+                child: slimBar,
               ),
             ),
           ),
-        ]);
-      });
+        ),
+    ]);
+  }
+
+  @override
+  bool shouldRebuild(_HeadDelegate o) => o.header != header || o.slimBar != slimBar || o.full != full || o.slim != slim;
 }
