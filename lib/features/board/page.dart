@@ -19,6 +19,7 @@ import '../../core/theme.dart';
 import '../../core/ui.dart';
 import 'data.dart';
 import 'fun.dart';
+import 'news.dart';
 import 'noti.dart';
 
 class BoardPage extends StatefulWidget {
@@ -100,7 +101,7 @@ class _BoardPageState extends State<BoardPage> {
     await Navigator.push(context, MaterialPageRoute(builder: (_) => _WritePage(c: widget.c, town: town, nation: nation, cat: cat.isEmpty ? 'free' : cat)));
   }
 
-  void _open(Post p) => Navigator.push(context, MaterialPageRoute(builder: (_) => _ReadPage(p: p)));
+  void _open(Post p) => Navigator.push(context, MaterialPageRoute(builder: (_) => PostReadPage(p: p)));
 
   List<(String, String)> get _cats => [('', '전체'), for (final b in kBoardCats) if (!(nation && (b.$1 == 'dong' || b.$1 == 'news'))) b];
 
@@ -177,6 +178,8 @@ class _BoardPageState extends State<BoardPage> {
             TextSpan(text: band.$2),
           ]), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: kSub)),
         ),
+        // 12-10 대표님: 니즈콕 소식(업데이트 공지)은 게시판과 섞지 않고 위에 한 줄로만
+        if (scope != 3) const Padding(padding: EdgeInsets.fromLTRB(kPad, 8, kPad, 0), child: NewsLine(slim: true)),
         // 분류 칸 (옆으로 밀기) — 12-02 대표님: 둥글기는 메인 위젯처럼 아주 작게(5)
         if (scope != 3)
         SizedBox(
@@ -391,9 +394,12 @@ class Avatar extends StatelessWidget {
   final int av;
   final String uid;
   final double size;
-  const Avatar({super.key, required this.av, required this.uid, this.size = 22});
+  final String name; // 「니즈콕」(관리자 글)이면 앱 아이콘 (12-10 대표님)
+  const Avatar({super.key, required this.av, required this.uid, this.size = 22, this.name = ''});
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => name == kOfficialName
+      ? ClipRRect(borderRadius: BorderRadius.circular(size * 0.24), child: Image.asset('assets/art/av_needzkok.png', width: size, height: size, fit: BoxFit.cover))
+      : Container(
         width: size,
         height: size,
         decoration: const BoxDecoration(color: Color(0xFFF3F5F8), shape: BoxShape.circle),
@@ -503,7 +509,7 @@ class _Row extends StatelessWidget {
           ]),
           const SizedBox(height: 8),
           Row(children: [
-            Avatar(av: p.av, uid: p.uid, size: 20),
+            Avatar(av: p.av, uid: p.uid, size: 20, name: p.name),
             const SizedBox(width: 6),
             Flexible(child: Text(p.name.isEmpty ? '이웃' : p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: kSub))),
             const SizedBox(width: 12),
@@ -529,14 +535,14 @@ class _Row extends StatelessWidget {
 }
 
 // ---------------- 글 보기 ----------------
-class _ReadPage extends StatefulWidget {
+class PostReadPage extends StatefulWidget {
   final Post p;
-  const _ReadPage({required this.p});
+  const PostReadPage({super.key, required this.p});
   @override
-  State<_ReadPage> createState() => _ReadPageState();
+  State<PostReadPage> createState() => _ReadPageState();
 }
 
-class _ReadPageState extends State<_ReadPage> {
+class _ReadPageState extends State<PostReadPage> {
   late Post p = widget.p;
   List<Comment>? cms;
   final ctl = TextEditingController();
@@ -640,7 +646,7 @@ class _ReadPageState extends State<_ReadPage> {
             Text(p.title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -0.5, height: 1.35)),
             const SizedBox(height: 10),
             Row(children: [
-              Avatar(av: p.av, uid: p.uid, size: 30),
+              Avatar(av: p.av, uid: p.uid, size: 30, name: p.name),
               const SizedBox(width: 8),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -692,7 +698,7 @@ class _ReadPageState extends State<_ReadPage> {
                   padding: const EdgeInsets.symmetric(vertical: 10),
                   decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFF0F2F5)))),
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Avatar(av: c.av, uid: c.uid, size: 26),
+                    Avatar(av: c.av, uid: c.uid, size: 26, name: c.name),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -18,6 +18,11 @@ final kBoardCats = [for (final b in kBoards) (b.$1, b.$2)];
 String catName(String id) => kBoards.firstWhere((c) => c.$1 == id, orElse: () => ('', '자유', '자유게시판')).$2;
 String boardName(String id) => kBoards.firstWhere((c) => c.$1 == id, orElse: () => ('', '자유', '자유게시판')).$3;
 
+// 12-10 대표님: 관리자가 쓴 글은 「디자인필」이 아니라 「니즈콕」으로 보이게
+const kOfficialName = '니즈콕';
+String get postName => isAdmin ? kOfficialName : (myName == kOfficialName || myName == '디자인필' ? '이웃' : myName);
+String shownName(String n) => n == '디자인필' ? kOfficialName : n;
+
 class Post {
   final String id, cid, cat, title, body, uid, name;
   final DateTime at;
@@ -61,7 +66,7 @@ class Post {
         title: '${d['t'] ?? ''}',
         body: '${d['b'] ?? ''}',
         uid: '${d['uid'] ?? ''}',
-        name: '${d['name'] ?? ''}',
+        name: shownName('${d['name'] ?? ''}'),
         at: (d['at'] is fs.Timestamp) ? (d['at'] as fs.Timestamp).toDate() : DateTime.now(),
         photos: [for (final x in (d['ph'] as List? ?? const [])) '$x'],
         thumbs: [for (final x in (d['th'] as List? ?? const [])) '$x'],
@@ -150,7 +155,7 @@ Future<String?> writePost({required Complex c, bool town = false, bool nation = 
       't': title,
       'b': body,
       'uid': u.uid,
-      'name': myName,
+      'name': postName,
       'at': fs.FieldValue.serverTimestamp(),
       'n': 0,
       'done': false,
@@ -240,7 +245,7 @@ Future<List<Comment>> commentsOf(Post p) async {
     final q = await db.collection('dn_posts').doc(p.id).collection('cm').limit(200).get();
     final l = [
       for (final d in q.docs)
-        Comment(d.id, '${d.data()['b'] ?? ''}', '${d.data()['uid'] ?? ''}', '${d.data()['name'] ?? ''}',
+        Comment(d.id, '${d.data()['b'] ?? ''}', '${d.data()['uid'] ?? ''}', shownName('${d.data()['name'] ?? ''}'),
             (d.data()['at'] is fs.Timestamp) ? (d.data()['at'] as fs.Timestamp).toDate() : DateTime.now(), (d.data()['av'] as num?)?.toInt() ?? -1),
     ]..sort((a, b) => a.at.compareTo(b.at));
     return l;
@@ -254,7 +259,7 @@ Future<String?> addComment(Post p, String body) async {
   if (u == null) return '로그인이 필요해요';
   try {
     final ref = db.collection('dn_posts').doc(p.id);
-    final cm = <String, dynamic>{'b': body, 'uid': u.uid, 'name': myName, 'at': fs.FieldValue.serverTimestamp(), 'av': await myAvatar()};
+    final cm = <String, dynamic>{'b': body, 'uid': u.uid, 'name': postName, 'at': fs.FieldValue.serverTimestamp(), 'av': await myAvatar()};
     fs.DocumentReference<Map<String, dynamic>> cref;
     try {
       cref = await ref.collection('cm').add(cm);

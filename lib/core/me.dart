@@ -15,6 +15,7 @@ import 'loc_ask.dart';
 import 'theme.dart';
 import 'ui.dart';
 import '../features/board/noti.dart';
+import '../features/board/news.dart' show openNews, NewsNewMark;
 import '../features/phonebook/req_admin.dart' show openReqAdmin;
 import '../features/board/data.dart' show myAvatar, myAvatarTick;
 import '../features/board/page.dart' show Avatar, pickAvatar;
@@ -139,9 +140,10 @@ class MeTab extends StatelessWidget {
                     ]),
                     _label('도움'),
                     _group([
+                      _row(Icons.campaign_outlined, '니즈콕 소식', '새 기능 · 업데이트', () => openNews(context), mark: const NewsNewMark()), // 12-10 대표님
                       _row(Icons.help_outline_rounded, '사용 방법', '처음 안내 · 기능 설명', () => openGuide(context)),
                       const RateLine(flat: true), // 12-09 대표님: 리뷰 남기기
-                      _row(Icons.campaign_outlined, '오류 신고 · 개선 제안', '적극 반영해 드려요', () => openFeedback(context, area: c?.areaId ?? '')),
+                      _row(Icons.feedback_outlined, '오류 신고 · 개선 제안', '적극 반영해 드려요', () => openFeedback(context, area: c?.areaId ?? '')),
                       if (isAdmin) _row(Icons.inbox_outlined, '받은 의견 (관리자)', '', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FeedbackAdminPage()))),
                       if (isAdmin) _row(Icons.storefront_outlined, '받은 가게 신청 (관리자)', '없는 가게 · 사장님 등록', () => openReqAdmin(context)), // 12-07
                     ]),
@@ -177,7 +179,7 @@ class MeTab extends StatelessWidget {
       );
 
   // 12-05 대표님: 너무 하얘서 구분이 안 됨 → 왼쪽 아이콘·진한 제목, 오른쪽 옅은 값으로 대비
-  Widget _row(IconData? icon, String k, String v, VoidCallback f, {bool small = false}) => InkWell(
+  Widget _row(IconData? icon, String k, String v, VoidCallback f, {bool small = false, Widget? mark}) => InkWell(
         onTap: f,
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: 16, vertical: small ? 12 : 14),
@@ -186,6 +188,7 @@ class MeTab extends StatelessWidget {
             Text(k, style: TextStyle(fontSize: small ? 13.5 : 15, fontWeight: small ? FontWeight.w500 : FontWeight.w700, color: small ? kSub : kInk)),
             const SizedBox(width: 12),
             Expanded(child: Text(v, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.right, style: const TextStyle(fontSize: 12.5, color: kMute))),
+            if (mark != null) mark,
             const SizedBox(width: 2),
             const Icon(Icons.chevron_right_rounded, size: 19, color: kMute),
           ]),

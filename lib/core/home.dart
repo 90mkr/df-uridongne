@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../features/registry.dart';
 import '../features/board/noti.dart';
+import '../features/board/news.dart' show NewsLine;
 import 'calendar_page.dart';
 import 'complex_info.dart';
 import 'home_layout.dart';
@@ -175,6 +176,8 @@ class _HomeTabState extends State<HomeTab> {
                 const SizedBox(height: 16), // 12-05 대표님: 단추와 안내 글이 너무 붙음
                 const Text('공공데이터·카카오 장소 정보 기준이에요.\n방문 전 전화로 한 번 확인해 주세요.', textAlign: TextAlign.center, style: T.tiny), // 어중간하게 꺾이지 않게 아예 두 줄
                 const SizedBox(height: 22),
+                const NewsLine(), // 12-10 대표님: 니즈콕 소식(업데이트 공지) 맨 위 글 한 줄 — 소식이 없으면 안 보임
+                const SizedBox(height: 10),
                 const RateLine(), // 12-09 대표님: 늘 보이는 리뷰 한 줄 (앱에서만)
                 const SizedBox(height: 26), // 광고 배너와는 떨어뜨림
                 const HomeBanners(), // 맨 아래 배너 (디자인필 · 콕플)
