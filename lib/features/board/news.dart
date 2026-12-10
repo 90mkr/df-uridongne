@@ -45,9 +45,17 @@ Future<void> _markSeen(List<Post> l) async {
 void openNews(BuildContext context) => Navigator.push(context, MaterialPageRoute(builder: (_) => const NewsPage()));
 
 // ---------------- 한 줄 (홈 아래 · 동네 이야기 위) ----------------
-class NewsLine extends StatelessWidget {
+// 12-10 대표님: 한 줄을 누르면 목록으로 넘어가지 말고 그 자리에서 펼쳐 최근 소식 본문을 바로 보여 줌
+class NewsLine extends StatefulWidget {
   final bool slim; // 동네 이야기 위: 얇게
   const NewsLine({super.key, this.slim = false});
+  @override
+  State<NewsLine> createState() => _NewsLineState();
+}
+
+class _NewsLineState extends State<NewsLine> {
+  bool open = false;
+  bool counted = false;
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<int>(
@@ -59,38 +67,93 @@ class NewsLine extends StatelessWidget {
             if (l.isEmpty) return const SizedBox.shrink(); // 소식이 하나도 없으면 안 보임
             return FutureBuilder<bool>(
               future: newsUnseen(l),
-              builder: (_, u) => _line(context, l.first, u.data == true),
+              builder: (_, u) => _line(context, l, u.data == true),
             );
           },
         ),
       );
 
-  Widget _line(BuildContext context, Post p, bool fresh) {
-    final row = Row(children: [
+  String _date(DateTime t) => '${t.year}.${t.month.toString().padLeft(2, '0')}.${t.day.toString().padLeft(2, '0')}';
+
+  void _toggle(List<Post> l) {
+    setState(() => open = !open);
+    if (open) {
+      _markSeen(l);
+      if (!counted) {
+        counted = true;
+        countView(l.first); // 펼쳐 본 것도 읽은 것으로 조회수 +1
+      }
+    }
+  }
+
+  Widget _line(BuildContext context, List<Post> l, bool fresh) {
+    final p = l.first;
+    final slim = widget.slim;
+    final head = Row(children: [
       ClipRRect(borderRadius: BorderRadius.circular(5), child: Image.asset('assets/art/av_needzkok.png', width: slim ? 20 : 24, height: slim ? 20 : 24)),
       const SizedBox(width: 9),
       Text('니즈콕 소식', style: TextStyle(fontSize: slim ? 12.5 : 13, fontWeight: FontWeight.w800, color: kBlue)),
       const SizedBox(width: 8),
-      Expanded(child: Text(p.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: slim ? 12.5 : 13, color: kInk))),
-      if (fresh) const _NewDot(),
+      Expanded(
+        child: Text(p.title,
+            maxLines: open ? 2 : 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: slim ? 12.5 : 13, color: kInk, fontWeight: open ? FontWeight.w700 : FontWeight.w400)),
+      ),
+      if (fresh && !open) const _NewDot(),
       const SizedBox(width: 2),
-      const Icon(Icons.chevron_right_rounded, size: 18, color: kMute),
+      AnimatedRotation(
+        turns: open ? 0.5 : 0,
+        duration: const Duration(milliseconds: 200),
+        child: const Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: kMute),
+      ),
     ]);
+    final body = Padding(
+      padding: const EdgeInsets.fromLTRB(2, 10, 2, 0),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(_date(p.at), style: const TextStyle(fontSize: 11.5, color: kMute)),
+        const SizedBox(height: 6),
+        if (p.body.isNotEmpty) Text(p.body, style: const TextStyle(fontSize: 13.5, color: kInk, height: 1.55)),
+        const SizedBox(height: 10),
+        const Divider(height: 1, color: Color(0xFFEFF1F4)),
+        Row(children: [
+          TextButton(
+            style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 4), minimumSize: const Size(0, 36), foregroundColor: kSub),
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PostReadPage(p: p))),
+            child: Text(p.comments > 0 ? '공감·댓글 ${p.comments}' : '공감·댓글 남기기', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+          ),
+          const Spacer(),
+          if (l.length > 1)
+            TextButton(
+              style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 4), minimumSize: const Size(0, 36), foregroundColor: kSub),
+              onPressed: () => openNews(context),
+              child: Text('지난 소식 ${l.length - 1}개 ›', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+            ),
+        ]),
+      ]),
+    );
     return Material(
       color: Colors.white,
       borderRadius: BorderRadius.circular(kRadius),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(kRadius),
-        onTap: () => openNews(context),
-        child: Container(
-          padding: EdgeInsets.fromLTRB(12, slim ? 8 : 11, 10, slim ? 8 : 11),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(kRadius),
-            border: Border.all(color: slim ? const Color(0xFFE2E6EA) : kCardLine),
-            boxShadow: slim ? null : const [BoxShadow(color: Color(0x0D000000), blurRadius: 12)],
-          ),
-          child: row,
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(kRadius),
+          border: Border.all(color: slim ? const Color(0xFFE2E6EA) : kCardLine),
+          boxShadow: slim ? null : const [BoxShadow(color: Color(0x0D000000), blurRadius: 12)],
         ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          InkWell(
+            borderRadius: BorderRadius.circular(kRadius),
+            onTap: () => _toggle(l),
+            child: Padding(padding: EdgeInsets.fromLTRB(12, slim ? 8 : 11, 8, slim ? 8 : 11), child: head),
+          ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOut,
+            alignment: Alignment.topCenter,
+            child: open ? Padding(padding: const EdgeInsets.fromLTRB(12, 0, 12, 4), child: body) : const SizedBox(width: double.infinity),
+          ),
+        ]),
       ),
     );
   }
