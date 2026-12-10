@@ -37,7 +37,8 @@ class _BoardPageState extends State<BoardPage> {
   late int scope = widget.c.isHome || widget.town ? 1 : 0; // 0 단지 · 1 동네 · 2 전국
   List<Post>? all;
   List<Post> extra = const []; // 글이 적을 때 아래에 잇는 전국톡 인기 글
-  bool preview = false; // 본문 두 줄 미리보기
+  bool preview = true; // 본문 몇 줄 미리보기 (12-11 기본)
+  List<Post> news = const []; // 니즈콕 소식 — 「전체」에 같이 (12-11 대표님)
   String dong = '';
   String get townName => widget.c.area?.name.split('/').first ?? '우리 동네';
   bool get town => scope == 1;
@@ -50,7 +51,7 @@ class _BoardPageState extends State<BoardPage> {
     authTick.addListener(_load);
     blockTick.addListener(_load);
     () async {
-      preview = await prefGet('board.view') == 'p';
+      preview = await prefGet('board.view') != 'l'; // 12-11 대표님: 기본은 내용 몇 줄 보이는 방명록식
       dong = await myDong(widget.c);
       if (widget.c.isHome && !hasTownBoard(widget.c)) scope = 2;
       _load();
@@ -78,6 +79,7 @@ class _BoardPageState extends State<BoardPage> {
     final sc = scope;
     final l = await postsOf(widget.c, town: sc == 1, nation: sc == 2);
     final b = await blockedUids(); // 차단한 이웃 글은 안 보임 (대표님 11-28)
+    final nw = await newsList(fresh: true);
     var ex = <Post>[];
     if (sc < 2 && l.length < 8) {
       // 단지·동네 글이 적으면 빈 화면 대신 전국톡 인기 글을 이어 보여 줌 (최근 2주, 공감·댓글 많은 순)
@@ -90,6 +92,7 @@ class _BoardPageState extends State<BoardPage> {
     if (mounted && sc == scope) {
       setState(() {
         all = l.where((p) => !b.contains(p.uid)).toList();
+        news = nw;
         extra = ex;
       });
     }
@@ -108,6 +111,13 @@ class _BoardPageState extends State<BoardPage> {
   @override
   Widget build(BuildContext context) {
     final l = (all ?? const <Post>[]).where((p) => cat.isEmpty || (p.cat == cat && (cat != 'dong' || p.dong == dong))).toList();
+    // 12-11 대표님: 니즈콕 소식(관리자 글)도 「전체」에는 단지·동네·전국톡 어디서나 같이 나오게
+    if (cat.isEmpty && news.isNotEmpty) {
+      final ids = {for (final p in l) p.id};
+      l
+        ..addAll(news.where((p) => !ids.contains(p.id)))
+        ..sort((a, b) => b.at.compareTo(a.at));
+    }
     final scopes = [if (!widget.c.isHome) (0, '우리 단지'), if (hasTownBoard(widget.c)) (1, '우리 동네'), (2, '전국톡'), (3, '니즈콕 소식')]; // 12-11 대표님: 재미코너 탭 자리를 니즈콕 소식으로 (재미코너는 위 오른쪽 단추)
     final band = switch (scope) {
       0 => ('${widget.c.name} 주민', '에게만 보이는 공간이에요'),
@@ -498,7 +508,7 @@ class _Row extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text.rich(
                   TextSpan(children: [
-                    if (showCat) TextSpan(text: '${p.cat == 'dong' && p.dong.isNotEmpty ? '${p.dong}동' : catName(p.cat)}  ', style: const TextStyle(fontSize: 12, color: kBlue, fontWeight: FontWeight.w700)),
+                    if (showCat) TextSpan(text: '${p.cid == kNewsCid ? '니즈콕 소식' : p.cat == 'dong' && p.dong.isNotEmpty ? '${p.dong}동' : catName(p.cat)}  ', style: const TextStyle(fontSize: 12, color: kBlue, fontWeight: FontWeight.w700)),
                     if (p.cat == 'share' && p.done) const TextSpan(text: '[완료] ', style: TextStyle(color: kMute)),
                     TextSpan(text: p.title),
                   ]),
@@ -508,7 +518,7 @@ class _Row extends StatelessWidget {
                 ),
                 if (preview && p.body.isNotEmpty) ...[
                   const SizedBox(height: 4),
-                  Text(p.body, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, color: kSub, height: 1.4)),
+                  Text(p.body, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, color: kSub, height: 1.4)),
                 ],
               ]),
             ),
