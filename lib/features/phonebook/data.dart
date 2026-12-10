@@ -194,7 +194,7 @@ Future<List<Shop>> _liveShops(Complex c) async {
   await Future.wait([
     for (final e in _liveRules.entries)
       for (final r in e.value)
-        (r.$1 == 'c' ? kkAll('category', {...at, 'category_group_code': r.$2}) : kkAll('keyword', {...at, 'query': r.$2})).then((docs) {
+        (r.$1 == 'c' ? kkAll('category', {...at, 'category_group_code': r.$2}) : kkAll('keyword', {...at, 'radius': _alwaysLive[e.key] ?? '2000', 'query': r.$2})).then((docs) {
           for (final d in docs) {
             final name = '${d['place_name'] ?? ''}'.trim();
             final cname = '${d['category_name'] ?? ''}';
@@ -302,11 +302,28 @@ Future<List<Shop>> shopsOf(String areaId, {Complex? at}) async {
 
 // 전국 자료(소상공인 상가정보)에는 주민센터·구청·우체국 같은 공공기관이 없다 → 그 자리 둘레 공공기관만 카카오에서 바로 붙임 (대표님 11-29 신사동 주민센터)
 final Map<String, List<Shop>> _pubLive = {};
+const _alwaysLive = {'daiso': '5000', 'olive': '5000', 'stationery': '3000', 'gym': '3000'}; // 업종 → 찾는 반경(m)
+
+bool _dupOf(List<Shop> list, String cat, String name, double lat, double lng) {
+  String head(String t) => t.replaceAll(RegExp(r'\s'), '').replaceAll('아성', '');
+  final h = head(name);
+  for (final s in list) {
+    if (!s.cats.contains(cat)) continue;
+    final dy = (s.lat - lat) * 111000, dx = (s.lng - lng) * 88000;
+    if (dx * dx + dy * dy > 3600) continue;
+    final sh = head(s.name);
+    if (sh.isEmpty || h.isEmpty) continue;
+    final a = sh.substring(0, math.min(3, sh.length)), b = h.substring(0, math.min(3, h.length));
+    if (a == b || sh.contains(b) || h.contains(a)) return true;
+  }
+  return false;
+}
 Future<List<Shop>> _withPublic(List<Shop> list, Complex? at) async {
   // 공공데이터(소상공인)에 아예 없는 분야(주민센터·은행 등)는 그 자리 둘레를 카카오에서 바로 채운다 (대표님 11-30 「은행이 안 나와」)
   if (at == null) return list;
   final have = <String>{for (final s in list) ...s.cats};
-  final miss = [for (final k in _liveRules.keys) if (!have.contains(k)) k];
+  // 공공 자료에 몇 곳만 잡히는 체인·운동 업종은 늘 카카오로 채워 합친다 (12-10 대표님 「송도에 다이소 여러 개 안 나와」 — 소상공인 자료엔 연수구 다이소가 2곳뿐)
+  final miss = [for (final k in _liveRules.keys) if (!have.contains(k) || _alwaysLive.containsKey(k)) k];
   if (miss.isEmpty) return list;
   final key = 'fill_${at.id}_${miss.join(',')}';
   var add = _pubLive[key];
@@ -319,7 +336,7 @@ Future<List<Shop>> _withPublic(List<Shop> list, Complex? at) async {
         for (final r in _liveRules[k]!)
           (r.$1 == 'c'
                   ? kkAll('category', {...base, 'radius': k == 'public' ? '3000' : '2000', 'category_group_code': r.$2})
-                  : kkAll('keyword', {...base, 'radius': '2000', 'query': r.$2}))
+                  : kkAll('keyword', {...base, 'radius': _alwaysLive[k] ?? '2000', 'query': r.$2}))
               .then((docs) {
             for (final d in docs) {
               final name = '${d['place_name'] ?? ''}'.trim();
@@ -328,6 +345,8 @@ Future<List<Shop>> _withPublic(List<Shop> list, Complex? at) async {
               final id = '${d['id'] ?? ''}';
               final lat = double.tryParse('${d['y']}'), lng = double.tryParse('${d['x']}');
               if (id.isEmpty || lat == null || lng == null || seen.contains(id)) continue;
+              // 공공 자료에 이미 있는 같은 가게(60m 안·이름 첫 낱말 같음)는 겹치지 않게
+              if (_alwaysLive.containsKey(k) && _dupOf(list, k, name, lat, lng)) continue;
               final old = byId[id];
               if (old != null) {
                 if (!old.cats.contains(k)) old.cats.add(k);
