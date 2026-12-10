@@ -146,14 +146,31 @@ def main():
         for lst in near.values():
             for s in lst:
                 stops[(s["c"], s["i"])] = s
-        print(f"[{area}] 정류장 {len(stops)}곳에서 지나는 노선 모으는 중")
-        for (c, nid) in stops:
-            items = tago("BusSttnInfoInqireService/getSttnThrghRouteList", {"cityCode": str(c), "nodeid": nid})
-            for it in items or []:
-                rid = str(it.get("routeid") or "")
-                if rid:
-                    routes[(c, rid)] = str(it.get("routeno") or "")
-            time.sleep(0.03)
+        rp = os.path.join(OUT, f"routes_{area}.json")
+        try:
+            rc = json.load(open(rp, encoding="utf-8"))
+            if time.time() - rc.get("t", 0) < EVERY_DAYS * 86400 and rc.get("r"):
+                for c, rid, no in rc["r"]:
+                    routes[(c, rid)] = no
+                print(f"[{area}] 지난번에 모은 노선 {len(rc['r'])}개 그대로 씀")
+                continue
+        except Exception:
+            pass
+        print(f"[{area}] 정류장 {len(stops)}곳에서 지나는 노선 모으는 중 (8곳씩 함께)")
+        from concurrent.futures import ThreadPoolExecutor
+
+        def one(k):
+            return k[0], tago("BusSttnInfoInqireService/getSttnThrghRouteList", {"cityCode": str(k[0]), "nodeid": k[1]})
+        mine = {}
+        with ThreadPoolExecutor(8) as ex:
+            for c, items in ex.map(one, list(stops)):
+                for it in items or []:
+                    rid = str(it.get("routeid") or "")
+                    if rid:
+                        mine[(c, rid)] = str(it.get("routeno") or "")
+        routes.update(mine)
+        json.dump({"t": time.time(), "r": [[c, rid, no] for (c, rid), no in mine.items()]},
+                  open(rp, "w", encoding="utf-8"), ensure_ascii=False)
     print(f"노선 {len(routes)}개 모양 만들기")
 
     done = fail = 0
