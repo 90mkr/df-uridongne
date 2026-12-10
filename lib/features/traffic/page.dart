@@ -105,6 +105,7 @@ class _TrafficPageState extends State<TrafficPage> {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 340),
                   child: _RecentBox(
+                    home: c.pos,
                     items: list,
                     onClose: () => setState(() => listOpen = false),
                     onItem: (r) {
@@ -199,7 +200,8 @@ class _RecentBox extends StatelessWidget {
   final List<Report> items;
   final VoidCallback onClose, onAll;
   final void Function(Report) onItem;
-  const _RecentBox({required this.items, required this.onClose, required this.onAll, required this.onItem});
+  final LatLng home;
+  const _RecentBox({required this.items, required this.onClose, required this.onAll, required this.onItem, required this.home});
 
   @override
   Widget build(BuildContext context) => Container(
@@ -223,7 +225,7 @@ class _RecentBox extends StatelessWidget {
                   const Text(' · ', style: TextStyle(fontSize: 12.5, color: kMute, height: 1.2)),
                   Flexible(child: Text(r.text, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, height: 1.2))),
                   const SizedBox(width: 6),
-                  Text(r.official ? distText(meters(c.pos, r.pos)) : agoText(r.at), style: T.tiny),
+                  Text(r.official ? distText(meters(home, r.pos)) : agoText(r.at), style: T.tiny),
                   const SizedBox(width: 8),
                 ]),
               ),
@@ -539,7 +541,10 @@ class _CctvPlayerState extends State<_CctvPlayer> {
       await ctl.initialize().timeout(const Duration(seconds: 15));
       await ctl.setVolume(0);
       await ctl.play();
-      if (!mounted) return ctl.dispose();
+      if (!mounted) {
+        await ctl.dispose();
+        return;
+      }
       setState(() {
         v = ctl;
         busy = false;
