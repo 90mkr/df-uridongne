@@ -108,7 +108,7 @@ class _BoardPageState extends State<BoardPage> {
   @override
   Widget build(BuildContext context) {
     final l = (all ?? const <Post>[]).where((p) => cat.isEmpty || (p.cat == cat && (cat != 'dong' || p.dong == dong))).toList();
-    final scopes = [if (!widget.c.isHome) (0, '우리 단지'), if (hasTownBoard(widget.c)) (1, '우리 동네'), (2, '전국톡'), (3, '재미코너')];
+    final scopes = [if (!widget.c.isHome) (0, '우리 단지'), if (hasTownBoard(widget.c)) (1, '우리 동네'), (2, '전국톡'), (3, '니즈콕 소식')]; // 12-11 대표님: 재미코너 탭 자리를 니즈콕 소식으로 (재미코너는 위 오른쪽 단추)
     final band = switch (scope) {
       0 => ('${widget.c.name} 주민', '에게만 보이는 공간이에요'),
       1 => ('$townName 이웃', '과 함께 보는 공간이에요'),
@@ -122,6 +122,11 @@ class _BoardPageState extends State<BoardPage> {
         elevation: 0,
         titleSpacing: Navigator.of(context).canPop() ? 0 : kPad, // 하단바 칸일 때 왼쪽에 붙지 않게 (대표님 11-28)
         actions: [
+          IconButton(
+            tooltip: '재미코너',
+            icon: const Icon(Icons.casino_outlined, size: 25, color: kSub),
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _FunPage(c: widget.c))),
+          ),
           IconButton(tooltip: '내 프로필 그림', icon: const _MyAvatar(size: 28), onPressed: () => pickAvatar(context)),
           IconButton(
             tooltip: '알림 설정',
@@ -135,7 +140,7 @@ class _BoardPageState extends State<BoardPage> {
         ]), style: TextStyle(fontSize: 17, letterSpacing: -0.4)),
       ),
       floatingActionButton: scope == 3
-          ? null
+          ? (isAdmin ? const NewsWriteFab() : null)
           : FloatingActionButton(
         onPressed: _write,
         backgroundColor: kBlue,
@@ -149,7 +154,12 @@ class _BoardPageState extends State<BoardPage> {
         // 12-09 대표님: 글자+밑줄 말고 테두리 있는 상자 탭으로
         Padding(
           padding: const EdgeInsets.fromLTRB(kPad, 8, kPad, 0),
-          child: BoxTabs(
+          child: ValueListenableBuilder<int>(
+            valueListenable: newsTick,
+            builder: (_, __, ___) => FutureBuilder<bool>(
+              future: newsList().then(newsUnseen),
+              builder: (_, u) => BoxTabs(
+            badges: {if (u.data == true && scope != 3) scopes.indexWhere((x) => x.$1 == 3)},
             labels: [for (final (_, label) in scopes) label],
             on: scopes.indexWhere((x) => x.$1 == scope).clamp(0, scopes.length - 1).toInt(),
             height: 42,
@@ -167,8 +177,10 @@ class _BoardPageState extends State<BoardPage> {
               if (v != 3) _load();
             },
           ),
+            ),
+          ),
         ),
-        if (scope == 3) Expanded(child: FunCorner(c: widget.c)),
+        if (scope == 3) const Expanded(child: NewsTab()),
         if (scope != 3)
         Container(
           color: Colors.white, // 고른 탭(흰 바탕)과 이어지게 (12-09 상자 탭)
@@ -178,8 +190,7 @@ class _BoardPageState extends State<BoardPage> {
             TextSpan(text: band.$2),
           ]), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: kSub)),
         ),
-        // 12-10 대표님: 니즈콕 소식(업데이트 공지)은 게시판과 섞지 않고 위에 한 줄로만
-        if (scope != 3) const Padding(padding: EdgeInsets.fromLTRB(kPad, 8, kPad, 0), child: NewsLine(slim: true)),
+        // 12-11 대표님: 니즈콕 소식은 탭으로 옮겨서 목록 위 한 줄은 뺌
         // 분류 칸 (옆으로 밀기) — 12-02 대표님: 둥글기는 메인 위젯처럼 아주 작게(5)
         if (scope != 3)
         SizedBox(
@@ -1010,5 +1021,26 @@ class _RingBellState extends State<_RingBell> with SingleTickerProviderStateMixi
           return Transform.rotate(angle: ang, alignment: const Alignment(0, -0.85), child: child);
         },
         child: Image.asset('assets/art/tip_bell.png', width: widget.size, height: widget.size, filterQuality: FilterQuality.medium),
+      );
+}
+
+// 재미코너 (12-11 대표님: 탭 자리를 니즈콕 소식에 내주고 위 오른쪽 단추로)
+class _FunPage extends StatelessWidget {
+  final Complex c;
+  const _FunPage({required this.c});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: kBg,
+        appBar: AppBar(
+          backgroundColor: kBg,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          titleSpacing: 0,
+          title: const Text.rich(TextSpan(children: [
+            TextSpan(text: '재미', style: TextStyle(fontWeight: FontWeight.w800)),
+            TextSpan(text: '코너', style: TextStyle(fontWeight: FontWeight.w300)),
+          ]), style: TextStyle(fontSize: 17, letterSpacing: -0.4)),
+        ),
+        body: FunCorner(c: c),
       );
 }

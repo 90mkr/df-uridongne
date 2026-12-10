@@ -1,8 +1,12 @@
 // 니즈콕 소식 (12-10 대표님): 업데이트·새 기능 공지를 게시판과 섞지 않고 따로 모아 둔다.
 // 관리자만 쓰고, 이용자는 홈 아래 한 줄 · 동네 이야기 위 한 줄 · 내 정보에서 본다.
 // 저장은 dn_posts 의 별도 칸(cid 「nk_news」, 분류 news) — 규칙을 새로 게시하지 않아도 바로 쓸 수 있게.
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:cloud_firestore/cloud_firestore.dart' as fs;
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../core/data.dart';
 import '../../core/fb.dart';
@@ -235,7 +239,7 @@ class _NewsPageState extends State<NewsPage> {
       floatingActionButton: isAdmin
           ? FloatingActionButton.extended(
               onPressed: () async {
-                final ok = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => const _NewsWritePage()));
+                final ok = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => const NewsWritePage()));
                 if (ok == true) _load();
               },
               backgroundColor: kBlue,
@@ -301,16 +305,30 @@ class _NewsPageState extends State<NewsPage> {
 }
 
 // ---------------- 소식 쓰기 (관리자만) ----------------
-class _NewsWritePage extends StatefulWidget {
-  const _NewsWritePage();
+class NewsWritePage extends StatefulWidget {
+  const NewsWritePage();
   @override
-  State<_NewsWritePage> createState() => _NewsWritePageState();
+  State<NewsWritePage> createState() => NewsWritePageState();
 }
 
-class _NewsWritePageState extends State<_NewsWritePage> {
+class NewsWritePageState extends State<NewsWritePage> {
   final t = TextEditingController();
   final b = TextEditingController();
   bool busy = false;
+  Uint8List? photo; // 소식 웹진 목록 왼쪽 사진 (12-11 대표님)
+
+  Future<void> _pick() async {
+    try {
+      final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1200, maxHeight: 1200, imageQuality: 80);
+      if (x == null) return;
+      final bytes = await x.readAsBytes();
+      if (bytes.length > 300 * 1024) {
+        _say('사진이 너무 커요. 조금 작은 사진을 골라 주세요');
+        return;
+      }
+      setState(() => photo = bytes);
+    } catch (_) {}
+  }
 
   Future<void> _send() async {
     final title = t.text.trim(), body = b.text.trim();
@@ -339,7 +357,7 @@ class _NewsWritePageState extends State<_NewsWritePage> {
         'at': fs.FieldValue.serverTimestamp(),
         'n': 0,
         'done': false,
-        'ph': <String>[],
+        'ph': [if (photo != null) base64Encode(photo!)],
         'th': <String>[],
         'av': -1,
         'dong': '',
@@ -398,7 +416,265 @@ class _NewsWritePageState extends State<_NewsWritePage> {
           const SizedBox(height: 6),
           TextField(controller: b, maxLength: 1000, minLines: 10, maxLines: 20, decoration: _deco('무엇이 새로 생기고, 무엇을 고쳤는지 적어 주세요')),
           const SizedBox(height: 6),
-          const Text('「니즈콕」 이름으로 올라가요. 모든 이용자가 홈·동네 이야기·내 정보에서 봐요.', style: TextStyle(fontSize: 12, color: kSub)),
+          Row(children: [
+            InkWell(
+              onTap: _pick,
+              borderRadius: BorderRadius.circular(4),
+              child: Container(
+                width: 92,
+                height: 92,
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(4), border: Border.all(color: kCardLine)),
+                clipBehavior: Clip.antiAlias,
+                child: photo != null
+                    ? Image.memory(photo!, fit: BoxFit.cover)
+                    : const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        Icon(Icons.add_photo_alternate_outlined, size: 26, color: kMute),
+                        SizedBox(height: 4),
+                        Text('사진 넣기', style: TextStyle(fontSize: 11.5, color: kSub)),
+                      ]),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('목록 왼쪽에 보일 사진 (한 장)', style: TextStyle(fontSize: 12.5, color: kInk, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 3),
+                const Text('없으면 니즈콕 그림이 들어가요.', style: TextStyle(fontSize: 12, color: kSub)),
+                if (photo != null)
+                  TextButton(
+                    style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 30), foregroundColor: kSub),
+                    onPressed: () => setState(() => photo = null),
+                    child: const Text('사진 빼기', style: TextStyle(fontSize: 12)),
+                  ),
+              ]),
+            ),
+          ]),
+          const SizedBox(height: 12),
+          const Text('「니즈콕」 이름으로 올라가요. 모든 이용자가 홈·동네 이야기 「니즈콕 소식」 탭·내 정보에서 봐요.', style: TextStyle(fontSize: 12, color: kSub)),
         ]),
       );
+}
+
+// ---------------- 동네 이야기 「니즈콕 소식」 탭 (12-11 대표님) ----------------
+// 웹진처럼 왼쪽 사진 + 제목·내용 네 줄 → 「더보기」 누르면 같은 탭 안에서 자세히 (위 탭은 그대로 남음)
+class NewsWriteFab extends StatelessWidget {
+  const NewsWriteFab({super.key});
+  @override
+  Widget build(BuildContext context) => FloatingActionButton.extended(
+        onPressed: () async {
+          final ok = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => const NewsWritePage()));
+          if (ok == true) newsTick.value++;
+        },
+        backgroundColor: kBlue,
+        foregroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(kRadius)),
+        icon: const Icon(Icons.edit_rounded, size: 20),
+        label: const Text('소식 쓰기', style: TextStyle(fontWeight: FontWeight.w700)),
+      );
+}
+
+class NewsTab extends StatefulWidget {
+  const NewsTab({super.key});
+  @override
+  State<NewsTab> createState() => _NewsTabState();
+}
+
+class _NewsTabState extends State<NewsTab> {
+  List<Post>? l;
+  int seen = 0;
+  Post? open; // 자세히 보는 글
+  final counted = <String>{};
+  final sc = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    newsTick.addListener(_load);
+    _load();
+  }
+
+  @override
+  void dispose() {
+    newsTick.removeListener(_load);
+    sc.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final s = int.tryParse(await prefGet('news.seen') ?? '') ?? 0;
+    final v = await newsList(fresh: true);
+    if (!mounted) return;
+    setState(() {
+      l = v;
+      if (seen == 0) seen = s; // 처음 들어올 때 기준으로 새 글 표시 유지
+      if (open != null) open = v.where((p) => p.id == open!.id).firstOrNull;
+    });
+    if (v.isNotEmpty && (int.tryParse(await prefGet('news.seen') ?? '') ?? 0) < v.first.at.millisecondsSinceEpoch) {
+      await prefSet('news.seen', '${v.first.at.millisecondsSinceEpoch}');
+      newsTick.value++;
+    }
+  }
+
+  void _show(Post? p) {
+    setState(() => open = p);
+    if (sc.hasClients) sc.jumpTo(0);
+    if (p != null && counted.add(p.id)) countView(p);
+  }
+
+  String _date(DateTime t) => '${t.year}.${t.month.toString().padLeft(2, '0')}.${t.day.toString().padLeft(2, '0')}';
+
+  Widget _thumb(Post p, double w, double h) {
+    final has = p.photos.isNotEmpty || p.thumbs.isNotEmpty;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(4),
+      child: SizedBox(
+        width: w,
+        height: h,
+        child: has
+            ? Image.memory(p.thumbs.isNotEmpty ? base64Decode(p.thumbs.first) : p.photo(0), fit: BoxFit.cover, gaplessPlayback: true)
+            : Container(
+                color: const Color(0xFFEAF4EE),
+                alignment: Alignment.center,
+                child: Image.asset('assets/art/av_needzkok.png', width: w * 0.42, height: w * 0.42),
+              ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (l == null) return Container(color: Colors.white, alignment: Alignment.center, child: const CircularProgressIndicator(color: kBlue, strokeWidth: 2));
+    return Container(
+      color: Colors.white, // 고른 탭(흰 바탕)과 이어지게
+      child: RefreshIndicator(
+        onRefresh: _load,
+        child: ListView(
+          controller: sc,
+          padding: const EdgeInsets.fromLTRB(0, 0, 0, 96),
+          children: open != null ? _detail(open!) : _list(),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _list() => [
+        const Padding(
+          padding: EdgeInsets.fromLTRB(kPad, 12, kPad, 6),
+          child: Text.rich(TextSpan(children: [
+            TextSpan(text: '니즈콕', style: TextStyle(color: kBlue, fontWeight: FontWeight.w700)),
+            TextSpan(text: '의 새 기능과 고친 점을 알려 드려요'),
+          ]), style: TextStyle(fontSize: 12.5, color: kSub)),
+        ),
+        if (l!.isEmpty)
+          const Padding(padding: EdgeInsets.only(top: 80), child: Center(child: Text('아직 올라온 소식이 없어요.', style: TextStyle(fontSize: 13.5, color: kMute)))),
+        for (var i = 0; i < l!.length; i++) ...[
+          if (i > 0) const Divider(height: 1, indent: kPad, endIndent: kPad, color: Color(0xFFEFF1F4)),
+          _row(l![i]),
+        ],
+      ];
+
+  // 웹진 한 줄: 왼쪽 사진 · 오른쪽 제목 + 내용 네 줄 + 날짜·조회 · 더보기
+  Widget _row(Post p) {
+    final isNew = p.at.millisecondsSinceEpoch > seen;
+    return InkWell(
+      onTap: () => _show(p),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(kPad, 14, kPad, 14),
+        child: SizedBox(
+          height: 120,
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            _thumb(p, 104, 120),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Flexible(
+                    child: Text(p.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, letterSpacing: -0.4, height: 1.3, color: kInk)),
+                  ),
+                  if (isNew) const _NewDot(),
+                ]),
+                const SizedBox(height: 4),
+                Expanded(
+                  child: Text(p.body, maxLines: 4, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, height: 1.45, color: kSub)),
+                ),
+                const SizedBox(height: 4),
+                Row(children: [
+                  Text('${_date(p.at)} · 조회 ${p.views}', style: const TextStyle(fontSize: 11, color: kMute)),
+                  const Spacer(),
+                  const Text('더보기 ›', style: TextStyle(fontSize: 12, color: kBlue, fontWeight: FontWeight.w700)),
+                ]),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _detail(Post p) {
+    final n = p.photos.isNotEmpty ? p.photos.length : p.thumbs.length;
+    return [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(kPad - 8, 6, kPad, 0),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            style: TextButton.styleFrom(foregroundColor: kSub, padding: const EdgeInsets.symmetric(horizontal: 8)),
+            onPressed: () => _show(null),
+            icon: const Icon(Icons.chevron_left_rounded, size: 20),
+            label: const Text('소식 목록', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+          ),
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(kPad, 2, kPad, 0),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(p.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: -0.5, height: 1.35, color: kInk)),
+          const SizedBox(height: 8),
+          Row(children: [
+            ClipRRect(borderRadius: BorderRadius.circular(4), child: Image.asset('assets/art/av_needzkok.png', width: 20, height: 20)),
+            const SizedBox(width: 6),
+            const Text('니즈콕', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk)),
+            const SizedBox(width: 8),
+            Text('${_date(p.at)} · 조회 ${p.views + 1}', style: const TextStyle(fontSize: 12, color: kMute)),
+          ]),
+          const SizedBox(height: 14),
+          const Divider(height: 1, color: Color(0xFFEFF1F4)),
+          const SizedBox(height: 16),
+          for (var i = 0; i < n; i++) ...[
+            ClipRRect(borderRadius: BorderRadius.circular(4), child: Image.memory(p.photo(i), width: double.infinity, fit: BoxFit.fitWidth, gaplessPlayback: true)),
+            const SizedBox(height: 14),
+          ],
+          Text(p.body, style: const TextStyle(fontSize: 14, height: 1.65, color: kInk)),
+          const SizedBox(height: 22),
+          Row(children: [
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: kInk,
+                side: const BorderSide(color: kCardLine),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+              ),
+              onPressed: () async {
+                await Navigator.push(context, MaterialPageRoute(builder: (_) => PostReadPage(p: p)));
+                _load();
+              },
+              child: Text(p.comments > 0 ? '공감·댓글 ${p.comments}' : '공감·댓글 남기기', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+            ),
+            const SizedBox(width: 10),
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: kSub,
+                side: const BorderSide(color: kCardLine),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+              ),
+              onPressed: () => _show(null),
+              child: const Text('목록', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+            ),
+          ]),
+        ]),
+      ),
+    ];
+  }
 }

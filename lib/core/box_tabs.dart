@@ -10,7 +10,8 @@ class BoxTabs extends StatelessWidget {
   final int on;
   final ValueChanged<int> onTap;
   final double height, fontSize;
-  const BoxTabs({super.key, required this.labels, required this.on, required this.onTap, this.height = 42, this.fontSize = 14});
+  final Set<int> badges; // 「N」 표시할 칸 (새 글 있을 때, 12-11 니즈콕 소식 탭)
+  const BoxTabs({super.key, required this.labels, required this.on, required this.onTap, this.height = 42, this.fontSize = 14, this.badges = const {}});
 
   static const _off = Color(0xFFF3F5F4);
   static const _line = BorderSide(color: Color(0xFFDDE2DF));
@@ -37,16 +38,27 @@ class BoxTabs extends StatelessWidget {
                   ),
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text(
-                      t,
-                      maxLines: 1,
-                      style: TextStyle(
-                        fontSize: fontSize,
-                        letterSpacing: -0.4,
-                        fontWeight: i == on ? FontWeight.w800 : FontWeight.w500,
-                        color: i == on ? kBlue : kSub,
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Text(
+                        t,
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: fontSize,
+                          letterSpacing: -0.4,
+                          fontWeight: i == on ? FontWeight.w800 : FontWeight.w500,
+                          color: i == on ? kBlue : kSub,
+                        ),
                       ),
-                    ),
+                      if (badges.contains(i))
+                        Container(
+                          margin: const EdgeInsets.only(left: 4),
+                          width: 15,
+                          height: 15,
+                          alignment: Alignment.center,
+                          decoration: const BoxDecoration(color: Color(0xFFFF5A4E), shape: BoxShape.circle),
+                          child: const Text('N', style: TextStyle(fontSize: 9, color: Colors.white, fontWeight: FontWeight.w900, height: 1)),
+                        ),
+                    ]),
                   ),
                 ),
               ),
