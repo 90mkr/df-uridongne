@@ -744,11 +744,24 @@ def build_toilets(regions, bld):
         fix = {}
     if fix:
         nfix = 0
+        def fix_yx(v):
+            # [위도, 경도, 동네말] 또는 {"q": 카카오에서 찾을 이름, "in": 동네말}
+            if isinstance(v, list):
+                return (v[0], v[1]), (v[2] if v[2:] else "")
+            if isinstance(v, dict) and KKEY:
+                for d in _kakao("keyword.json", {"query": v["q"], "size": 3}):
+                    if v.get("in", "") in (d.get("address_name") or ""):
+                        return (float(d["y"]), float(d["x"])), v.get("in", "")
+            return None, ""
+
         for i, it in enumerate(lst):
-            yx = fix.get((it.get("RSTRM_NM") or "").strip())
+            v = fix.get((it.get("RSTRM_NM") or "").strip())
+            if not v:
+                continue
+            yx, where = fix_yx(v)
             addr = (it.get("LCTN_ROAD_NM_ADDR") or "") + (it.get("LCTN_LOTNO_ADDR") or "")
-            if yx and (not yx[2:] or yx[2] in addr):
-                found[i] = (yx[0], yx[1])
+            if yx and where in addr:
+                found[i] = yx
                 nfix += 1
         print(f"  직접 고정한 화장실 자리 {nfix}곳")
 
@@ -782,6 +795,20 @@ def build_toilets(regions, bld):
             "o": (it.get("MNG_INST_NM") or "").strip(), "t": (it.get("TELNO") or "").strip(),
             "y": round(yx[0], 6), "x": round(yx[1], 6),
         })
+    # 12-10 대표님: 나라 자료에 아예 없는 화장실(인천경제청이 관리하는 송도 공원 등)은 직접 더함 (toilet_fix.json 「_더하기」)
+    for e in (fix.get("_더하기") or []) if fix else []:
+        yx, _ = fix_yx(e.get("at") or {"q": e["q"], "in": e.get("in", "")})
+        if not yx:
+            print("  !! 더할 화장실 자리 못 찾음:", e.get("n"))
+            continue
+        near = [r for r in regions if r["bbox"][0] <= yx[1] <= r["bbox"][2] and r["bbox"][1] <= yx[0] <= r["bbox"][3]]
+        if not near:
+            continue
+        rid = min(near, key=lambda r: (r["lat"] - yx[0]) ** 2 + (r["lng"] - yx[1]) ** 2)["id"]
+        out[rid].append({"id": "fix:" + e["n"], "n": e["n"], "k": "공중화장실", "a": e.get("a", ""), "h": e.get("h", ""), "hd": "",
+                         "m": 0, "f": 0, "d": False, "b": False, "e": False, "c": False, "o": e.get("o", ""), "t": "",
+                         "y": round(yx[0], 6), "x": round(yx[1], 6)})
+        print("  더한 화장실:", e["n"], yx)
     print(f"  화장실 위치 찾음 {sum(len(v) for v in out.values()):,}곳 (못 찾음 {miss:,})")
     return out
 
