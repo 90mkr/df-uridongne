@@ -30,6 +30,8 @@ class Post {
   final int comments, views, av; // 조회수 · 프로필 그림 번호(-1 = 정하지 않음)
   final Map<String, int> reacts; // 공감 (감정별 수)
   final String dong; // 우리 동 게시판: 몇 동
+  final String area; // 동네 id (관리자 화면에서 지역 이름 찾기)
+  final String cn; // 12-10 쓴 사람의 단지 이름 (관리자 「전체 글 보기」용, 옛 글은 빈칸)
   final bool done; // 나눔 완료
   int get reactTotal => reacts.values.fold(0, (a, b) => a + b);
   bool get isNew => DateTime.now().difference(at).inHours < 24;
@@ -49,12 +51,14 @@ class Post {
     this.av = -1,
     this.reacts = const {},
     this.dong = '',
+    this.cn = '',
+    this.area = '',
     this.done = false,
   });
 
   Post copy({bool? done, int? views, Map<String, int>? reacts, int? comments}) => Post(
       id: id, cid: cid, cat: cat, title: title, body: body, uid: uid, name: name, at: at, photos: photos, thumbs: thumbs,
-      comments: comments ?? this.comments, views: views ?? this.views, av: av, reacts: reacts ?? this.reacts, dong: dong, done: done ?? this.done);
+      comments: comments ?? this.comments, views: views ?? this.views, av: av, reacts: reacts ?? this.reacts, dong: dong, cn: cn, area: area, done: done ?? this.done);
 
   bool get mine => me?.uid == uid;
   Uint8List photo(int i) => base64Decode(photos.length > i ? photos[i] : thumbs[i]);
@@ -75,6 +79,8 @@ class Post {
         av: (d['av'] as num?)?.toInt() ?? -1,
         reacts: {for (final e in ((d['r'] as Map?) ?? const {}).entries) '${e.key}': (e.value as num?)?.toInt() ?? 0},
         dong: '${d['dong'] ?? ''}',
+        cn: '${d['cn'] ?? ''}',
+        area: '${d['area'] ?? ''}',
         done: d['done'] == true,
       );
 }
@@ -164,6 +170,7 @@ Future<String?> writePost({required Complex c, bool town = false, bool nation = 
       'av': await myAvatar(),
       'dong': dong,
       'v': 0,
+      'cn': c.name.length > 40 ? c.name.substring(0, 40) : c.name,
     };
     // 새 칸(프로필 그림·동·조회수) 규칙이 아직 게시 전이면 옛 모양으로 한 번 더 (12-02)
     fs.DocumentReference<Map<String, dynamic>> ref;
@@ -171,7 +178,7 @@ Future<String?> writePost({required Complex c, bool town = false, bool nation = 
       ref = await db.collection('dn_posts').add(doc);
     } catch (_) {
       if (cat == 'promo' || cat == 'dong') rethrow;
-      ref = await db.collection('dn_posts').add(doc..remove('av')..remove('dong')..remove('v'));
+      ref = await db.collection('dn_posts').add(doc..remove('av')..remove('dong')..remove('v')..remove('cn'));
     }
     pingNotify(ref.path); // 바로 알림 (11-28)
     boardTick.value++;
@@ -301,5 +308,17 @@ Future<bool> reportPost(Post p, String why) async {
     return true;
   } catch (_) {
     return false;
+  }
+}
+
+// 12-10 관리자 「전체 글 보기」: 전국 모든 단지·동네·전국톡 글 최신순 (니즈콕 소식 제외)
+Future<List<Post>> allPostsForAdmin() async {
+  if (!await fbReady()) return const [];
+  try {
+    final q = await db.collection('dn_posts').orderBy('at', descending: true).limit(200).get();
+    return [for (final d in q.docs) Post.of(d.id, d.data())].where((p) => p.cid != 'nk_news').toList();
+  } catch (e) {
+    debugPrint('전체 글 읽기 실패: $e');
+    return const [];
   }
 }

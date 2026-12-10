@@ -56,6 +56,10 @@
   .err{color:#C0392B;font-size:12.5px;margin-top:10px;min-height:16px}
   .note{color:var(--mute);font-size:11.5px;margin-top:14px;line-height:1.4}
   .out{background:none;border:0;color:var(--mute);font:inherit;font-size:12px;cursor:pointer;margin-left:10px}
+  #posts td{white-space:normal;vertical-align:top}
+  #posts td.ti{font-weight:600;cursor:pointer}
+  #posts tr.body td{background:#F7F9FA;color:var(--sub);font-size:12.5px;line-height:1.5;white-space:pre-wrap}
+  @media(max-width:720px){#posts th:nth-child(5),#posts td:nth-child(5),#posts th:nth-child(3),#posts td:nth-child(3){display:none}}
   .sec{margin-top:26px}
   .sec>h3{font-size:16px;font-weight:800;letter-spacing:-.03em;margin-bottom:4px}
   .sec>p.d{font-size:12px;color:var(--sub);margin-bottom:10px}
@@ -185,13 +189,22 @@
     </div>
   </section>
 
+  <section class="sec">
+    <h3>전체 글 (전국)</h3>
+    <p class="d">모든 단지·동네·전국톡에 올라온 글 최신 100개입니다 (니즈콕 소식 제외). 줄을 누르면 본문이 펼쳐집니다.</p>
+    <div class="box">
+      <table class="tbl"><thead><tr><th>시각</th><th>어디</th><th>게시판</th><th>제목</th><th>글쓴이</th><th class="c">댓글</th></tr></thead><tbody id="posts"></tbody></table>
+      <div class="empty" id="postsEmpty" hidden>글이 없습니다</div>
+    </div>
+  </section>
+
   <p class="note">· 이 기록은 집계 기능이 들어간 업데이트 이후 설치부터 잡힙니다.<br>· 업데이트로 넘어온 기존 사용자는 새 설치 숫자에서 뺍니다.</p>
 </div>
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, collection, query, where, onSnapshot, getCountFromServer, getDocs, Timestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getFirestore, collection, query, where, onSnapshot, getCountFromServer, getDocs, Timestamp, orderBy, limit } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const app = initializeApp({
   apiKey: 'AIzaSyCtAYeMr_86li7WmmkXUL6Nx0ae8xmG5ME',
@@ -205,7 +218,7 @@ const SRC = { 'google-ads': '구글 광고', youtube: '유튜브', instagram: '�
 const FN = { alarm:'알람', anniv:'기념일', baby:'육아', benefit:'지원금·혜택', board:'동네 이야기', bus:'단지 앞 버스', charger:'충전소', culture:'우리동네 문화', deals:'최근 거래', events:'주변 행사', fun:'재미', gas:'주유소', lotto:'복권', medical:'의료·안전', parking:'주차', pet:'반려동물', pharmacy:'문 연 약국', phonebook:'전화번호부', postcode:'택배·우편', roulette:'오늘 뭐 먹지', schedule:'일정', school:'학교 생활', subway:'지하철', toilet:'공중화장실', traffic:'실시간 교통', trash:'쓰레기·분리수거', weather:'날씨' };
 const pad = (n) => String(n).padStart(2, '0');
 const dayKey = (d) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
-let moreT = setInterval(() => { if (auth.currentUser) more(); }, 120000);
+let moreT = setInterval(() => { if (auth.currentUser) { more(); posts(); } }, 120000);
 let unsub = [], lastToday = null, seen = new Set(), firstLoad = true;
 
 function setNum(el, v) {
@@ -316,13 +329,40 @@ async function more() {
   } catch (e) { $('psum').textContent = '글 기록을 불러오지 못했습니다'; console.warn('게시판', e); }
 }
 
+// ---------- 12-10 전체 글 (전국) ----------
+const CAT = { free: '자유', news: '소식', share: '나눔', rec: '추천', promo: '홍보', dong: '우리 동', lost: '분실' };
+let AREA = null;
+const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+async function areas() {
+  if (AREA) return AREA;
+  AREA = {};
+  try { const j = await (await fetch('/data/regions.json')).json(); (j.sido || []).forEach((s) => (s.areas || []).forEach((a) => { AREA[a.id] = `${s.name} ${a.name}`; })); } catch (_) {}
+  return AREA;
+}
+async function posts() {
+  try {
+    const A = await areas();
+    const ps = await getDocs(query(collection(db, 'dn_posts'), orderBy('at', 'desc'), limit(110)));
+    const rows = ps.docs.map((d) => ({ id: d.id, ...d.data() })).filter((r) => r.cid !== 'nk_news' && r.at).slice(0, 100);
+    $('postsEmpty').hidden = rows.length > 0;
+    $('posts').innerHTML = rows.map((r) => {
+      const t = r.at.toDate(), aid = (r.cid || '').startsWith('a_') ? r.cid.slice(2) : r.area;
+      const reg = A[aid] || '';
+      const where = r.cid === 'all' ? '전국톡' : (r.cid || '').startsWith('a_') ? `${reg || '우리 동네'} · 동네` : [reg, r.cn || '단지'].filter(Boolean).join(' · ');
+      const name = r.name === '디자인필' ? '니즈콕' : (r.name || '이웃');
+      return `<tr><td class="t">${t.getMonth() + 1}.${t.getDate()} ${pad(t.getHours())}:${pad(t.getMinutes())}</td><td>${esc(where)}</td><td>${esc(CAT[r.cat] || r.cat)}</td><td class="ti" data-id="${r.id}">${esc(r.t)}${(r.ph || []).length ? ' 📷' : ''}</td><td>${esc(name)}</td><td class="c">${r.n || 0}</td></tr><tr class="body" id="b_${r.id}" hidden><td colspan="6">${esc(r.b) || '(내용 없음)'}</td></tr>`;
+    }).join('');
+  } catch (e) { $('postsEmpty').hidden = false; $('postsEmpty').textContent = '글을 불러오지 못했습니다'; console.warn('전체 글', e); }
+}
+document.addEventListener('click', (e) => { const td = e.target.closest('#posts td.ti'); if (!td) return; const b = $('b_' + td.dataset.id); if (b) b.hidden = !b.hidden; });
+
 setInterval(() => { tick(); if (lastToday && dayKey(new Date()) !== lastToday && auth.currentUser) start(); }, 1000);
 tick();
 
 onAuthStateChanged(auth, (u) => {
   const ok = !!u;
   $('login').hidden = ok; $('app').hidden = !ok;
-  if (ok) { start(); more(); } else { unsub.forEach((f) => f()); unsub = []; }
+  if (ok) { start(); more(); posts(); } else { unsub.forEach((f) => f()); unsub = []; }
 });
 const fail = (e) => { $('err').textContent = e?.code === 'auth/unauthorized-domain' ? '이 주소가 로그인 허용 목록에 없습니다. (' + e.code + ')' : '로그인하지 못했습니다. 관리자 계정인지 확인해 주세요. (' + (e?.code || '') + ')'; };
 getRedirectResult(auth).catch(fail);
