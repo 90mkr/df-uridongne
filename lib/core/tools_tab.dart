@@ -27,7 +27,7 @@ const _inTheme = {'events'};
 // 묶음 순서 = 자주·급하게 찾는 순, 묶음 안 순서도 자주 쓰는 순. 한 묶음은 4~6칸 (휴대폰 4칸 기준 1~2줄)
 const _groups = <(String, String, List<String>)>[
   ('교통', '정보', ['bus', 'subway', 'traffic']),
-  ('의료', '안전', ['medical', 'pharmacy', 'toilet']), // 급할 때
+  ('의료', '안전', ['medical', 'toilet']), // 급할 때 — 약국은 「의료·안전」 안 약국 탭으로 (12-10 대표님: 중복)
   ('날씨', '일정', ['weather', 'schedule', 'anniv', 'alarm']), // 매일
   ('동네', '생활', ['phonebook', 'trash', 'postcode', 'benefit', 'deals', 'board']),
   ('자동차', '생활', ['gas', 'charger', 'parking', 'mycar']),
@@ -43,7 +43,9 @@ class ToolsTab extends StatelessWidget {
   Widget build(BuildContext context) {
     // 12-07 대표님: 가나다순 (보이는 이름 기준) — 예전 「화장실 맨 앞」은 이 순서로 바뀜
     String label(f) => _short[f.id] ?? f.name;
-    final list = [...features.where((f) => !_inTheme.contains(f.id))];
+    // 12-10: 다른 칸 안에 들어간 기능은 도구 목록에서 뺌 (약국 → 의료·안전 약국 탭). 홈 카드·바로가기는 그대로
+    const inside = {'pharmacy'};
+    final list = [...features.where((f) => !_inTheme.contains(f.id) && !inside.contains(f.id))];
     // 묶음 (12-09 대표님) — 묶음에 없는 새 기능은 맨 아래 「그 밖의 도구」에 가나다순
     final groups = <(String, String, List<Feature>)>[];
     final used = <String>{};
