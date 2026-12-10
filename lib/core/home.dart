@@ -699,7 +699,8 @@ class _TodayHeroState extends State<TodayHero> {
             Flexible(child: Text(b.kicker, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: kBlue, fontWeight: FontWeight.w700))),
             const SizedBox(width: 60), // 오른쪽 위 점 자리
           ]),
-          if (widget.bare) const SizedBox(height: 12) else const Spacer(),
+          // 12-11 대표님: 날씨 띠 아래(tight) 알림판 — 윗줄(오늘 급식·학교)과 큰 글 사이를 지금의 약 2/3로 줄임
+          if (widget.tight) const SizedBox(height: 10) else if (widget.bare) const SizedBox(height: 12) else const Spacer(),
           Text.rich(
             TextSpan(children: [
               TextSpan(text: b.bold),
@@ -760,7 +761,8 @@ class _TodayHeroState extends State<TodayHero> {
       );
     }
     return Container(
-      height: widget.tight ? 98 : bare ? 130 : 168, // 12-05 대표님: 아래 카드와 간격이 두 배 → 줄임 / 바탕형(bare)은 아래 글과 상자가 붙어 10 늘림 (12-05 저녁)
+      height: widget.tight ? 108 : bare ? 130 : 168, // 12-11 대표님: tight — 아래 칼로리 줄과 버스 카드 사이를 띄우려고 98→108 (위 간격은 줄임)
+      // 12-05 대표님: 아래 카드와 간격이 두 배 → 줄임 / 바탕형(bare)은 아래 글과 상자가 붙어 10 늘림 (12-05 저녁)
       decoration: bare
           ? null
           : BoxDecoration(
