@@ -143,7 +143,7 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
   final Map<String, double> _curM = {}, _tgtM = {};
   final Map<String, int> _ordOf = {};
   Timer? _tick;
-  static const _creep = 5.0; // m/s
+  static const _creep = 7.0; // m/s (12-11: 5 는 화면에서 거의 멈춘 듯 보여 시속 25km 쯤으로)
 
   static double _dist(LatLng a, LatLng b) {
     final k = 111320.0, c = math.cos(a.latitude * math.pi / 180);
