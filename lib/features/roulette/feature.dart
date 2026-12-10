@@ -15,6 +15,7 @@ import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../phonebook/data.dart' as pb;
 import 'wheel.dart';
+import '../../core/back_nav.dart';
 
 class RouletteFeature extends Feature {
   @override
@@ -38,7 +39,7 @@ class RouletteFeature extends Feature {
   @override
   Widget page(BuildContext context, Complex c) => Scaffold(
         backgroundColor: kBg,
-        appBar: AppBar(backgroundColor: kBg, elevation: 0, title: const Text('오늘 뭐 먹지?')),
+        appBar: AppBar(backgroundColor: kBg, elevation: 0, automaticallyImplyLeading: false, titleSpacing: 0, title: PillHead('오늘 뭐 먹지?'),),
         body: SafeArea(child: _Sheet(c: c, inPage: true)),
       );
 }

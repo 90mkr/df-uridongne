@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'icons.dart';
 import 'theme.dart';
+import 'back_nav.dart';
 
 Future<void> openUrl(String url, {bool inApp = false}) async {
   try {
@@ -196,11 +197,8 @@ class DetailPage extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: white ? Colors.white : kBg,
         appBar: AppBar(
-          titleSpacing: 0,
-          title: Row(children: [
-            if (icon != null) ...[LineIcon(icon!, size: 24), const SizedBox(width: 8)],
-            Flexible(child: Text(title, overflow: TextOverflow.ellipsis)),
-          ]),
+          
+          automaticallyImplyLeading: false, titleSpacing: 0, title: PillHead(title),
           actions: [...actions, const SizedBox(width: 6)],
           bottom: PreferredSize(preferredSize: const Size.fromHeight(1), child: Container(height: 1, color: kLine)),
         ),

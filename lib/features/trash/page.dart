@@ -12,6 +12,7 @@ import 'art.dart';
 import 'guide.dart';
 import 'trash_icons.dart';
 import '../../core/remote.dart';
+import '../../core/back_nav.dart';
 
 const _week = '월화수목금토일';
 
@@ -159,10 +160,7 @@ class _TrashPageState extends State<TrashPage> {
           left: 4,
           top: top + 14,
           child: Row(children: [
-            IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 21, color: kInk)),
-            Image.asset('assets/icons/recycle.png', width: 38, height: 38),
-            const SizedBox(width: 8),
-            Text('쓰레기·분리수거', style: TextStyle(fontSize: w < 380 ? 19 : 21, fontWeight: FontWeight.w800, letterSpacing: -0.7, color: kInk)),
+            const PillHead('쓰레기·분리수거', inset: 4),
           ]),
         ),
       ]),

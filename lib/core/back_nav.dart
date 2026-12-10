@@ -13,6 +13,7 @@ class BackNavObserver extends NavigatorObserver {
   final depth = ValueNotifier<int>(0); // 홈 위에 쌓인 화면 수
   final popup = ValueNotifier<bool>(false); // 맨 위가 아래 창·알림 창인지
   final _stack = <Route>[];
+  Route? get top => _stack.isEmpty ? null : _stack.lastWhere((r) => r is PageRoute, orElse: () => _stack.last);
 
   void _sync() {
     depth.value = _stack.whereType<PageRoute>().length - 1;
@@ -102,11 +103,14 @@ class _BackFabState extends State<BackFab> {
         valueListenable: backNav.popup,
         builder: (_, pop, __) => ValueListenableBuilder<int>(
         valueListenable: shellTab,
-        builder: (_, tab, __) {
+        builder: (_, tab, __) => ValueListenableBuilder<int>(
+        valueListenable: pillTick,
+        builder: (_, ___, ____) {
           // 홈 첫 화면에서는 절대 안 보임 (눌러도 갈 곳이 바깥뿐이라, 12-10 대표님) — 실제로 돌아갈 화면이 있을 때만
           final canPop = navKey.currentState?.canPop() ?? false;
-          // 머리에 녹색 알약(PillHead)이 있는 칸(지금은 동네 전화번호부 = 1)은 알약이 대신하므로 숨김 (12-11 시험)
-          final show = ((tab != 0 && tab != 1) || (d > 0 && canPop)) && !pop && !kb;
+          // 녹색 알약(PillHead) 머리가 있는 화면·하단바 칸(1~4)은 알약이 대신하므로 숨김 (12-11)
+          final pillTop = d > 0 && pillRoutes.contains(backNav.top);
+          final show = ((tab == 5 && d == 0) || (d > 0 && canPop && !pillTop)) && !pop && !kb;
           // 하단바가 있는 칸(전화번호부 등)에서는 하단바 위로 띄움
           final y = (d > 0 && canPop) ? top : top.clamp(minY, (size.height - _h - 88).clamp(minY, size.height));
           return Positioned(
@@ -161,44 +165,95 @@ class _BackFabState extends State<BackFab> {
           );
         },
         ),
-      ),
-    );
-  }
-}
-
-/// 12-11 대표님 시안: 화면 맨 위 왼쪽 끝에서 튀어나온 녹색 알약 — 맨 왼쪽 「‹」 되돌아가기 + 오른쪽 화면 제목
-/// (모든 화면 머리를 이것으로 통일할지 보려고 먼저 동네 전화번호부에 시험)
-class PillHead extends StatelessWidget {
-  final String title;
-  const PillHead(this.title, {super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final nav = Navigator.of(context);
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Material(
-        color: const Color(0xFF17924F),
-        elevation: 0,
-        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.horizontal(right: Radius.circular(17))),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => nav.canPop() ? nav.maybePop() : goHomeTab?.call(),
-          child: Container(
-            height: 34,
-            padding: const EdgeInsets.only(left: 11, right: 18),
-            decoration: const BoxDecoration(boxShadow: [BoxShadow(color: Color(0x2217924F), blurRadius: 10)]),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              const CustomPaint(size: Size(34, 18), painter: _SpearArrow()),
-              const SizedBox(width: 11),
-              Text(title, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.4, decoration: TextDecoration.none)),
-            ]),
-          ),
         ),
       ),
     );
   }
 }
+
+/// 12-11 대표님: 화면 맨 위 왼쪽 끝에서 튀어나온 녹색 알약 — 맨 왼쪽 창 모양 ← 되돌아가기 + 오른쪽 화면 제목
+/// 모든 화면 머리를 이것으로 통일. [inset] = 이 알약이 놓인 자리의 왼쪽 여백 (그만큼 당겨 화면 끝에 붙임)
+/// 알약이 있는 화면에서는 아래 떠 있는 「‹ 이전」 단추를 숨김
+final pillRoutes = <Route>{};
+final pillTick = ValueNotifier<int>(0);
+
+class PillHead extends StatefulWidget {
+  final String? title;
+  final double inset;
+  final double maxTitle; // 제목이 길면 말줄임
+  const PillHead(this.title, {super.key, this.inset = 0, this.maxTitle = 230});
+
+  @override
+  State<PillHead> createState() => _PillHeadState();
+}
+
+class _PillHeadState extends State<PillHead> {
+  Route? _r;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final r = ModalRoute.of(context);
+    if (r != null && r != _r) {
+      _r = r;
+      pillRoutes.add(r);
+      WidgetsBinding.instance.addPostFrameCallback((_) => pillTick.value++);
+    }
+  }
+
+  @override
+  void dispose() {
+    final r = _r;
+    if (r != null) {
+      pillRoutes.remove(r);
+      WidgetsBinding.instance.addPostFrameCallback((_) => pillTick.value++);
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final nav = Navigator.of(context);
+    final t = widget.title;
+    Widget pill = Material(
+      color: const Color(0xFF17924F),
+      elevation: 0,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.horizontal(right: Radius.circular(17))),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => nav.canPop() ? nav.maybePop() : goHomeTab?.call(),
+        child: Container(
+          height: 34,
+          padding: EdgeInsets.only(left: 11, right: t == null ? 14 : 18),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            const CustomPaint(size: Size(34, 18), painter: _SpearArrow()),
+            if (t != null) ...[
+              const SizedBox(width: 11),
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: widget.maxTitle),
+                child: Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, softWrap: false, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.4, decoration: TextDecoration.none)),
+              ),
+            ],
+          ]),
+        ),
+      ),
+    );
+    if (widget.inset != 0) pill = Transform.translate(offset: Offset(-widget.inset, 0), child: pill);
+    return Align(alignment: Alignment.centerLeft, widthFactor: 1, child: pill);
+  }
+}
+
+/// AppBar 대신 쓰는 투명 머리 (알약 + 오른쪽 단추들)
+PreferredSizeWidget pillBar(String title, {List<Widget> actions = const []}) => PreferredSize(
+      preferredSize: const Size.fromHeight(50),
+      child: SafeArea(
+        bottom: false,
+        child: SizedBox(
+          height: 50,
+          child: Row(children: [PillHead(title), const Spacer(), ...actions, const SizedBox(width: 6)]),
+        ),
+      ),
+    );
 
 /// 12-11 대표님: 되돌아가기 화살표가 제일 중요 — 머리 2배, 꼬리 3배 긴 창 모양
 class _SpearArrow extends CustomPainter {

@@ -9,6 +9,7 @@ import 'me.dart' show openLogin;
 import 'push.dart' show pingNotify;
 import 'theme.dart';
 import 'ui.dart';
+import 'back_nav.dart';
 
 const kAppVersionText = '0.1.0';
 
@@ -284,7 +285,7 @@ class _FeedbackAdminPageState extends State<FeedbackAdminPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: kBg,
-        appBar: AppBar(backgroundColor: kBg, elevation: 0, title: const Text('받은 의견', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
+        appBar: AppBar(backgroundColor: kBg, elevation: 0, automaticallyImplyLeading: false, titleSpacing: 0, title: PillHead('받은 의견'),),
         body: l == null
             ? const Center(child: CircularProgressIndicator(color: kBlue))
             : l!.isEmpty

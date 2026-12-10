@@ -6,6 +6,7 @@ import '../../core/data.dart';
 import '../../core/theme.dart';
 import 'data.dart';
 import 'page.dart' show PostReadPage;
+import '../../core/back_nav.dart';
 
 void openAllPostsAdmin(BuildContext context) => Navigator.push(context, MaterialPageRoute(builder: (_) => const AllPostsAdminPage()));
 
@@ -54,8 +55,8 @@ class _AllPostsAdminPageState extends State<AllPostsAdminPage> {
         backgroundColor: kBg,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        titleSpacing: 0,
-        title: const Text('전체 글 보기 (관리자)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+        
+        automaticallyImplyLeading: false, titleSpacing: 0, title: PillHead('전체 글 보기 (관리자)'),
       ),
       body: l == null
           ? const Center(child: CircularProgressIndicator(strokeWidth: 2))

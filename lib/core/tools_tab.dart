@@ -14,6 +14,7 @@ import 'guide.dart';
 import 'home.dart';
 import 'ui.dart';
 import '../features/board/noti.dart';
+import 'back_nav.dart';
 
 // 아이콘 뒤 옅은 빛 (칸마다 조금씩 다른 색)
 // 칸이 좁아 이름은 짧게 (낱말 중간에서 줄 바뀜 없게)
@@ -68,11 +69,7 @@ class ToolsTab extends StatelessWidget {
             Positioned(
               left: kPad,
               top: 22,
-              child: Row(children: [
-                Image.asset('assets/nav/grid.png', width: 34, height: 34),
-                const SizedBox(width: 10),
-                const Text('생활 도구', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.6)),
-              ]),
+              child: const PillHead('생활 도구', inset: kPad),
             ),
           ]),
           ),

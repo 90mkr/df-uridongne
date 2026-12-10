@@ -3,6 +3,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'back_nav.dart';
 
 Future<String?> scanQr(BuildContext context, {String title = 'QR 읽기'}) async {
   if (kIsWeb) return null; // 크롬 미리보기에서는 카메라를 쓰지 않음
@@ -48,7 +49,7 @@ class _QrPageState extends State<_QrPage> {
         backgroundColor: Colors.black,
         surfaceTintColor: Colors.black,
         foregroundColor: Colors.white,
-        title: Text(widget.title, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600)),
+        automaticallyImplyLeading: false, titleSpacing: 0, title: PillHead(widget.title),
         actions: [
           IconButton(
             tooltip: '플래시',

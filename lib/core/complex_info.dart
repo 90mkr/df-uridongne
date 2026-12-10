@@ -10,6 +10,7 @@ import 'feature.dart';
 import 'icons.dart';
 import 'theme.dart';
 import 'ui.dart';
+import 'back_nav.dart';
 
 void openComplexInfo(BuildContext context) {
   final c = complex.value;
@@ -33,8 +34,8 @@ class ComplexInfoPage extends StatelessWidget {
         backgroundColor: kBg,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        titleSpacing: 0,
-        title: const Text('단지 정보', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, letterSpacing: -0.4)),
+        
+        automaticallyImplyLeading: false, titleSpacing: 0, title: PillHead('단지 정보'),
       ),
       body: Center(
         child: ConstrainedBox(

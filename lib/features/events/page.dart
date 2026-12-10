@@ -22,6 +22,7 @@ import '../../core/ui.dart';
 import '../phonebook/data.dart' as pb;
 import 'data.dart';
 import 'post.dart';
+import '../../core/back_nav.dart';
 
 const kEvColor = {'축제': Color(0xFFFF7A59), '공연': Color(0xFF5BD08C), '전시': Color(0xFF2EA36B), '동네 소식': Color(0xFF40C778)};
 
@@ -104,12 +105,8 @@ class _EventsPageState extends State<EventsPage> {
         backgroundColor: kBg,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        titleSpacing: 0,
-        title: const Row(children: [
-          LineIcon('event', size: 24),
-          SizedBox(width: 8),
-          Flexible(child: Text('주변 행사·축제', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, letterSpacing: -0.4))),
-        ]),
+        
+        automaticallyImplyLeading: false, titleSpacing: 0, title: PillHead('주변 행사·축제'),
         actions: [
           if (isAdmin && pending > 0)
             TextButton(
@@ -659,7 +656,7 @@ class _ApprovePageState extends State<ApprovePage> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: kBg,
-        appBar: AppBar(backgroundColor: kBg, elevation: 0, surfaceTintColor: Colors.transparent, title: const Text('행사 승인', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800))),
+        appBar: AppBar(backgroundColor: kBg, elevation: 0, surfaceTintColor: Colors.transparent, automaticallyImplyLeading: false, titleSpacing: 0, title: PillHead('행사 승인'),),
         body: l == null
             ? const Center(child: CircularProgressIndicator(color: kBlue))
             : l!.isEmpty

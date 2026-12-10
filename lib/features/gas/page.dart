@@ -11,6 +11,7 @@ import '../../core/theme.dart';
 import '../../core/ui.dart';
 import 'data.dart';
 import '../../core/remote.dart';
+import '../../core/back_nav.dart';
 
 const _page = Color(0xFFF5FAF7);
 const _chipLine = Color(0xFFD7E7DE);
@@ -168,12 +169,7 @@ class _GasPageState extends State<GasPage> {
           right: side + kPad - 6,
           top: top + 8,
           child: Row(children: [
-            IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded, size: 24, color: kInk)),
-            Image.asset('assets/icons/gas.png', width: narrow ? 26 : 30, height: narrow ? 26 : 30),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(narrow ? '싼 주유소 찾기' : '가격 싼 주유소 찾기',
-                  maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: narrow ? 16.5 : 18, fontWeight: FontWeight.w800, letterSpacing: -0.7, color: kInk)),
+            PillHead(narrow ? '싼 주유소 찾기' : '가격 싼 주유소 찾기', inset: side + 2),
             ),
             const Spacer(),
             if (canMap)

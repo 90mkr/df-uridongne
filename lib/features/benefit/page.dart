@@ -9,6 +9,7 @@ import '../../core/remote.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import 'data.dart';
+import '../../core/back_nav.dart';
 
 class BenefitPage extends StatefulWidget {
   final Complex c;
@@ -121,10 +122,7 @@ class _BenefitPageState extends State<BenefitPage> {
           right: side,
           top: top + 6,
           child: Row(children: [
-            IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded, size: 24, color: kInk)),
-            const Flexible(
-              child: Text('우리 동네 지원금·혜택', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.6, color: kInk)),
-            ),
+            PillHead('우리 동네 지원금·혜택', inset: side),
           ]),
         ),
         if (ready)

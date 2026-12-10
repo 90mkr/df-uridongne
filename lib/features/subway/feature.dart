@@ -17,6 +17,7 @@ import 'data.dart';
 import 'lines_page.dart';
 import 'timetable_sheet.dart';
 import '../../core/remote.dart';
+import '../../core/back_nav.dart';
 
 const _ink = Color(0xFF32AB64);
 
@@ -491,10 +492,7 @@ class _Page extends StatelessWidget {
               right: 0,
               top: top + 6,
               child: Row(children: [
-                IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded, size: 24, color: kInk)),
-                const LineIcon('subway', size: 30),
-                const SizedBox(width: 8),
-                const Text('가까운 역 지하철', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.6, color: kInk)),
+                const PillHead('가까운 역 지하철'),
                 const Spacer(),
                 // 12-01 대표님: 「노선도 보기」는 제목 줄 오른쪽 위로 (「길찾기」 단추와 같은 모양)
                 Material(

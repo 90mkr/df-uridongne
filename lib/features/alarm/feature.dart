@@ -12,6 +12,7 @@ import '../../core/notify.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../../core/remote.dart';
+import '../../core/back_nav.dart';
 
 class AlarmFeature extends Feature {
   @override
@@ -164,11 +165,7 @@ class _AlarmPageState extends State<AlarmPage> {
             constraints: const BoxConstraints(maxWidth: 900),
             child: ListView(padding: EdgeInsets.fromLTRB(kPad, top + 6, kPad, 100), children: [
               Row(children: [
-                IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded, size: 26, color: kInk)),
-                const SizedBox(width: 2),
-                Image.asset('assets/icons/bell_add.png', width: 36, height: 36),
-                const SizedBox(width: 8),
-                const Text('알람', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.7, color: kInk)),
+                const PillHead('알람', inset: kPad),
               ]),
               SizedBox(height: (w.clamp(0.0, 900.0) * 752 / 1344 * 0.62).clamp(90.0, 340.0)), // 그림(시계·창)이 보이도록
               // 안내: 흰 알약 상자 (오른쪽은 배경 시계가 보이도록 여백)

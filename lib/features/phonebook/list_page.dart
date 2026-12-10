@@ -13,6 +13,7 @@ import '../registry.dart';
 import 'card.dart';
 import 'data.dart';
 import 'missing_page.dart';
+import '../../core/back_nav.dart';
 
 enum Sort { rec, near }
 
@@ -152,7 +153,8 @@ class _ShopListPageState extends State<ShopListPage> {
       height: 56,
       padding: const EdgeInsets.only(left: 4, right: 14),
       child: Row(children: [
-        IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20, color: kInk)),
+        PillHead(widget.cat == null || finding ? null : title, inset: 4),
+        const SizedBox(width: 8),
         if (widget.cat == null || finding)
           Expanded(
             child: SizedBox(
@@ -161,9 +163,6 @@ class _ShopListPageState extends State<ShopListPage> {
             ),
           )
         else ...[
-          LineIcon(widget.cat!.id, size: 26),
-          const SizedBox(width: 7),
-          Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: -0.4)),
           const SizedBox(width: 6),
           Text('${items.length}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w300, color: kSub)),
           if (wide) ...[

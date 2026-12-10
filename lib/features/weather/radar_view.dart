@@ -13,6 +13,7 @@ import '../../core/data.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import 'api.dart';
+import '../../core/back_nav.dart';
 
 String _hm(DateTime t) {
   final h = t.hour, m = t.minute.toString().padLeft(2, '0');
@@ -67,7 +68,7 @@ class RadarPage extends StatelessWidget {
         surfaceTintColor: Colors.white,
         elevation: 0,
         foregroundColor: kInk,
-        title: const Text('비구름 레이더', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, letterSpacing: -0.4)),
+        automaticallyImplyLeading: false, titleSpacing: 0, title: PillHead('비구름 레이더'),
       ),
       body: RadarView(c: c, interactive: true),
     );

@@ -9,6 +9,7 @@ import 'address.dart';
 import 'data.dart';
 import 'office.dart';
 import '../../core/remote.dart';
+import '../../core/back_nav.dart';
 
 class PostHome extends StatefulWidget {
   final Complex c;
@@ -148,11 +149,7 @@ class _PostHomeState extends State<PostHome> {
               constraints: const BoxConstraints(maxWidth: 720),
               child: ListView(padding: EdgeInsets.fromLTRB(kPad, top + 6, kPad, 32), children: [
                 Row(children: [
-                  IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded, size: 26, color: kInk)),
-                  const SizedBox(width: 2),
-                  Image.asset('assets/icons/envelope.png', width: 36, height: 36),
-                  const SizedBox(width: 10),
-                  const Text('택배·우편', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.7, color: kInk)),
+                  const PillHead('택배·우편', inset: kPad),
                 ]),
                 SizedBox(height: (artH * 0.78 - top - 54).clamp(40.0, 260.0)),
                 _track(),

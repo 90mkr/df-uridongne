@@ -14,6 +14,7 @@ import '../../core/me.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import 'data.dart';
+import '../../core/back_nav.dart';
 
 const _photoCh = MethodChannel('dongne/photo');
 
@@ -161,7 +162,7 @@ class _PostPageState extends State<_PostPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: kBg,
-        appBar: AppBar(backgroundColor: kBg, elevation: 0, surfaceTintColor: Colors.transparent, titleSpacing: 0, title: const Text('행사 알리기', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800))),
+        appBar: AppBar(backgroundColor: kBg, elevation: 0, surfaceTintColor: Colors.transparent,  automaticallyImplyLeading: false, titleSpacing: 0, title: PillHead('행사 알리기'),),
         body: ListView(padding: const EdgeInsets.fromLTRB(kPad, 4, kPad, 40), children: [
           Container(
             padding: const EdgeInsets.all(14),
@@ -259,7 +260,7 @@ class _PlacePickState extends State<_PlacePick> {
   late LatLng at = widget.start;
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(backgroundColor: kBg, elevation: 0, surfaceTintColor: Colors.transparent, titleSpacing: 0, title: const Text('장소 고르기', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800))),
+        appBar: AppBar(backgroundColor: kBg, elevation: 0, surfaceTintColor: Colors.transparent,  automaticallyImplyLeading: false, titleSpacing: 0, title: PillHead('장소 고르기'),),
         body: Stack(children: [
           Positioned.fill(child: DnMap(center: widget.start, zoom: 17, onIdle: (c, z, b, g) => at = c)),
           const IgnorePointer(

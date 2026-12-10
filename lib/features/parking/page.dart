@@ -16,6 +16,7 @@ import '../../core/ui.dart';
 import 'busy.dart';
 import 'car.dart';
 import 'data.dart';
+import '../../core/back_nav.dart';
 
 const _fill = Color(0xFFEBFCF2);
 const _freeColor = Color(0xFF1E8A50);
@@ -177,13 +178,7 @@ class _ParkingPageState extends State<ParkingPage> {
   Widget _title() => Padding(
         padding: const EdgeInsets.fromLTRB(6, 6, kPad - 8, 6),
         child: Row(children: [
-          IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded, size: 26, color: kInk)),
-          Image.asset('assets/icons/parking.png', width: 34, height: 34),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Text(widget.atName == null ? '주차장' : '${widget.atName} 근처',
-                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.7, color: kInk)),
-          ),
+          PillHead(widget.atName == null ? '주차장' : '${widget.atName} 근처', inset: 6),
           const Spacer(),
           IconButton(
             tooltip: mapBig ? '지도 작게' : '지도 크게',

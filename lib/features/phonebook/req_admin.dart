@@ -9,6 +9,7 @@ import '../../core/fb.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import 'data.dart';
+import '../../core/back_nav.dart';
 
 void openReqAdmin(BuildContext context) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ReqAdminPage()));
 
@@ -125,7 +126,7 @@ class _ReqAdminPageState extends State<ReqAdminPage> {
     final nNew = (all ?? const []).where((d) => d.data()['st'] == 'new').length;
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(backgroundColor: Colors.white, elevation: 0, title: const Text('받은 가게 신청', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
+      appBar: AppBar(backgroundColor: Colors.white, elevation: 0, automaticallyImplyLeading: false, titleSpacing: 0, title: PillHead('받은 가게 신청'),),
       body: Column(children: [
         // 위 탭 (가는 선)
         Container(

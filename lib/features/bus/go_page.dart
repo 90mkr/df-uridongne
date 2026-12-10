@@ -14,6 +14,7 @@ import '../../core/kk.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../../core/icons.dart';
+import '../../core/back_nav.dart';
 
 class GoPlace {
   final String name, addr, pid;
@@ -345,8 +346,7 @@ class _GoPageState extends State<GoPage> {
             left: 4,
             right: 4,
             child: Row(children: [
-              IconButton(onPressed: () => Navigator.maybePop(context), icon: const Icon(Icons.arrow_back_rounded, size: 25, color: Color(0xFF143723))),
-              const Text('어디로 가세요?', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, letterSpacing: -0.7, color: Color(0xFF143723))),
+              const PillHead('어디로 가세요?', inset: 4),
             ]),
           ),
           Positioned.fill(

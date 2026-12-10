@@ -20,6 +20,7 @@ import '../features/board/all_admin.dart' show openAllPostsAdmin;
 import '../features/phonebook/req_admin.dart' show openReqAdmin;
 import '../features/board/data.dart' show myAvatar, myAvatarTick;
 import '../features/board/page.dart' show Avatar, pickAvatar;
+import 'back_nav.dart';
 
 class MeTab extends StatelessWidget {
   const MeTab({super.key});
@@ -39,7 +40,7 @@ class MeTab extends StatelessWidget {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 720),
                   child: ListView(padding: const EdgeInsets.fromLTRB(kPad, 18, kPad, 28), children: [
-                    const MixTitle('내', '정보', size: 19),
+                    const PillHead('내 정보', inset: kPad),
                     const SizedBox(height: 14),
                     Container(
                       decoration: cardBox(),

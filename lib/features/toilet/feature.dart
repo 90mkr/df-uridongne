@@ -16,6 +16,7 @@ import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../../core/collapse_head.dart';
 import 'data.dart';
+import '../../core/back_nav.dart';
 
 const _green = Color(0xFF16A34A);
 
@@ -347,10 +348,7 @@ class _ToiletHeader extends StatelessWidget {
           right: 0,
           top: top + 6,
           child: Row(children: [
-            IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: Icon(Icons.arrow_back_rounded, size: 24, color: kInk)),
-            const LineIcon('toilet', size: 30),
-            const SizedBox(width: 8),
-            Flexible(child: Text('가까운 공중화장실', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.6, color: kInk))),
+            const PillHead('가까운 공중화장실'),
           ]),
         ),
         // 12-09 대표님: 밖에서 급할 때 찾는 화면이라는 한 줄

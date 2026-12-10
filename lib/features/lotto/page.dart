@@ -15,6 +15,7 @@ import 'gen_page.dart';
 import 'data.dart';
 import 'widgets.dart';
 import '../../core/remote.dart';
+import '../../core/back_nav.dart';
 
 const kNear = 3000.0; // 「단지 근처」 = 3km 안
 const kLottoBg = Colors.white; // 12-02 대표님: 녹색 물결 머리 → 흰 바탕 + 입체 그림 // 그림 머리 아래 끝과 같은 바탕색 (경계선 없게)
@@ -141,10 +142,7 @@ class _LottoPageState extends State<LottoPage> {
         inner(Padding(
           padding: const EdgeInsets.fromLTRB(2, 0, kPad, 0),
           child: Row(children: [
-            IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded, size: 24, color: kInk)),
-            Image.asset('assets/icons/lotto.png', width: narrow ? 30 : 34, height: narrow ? 30 : 34),
-            const SizedBox(width: 8),
-            Text('복권', style: TextStyle(fontSize: narrow ? 20 : 22, fontWeight: FontWeight.w800, letterSpacing: -0.7, color: kInk)),
+            const PillHead('복권', inset: 2),
           ]),
         )),
         SizedBox(height: full < 600 ? 120 : 170), // 그림(복권방)이 보이도록 카드를 아래로

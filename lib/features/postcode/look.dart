@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme.dart';
+import '../../core/back_nav.dart';
 
 const kPostBgTop = Color(0xFFF5FCF8), kPostBgBottom = Color(0xFFE6F8ED);
 const kPostLine = Color(0xFFE4F2EA);
@@ -45,11 +46,8 @@ class PostPage extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(kPad - 8, 6, kPad - 6, 0),
                     child: Row(children: [
-                      IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded, size: 26, color: kInk)),
-                      const SizedBox(width: 2),
-                      postArt(art, 34),
-                      const SizedBox(width: 10),
-                      Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, letterSpacing: -0.7, color: kInk))),
+                      PillHead(title, inset: kPad - 8),
+                      const Spacer(),
                       ...actions,
                     ]),
                   ),

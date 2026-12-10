@@ -13,6 +13,7 @@ import '../../core/fb.dart';
 import '../../core/theme.dart';
 import 'data.dart';
 import 'page.dart' show PostReadPage;
+import '../../core/back_nav.dart';
 
 const kNewsCid = 'nk_news';
 final newsTick = ValueNotifier<int>(0);
@@ -256,11 +257,8 @@ class _NewsPageState extends State<NewsPage> {
         backgroundColor: kBg,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        titleSpacing: 0,
-        title: const Text.rich(TextSpan(children: [
-          TextSpan(text: '니즈콕 ', style: TextStyle(fontWeight: FontWeight.w800)),
-          TextSpan(text: '소식', style: TextStyle(fontWeight: FontWeight.w300)),
-        ]), style: TextStyle(fontSize: 17, letterSpacing: -0.4)),
+        
+        automaticallyImplyLeading: false, titleSpacing: 0, title: PillHead('니즈콕 소식'),
       ),
       floatingActionButton: isAdmin
           ? FloatingActionButton.extended(
@@ -449,8 +447,8 @@ class NewsWritePageState extends State<NewsWritePage> {
           backgroundColor: kBg,
           surfaceTintColor: Colors.transparent,
           elevation: 0,
-          titleSpacing: 0,
-          title: const Text('니즈콕 소식 쓰기', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          
+          automaticallyImplyLeading: false, titleSpacing: 0, title: PillHead('니즈콕 소식 쓰기'),
           actions: [
             Padding(
               padding: const EdgeInsets.only(right: 12),

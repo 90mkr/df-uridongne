@@ -21,6 +21,7 @@ import 'data.dart';
 import 'fun.dart';
 import 'news.dart';
 import 'noti.dart';
+import '../../core/back_nav.dart';
 
 class BoardPage extends StatefulWidget {
   final Complex c;
@@ -130,7 +131,7 @@ class _BoardPageState extends State<BoardPage> {
         backgroundColor: kBg,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        titleSpacing: Navigator.of(context).canPop() ? 0 : kPad, // 하단바 칸일 때 왼쪽에 붙지 않게 (대표님 11-28)
+         // 하단바 칸일 때 왼쪽에 붙지 않게 (대표님 11-28)
         actions: [
           IconButton(
             tooltip: '재미코너',
@@ -144,10 +145,7 @@ class _BoardPageState extends State<BoardPage> {
             onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BoardNotiPage(c: widget.c))),
           ),
         ],
-        title: const Text.rich(TextSpan(children: [
-          TextSpan(text: '동네 ', style: TextStyle(fontWeight: FontWeight.w800)),
-          TextSpan(text: '이야기', style: TextStyle(fontWeight: FontWeight.w300)),
-        ]), style: TextStyle(fontSize: 17, letterSpacing: -0.4)),
+        automaticallyImplyLeading: false, titleSpacing: 0, title: PillHead('동네 이야기'),
       ),
       floatingActionButton: scope == 3
           ? (isAdmin ? const NewsWriteFab() : null)
@@ -657,8 +655,8 @@ class _ReadPageState extends State<PostReadPage> {
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        titleSpacing: 0,
-        title: Text(p.cid == 'nk_news' ? '니즈콕 소식' : p.cid == 'all' ? '전국톡 · ${boardName(p.cat)}' : p.cat == 'dong' && p.dong.isNotEmpty ? '${p.dong}동 게시판' : boardName(p.cat), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+        
+        automaticallyImplyLeading: false, titleSpacing: 0, title: PillHead(p.cid == 'nk_news' ? '니즈콕 소식' : p.cid == 'all' ? '전국톡 · ${boardName(p.cat)}' : p.cat == 'dong' && p.dong.isNotEmpty ? '${p.dong}동 게시판' : boardName(p.cat)),
         actions: [IconButton(onPressed: _menu, icon: const Icon(Icons.more_vert_rounded))],
       ),
       body: Column(children: [
@@ -886,8 +884,8 @@ class _WritePageState extends State<_WritePage> {
           backgroundColor: kBg,
           surfaceTintColor: Colors.transparent,
           elevation: 0,
-          titleSpacing: 0,
-          title: Text(widget.nation ? '글쓰기 · 전국톡' : widget.town ? '글쓰기 · 우리 동네' : '글쓰기 · 우리 단지', style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
+          
+          automaticallyImplyLeading: false, titleSpacing: 0, title: PillHead(widget.nation ? '글쓰기 · 전국톡' : widget.town ? '글쓰기 · 우리 동네' : '글쓰기 · 우리 단지'),
           actions: [
             // 12-05 대표님: 글자만 있으니 안 보임 → 녹색 바탕 알약 단추
             Padding(
@@ -1045,11 +1043,8 @@ class _FunPage extends StatelessWidget {
           backgroundColor: kBg,
           surfaceTintColor: Colors.transparent,
           elevation: 0,
-          titleSpacing: 0,
-          title: const Text.rich(TextSpan(children: [
-            TextSpan(text: '재미', style: TextStyle(fontWeight: FontWeight.w800)),
-            TextSpan(text: '코너', style: TextStyle(fontWeight: FontWeight.w300)),
-          ]), style: TextStyle(fontSize: 17, letterSpacing: -0.4)),
+          
+          automaticallyImplyLeading: false, titleSpacing: 0, title: PillHead('재미코너'),
         ),
         body: FunCorner(c: c),
       );

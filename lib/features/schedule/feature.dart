@@ -8,6 +8,7 @@ import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../anniv/data.dart' show dday, ddayText, annivs, annivsOn, annivArt, loadAnnivs, Anniv;
 import 'data.dart';
+import '../../core/back_nav.dart';
 
 const _wd = ['월', '화', '수', '목', '금', '토', '일'];
 
@@ -95,11 +96,7 @@ class _SchedulePageState extends State<SchedulePage> {
         padding: EdgeInsets.fromLTRB(kPad, top + 6, kPad, 100),
         children: [
           Row(children: [
-            IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded, size: 26, color: kInk)),
-            const SizedBox(width: 2),
-            const LineIcon('schedule', size: 32),
-            const SizedBox(width: 8),
-            const Text('일정 관리', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, letterSpacing: -0.7, color: kInk)),
+            const PillHead('일정 관리', inset: kPad),
           ]),
           const Padding(
             padding: EdgeInsets.fromLTRB(8, 2, 0, 0),

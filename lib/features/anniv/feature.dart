@@ -11,6 +11,7 @@ import '../../core/theme.dart';
 import '../../core/ui.dart';
 import 'data.dart';
 import '../../core/remote.dart';
+import '../../core/back_nav.dart';
 
 class AnnivFeature extends Feature {
   @override
@@ -176,11 +177,7 @@ class _AnnivPageState extends State<AnnivPage> {
           constraints: const BoxConstraints(maxWidth: 720),
           child: ListView(padding: EdgeInsets.fromLTRB(kPad, top + 6, kPad, 100), children: [
             Row(children: [
-              IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded, size: 26, color: kInk)),
-              const SizedBox(width: 2),
-              const LineIcon('anniv', size: 32), // 입체 케이크
-              const SizedBox(width: 8),
-              const Text('기념일', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, letterSpacing: -0.7, color: kInk)),
+              const PillHead('기념일', inset: kPad),
             ]),
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 2, 0, 0),

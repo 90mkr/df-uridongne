@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../core/icons.dart';
 import '../../core/theme.dart';
 import '../../core/remote.dart';
+import '../../core/back_nav.dart';
 
 const kBusBlue2 = Color(0xFF1E944F);
 const kBusTint = Color(0xFFF1FCF6);
@@ -39,12 +40,7 @@ class BusHeader extends StatelessWidget {
           right: 0,
           top: top + 6,
           child: Row(children: [
-            IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: Icon(Icons.arrow_back_rounded, size: 24, color: kInk)),
-            const LineIcon('bus', size: 30),
-            const SizedBox(width: 8),
-            Flexible(
-              child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.6, color: kInk)),
-            ),
+            PillHead(title),
             const Spacer(),
             ...actions,
             if (trailing != null && !art) ...[trailing!, const SizedBox(width: 12)],

@@ -10,6 +10,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'theme.dart';
+import 'back_nav.dart';
 
 /// 접혔을 때 남는 흰 제목 줄 (← · 아이콘 · 제목 · 오른쪽 단추)
 class SlimBar extends StatelessWidget {
@@ -20,9 +21,7 @@ class SlimBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(children: [
-        IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded, size: 24, color: kInk)),
-        if (icon != null) ...[icon!, const SizedBox(width: 8)],
-        Flexible(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: -0.5, color: kInk))),
+        PillHead(title),
         const Spacer(),
         ...actions,
         const SizedBox(width: 8),

@@ -15,6 +15,7 @@ import '../../core/ui.dart';
 import 'data.dart';
 import 'watch.dart';
 import '../../core/remote.dart';
+import '../../core/back_nav.dart';
 
 // 상태 색: 빈자리 있음 초록 · 모두 사용 중 주황 · 고장·점검 회색
 const kFree = Color(0xFF1E9E5A);
@@ -213,12 +214,7 @@ class _ChargerPageState extends State<ChargerPage> {
           right: side + kPad - 6,
           top: top + 8,
           child: Row(children: [
-            IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded, size: 24, color: kInk)),
-            Image.asset('assets/icons/charger.png', width: narrow ? 30 : 34, height: narrow ? 30 : 34),
-            const SizedBox(width: 7),
-            Flexible(
-              child: Text('전기차 충전소',
-                  maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: narrow ? 19 : 21, fontWeight: FontWeight.w800, letterSpacing: -0.7, color: kInk)),
+            const PillHead('전기차 충전소', inset: side + 2),
             ),
             const Spacer(),
             _GlassBtn(icon: Image.asset('assets/icons/car.png', width: 20, height: 20), text: '내 차', onTap: () => showMyCar(context)),
