@@ -430,49 +430,25 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
     );
   }
 
-  // 위에서 내려다본 버스 (길 방향으로 돌고, 번호는 몸통에 — 거꾸로 서지 않게)
+  // 입체 버스 (12-10 대표님: 카카오처럼 진짜 차 같게) — 지붕·창문 띠·바퀴가 보이고, 번호는 똑바로 서서 테두리 글씨
   Widget _busIcon(double ang, Color col, bool on) {
-    var ta = ang - math.pi / 2; // 글자는 몸통 길이 방향
-    while (ta > math.pi / 2) {
-      ta -= math.pi;
-    }
-    while (ta < -math.pi / 2) {
-      ta += math.pi;
-    }
-    final dark = Color.lerp(col, Colors.black, 0.35)!;
+    final no = a.routeNo;
+    TextStyle st(Paint? f) => TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, letterSpacing: -0.3, height: 1.1, foreground: f, color: f == null ? Colors.white : null);
     return SizedBox(
-      width: 46,
-      height: 46,
+      width: 64,
+      height: 56,
       child: Stack(alignment: Alignment.center, children: [
-        Transform.rotate(
-          angle: ang,
-          child: Container(
-            width: 19,
-            height: 42,
-            decoration: BoxDecoration(
-              color: col,
-              borderRadius: BorderRadius.circular(5),
-              border: Border.all(color: on ? kInk : Colors.white, width: 1.5),
-              boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 3, offset: Offset(0, 1))],
-            ),
-            child: Column(children: [
-              // 앞 유리
-              Container(margin: const EdgeInsets.fromLTRB(2, 2, 2, 0), height: 6, decoration: BoxDecoration(color: dark, borderRadius: BorderRadius.circular(2))),
-              const Spacer(),
-              // 뒤 유리
-              Container(margin: const EdgeInsets.fromLTRB(3, 0, 3, 2), height: 3, decoration: BoxDecoration(color: dark, borderRadius: BorderRadius.circular(1))),
-            ]),
-          ),
-        ),
-        Transform.rotate(
-          angle: ta,
-          child: SizedBox(
-            width: 28,
-            height: 13,
-            child: FittedBox(
-              child: Text(a.routeNo, maxLines: 1, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: -0.4, height: 1.1)),
-            ),
-          ),
+        Positioned.fill(child: CustomPaint(painter: _BusPainter(ang, col, on))),
+        Positioned(
+          top: 15,
+          child: Stack(children: [
+            Text(no, maxLines: 1, style: st(Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 3.2
+              ..strokeJoin = StrokeJoin.round
+              ..color = Color.lerp(col, Colors.black, 0.1)!)),
+            Text(no, maxLines: 1, style: st(null)),
+          ]),
         ),
       ]),
     );
@@ -535,8 +511,8 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
                 DnMark(
                   id: 'bus_${b.vehicleNo}',
                   pos: p,
-                  key: 'bus2|${a.routeNo}|${sel == b.vehicleNo}|${((_headOf(b) * 180 / math.pi).round() ~/ 10 * 10)}',
-                  size: const Size(46, 46),
+                  key: 'bus3|${a.routeNo}|${sel == b.vehicleNo}|${((_headOf(b) * 180 / math.pi).round() ~/ 10 * 10)}',
+                  size: const Size(64, 56),
                   z: 30,
                   onTap: () => setState(() => sel = sel == b.vehicleNo ? null : b.vehicleNo),
                   child: _busIcon(((_headOf(b) * 180 / math.pi).round() ~/ 10 * 10) * math.pi / 180, busTypeColor(info?.type ?? a.type), sel == b.vehicleNo),
@@ -945,4 +921,64 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
         ),
     ]);
   }
+}
+
+
+// 위에서 비스듬히 본 버스: 아래 층부터 겹겹이 쌓아 옆면(창문 띠)을 만들고 맨 위에 지붕
+class _BusPainter extends CustomPainter {
+  final double ang;
+  final Color col;
+  final bool on;
+  _BusPainter(this.ang, this.col, this.on);
+
+  @override
+  void paint(Canvas c, Size sz) {
+    const len = 30.0, wid = 14.0, h = 7.0;
+    final cx = sz.width / 2, cy = sz.height / 2 - 1;
+    final body = RRect.fromRectAndRadius(Rect.fromCenter(center: Offset.zero, width: wid, height: len), const Radius.circular(4));
+    final side = Color.lerp(col, Colors.black, 0.18)!;
+    final glass = Color.lerp(col, Colors.black, 0.72)!;
+    void at(double dy, void Function() f) {
+      c.save();
+      c.translate(cx, cy + dy);
+      c.rotate(ang);
+      f();
+      c.restore();
+    }
+
+    // 그림자
+    at(h + 1.5, () => c.drawRRect(body.inflate(1.5), Paint()
+      ..color = const Color(0x33000000)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2)));
+    // 바퀴
+    at(h, () {
+      final w = Paint()..color = const Color(0xFF1E1E22);
+      for (final y in [-len * 0.3, len * 0.3]) {
+        for (final x in [-wid / 2, wid / 2]) {
+          c.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(x, y), width: 3.5, height: 6), const Radius.circular(1.5)), w);
+        }
+      }
+    });
+    // 옆면: 아래 차체 → 창문 띠 → 위 차체
+    for (var d = h; d > 0; d -= 0.5) {
+      final glassBand = d <= h * 0.72 && d >= h * 0.28;
+      at(d, () => c.drawRRect(body, Paint()..color = glassBand ? glass : side));
+    }
+    // 지붕
+    at(0, () {
+      c.drawRRect(body, Paint()..color = col);
+      c.drawRRect(body.deflate(2.2), Paint()..color = Color.lerp(col, Colors.white, 0.14)!);
+      // 앞 유리 쪽 지붕 끝 (진행 방향 표시)
+      c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(-wid / 2 + 1.8, -len / 2 + 1.2, wid - 3.6, 3), const Radius.circular(1.5)), Paint()..color = glass.withValues(alpha: 0.85));
+      if (on) {
+        c.drawRRect(body.inflate(1), Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.6
+          ..color = const Color(0xFF1B1F27));
+      }
+    });
+  }
+
+  @override
+  bool shouldRepaint(_BusPainter o) => o.ang != ang || o.col != col || o.on != on;
 }
