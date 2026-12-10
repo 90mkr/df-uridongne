@@ -565,7 +565,7 @@ def toilet_all():
     try:
         c = json.load(open(cache, encoding="utf-8"))
         # 12-09 대표님: 화장실은 잘 안 바뀌니 한 번 받으면 한 달 동안 그대로 쓴다
-        if time.time() - c.get("t", 0) < 30 * 86400 and c.get("items"):
+        if time.time() - c.get("t", 0) < 30 * 86400 and c.get("items") and c.get("full"):  # 12-10: 다 받은 저장본만
             print(f"  화장실 원본 저장본 사용 {len(c['items']):,}곳")
             return c["items"]
     except Exception:
@@ -575,12 +575,23 @@ def toilet_all():
         print("  화장실 자료 못 받음")
         return (c or {}).get("items") or []
     out = list(first)
+    pages = list(range(2, math.ceil(total / 100) + 1))
+    miss_pages = []
     with ThreadPoolExecutor(6) as ex:
-        for items, _ in ex.map(page, range(2, math.ceil(total / 100) + 1)):
+        for n, (items, _) in zip(pages, ex.map(page, pages)):
             out += items
+            if not items:
+                miss_pages.append(n)
+    # 12-10: 중간에 끊긴 쪽(매번 3천 곳쯤 빠짐)은 천천히 한 번 더
+    for n in miss_pages:
+        time.sleep(1)
+        out += page(n)[0]
+    # 그래도 빠진 곳은 예전 저장본에서 채움 (관리번호 기준)
+    have = {it.get("MNG_NO") for it in out}
+    out += [it for it in ((c or {}).get("items") or []) if it.get("MNG_NO") not in have]
     print(f"  화장실 {len(out):,}/{total:,}곳")
     if len(out) > total * 0.9:
-        dump("_toilet_raw.json", {"t": time.time(), "items": [{k: it.get(k) for k in keep if it.get(k) not in (None, "")} for it in out]})
+        dump("_toilet_raw.json", {"t": time.time(), "full": len(out) >= total * 0.99, "items": [{k: it.get(k) for k in keep if it.get(k) not in (None, "")} for it in out]})
     return out
 
 
@@ -687,6 +698,40 @@ def build_toilets(regions, bld):
         with ThreadPoolExecutor(6) as ex:
             for i, yx in enumerate(ex.map(find, lst)):
                 found[i] = yx
+    # 12-10 대표님: 「인천대교 밑 공원 화장실이 안 나옴」 — 큰 공원은 화장실 여러 곳이 공원 주소 한 점에 겹쳐
+    #   하나만 보였음. 같은 점에 2곳 이상이면 「이름 + 화장실」을 그 점 1.5km 안에서 카카오로 찾아 실제 자리로
+    if KKEY:
+        by_pt = defaultdict(list)
+        for i, yx in found.items():
+            if yx:
+                by_pt[(round(yx[0], 5), round(yx[1], 5))].append(i)
+        moved = 0
+
+        def spot(i):
+            it, yx = lst[i], found[i]
+            base = re.sub(r"\(.*?\)|[-_ ]?\d+$|(공중|개방)?화장실", "", it.get("RSTRM_NM") or "").strip()
+            sub = " ".join(re.findall(r"\((.*?)\)", it.get("RSTRM_NM") or ""))
+            for q in ([f"{base} {sub} 화장실"] if sub else []) + [f"{base} 화장실"]:
+                docs = _kakao("keyword.json", {"query": q.strip(), "x": yx[1], "y": yx[0], "radius": 1500, "size": 5, "sort": "distance"})
+                docs = [d for d in docs if "화장실" in (d.get("place_name", "") + d.get("category_name", ""))]
+                if docs:
+                    return i, [(float(d["y"]), float(d["x"])) for d in docs]
+            return i, []
+
+        groups = [g for g in by_pt.values() if len(g) > 1]
+        with ThreadPoolExecutor(8) as ex:
+            for g in groups:
+                taken = set()
+                for i, cands in ex.map(spot, g):
+                    for c in cands:
+                        k = (round(c[0], 5), round(c[1], 5))
+                        if k not in taken:
+                            taken.add(k)
+                            found[i] = c
+                            moved += 1
+                            break
+        print(f"  한 점에 겹친 화장실 {sum(len(g) for g in groups):,}곳 중 실제 자리 찾음 {moved:,}곳")
+
     out = defaultdict(list)
     miss = 0
     miss_shown = [0]
