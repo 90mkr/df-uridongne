@@ -1,73 +1,141 @@
 // 실시간 교통 자료 (이 폴더는 실시간 교통 방만 고침)
-// 12-09 대표님: 연결(공공데이터)은 나중에, 화면 틀 먼저 — 지금은 단지 둘레에 예시 자료를 만들어 보여 준다.
 //  · 색 도로: 네이버 지도 교통 정보 층 (DnMap traffic: true) — 따로 받을 자료 없음
-//  · CCTV: 나중에 국가교통정보센터(고속도로·국도) + 경찰청 도시교통정보센터(도심) 영상 주소
-//  · 이웃 제보: 나중에 파이어베이스 dn_traffic_reports (로그인한 사람만 올림, 2시간 뒤 사라짐)
-import 'dart:math' as math;
-
+//  · CCTV·사고·공사: 국가교통정보센터 (12-10 연결) — 해외 접속이 막혀 있고 월 호출 한도가 있어서
+//    디자인필 서버(designfeel.kr)의 「DF 교통 중계」 플러그인이 1시간에 한 번 전국 목록을 받아 두고 나눠 준다.
+//    영상 자체는 국가교통정보센터 영상 서버에서 휴대폰으로 바로 재생된다.
+//  · 경찰청 도시교통정보센터(UTIC, 시내 도로 CCTV)는 12-10 신청 — 승인 메일이 오면 같은 중계에 붙인다.
+//  · 이웃 제보: 아직 이 휴대폰에만 (나중에 파이어베이스 dn_traffic_reports, 로그인한 사람만, 2시간 뒤 사라짐)
 import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
 
-const kTrafficSample = true; // 연결 전 예시 자료 — 연결하면 false
+import '../../core/data.dart';
+
+const kTrafficRelay = 'https://designfeel.kr/wp-json/df-traffic/v1/';
+const kTrafficSrc = '국가교통정보센터';
 
 class Cctv {
-  final String id, name, road, source;
+  final String id, name, road, source, url;
   final LatLng pos;
-  const Cctv(this.id, this.name, this.road, this.source, this.pos);
+  const Cctv(this.id, this.name, this.road, this.source, this.pos, [this.url = '']);
 }
 
-enum RType { jam, accident, work, closed, etc }
+enum RType { jam, accident, work, closed, etc, weather }
 
 extension RTypeX on RType {
-  String get word => const ['교통', '사고', '공사', '통제', '기타'][index];
-  String get long => const ['막혀요', '사고 났어요', '공사 중', '길 막음', '기타 알림'][index];
+  String get word => const ['교통', '사고', '공사', '통제', '기타', '날씨'][index];
+  String get long => const ['막혀요', '사고 났어요', '공사 중', '길 막음', '기타 알림', '빗길·눈길 주의'][index];
 }
 
-// 12-09 제보 종류별 입체 아이콘 (교통=신호등·사고=경고판·공사=고깔·통제=차단막대)
-String rIcon(RType t) => const ['traffic', 't_accident', 't_work', 't_closed', 't_accident'][t.index];
+// 12-09 종류별 입체 아이콘 (교통=신호등·사고=경고판·공사=고깔·통제=차단막대)
+String rIcon(RType t) => const ['traffic', 't_accident', 't_work', 't_closed', 't_accident', 't_accident'][t.index];
 
 class Report {
-  final String id, text;
+  final String id, text, src; // src 가 비면 이웃 제보, 아니면 기관 자료(국가교통정보센터)
   final RType type;
   final LatLng pos;
   final DateTime at;
+  final String road;
   int still, cleared; // 「아직 그래요」·「풀렸어요」
-  Report(this.id, this.type, this.text, this.pos, this.at, {this.still = 0, this.cleared = 0});
+  Report(this.id, this.type, this.text, this.pos, this.at, {this.still = 0, this.cleared = 0, this.src = '', this.road = ''});
+  bool get official => src.isNotEmpty;
 }
 
 String agoText(DateTime t) {
   final m = DateTime.now().difference(t).inMinutes;
   if (m < 1) return '방금';
   if (m < 60) return '$m분 전';
-  return '${m ~/ 60}시간 전';
+  if (m < 60 * 24) return '${m ~/ 60}시간 전';
+  return '${m ~/ (60 * 24)}일 전';
 }
 
-LatLng _off(LatLng c, double dx, double dy) =>
-    LatLng(c.latitude + dy / 111000, c.longitude + dx / (111000 * math.cos(c.latitude * math.pi / 180)));
+// ---- CCTV (단지 둘레 12km) ----
+final cctvs = ValueNotifier<List<Cctv>>([]);
+final cctvLoading = ValueNotifier<bool>(false);
+LatLng? _cctvAt;
+DateTime? _cctvTime;
 
-// ---- 예시 자료 (단지 둘레) ----
-List<Cctv> sampleCctv(LatLng c) => [
-      Cctv('s1', '단지 앞 사거리', '시내 도로', '경찰청 도시교통정보센터', _off(c, 420, 260)),
-      Cctv('s2', '역 앞 교차로', '시내 도로', '경찰청 도시교통정보센터', _off(c, -650, 380)),
-      Cctv('s3', '대교 진입로', '국도', '국가교통정보센터', _off(c, 980, -420)),
-      Cctv('s4', '나들목 합류부', '고속도로', '국가교통정보센터', _off(c, -1200, -700)),
-      Cctv('s5', '시청 앞', '시내 도로', '경찰청 도시교통정보센터', _off(c, 300, -900)),
-      Cctv('s6', '터널 입구', '국도', '국가교통정보센터', _off(c, -300, 1150)),
-    ];
+Future<List<Cctv>> loadCctv(LatLng c, {bool fresh = false}) async {
+  final same = _cctvAt != null && meters(_cctvAt!, c) < 300;
+  if (!fresh && same && _cctvTime != null && DateTime.now().difference(_cctvTime!).inMinutes < 10) return cctvs.value;
+  cctvLoading.value = true;
+  final j = await getJson('${kTrafficRelay}cctv?lat=${c.latitude}&lng=${c.longitude}&r=12000${fresh ? '&fresh=1' : ''}');
+  cctvLoading.value = false;
+  if (j is! Map || j['list'] is! List) return cctvs.value;
+  final out = <Cctv>[];
+  for (final x in j['list'] as List) {
+    if (x is! Map) continue;
+    final name = '${x['n'] ?? ''}';
+    final lat = (x['y'] as num?)?.toDouble(), lng = (x['x'] as num?)?.toDouble();
+    if (lat == null || lng == null || '${x['u'] ?? ''}'.isEmpty) continue;
+    out.add(Cctv('c${out.length}_${name.hashCode}', _camName(name), _camRoad(name, '${x['r'] ?? ''}'), kTrafficSrc, LatLng(lat, lng), '${x['u']}'));
+  }
+  _cctvAt = c;
+  _cctvTime = DateTime.now();
+  cctvs.value = out;
+  return out;
+}
 
+// 「[인천대교고속도로] 송도IC」 → 이름 「송도IC」, 길 「인천대교고속도로」
+String _camName(String n) {
+  final m = RegExp(r'^\[(.+?)\]\s*(.*)$').firstMatch(n);
+  final s = (m != null && m.group(2)!.isNotEmpty) ? m.group(2)! : n;
+  return s.replaceAll(RegExp(r';+$'), '').trim();
+}
+
+String _camRoad(String n, String kind) {
+  final m = RegExp(r'^\[(.+?)\]').firstMatch(n);
+  final road = m?.group(1)?.trim() ?? '';
+  if (road.isEmpty) return kind.isEmpty ? '도로' : kind;
+  return road;
+}
+
+// ---- 사고·공사·날씨 (국가교통정보센터 돌발정보, 단지 둘레 15km) + 이웃 제보 ----
 final reports = ValueNotifier<List<Report>>([]);
+final _mine = <Report>[];
+LatLng? _evAt;
+DateTime? _evTime;
 
-void loadSampleReports(LatLng c) {
-  if (reports.value.isNotEmpty) return;
-  final now = DateTime.now();
-  reports.value = [
-    Report('r1', RType.jam, '터미널 앞 막혀요', _off(c, 520, 120), now.subtract(const Duration(minutes: 2)), still: 4),
-    Report('r2', RType.accident, '1차로 막혔어요', _off(c, -480, -300), now.subtract(const Duration(minutes: 5)), still: 2),
-    Report('r3', RType.work, '한 차로만 열림', _off(c, 150, 700), now.subtract(const Duration(minutes: 9)), still: 1),
-    Report('r4', RType.closed, '행사로 도로 통제', _off(c, -900, 500), now.subtract(const Duration(minutes: 34)), cleared: 1),
-  ];
+Future<void> loadEvents(LatLng c) async {
+  final same = _evAt != null && meters(_evAt!, c) < 300;
+  if (same && _evTime != null && DateTime.now().difference(_evTime!).inMinutes < 10) return;
+  final j = await getJson('${kTrafficRelay}event?lat=${c.latitude}&lng=${c.longitude}&r=15000');
+  if (j is! Map || j['list'] is! List) return;
+  final out = <Report>[];
+  for (final x in j['list'] as List) {
+    if (x is! Map) continue;
+    final lat = (x['y'] as num?)?.toDouble(), lng = (x['x'] as num?)?.toDouble();
+    if (lat == null || lng == null) continue;
+    final t = '${x['t'] ?? ''}', d = '${x['d'] ?? ''}';
+    final msg = '${x['msg'] ?? ''}'.replaceAll('"', '').trim();
+    final road = '${x['road'] ?? ''}'.trim();
+    final text = msg.isNotEmpty ? msg : (d.isNotEmpty ? d : t);
+    out.add(Report('e${out.length}', _evType(t, d), text, LatLng(lat, lng), _ymd('${x['s'] ?? ''}'), src: kTrafficSrc, road: road));
+  }
+  // 날씨(빗길 등)는 뒤로, 사고·통제·공사를 앞으로
+  int rank(Report r) => const {RType.accident: 0, RType.closed: 1, RType.work: 2, RType.jam: 3, RType.etc: 4, RType.weather: 5}[r.type]!;
+  out.sort((a, b) => rank(a) != rank(b) ? rank(a) - rank(b) : meters(c, a.pos).compareTo(meters(c, b.pos)));
+  _evAt = c;
+  _evTime = DateTime.now();
+  reports.value = [..._mine, ...out];
+}
+
+RType _evType(String t, String d) {
+  final s = '$t $d';
+  if (s.contains('사고')) return RType.accident;
+  if (s.contains('통제') || s.contains('행사') || s.contains('집회')) return RType.closed;
+  if (s.contains('공사') || s.contains('작업')) return RType.work;
+  if (s.contains('기상') || s.contains('재난') || s.contains('강우') || s.contains('강설') || s.contains('노면') || s.contains('안개')) return RType.weather;
+  if (s.contains('정체') || s.contains('지체')) return RType.jam;
+  return RType.etc;
+}
+
+DateTime _ymd(String s) {
+  if (s.length < 12) return DateTime.now();
+  return DateTime.tryParse('${s.substring(0, 8)}T${s.substring(8, 12)}') ?? DateTime.now();
 }
 
 void addReport(RType t, String text, LatLng at) {
-  reports.value = [Report('m${DateTime.now().millisecondsSinceEpoch}', t, text, at, DateTime.now()), ...reports.value];
+  final r = Report('m${DateTime.now().millisecondsSinceEpoch}', t, text, at, DateTime.now());
+  _mine.insert(0, r);
+  reports.value = [r, ...reports.value];
 }

@@ -1,8 +1,9 @@
 // 실시간 교통 화면 (이 폴더는 실시간 교통 방만 고침)
-// 12-09 대표님: 「니즈콕 실시간 교통」 — 연결은 나중, 화면 틀 먼저.
-// 지도 하나에 색 도로(원활·서행·정체) + 교통 CCTV + 이웃 제보. 위 탭 「전체·CCTV·제보」.
+// 12-09 대표님: 「니즈콕 실시간 교통」 — 지도 하나에 색 도로(원활·서행·정체) + 교통 CCTV + 사고·공사 소식.
+// 12-10: CCTV·사고·공사는 국가교통정보센터 진짜 자료, CCTV는 누르면 실시간 영상(video_player, HLS).
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:video_player/video_player.dart';
 
 import '../../core/data.dart';
 import '../../core/dnmap.dart';
@@ -32,20 +33,23 @@ class _TrafficPageState extends State<TrafficPage> {
   _Tab tab = _Tab.all;
   bool listOpen = true;
   late LatLng center = widget.complex.pos;
-  late final List<Cctv> cams = sampleCctv(widget.complex.pos);
+  List<Cctv> get cams => cctvs.value;
 
   Complex get c => widget.complex;
 
   @override
   void initState() {
     super.initState();
-    loadSampleReports(c.pos);
     reports.addListener(_re);
+    cctvs.addListener(_re);
+    loadCctv(c.pos);
+    loadEvents(c.pos);
   }
 
   @override
   void dispose() {
     reports.removeListener(_re);
+    cctvs.removeListener(_re);
     super.dispose();
   }
 
@@ -122,14 +126,12 @@ class _TrafficPageState extends State<TrafficPage> {
           left: 14,
           bottom: 16 + MediaQuery.of(context).padding.bottom,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            if (kTrafficSample) ...[
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(color: kInk.withValues(alpha: 0.78), borderRadius: BorderRadius.circular(5)),
-                child: const Text('예시 자료 · 연결 준비 중', style: TextStyle(fontSize: 10.5, color: Colors.white, fontWeight: FontWeight.w600, height: 1.2)),
-              ),
-              const SizedBox(height: 6),
-            ],
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+              decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.88), borderRadius: BorderRadius.circular(4)),
+              child: const Text('CCTV·사고·공사 자료: 국가교통정보센터', style: TextStyle(fontSize: 10, color: kSub, height: 1.2)),
+            ),
+            const SizedBox(height: 6),
             const _Legend(),
           ]),
         ),
@@ -186,7 +188,7 @@ class _Tabs extends StatelessWidget {
       child: Row(children: [
         one(_Tab.all, '전체', null),
         one(_Tab.cctv, 'CCTV', counts.$1),
-        one(_Tab.report, '이웃 제보', counts.$2),
+        one(_Tab.report, '사고·공사', counts.$2),
       ]),
     );
   }
@@ -205,7 +207,7 @@ class _RecentBox extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(12, 8, 4, 6),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
           Row(children: [
-            const Expanded(child: MixTitle('이웃', '제보', size: 13)),
+            const Expanded(child: MixTitle('교통', '소식', size: 13)),
             InkWell(onTap: onClose, child: const Padding(padding: EdgeInsets.all(6), child: Icon(Icons.close, size: 16, color: kMute))),
           ]),
           const SizedBox(height: 2),
@@ -221,7 +223,7 @@ class _RecentBox extends StatelessWidget {
                   const Text(' · ', style: TextStyle(fontSize: 12.5, color: kMute, height: 1.2)),
                   Flexible(child: Text(r.text, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, height: 1.2))),
                   const SizedBox(width: 6),
-                  Text(agoText(r.at), style: T.tiny),
+                  Text(r.official ? distText(meters(c.pos, r.pos)) : agoText(r.at), style: T.tiny),
                   const SizedBox(width: 8),
                 ]),
               ),
@@ -358,26 +360,11 @@ void showCctv(BuildContext context, Cctv k, Complex c) => showSheet(
           const SizedBox(height: 3),
           Text('${k.road} · ${k.source}', style: T.small),
           const SizedBox(height: 12),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(kRadius),
-            child: AspectRatio(
-              aspectRatio: 16 / 9,
-              child: Container(
-                color: const Color(0xFF15171B),
-                child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  LineIcon('cctv', size: 34, line: Colors.white70, fill: Color(0x22FFFFFF)),
-                  SizedBox(height: 8),
-                  Text('영상 연결을 준비하고 있어요', style: TextStyle(fontSize: 12.5, color: Colors.white70, height: 1.2)),
-                ]),
-              ),
-            ),
-          ),
+          _CctvPlayer(cam: k, near: c.pos),
           const SizedBox(height: 8),
-          const Text('영상은 실제와 1~2분 차이가 날 수 있어요. 눈·비 오는 길 상태도 이 영상으로 확인하세요.', style: T.tiny),
+          Text('영상은 실제와 1~2분 차이가 날 수 있어요. 자료: ${k.source}', style: T.tiny),
           const SizedBox(height: 14),
           Row(children: [
-            Expanded(child: Btn('즐겨찾기', icon: 'pin', onTap: () => toast(ctx, '즐겨찾기는 연결 뒤에 열려요'))),
-            const SizedBox(width: 10),
             Expanded(child: Btn('닫기', primary: true, onTap: () => Navigator.pop(ctx))),
           ]),
         ]),
@@ -399,8 +386,15 @@ void showReport(BuildContext context, Report r, Complex c) => showSheet(
             const SizedBox(height: 10),
             Text(r.text, style: const TextStyle(fontSize: 15, height: 1.4, fontWeight: FontWeight.w600)),
             const SizedBox(height: 4),
-            Text('${agoText(r.at)} · 우리 단지에서 ${distText(meters(c.pos, r.pos))} · 이웃 제보', style: T.small),
+            Text(
+                r.official
+                    ? '${r.road.isEmpty ? '' : '${r.road} · '}${agoText(r.at)} 시작 · 우리 단지에서 ${distText(meters(c.pos, r.pos))}'
+                    : '${agoText(r.at)} · 우리 단지에서 ${distText(meters(c.pos, r.pos))} · 이웃 제보',
+                style: T.small),
             const SizedBox(height: 16),
+            if (r.official)
+              Text('자료: ${r.src} · 실제 상황과 다를 수 있어요.', style: T.tiny)
+            else ...[
             Row(children: [
               Expanded(child: Btn('아직 그래요 ${r.still}', onTap: () => set(() => r.still++))),
               const SizedBox(width: 10),
@@ -408,6 +402,7 @@ void showReport(BuildContext context, Report r, Complex c) => showSheet(
             ]),
             const SizedBox(height: 8),
             const Text('제보는 2시간이 지나거나 「풀렸어요」가 많아지면 저절로 사라져요.', style: T.tiny),
+            ],
           ]),
         ),
       ),
@@ -420,7 +415,9 @@ void showAllReports(BuildContext context, Complex c, void Function(Report) open)
         shrinkWrap: true,
         padding: const EdgeInsets.fromLTRB(kPad, 12, kPad, 16),
         children: [
-          Text('이웃 제보 ${reports.value.length}건', style: T.h2),
+          Text('교통 소식 ${reports.value.length}건', style: T.h2),
+          const SizedBox(height: 2),
+          const Text('사고·공사·날씨는 국가교통정보센터 자료, 이웃 제보는 이웃이 올린 것이에요.', style: T.tiny),
           const SizedBox(height: 6),
           for (final r in reports.value)
             InkWell(
@@ -447,7 +444,7 @@ void showAllReports(BuildContext context, Complex c, void Function(Report) open)
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Text('${distText(meters(c.pos, r.pos))} · ${agoText(r.at)}', style: T.tiny),
+                  Text(r.official ? distText(meters(c.pos, r.pos)) : '${distText(meters(c.pos, r.pos))} · ${agoText(r.at)}', style: T.tiny),
                 ]),
               ),
             ),
@@ -499,4 +496,122 @@ void writeReport(BuildContext context, LatLng at) {
       ),
     ),
   );
+}
+
+// ---------- CCTV 실시간 영상 ----------
+// 영상 주소는 시간이 지나면 바뀐다 → 안 나오면 「다시 받기」로 중계에 새 주소를 받아 같은 카메라를 다시 연다.
+class _CctvPlayer extends StatefulWidget {
+  final Cctv cam;
+  final LatLng near;
+  const _CctvPlayer({required this.cam, required this.near});
+  @override
+  State<_CctvPlayer> createState() => _CctvPlayerState();
+}
+
+class _CctvPlayerState extends State<_CctvPlayer> {
+  VideoPlayerController? v;
+  bool failed = false, busy = true;
+  late Cctv cam = widget.cam;
+
+  @override
+  void initState() {
+    super.initState();
+    _open();
+  }
+
+  Future<void> _open() async {
+    setState(() {
+      busy = true;
+      failed = false;
+    });
+    final old = v;
+    v = null;
+    await old?.dispose();
+    if (cam.url.isEmpty) {
+      setState(() {
+        busy = false;
+        failed = true;
+      });
+      return;
+    }
+    final ctl = VideoPlayerController.networkUrl(Uri.parse(cam.url), formatHint: VideoFormat.hls);
+    try {
+      await ctl.initialize().timeout(const Duration(seconds: 15));
+      await ctl.setVolume(0);
+      await ctl.play();
+      if (!mounted) return ctl.dispose();
+      setState(() {
+        v = ctl;
+        busy = false;
+      });
+    } catch (_) {
+      await ctl.dispose();
+      if (mounted) {
+        setState(() {
+          busy = false;
+          failed = true;
+        });
+      }
+    }
+  }
+
+  Future<void> _retry() async {
+    setState(() => busy = true);
+    final list = await loadCctv(widget.near, fresh: true);
+    final same = list.where((x) => x.name == cam.name && meters(x.pos, cam.pos) < 80);
+    if (same.isNotEmpty) cam = same.first;
+    await _open();
+  }
+
+  @override
+  void dispose() {
+    v?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ctl = v;
+    Widget inner;
+    if (ctl != null && ctl.value.isInitialized) {
+      inner = FittedBox(fit: BoxFit.cover, clipBehavior: Clip.hardEdge, child: SizedBox(width: ctl.value.size.width, height: ctl.value.size.height, child: VideoPlayer(ctl)));
+    } else if (busy) {
+      inner = const Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white70)));
+    } else {
+      inner = Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        const LineIcon('cctv', size: 34, line: Colors.white70, fill: Color(0x22FFFFFF)),
+        const SizedBox(height: 8),
+        const Text('영상이 잠시 안 나와요', style: TextStyle(fontSize: 12.5, color: Colors.white70, height: 1.2)),
+        const SizedBox(height: 10),
+        GestureDetector(
+          onTap: _retry,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+            decoration: BoxDecoration(border: Border.all(color: Colors.white38), borderRadius: BorderRadius.circular(5)),
+            child: const Text('다시 받기', style: TextStyle(fontSize: 12, color: Colors.white, fontWeight: FontWeight.w600, height: 1.2)),
+          ),
+        ),
+      ]);
+    }
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(kRadius),
+      child: AspectRatio(
+        aspectRatio: 16 / 9,
+        child: Stack(fit: StackFit.expand, children: [
+          Container(color: const Color(0xFF15171B)),
+          inner,
+          if (ctl != null && ctl.value.isInitialized)
+            Positioned(
+              left: 8,
+              top: 8,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(color: const Color(0xCCE5383B), borderRadius: BorderRadius.circular(3)),
+                child: const Text('실시간', style: TextStyle(fontSize: 10, color: Colors.white, fontWeight: FontWeight.w800, height: 1.2)),
+              ),
+            ),
+        ]),
+      ),
+    );
+  }
 }

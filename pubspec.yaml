@@ -30,6 +30,7 @@ dependencies:
   timezone: any
   android_intent_plus: any
   klc: ^0.1.0
+  video_player: ^2.9.2 # 교통 CCTV 실시간 영상 (HLS, 12-10)
   youtube_player_iframe: ^5.2.0 # 유튜브 공식 플레이어 앱 안 재생 (반려동물 추천 영상 등 공용, 11-26)
 
 dev_dependencies:
