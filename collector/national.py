@@ -713,12 +713,17 @@ def build_toilets(regions, bld):
             sub = " ".join(re.findall(r"\((.*?)\)", it.get("RSTRM_NM") or ""))
             for q in ([f"{base} {sub} 화장실"] if sub else []) + [f"{base} 화장실"]:
                 docs = _kakao("keyword.json", {"query": q.strip(), "x": yx[1], "y": yx[0], "radius": 1500, "size": 5, "sort": "distance"})
-                docs = [d for d in docs if "화장실" in (d.get("place_name", "") + d.get("category_name", ""))]
+                key = re.sub(r"\s+", "", base)
+                # 12-10: 이름이 실제로 들어간 화장실만 (역 화장실이 옆 공원 화장실로 옮겨 가던 것 막음)
+                docs = [d for d in docs if "화장실" in (d.get("place_name", "") + d.get("category_name", ""))
+                        and key and key in re.sub(r"\s+", "", d.get("place_name", ""))]
                 if docs:
                     return i, [(float(d["y"]), float(d["x"])) for d in docs]
             return i, []
 
-        groups = [g for g in by_pt.values() if len(g) > 1]
+        # 역(지하철) 화장실은 역 안이라 그대로 둠
+        groups = [[i for i in g if not re.search(r"역\d|역$", re.sub(r"\(.*?\)", "", lst[i].get("RSTRM_NM") or "").strip())] for g in by_pt.values() if len(g) > 1]
+        groups = [g for g in groups if len(g) > 1]
         with ThreadPoolExecutor(8) as ex:
             for g in groups:
                 taken = set()
