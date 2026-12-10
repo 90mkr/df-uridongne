@@ -737,6 +737,21 @@ def build_toilets(regions, bld):
                             break
         print(f"  한 점에 겹친 화장실 {sum(len(g) for g in groups):,}곳 중 실제 자리 찾음 {moved:,}곳")
 
+    # 12-10 대표님: 자료엔 「OO공원 일원」뿐이라 자리를 못 찾는 곳은 직접 본 자리로 고정 (collector/toilet_fix.json)
+    try:
+        fix = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "toilet_fix.json"), encoding="utf-8"))
+    except Exception:
+        fix = {}
+    if fix:
+        nfix = 0
+        for i, it in enumerate(lst):
+            yx = fix.get((it.get("RSTRM_NM") or "").strip())
+            addr = (it.get("LCTN_ROAD_NM_ADDR") or "") + (it.get("LCTN_LOTNO_ADDR") or "")
+            if yx and (not yx[2:] or yx[2] in addr):
+                found[i] = (yx[0], yx[1])
+                nfix += 1
+        print(f"  직접 고정한 화장실 자리 {nfix}곳")
+
     out = defaultdict(list)
     miss = 0
     miss_shown = [0]
