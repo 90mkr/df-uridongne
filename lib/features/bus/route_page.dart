@@ -15,7 +15,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../core/theme.dart';
 import '../../core/ui.dart';
-import '../../core/data.dart' show getJson, dataBase;
+import '../../core/data.dart' show getJson, dataBase, storeBase;
 import 'data.dart';
 import 'widgets.dart';
 import '../../core/collapse_head.dart';
@@ -80,7 +80,8 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
 
   Future<void> _loadShape() async {
     try {
-      final j = await getJson('${dataBase}bus/shape/${s.city}_${a.routeId}.json');
+      // 12-11: 전국 노선 모양은 store 가지(전용 일 「버스 노선 모양」), 없으면 처음 만든 송도 것
+      final j = await getJson('${storeBase}bus/shape/${s.city}_${a.routeId}.json') ?? await getJson('${dataBase}bus/shape/${s.city}_${a.routeId}.json');
       final p = (j is Map ? j['p'] : null) as List?;
       if (p == null || p.length < 2 || !mounted) return;
       setState(() => _shape = [for (final q in p) LatLng((q[0] as num).toDouble(), (q[1] as num).toDouble())]);

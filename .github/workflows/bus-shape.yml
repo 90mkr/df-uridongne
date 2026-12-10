@@ -1,0 +1,62 @@
+name: 버스 노선 모양 (전국)
+# 12-11 대표님: 「인천·서울부터 전국으로 빨리」 — 노선 지도가 실제 도로를 따라 그려지게,
+# 전국 버스 노선 길 모양을 store 가지(bus/shape/)에 이어서 만든다. 인천 → 서울 → 경기 → 광역시 → 나머지.
+# 하루 한도(나라 버스 자료·카카오 길찾기)에 걸리면 멈추고 다음 실행 때 이어서. 다 만들면 30일마다 새로.
+on:
+  workflow_dispatch:
+    inputs:
+      cities:
+        description: '도시 코드만 (쉼표, 비우면 전국) 예: 23,1100'
+        required: false
+        default: ''
+      hours:
+        description: '쓸 시간 (기본 4.5)'
+        required: false
+        default: ''
+  schedule:
+    - cron: '35 16 * * *'   # 매일 새벽 1시 35분(한국) — 한도가 하루마다 새로 생김
+    - cron: '35 4 * * *'    # 오후 1시 35분 — 앞 실행이 시간으로 끊겼으면 이어서
+concurrency: { group: national, cancel-in-progress: false }   # 전국 자료와 같은 store 가지를 쓰므로 차례로
+permissions: { contents: write }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    env:
+      R2_KEY: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      R2_ACCOUNT: ${{ secrets.R2_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: 지난 자료 가져오기
+        run: |
+          mkdir -p /tmp/store
+          if git ls-remote --exit-code origin store >/dev/null 2>&1; then
+            git clone -q --depth 1 -b store "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" /tmp/store
+          else
+            git init -q /tmp/store
+          fi
+          mkdir -p /tmp/store/bus/shape
+          # 송도에서 먼저 만든 것 옮겨 담기 (있으면 덮지 않음)
+          for f in web/data/bus/shape/[0-9]*_*.json; do [ -e "/tmp/store/bus/shape/$(basename "$f")" ] || cp -p "$f" /tmp/store/bus/shape/; done
+          ls /tmp/store/bus/shape | wc -l
+      - name: 만들기
+        run: python3 -u collector/features/bus_shape.py
+        env:
+          SHAPE_ALL: '1'
+          SHAPE_OUT: /tmp/store/bus/shape
+          SHAPE_CITIES: ${{ github.event.inputs.cities }}
+          SHAPE_HOURS: ${{ github.event.inputs.hours || '4.5' }}
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          KAKAO_REST_KEY: ${{ secrets.KAKAO_REST_KEY }}
+      - name: store 가지에 올리기 (기록 없이 한 장)
+        run: |
+          cd /tmp/store
+          rm -rf .git && git init -q && git checkout -q -b store
+          git add -A
+          git -c user.name=df-uridongne -c user.email=dfmail@naver.com commit -q -m "버스 노선 모양 $(date -u +%F)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" store
+          du -sh . bus/shape ; ls bus/shape | wc -l
+      - name: R2에 올리기 (비밀이 있으면)
+        if: env.R2_KEY != ''
+        run: python3 collector/r2.py /tmp/store
