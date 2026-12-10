@@ -518,7 +518,7 @@ class _Row extends StatelessWidget {
                 ),
                 if (preview && p.body.isNotEmpty) ...[
                   const SizedBox(height: 4),
-                  Text(p.body.replaceAll(RegExp(r'\n\s*\n+'), '\n'), maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, color: kSub, height: 1.4)),
+                  Text(newsPlain(p.body).replaceAll(RegExp(r'\n\s*\n+'), '\n'), maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, color: kSub, height: 1.4)),
                 ],
               ]),
             ),
@@ -677,7 +677,7 @@ class _ReadPageState extends State<PostReadPage> {
               ),
             ]),
             const Divider(height: 26, color: kLine),
-            if (p.body.isNotEmpty) Text(p.body, style: const TextStyle(fontSize: 15, height: 1.6)),
+            if (p.body.isNotEmpty) p.cid == kNewsCid ? newsRich(p.body, size: 15, height: 1.6) : Text(p.body, style: const TextStyle(fontSize: 15, height: 1.6)),
             for (var i = 0; i < n; i++)
               Padding(
                 padding: const EdgeInsets.only(top: 14),

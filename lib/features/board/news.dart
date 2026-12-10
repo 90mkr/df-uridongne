@@ -46,6 +46,32 @@ Future<void> _markSeen(List<Post> l) async {
   newsTick.value++;
 }
 
+// 소식 글 꾸미기 (12-11 대표님 「글 두께 가능?」):
+//  · 「[새 기능]」처럼 대괄호로 시작하는 줄 → 굵고 조금 크게, 녹색 소제목
+//  · **글자** → 굵게 (쓰기 화면 「굵게」 단추가 붙여 줌)
+String newsPlain(String b) => b.replaceAll('**', '');
+
+Widget newsRich(String body, {double size = 14, double height = 1.65}) {
+  final spans = <InlineSpan>[];
+  final lines = body.split('\n');
+  for (var i = 0; i < lines.length; i++) {
+    final ln = lines[i];
+    final nl = i < lines.length - 1 ? '\n' : '';
+    final t = ln.trimLeft();
+    if (t.startsWith('[') && t.contains(']')) {
+      spans.add(TextSpan(text: '${newsPlain(ln)}$nl', style: TextStyle(fontSize: size + 1.5, fontWeight: FontWeight.w800, color: kBlue, letterSpacing: -0.3)));
+      continue;
+    }
+    final parts = ln.split('**');
+    for (var j = 0; j < parts.length; j++) {
+      if (parts[j].isEmpty) continue;
+      spans.add(TextSpan(text: parts[j], style: j.isOdd ? const TextStyle(fontWeight: FontWeight.w800) : null));
+    }
+    if (nl.isNotEmpty) spans.add(const TextSpan(text: '\n'));
+  }
+  return Text.rich(TextSpan(children: spans), style: TextStyle(fontSize: size, height: height, color: kInk));
+}
+
 void openNews(BuildContext context) => Navigator.push(context, MaterialPageRoute(builder: (_) => const NewsPage()));
 
 // ---------------- 한 줄 (홈 아래 · 동네 이야기 위) ----------------
@@ -117,7 +143,7 @@ class _NewsLineState extends State<NewsLine> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(_date(p.at), style: const TextStyle(fontSize: 11.5, color: kMute)),
         const SizedBox(height: 6),
-        if (p.body.isNotEmpty) Text(p.body, style: const TextStyle(fontSize: 13.5, color: kInk, height: 1.55)),
+        if (p.body.isNotEmpty) newsRich(p.body, size: 13.5, height: 1.55),
         const SizedBox(height: 10),
         const Divider(height: 1, color: Color(0xFFEFF1F4)),
         Row(children: [
@@ -317,6 +343,31 @@ class NewsWritePageState extends State<NewsWritePage> {
   bool busy = false;
   Uint8List? photo; // 소식 웹진 목록 왼쪽 사진 (12-11 대표님)
 
+  // 고른 글자를 **…** 로 감싸기 (이미 감싸져 있으면 풀기)
+  void _bold() {
+    final v = b.value;
+    final sel = v.selection;
+    if (!sel.isValid || sel.isCollapsed) {
+      _say('굵게 할 글자를 먼저 골라 주세요');
+      return;
+    }
+    final txt = v.text, s0 = sel.start, e0 = sel.end;
+    final mid = txt.substring(s0, e0);
+    String out;
+    int ns, ne;
+    if (mid.startsWith('**') && mid.endsWith('**') && mid.length >= 4) {
+      final inner = mid.substring(2, mid.length - 2);
+      out = txt.replaceRange(s0, e0, inner);
+      ns = s0;
+      ne = s0 + inner.length;
+    } else {
+      out = txt.replaceRange(s0, e0, '**$mid**');
+      ns = s0;
+      ne = e0 + 4;
+    }
+    b.value = TextEditingValue(text: out, selection: TextSelection(baseOffset: ns, extentOffset: ne));
+  }
+
   Future<void> _pick() async {
     try {
       final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1200, maxHeight: 1200, imageQuality: 80);
@@ -414,6 +465,22 @@ class NewsWritePageState extends State<NewsWritePage> {
         body: ListView(padding: const EdgeInsets.fromLTRB(kPad, 8, kPad, 30), children: [
           TextField(controller: t, maxLength: 60, decoration: _deco('제목 (예: 학교 생활 · 육아 정보가 새로 생겼어요)')),
           const SizedBox(height: 6),
+          Row(children: [
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: kInk,
+                side: const BorderSide(color: kCardLine),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                minimumSize: const Size(0, 34),
+              ),
+              onPressed: _bold,
+              child: const Text('굵게', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900)),
+            ),
+            const SizedBox(width: 10),
+            const Expanded(child: Text('글자를 골라 누르세요 · 「[새 기능]」처럼 대괄호로 시작한 줄은 저절로 소제목', style: TextStyle(fontSize: 11.5, color: kSub))),
+          ]),
+          const SizedBox(height: 8),
           TextField(controller: b, maxLength: 1000, minLines: 10, maxLines: 20, decoration: _deco('무엇이 새로 생기고, 무엇을 고쳤는지 적어 주세요')),
           const SizedBox(height: 6),
           Row(children: [
@@ -595,7 +662,7 @@ class _NewsTabState extends State<NewsTab> {
                 ]),
                 const SizedBox(height: 4),
                 Expanded(
-                  child: Text(p.body.replaceAll(RegExp(r'\n\s*\n+'), '\n'), maxLines: 4, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, height: 1.45, color: kSub)),
+                  child: Text(newsPlain(p.body).replaceAll(RegExp(r'\n\s*\n+'), '\n'), maxLines: 4, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, height: 1.45, color: kSub)),
                 ),
                 const SizedBox(height: 4),
                 Row(children: [
@@ -645,7 +712,7 @@ class _NewsTabState extends State<NewsTab> {
             ClipRRect(borderRadius: BorderRadius.circular(4), child: Image.memory(p.photo(i), width: double.infinity, fit: BoxFit.fitWidth, gaplessPlayback: true)),
             const SizedBox(height: 14),
           ],
-          Text(p.body, style: const TextStyle(fontSize: 14, height: 1.65, color: kInk)),
+          newsRich(p.body),
           const SizedBox(height: 22),
           Row(children: [
             OutlinedButton(
