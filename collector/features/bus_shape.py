@@ -213,10 +213,18 @@ def sb(path, q):
                 j = json.load(r)
             head = j.get("msgHeader") or {}
             if str(head.get("headerCd")) not in ("0", "4"):
+                if calls["seoul"] <= 3:
+                    print("  !! 서울 버스 응답:", path, json.dumps(head, ensure_ascii=False)[:200])
                 return None
             it = (j.get("msgBody") or {}).get("itemList")
             return it if isinstance(it, list) else ([it] if it else [])
-        except Exception:
+        except urllib.error.HTTPError as e:
+            if calls["seoul"] <= 3:
+                print("  !! 서울 버스 다리:", path, e.code, e.read(200).decode("utf-8", "replace"))
+            time.sleep(1 + t)
+        except Exception as e:
+            if calls["seoul"] <= 3:
+                print("  !! 서울 버스 다리:", path, repr(e)[:150])
             time.sleep(1 + t)
     return None
 
