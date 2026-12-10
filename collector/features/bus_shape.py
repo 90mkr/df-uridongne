@@ -33,6 +33,8 @@ TAGO = "https://apis.data.go.kr/1613000/"
 KM = "https://apis-navi.kakaomobility.com/v1/waypoints/directions"
 EVERY_DAYS = 14
 calls = {"tago": 0, "km": 0}
+T0 = time.time()
+BUDGET = 1500  # 기능마다 30분 한도 — 25분 안에 끊고 다음 실행 때 이어서
 
 
 def tago(path, q):
@@ -155,7 +157,14 @@ def main():
     print(f"노선 {len(routes)}개 모양 만들기")
 
     done = fail = 0
+    left = 0
     for (c, rid), no in sorted(routes.items()):
+        fp = os.path.join(OUT, f"{c}_{rid}.json")
+        if os.path.exists(fp) and time.time() - os.path.getmtime(fp) < EVERY_DAYS * 86400:
+            continue  # 이미 만든 노선 (지난 실행에서 끊긴 곳부터 이어서)
+        if time.time() - T0 > BUDGET:
+            left += 1
+            continue
         items = tago("BusRouteInfoInqireService/getRouteAcctoThrghSttnList", {"cityCode": str(c), "routeId": rid})
         pts = []
         for it in sorted(items or [], key=lambda x: int(x.get("nodeord") or 0)):
@@ -173,13 +182,15 @@ def main():
                 print("  !! 카카오 길찾기가 계속 안 됨 — 멈춤 (카카오 개발자 앱에서 카카오모빌리티 사용 설정 확인)")
                 break
             continue
-        json.dump({"p": [[a, b] for a, b in line], "u": now.strftime("%Y-%m-%d")},
-                  open(os.path.join(OUT, f"{c}_{rid}.json"), "w", encoding="utf-8"), separators=(",", ":"))
+        json.dump({"n": no, "p": [[a, b] for a, b in line], "u": now.strftime("%Y-%m-%d")},
+                  open(fp, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
         done += 1
         if done % 20 == 0:
             print(f"  {done}개 · 카카오 {calls['km']}번")
     meta = {"updated": now.strftime("%Y-%m-%d %H:%M"), "routes": done, "fail": fail, "areas": areas}
-    if done:
+    if left:
+        print(f"  시간이 다 돼 {left}개는 다음 실행에 이어서")
+    elif done or fail:
         json.dump(meta, open(meta_p, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"노선 모양 {done}개 만듦 (못 만듦 {fail}) · 부른 횟수 {calls}")
     return 0
