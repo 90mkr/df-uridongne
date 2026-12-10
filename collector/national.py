@@ -171,6 +171,13 @@ def shop_of(it):
     c = cat_of(it.get("indsSclsCd") or "")
     if not c and re.search(r"헬스|피트니스|휘트니스", it.get("indsSclsNm") or ""):  # 헬스장 따로 (12-10 대표님)
         c = "gym"
+    nm0 = it.get("bizesNm") or ""
+    if "다이소" in nm0:  # 다이소·올리브영·문구점 따로 (12-10 대표님)
+        c = "daiso"
+    elif "올리브영" in nm0:
+        c = "olive"
+    elif "문구" in (it.get("indsSclsNm") or "") or "문구" in nm0 or "문방구" in nm0:
+        c = "stationery"
     if not c:
         return None
     try:

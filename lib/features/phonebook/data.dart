@@ -38,6 +38,9 @@ const kCats = [
   Cat('flower', '꽃집', '꽃·화원'),
   Cat('cafe', '카페', '커피·디저트'),
   Cat('mart', '마트·슈퍼', '장보기·정육·과일'),
+  Cat('daiso', '다이소', '생활용품·잡화'), // 12-10 대표님: 따로
+  Cat('olive', '올리브영', '화장품·건강용품'), // 12-10 대표님: 따로
+  Cat('stationery', '문구점', '문구·팬시·학용품'), // 12-10 대표님: 따로
   Cat('bank', '은행', '은행·금융'),
   Cat('car', '자동차', '세차·정비'),
   Cat('pet', '반려동물', '동물병원·애견미용'),
@@ -114,12 +117,26 @@ class Shop {
 
 final Map<String, List<Shop>> _cache = {};
 
-// 예전 자료는 편의점이 「mart」에 섞여 있음 → 업종 소분류가 편의점이면 「cvs」로 (12-10)
+// 예전 자료는 편의점·다이소·올리브영·문구점이 「mart」에 섞여 있거나 빠져 있음 → 업종 소분류가 편의점이면 「cvs」로 (12-10)
 List<String> _cats(Map s) {
   final cs = [for (final c in (s['c'] as List? ?? const [])) '$c'];
   if ('${s['s'] ?? ''}'.contains('편의점')) {
     cs.remove('mart');
     if (!cs.contains('cvs')) cs.insert(0, 'cvs');
+  }
+  // 다이소·올리브영·문구점은 가게 이름·업종으로 골라 따로 (12-10)
+  final n = '${s['n'] ?? ''}', sub = '${s['s'] ?? ''}';
+  String? own;
+  if (n.contains('다이소')) {
+    own = 'daiso';
+  } else if (n.contains('올리브영')) {
+    own = 'olive';
+  } else if (sub.contains('문구') || n.contains('문구') || n.contains('문방구')) {
+    own = 'stationery';
+  }
+  if (own != null) {
+    cs.remove('mart');
+    if (!cs.contains(own)) cs.insert(0, own);
   }
   return cs;
 }
@@ -151,6 +168,9 @@ const _liveRules = <String, List<(String, String, List<String>)>>{
   'car': [('k', '세차장', ['세차']), ('k', '카센터', ['카센터', '정비', '자동차'])],
   'pet': [('k', '동물병원', ['동물', '펫', '애견', '애완']), ('k', '애견미용', ['애견', '펫', '강아지', '도그'])],
   'public': [('c', 'PO3', [])],
+  'daiso': [('k', '다이소', ['다이소'])],
+  'olive': [('k', '올리브영', ['올리브영'])],
+  'stationery': [('k', '문구점', ['문구', '문방구', '팬시', '알파'])],
   'gym': [('k', '헬스장', ['헬스', '피트니스', '휘트니스', 'GYM', 'Gym', 'gym', 'PT'])],
 };
 

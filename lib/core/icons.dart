@@ -17,6 +17,10 @@ const Map<String, String> kIconBody = {
   'fun': '<rect x="9" y="9" width="30" height="30" rx="6" fill="F"/><circle cx="17" cy="17" r="2.2"/><circle cx="31" cy="31" r="2.2"/><circle cx="24" cy="24" r="2.2"/>',
   // 카페: 잔과 받침
   'cafe': '<path d="M11 17h22v10c0 6-5 10-11 10s-11-4-11-10z" fill="F"/><path d="M33 20h3a4 4 0 0 1 0 8h-3"/><path d="M8 41h28"/><path d="M18 12c-1-1 1-3 0-5M24 12c-1-1 1-3 0-5"/>',
+  // 다이소: 생활용품 바구니 / 올리브영: 화장품 병 / 문구점: 연필과 공책 (12-10, 입체 그림 들어오기 전 임시)
+  'daiso': '<path d="M9 19h30l-3 20H12z" fill="F"/><path d="M16 19l4-9M32 19l-4-9"/><path d="M18 26v7M24 26v7M30 26v7"/>',
+  'olive': '<rect x="11" y="18" width="11" height="21" rx="3" fill="F"/><path d="M14 18v-5h5v5"/><rect x="26" y="14" width="11" height="25" rx="5"/><path d="M29 14v-4h5v4"/>',
+  'stationery': '<rect x="9" y="11" width="20" height="28" rx="2" fill="F"/><path d="M14 18h10M14 24h10M14 30h6"/><path d="M35 12l4 4-10 22-5 2 1-5z"/>',
   // 헬스장: 아령 (12-10)
   'gym': '<rect x="13" y="15" width="6" height="18" rx="2" fill="F"/><rect x="29" y="15" width="6" height="18" rx="2" fill="F"/><path d="M8 19v10M40 19v10M19 24h10"/>',
   // 편의점: 간판 단 작은 가게 (12-10)
