@@ -271,6 +271,11 @@ class _NRichState extends State<_NRich> {
   bool gesture = false;
   final Map<String, NOverlayImage> _img = {};
   String _sig = '';
+  // 12-11 대표님: 버스가 실시간으로 굴러가게 — 점 위치만 바뀌면 지도를 다 지우지 않고 그 점만 옮김
+  final Map<String, NMarker> _mks = {};
+  final Map<String, String> _mkKey = {};
+  final Map<String, LatLng> _mkPos = {};
+  bool _moving = false, _again = false;
 
   @override
   void didUpdateWidget(covariant _NRich old) {
@@ -281,13 +286,51 @@ class _NRichState extends State<_NRich> {
   Future<void> _sync() async {
     final cc = c;
     if (cc == null || !mounted) return;
+    // 모양(점 종류·선·원)이 같으면 위치·그림만 바꿈
     final sig = [
-      for (final m in widget.marks) '${m.id}:${m.key}',
+      for (final m in widget.marks) '${m.id}:${m.z}:${m.center}',
       for (final l in widget.lines) 'L${l.points.length}${l.points.isEmpty ? '' : l.points.first}',
       for (final o in widget.circles) 'C${o.pos}${o.meters}',
     ].join(',');
-    if (sig == _sig) return;
+    if (sig == _sig) {
+      if (_moving) {
+        _again = true;
+        return;
+      }
+      _moving = true;
+      try {
+        for (final m in widget.marks) {
+          final mk = _mks[m.id];
+          if (mk == null) continue;
+          if (_mkKey[m.id] != m.key) {
+            var img = _img[m.key];
+            if (img == null) {
+              if (!mounted) return;
+              img = await NOverlayImage.fromWidget(widget: m.child, size: m.size, context: context);
+              _img[m.key] = img;
+            }
+            if (!mounted || sig != _sig) return;
+            mk.setIcon(img);
+            mk.setSize(m.size);
+            _mkKey[m.id] = m.key;
+          }
+          if (_mkPos[m.id] != m.pos) {
+            mk.setPosition(_n(m.pos));
+            _mkPos[m.id] = m.pos;
+          }
+          if (m.onTap != null) mk.setOnTapListener((_) => m.onTap!());
+        }
+      } finally {
+        _moving = false;
+      }
+      if (_again && mounted) {
+        _again = false;
+        _sync();
+      }
+      return;
+    }
     _sig = sig;
+    final mks = <String, NMarker>{}, keys = <String, String>{}, poss = <String, LatLng>{};
     final set = <NAddableOverlay>{};
     for (final l in widget.lines) {
       if (l.points.length < 2) continue;
@@ -308,10 +351,22 @@ class _NRichState extends State<_NRich> {
       if (m.z != 0) mk.setGlobalZIndex(200000 + m.z);
       if (m.onTap != null) mk.setOnTapListener((_) => m.onTap!());
       set.add(mk);
+      mks[m.id] = mk;
+      keys[m.id] = m.key;
+      poss[m.id] = m.pos;
     }
     if (!mounted || sig != _sig) return;
     await cc.clearOverlays();
     await cc.addOverlayAll(set);
+    _mks
+      ..clear()
+      ..addAll(mks);
+    _mkKey
+      ..clear()
+      ..addAll(keys);
+    _mkPos
+      ..clear()
+      ..addAll(poss);
   }
 
   @override
