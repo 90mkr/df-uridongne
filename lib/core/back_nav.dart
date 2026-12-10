@@ -207,7 +207,7 @@ class _SpearArrow extends CustomPainter {
   void paint(Canvas c, Size s) {
     final p = Paint()
       ..color = Colors.white
-      ..strokeWidth = 2.2
+      ..strokeWidth = 1.1
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
       ..style = PaintingStyle.stroke;
