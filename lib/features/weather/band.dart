@@ -584,6 +584,10 @@ class _BandPainter extends CustomPainter {
 
   static _Scene? _scene;
   static double _flash = 0, _nextF = 2, _bolt = 0, _boltX = 150;
+  // 12-12 새·유성 (0 없음 · 1 새 · 2 유성)
+  static int _fxKind = 0, _fxDir = 1, _fxN = 4;
+  static double _nextFx = -1, _fxStart = 0, _fxDur = 1, _fxX = 0, _fxY = 0;
+  static final _rnd = math.Random();
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -665,6 +669,70 @@ class _BandPainter extends CustomPainter {
           Paint()
             ..color = Color.fromRGBO(0, 0, 0, op)
             ..filterQuality = FilterQuality.medium);
+    }
+    // 3-1. 12-12 대표님: 풍경처럼 아주 가끔 — 맑은 낮엔 먼 하늘을 지나가는 새 몇 마리(새라는 느낌만 날 만큼 작고 옅게),
+    //      맑은 밤엔 가늘고 짧게 스치는 유성. 비·눈·흐린 날엔 없음. 처음 열고 몇 초 뒤 한 번, 그 뒤로 1~2분에 한 번.
+    final clear = g < 0.35 && m.rain < 1 && m.snow < 1;
+    if (_nextFx < 0) _nextFx = now + 3 + _rnd.nextDouble() * 3;
+    if (_fxKind == 0 && now >= _nextFx && clear) {
+      if (dl > 0.6) {
+        _fxKind = 1; // 새
+        _fxStart = now;
+        _fxDir = _rnd.nextBool() ? 1 : -1;
+        _fxY = H * (0.3 + _rnd.nextDouble() * 0.18);
+        _fxN = 3 + _rnd.nextInt(3);
+        _fxDur = 22 + _rnd.nextDouble() * 6;
+      } else if (nt > 0.7) {
+        _fxKind = 2; // 유성
+        _fxStart = now;
+        _fxX = W * (0.3 + _rnd.nextDouble() * 0.5);
+        _fxY = H * (0.06 + _rnd.nextDouble() * 0.16);
+        _fxDur = 0.9;
+      } else {
+        _nextFx = now + 20; // 해 뜨고 질 무렵은 건너뜀
+      }
+    }
+    if (_fxKind != 0) {
+      final p = (now - _fxStart) / _fxDur;
+      if (p >= 1 || p < 0) {
+        _fxKind = 0;
+        _nextFx = now + 60 + _rnd.nextDouble() * 60;
+      } else if (_fxKind == 1) {
+        // 새: 먼 산 위를 느리게 가로지르는 깨알 같은 「ˇ」 — 하늘보다 조금 짙은 단색, 아주 옅게
+        final fade = _cl(p * 6) * _cl((1 - p) * 6) * dl;
+        final bc = _mix(sb, [96, 112, 128], 0.5);
+        final bp = Paint()
+          ..color = _col(bc, 0.5 * fade)
+          ..strokeWidth = 0.9
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round;
+        final lead = _fxDir > 0 ? -30 + p * (W + 60) : W + 30 - p * (W + 60);
+        for (var i = 0; i < _fxN; i++) {
+          final bx = lead - _fxDir * (i * 9.0 + (i.isOdd ? 3 : 0));
+          final by = _fxY + (i.isOdd ? 4.0 : -1.0) * ((i + 1) ~/ 2) + math.sin(now * 0.8 + i) * 1.2;
+          final w = 2.4 + (i % 2) * 0.4; // 날개 한쪽 길이 (새 한 마리 폭 5px 안팎)
+          final f = math.sin(now * 7 + i * 1.7) * 1.1; // 날갯짓
+          final path = Path()
+            ..moveTo(bx - w, by - 0.6 - f)
+            ..quadraticBezierTo(bx - w * 0.4, by - 0.2, bx, by + 0.6)
+            ..quadraticBezierTo(bx + w * 0.4, by - 0.2, bx + w, by - 0.6 - f);
+          canvas.drawPath(path, bp);
+        }
+      } else {
+        // 유성: 왼쪽 아래로 비스듬히 짧게 스침 (흰빛 머리 + 옅은 노랑 꼬리)
+        final a = math.sin(p * math.pi) * nt * _cl(1 - g * 1.6);
+        final hx = _fxX - p * 110, hy = _fxY + p * 46;
+        const tl = 46.0;
+        final tx = hx + tl * 0.92, ty = hy - tl * 0.38;
+        canvas.drawLine(
+            Offset(tx, ty),
+            Offset(hx, hy),
+            Paint()
+              ..strokeWidth = 1.2
+              ..strokeCap = StrokeCap.round
+              ..shader = ui.Gradient.linear(Offset(tx, ty), Offset(hx, hy), [Color.fromRGBO(255, 236, 170, 0), Color.fromRGBO(255, 250, 230, 0.85 * a)]));
+        canvas.drawCircle(Offset(hx, hy), 1.3, Paint()..color = Color.fromRGBO(255, 255, 245, a));
+      }
     }
     // 4. 언덕과 나무 (밤엔 푸르스름하게, 흐리면 색이 빠짐)
     _C tint(_C c) {
