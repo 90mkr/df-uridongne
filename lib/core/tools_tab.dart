@@ -28,9 +28,9 @@ const _inTheme = {'events'};
 // 묶음 순서 = 자주·급하게 찾는 순, 묶음 안 순서도 자주 쓰는 순. 한 묶음은 4~6칸 (휴대폰 4칸 기준 1~2줄)
 const _groups = <(String, String, List<String>)>[
   ('교통', '정보', ['bus', 'subway', 'traffic']),
-  ('의료', '긴급', ['medical', 'pharmacy', 'toilet']), // 급할 때 — 문 연 약국은 중요해서 의료·안전 안 약국 탭과 겹쳐도 따로 칸 (12-10 대표님)
+  ('의료', '긴급', ['medical', 'pharmacy']), // 급할 때 — 문 연 약국은 중요해서 의료·안전 안 약국 탭과 겹쳐도 따로 칸 (12-10 대표님)
   ('날씨', '일정', ['weather', 'schedule', 'anniv', 'alarm']), // 매일
-  ('동네', '생활', ['phonebook', 'trash', 'postcode', 'benefit', 'deals', 'board']),
+  ('동네', '생활', ['phonebook', 'trash', 'toilet', 'postcode', 'benefit', 'deals', 'board']), // 12-11 대표님: 공중화장실은 의료·긴급 → 동네 생활로
   ('자동차', '생활', ['gas', 'charger', 'parking', 'mycar']),
   ('가족', '생활', ['baby', 'school', 'pet']),
   ('문화', '여가', ['culture', 'roulette', 'lotto', 'fun']), // 행사·공연 + 재미
