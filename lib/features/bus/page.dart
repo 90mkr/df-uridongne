@@ -211,8 +211,10 @@ class _BusPageState extends State<BusPage> {
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
     final wide = MediaQuery.sizeOf(context).width >= 760;
+    // 12-11 대표님: 이 화면엔 위 정류장 그림 없음 (지도·도착 정보가 바로 보이게)
     final header = BusHeader(
       title: '단지 앞 버스',
+      art: false,
       alignW: mapView ? 900 : 720,
       trailing: stops.isEmpty ? null : BusPillBtn(mapView ? '도착 정보 보기' : '정류장 위치 보기', mapView ? Icons.view_list_outlined : Icons.map_outlined, _toggleMap, glass: true),
     );
@@ -224,7 +226,7 @@ class _BusPageState extends State<BusPage> {
     return Scaffold(
       backgroundColor: kBg,
       body: ArtScrollPage(
-        fullH: top + (stops.isEmpty ? 104 : 136),
+        fullH: top + 64,
         header: header,
         slimBar: SlimBar(
           icon: const LineIcon('bus', size: 26),
