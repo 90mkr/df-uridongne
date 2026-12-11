@@ -13,7 +13,6 @@ import '../../core/ui.dart';
 import '../../core/collapse_head.dart';
 import '../../core/icons.dart';
 import 'data.dart';
-import 'go_page.dart';
 import 'route_page.dart';
 import 'widgets.dart';
 
