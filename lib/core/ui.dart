@@ -476,3 +476,22 @@ class MapToggleBtn extends StatelessWidget {
   @override
   Widget build(BuildContext context) => HeadBtn(onMap ? listText : mapText, icon: onMap ? Icons.view_list_outlined : Icons.map_outlined, onTap: onTap);
 }
+
+/// 12-11 화면 규칙: 흰 바탕 머리 줄 (← 알약 + 오른쪽 단추) — 그림 뒤에 깔지 않고 화면 맨 위에 고정해 쓰는 것
+class WhiteHead extends StatelessWidget {
+  final String? title;
+  final List<Widget> actions;
+  final String? count;
+  const WhiteHead(this.title, {super.key, this.actions = const [], this.count});
+  @override
+  Widget build(BuildContext context) => Container(
+        color: Colors.white,
+        padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top + 6, bottom: 6),
+        child: Row(children: [
+          PillHead(title, count: count),
+          const Spacer(),
+          for (final (i, a) in actions.indexed) ...[if (i > 0) const SizedBox(width: 6), a],
+          const SizedBox(width: kPad - 8),
+        ]),
+      );
+}

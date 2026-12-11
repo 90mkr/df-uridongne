@@ -166,13 +166,26 @@ class _ChargerPageState extends State<ChargerPage> {
     Widget inner(Widget w) => Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: w));
     return Scaffold(
       backgroundColor: _page,
-      body: loading
-          ? Column(children: [_head(), const Expanded(child: Center(child: CircularProgressIndicator(strokeWidth: 2)))])
-          : empty
-              ? Column(children: [_head(), Expanded(child: inner(_empty()))])
-              : mapView
-                  ? Column(children: [_head(), Expanded(child: _map(list))])
-                  : _list(list, inner),
+      // 12-11 화면 규칙: 흰 머리 줄 고정 + 그림은 아래 첫 칸 (내용과 같이 올라감)
+      body: Column(children: [
+        WhiteHead('전기차 충전소', actions: [
+          HeadBtn('내 차', iconWidget: Image.asset('assets/icons/car.png', width: 18, height: 18), onTap: () => showMyCar(context)),
+          MapToggleBtn(onMap: mapView, onTap: () => setState(() => mapView = !mapView)),
+        ]),
+        Expanded(
+          child: MediaQuery.removePadding(
+            context: context,
+            removeTop: true,
+            child: loading
+                ? Column(children: [_head(), const Expanded(child: Center(child: CircularProgressIndicator(strokeWidth: 2)))])
+                : empty
+                    ? Column(children: [_head(), Expanded(child: inner(_empty()))])
+                    : mapView
+                        ? Column(children: [_head(), Expanded(child: _map(list))])
+                        : _list(list, inner),
+          ),
+        ),
+      ]),
     );
   }
 
@@ -182,7 +195,7 @@ class _ChargerPageState extends State<ChargerPage> {
     final full = MediaQuery.of(context).size.width;
     final w = full.clamp(0, 720).toDouble();
     final narrow = w < 380;
-    final h = top + 274.0; // 12-09 대표님: 고르기 단추를 내려 그림(차 앞) 자리 확보 · 12-02 대표님: 위가 압착 → 메인처럼 여유 있게, 그림이 보이도록
+    final h = top + 224.0; // 12-11 화면 규칙: 알약 줄은 흰 머리 줄로 옮김(-50) · 12-09 대표님: 고르기 단추를 내려 그림(차 앞) 자리 확보 · 12-02 대표님: 위가 압착 → 메인처럼 여유 있게, 그림이 보이도록
     final side = (full - w) / 2; // 넓은 화면: 글자·단추는 가운데 720 안에
     return SizedBox(
       height: h,
@@ -210,21 +223,9 @@ class _ChargerPageState extends State<ChargerPage> {
           ),
         ),
         Positioned(
-          left: side + 2,
-          right: side + kPad - 6,
-          top: top + 8,
-          child: Row(children: [
-            PillHead('전기차 충전소', inset: side + 2),
-            const Spacer(),
-            HeadBtn('내 차', iconWidget: Image.asset('assets/icons/car.png', width: 18, height: 18), onTap: () => showMyCar(context)),
-            const SizedBox(width: 6),
-            MapToggleBtn(onMap: mapView, onTap: () => setState(() => mapView = !mapView)),
-          ]),
-        ),
-        Positioned(
           left: side,
           right: side,
-          top: top + 196,
+          top: top + 146,
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: kPad),
@@ -242,7 +243,7 @@ class _ChargerPageState extends State<ChargerPage> {
         Positioned(
           left: side + kPad,
           right: side + kPad,
-          top: top + 240,
+          top: top + 190,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () => showMyCar(context),

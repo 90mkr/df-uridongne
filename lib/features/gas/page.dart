@@ -99,7 +99,23 @@ class _GasPageState extends State<GasPage> {
     Widget inner(Widget w) => Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: w));
     return Scaffold(
       backgroundColor: _page,
-      body: loading
+      // 12-11 화면 규칙: 흰 머리 줄 고정 + 그림은 아래 첫 칸 (내용과 같이 올라감)
+      body: Column(children: [
+        WhiteHead(MediaQuery.sizeOf(context).width < 380 ? '싼 주유소 찾기' : '가격 싼 주유소 찾기', actions: [
+          if (!loading && d != null && d.stations.isNotEmpty)
+            MapToggleBtn(
+              onMap: showMap,
+              onTap: () => setState(() {
+                showMap = !showMap;
+                sel = null;
+              }),
+            ),
+        ]),
+        Expanded(
+          child: MediaQuery.removePadding(
+            context: context,
+            removeTop: true,
+            child: loading
           ? Column(children: [_head(false), const Expanded(child: Center(child: CircularProgressIndicator(strokeWidth: 2)))])
           : d == null || d.stations.isEmpty
               ? Column(children: [_head(false), const Expanded(child: _Empty())])
@@ -119,6 +135,9 @@ class _GasPageState extends State<GasPage> {
                         ]),
                       )),
                     ]),
+          ),
+        ),
+      ]),
     );
   }
 
@@ -129,7 +148,7 @@ class _GasPageState extends State<GasPage> {
     final w = full.clamp(0, 720).toDouble();
     final narrow = w < 380;
     final side = (full - w) / 2;
-    final h = top + (showMap ? 64.0 : 168.0);
+    final h = top + (showMap ? 0.0 : 116.0); // 12-11 화면 규칙: 알약 줄은 흰 머리 줄로 옮김
     return SizedBox(
       height: h,
       child: Stack(children: [
@@ -164,27 +183,10 @@ class _GasPageState extends State<GasPage> {
               ),
             ),
           ),
-        Positioned(
-          left: side + 2,
-          right: side + kPad - 6,
-          top: top + 8,
-          child: Row(children: [
-            PillHead(narrow ? '싼 주유소 찾기' : '가격 싼 주유소 찾기', inset: side + 2),
-            const Spacer(),
-            if (canMap)
-              MapToggleBtn(
-                onMap: showMap,
-                onTap: () => setState(() {
-                  showMap = !showMap;
-                  sel = null;
-                }),
-              ),
-          ]),
-        ),
         if (!showMap)
           Positioned(
             left: side + kPad,
-            top: top + 66,
+            top: top + 14,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Text('내 주변', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w300, color: kInk, height: 1.2, letterSpacing: -0.3)),
               Text('가격 싼 주유소',
