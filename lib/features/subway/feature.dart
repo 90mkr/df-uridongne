@@ -240,7 +240,8 @@ class _HomeCardState extends State<_HomeCard> {
                         ]),
                       ),
                     body,
-        if (s != null) _NaverLink(s: s, at: s.id == 'sw' ? at : null, busy: busy, onRefresh: s.id == 'sw' ? _load : null),
+        // 12-11 대표님: 홈 첫 화면에서 바깥 지도 앱으로 날려 보내지 않기 — 실시간 역도 앱 안(전체 시간표·역 자세히)으로
+        if (s != null) _NaverLink(s: s, at: s.id == 'sw' ? at : null, busy: busy, onRefresh: s.id == 'sw' ? _load : null, onOpen: () => openFeature(context, widget.f)),
         const SizedBox(height: 2),
       ]),
     );
@@ -416,12 +417,14 @@ class _NaverLink extends StatelessWidget {
   final DateTime? at; // 실시간이면 받은 시각 (12-06 대표님: 네이버처럼 「오후 6:20 ⟳」)
   final bool busy;
   final VoidCallback? onRefresh;
-  const _NaverLink({required this.s, this.at, this.busy = false, this.onRefresh});
+  final VoidCallback? onOpen; // 홈 카드: 있으면 바깥 지도 앱 대신 앱 안 지하철 화면으로
+  const _NaverLink({required this.s, this.at, this.busy = false, this.onRefresh, this.onOpen});
   @override
   Widget build(BuildContext context) {
     final a = at;
     // 12-07 대표님: 시간표 역은 이 줄을 「전체 시간표」로 — 홈에서 바로 막차까지 보게 (실시간 역은 그대로 지도 앱으로)
-    final table = s.hasTable && s.id != 'sw';
+    final table = s.hasTable && (s.id != 'sw' || onOpen != null);
+    final inApp = !table && onOpen != null; // 시간표 없는 실시간 역 (홈) → 앱 안 역 화면
     String hm(DateTime t) => '${t.hour < 12 ? '오전' : '오후'} ${t.hour % 12 == 0 ? 12 : t.hour % 12}:${t.minute.toString().padLeft(2, '0')}';
     return Padding(
       padding: const EdgeInsets.only(top: 6),
@@ -432,7 +435,7 @@ class _NaverLink extends StatelessWidget {
             borderRadius: BorderRadius.circular(6),
             child: InkWell(
               borderRadius: BorderRadius.circular(6),
-              onTap: () => table ? openTimetable(context, s) : openNaverStation(s),
+              onTap: () => table ? openTimetable(context, s) : (inApp ? onOpen!() : openNaverStation(s)),
               child: Container(
                 height: 40,
                 padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -441,7 +444,7 @@ class _NaverLink extends StatelessWidget {
                   const Icon(Icons.info_outline_rounded, size: 15, color: kSub),
                   const SizedBox(width: 6),
                   Expanded(child: Text(a != null ? '실시간 · ${hm(a)} 기준' : '시간표 기준이에요. 늦어질 수 있어요.', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.tiny)),
-                  Text(table ? '전체 시간표' : '지도 앱에서 실시간', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: kBlue)),
+                  Text(table ? '전체 시간표' : (inApp ? '역 자세히 보기' : '지도 앱에서 실시간'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: kBlue)),
                   const Icon(Icons.chevron_right_rounded, size: 16, color: kBlue),
                 ]),
               ),
