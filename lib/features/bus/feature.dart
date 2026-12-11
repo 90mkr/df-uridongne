@@ -31,7 +31,7 @@ class BusFeature extends Feature {
   @override
   int get order => 10;
   @override
-  String get version => '0.6.0';
+  String get version => '0.6.2';
   @override
   bool get ready => true;
   @override
