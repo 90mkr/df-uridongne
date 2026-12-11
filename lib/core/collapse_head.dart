@@ -129,7 +129,8 @@ class _HeadDelegate extends SliverPersistentHeaderDelegate {
           alignment: Alignment.bottomCenter,
           minHeight: full,
           maxHeight: full,
-          child: IgnorePointer(ignoring: fade > 0.5, child: header),
+          // 12-11 대표님(밤): 접힐 때 그림 조각이 남지 않게 그림도 같이 흐려 없앰 (아래 제목 줄이 투명이라)
+          child: IgnorePointer(ignoring: fade > 0.5, child: Opacity(opacity: 1 - fade, child: header)),
         ),
       ),
       if (fade > 0)
@@ -139,7 +140,7 @@ class _HeadDelegate extends SliverPersistentHeaderDelegate {
             child: Opacity(
               opacity: fade,
               child: Container(
-                decoration: const BoxDecoration(color: Colors.white, border: Border(bottom: BorderSide(color: Color(0xFFEDEFF1)))),
+                // 12-11 대표님(밤): 흰 바탕 줄 없이 투명 — 알약·단추만 내용 위에 떠 있음 (알약은 흰 테두리로 구분)
                 padding: EdgeInsets.only(top: top),
                 alignment: Alignment.centerLeft,
                 child: slimBar,

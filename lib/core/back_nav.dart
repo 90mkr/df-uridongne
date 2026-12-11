@@ -230,13 +230,15 @@ class _PillHeadState extends State<PillHead> {
     Widget pill = Material(
       color: const Color(0xFF17924F),
       elevation: 0,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.horizontal(right: Radius.circular(17))),
+      // 12-11 대표님(밤): 머리 줄 흰 바탕을 투명으로 바꿔 아래 내용과 겹치니 알약 둘레에 2px 흰 테두리,
+      // 높이 120%(34→41) · 오른쪽 여백 2배
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.horizontal(right: Radius.circular(20.5)), side: BorderSide(color: Colors.white, width: 2)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => nav.canPop() ? nav.maybePop() : goHomeTab?.call(),
         child: Container(
-          height: 34,
-          padding: EdgeInsets.only(left: 11, right: t == null ? 14 : 18),
+          height: 41,
+          padding: EdgeInsets.only(left: 11, right: t == null ? 28 : 36),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             const CustomPaint(size: Size(34, 18), painter: _SpearArrow()),
             if (t != null) ...[
