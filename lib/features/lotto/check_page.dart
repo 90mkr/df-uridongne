@@ -51,7 +51,7 @@ class _CheckPageState extends State<CheckPage> {
         ],
         Container(
           decoration: cardBox(),
-          padding: const EdgeInsets.fromLTRB(8, 8, 8, 14),
+          padding: const EdgeInsets.fromLTRB(0, 8, 0, 14),
           child: Column(children: [
             Row(children: [
               IconButton(
@@ -87,7 +87,7 @@ class _CheckPageState extends State<CheckPage> {
         const SizedBox(height: 8),
         Container(
           decoration: cardBox(),
-          padding: const EdgeInsets.fromLTRB(14, 4, 8, 4),
+          padding: const EdgeInsets.fromLTRB(0, 4, 0, 4),
           child: Column(children: [
             for (var i = 0; i < games.length; i++) ...[
               if (i > 0) Container(height: 1, color: const Color(0xFFF0F1F4)),

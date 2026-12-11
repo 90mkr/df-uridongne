@@ -50,7 +50,7 @@ class _BallPickPageState extends State<BallPickPage> {
   Widget build(BuildContext context) {
     return DetailPage(
       title: '공 굴려 번호 뽑기',
-      body: ListView(padding: const EdgeInsets.fromLTRB(kPad, 14, kPad, 40), children: [
+      body: ListView(padding: const EdgeInsets.fromLTRB(0, 14, 0, 40), children: [
         // 추첨기 칸
         Container(
           decoration: cardBox(),
@@ -106,7 +106,7 @@ class _BallPickPageState extends State<BallPickPage> {
           ]),
           Container(
             decoration: cardBox(),
-            padding: const EdgeInsets.fromLTRB(14, 4, 14, 4),
+            padding: const EdgeInsets.fromLTRB(0, 4, 0, 4),
             child: Column(children: [
               for (var i = 0; i < games.length; i++) ...[
                 if (i > 0) Container(height: 1, color: const Color(0xFFF0F1F4)),

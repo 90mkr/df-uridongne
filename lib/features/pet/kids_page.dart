@@ -102,7 +102,7 @@ class _KidCard extends StatelessWidget {
     final info = [kid.kind, if (kid.breed.isNotEmpty) kid.breed, if (kid.ageText.isNotEmpty) kid.ageText, if (kid.weight > 0) '${kid.weight}kg'].join(' · ');
     return Container(
       decoration: cardBox(),
-      padding: const EdgeInsets.fromLTRB(16, 14, 10, 8),
+      padding: const EdgeInsets.fromLTRB(0, 14, 0, 8),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           const LineIcon('pet', size: 34),

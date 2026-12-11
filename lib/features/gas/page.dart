@@ -315,7 +315,7 @@ class _GasPageState extends State<GasPage> {
           clipBehavior: Clip.antiAlias,
           child: Column(children: [
             for (var i = 0; i < rest.length; i++) ...[
-              if (i > 0) const Divider(height: 1, thickness: 1, color: _rowLine, indent: 14, endIndent: 14),
+              if (i > 0) const Divider(height: 1, thickness: 1, color: _rowLine, indent: 0, endIndent: 0),
               _Row(rank: first.length + i + 1, s: rest[i], fuel: fuel, avg: avg, onTap: () => showStation(context, rest[i], fuel, d)),
             ],
           ]),
@@ -358,7 +358,7 @@ class _GasPageState extends State<GasPage> {
             ? _PickCard(s: picked, fuel: fuel, best: picked.price(fuel) == minP, onOpen: () => showStation(context, picked, fuel, d))
             : Center(
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                  padding: const EdgeInsets.symmetric(vertical: 7),
                   decoration: cardBox(),
                   child: Text(list.isEmpty ? '이 반경엔 파는 곳이 없어요' : '가격을 누르면 주유소가 나와요 · ${list.length}곳', style: T.small),
                 ),
@@ -509,7 +509,7 @@ class _Row extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
+        padding: const EdgeInsets.fromLTRB(0, 9, 0, 9),
         child: Row(children: [
           SizedBox(width: 20, child: Text('$rank', textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kSub))),
           const SizedBox(width: 8),
@@ -615,7 +615,7 @@ class _PickCard extends StatelessWidget {
               onTap: onOpen,
               child: Ink(
                 decoration: cardBox(shadow: false),
-                padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+                padding: const EdgeInsets.fromLTRB(0, 12, 0, 12),
                 child: Row(children: [
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [

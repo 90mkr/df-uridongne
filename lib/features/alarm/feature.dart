@@ -167,7 +167,7 @@ class _AlarmPageState extends State<AlarmPage> {
               Padding(
                 padding: EdgeInsets.only(right: w < 600 ? 0 : w * 0.18),
                 child: Container(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 18, 12),
+                  padding: const EdgeInsets.fromLTRB(0, 12, 0, 12),
                   decoration: cardBox(),
                   child: const Row(children: [
                     LineIcon('alarm', size: 34),
@@ -202,7 +202,7 @@ class _AlarmPageState extends State<AlarmPage> {
                 for (var i = 0; i < list.length; i++) ...[
                   Container(
                     decoration: cardBox(),
-                    padding: const EdgeInsets.fromLTRB(16, 12, 6, 12),
+                    padding: const EdgeInsets.fromLTRB(0, 12, 0, 12),
                     child: Row(children: [
                       const Icon(Icons.alarm_rounded, size: 26, color: kBlue),
                       const SizedBox(width: 12),

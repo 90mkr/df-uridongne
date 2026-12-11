@@ -29,7 +29,7 @@ class _DaysCard extends StatelessWidget {
     final rainy = days.where((d) => d.pop >= 60).length;
     return Container(
       decoration: cardBox(),
-      padding: const EdgeInsets.fromLTRB(16, 15, 16, 8),
+      padding: const EdgeInsets.fromLTRB(0, 15, 0, 8),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
           MixTitle('${days.length}일', '예보', size: 14),

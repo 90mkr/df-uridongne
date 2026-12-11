@@ -138,7 +138,7 @@ class _EventsPageState extends State<EventsPage> {
                 right: kPad,
                 top: 14,
                 child: Container(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
                   decoration: cardBox(),
                   child: Text(km < 30 || when != null || kind != null ? '조건에 맞는 행사가 없어요. 거리를 넓혀 보세요.' : '지금 근처에 알려진 행사가 없어요. 「행사 알리기」로 동네 소식을 올려 주세요.',
                       style: T.small, textAlign: TextAlign.center),
@@ -393,7 +393,7 @@ class _EvCard extends StatelessWidget {
         onTap: onTap,
         child: Ink(
           decoration: cardBox(shadow: false),
-          padding: const EdgeInsets.all(10),
+          padding: const EdgeInsets.symmetric(vertical: 10),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(6),
@@ -571,7 +571,7 @@ class _EvSheetState extends State<_EvSheet> {
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Container(
                   decoration: cardBox(),
-                  padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
+                  padding: const EdgeInsets.fromLTRB(0, 10, 0, 10),
                   child: Row(children: [
                     ClipRRect(
                       borderRadius: BorderRadius.circular(4),

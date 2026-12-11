@@ -105,7 +105,7 @@ class _SchedulePageState extends State<SchedulePage> {
           const SizedBox(height: 18),
           if (groups.isEmpty)
             Container(
-              padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 20),
+              padding: const EdgeInsets.symmetric(vertical: 40),
               decoration: cardBox(),
               child: const Column(children: [
                 LineIcon('schedule', size: 56),

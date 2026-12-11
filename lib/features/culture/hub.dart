@@ -57,7 +57,7 @@ class CultureHub extends StatelessWidget {
         const SizedBox(height: 6),
         Container(
           decoration: cardBox(),
-          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+          padding: const EdgeInsets.symmetric(vertical: 14),
           child: LayoutBuilder(builder: (ctx, box) {
             final per = box.maxWidth > 520 ? 8 : 4; // 칸 8개: 휴대폰 4칸씩 2줄, 넓은 화면 한 줄
             final w = box.maxWidth / per;
@@ -285,7 +285,7 @@ class CultureSoonPage extends StatelessWidget {
         const SizedBox(height: 22),
         Container(
           decoration: cardBox(),
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+          padding: const EdgeInsets.fromLTRB(0, 14, 0, 12),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('이 칸에서 보여 드릴 것', style: T.title),
             const SizedBox(height: 8),

@@ -603,7 +603,7 @@ class _QuickTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(kRadius),
           onTap: onTap,
           child: Container(
-            padding: const EdgeInsets.fromLTRB(4, 15, 4, 14), // 12-01: 칸을 조금 키워 아래 빈 곳 배분 (그림이 커진 만큼 여백 살짝 줄임)
+            padding: const EdgeInsets.fromLTRB(0, 15, 0, 14), // 12-01: 칸을 조금 키워 아래 빈 곳 배분 (그림이 커진 만큼 여백 살짝 줄임)
             decoration: cardBox(),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Image.asset(img, width: 54, height: 54, filterQuality: FilterQuality.medium), // 12-01 대표님: 110% 크게

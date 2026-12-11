@@ -719,7 +719,7 @@ class _AlarmCardState extends State<_AlarmCard> {
   @override
   Widget build(BuildContext context) => Container(
         decoration: cardBox(),
-        padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
+        padding: const EdgeInsets.fromLTRB(0, 10, 0, 10),
         child: Row(children: [
           Image.asset('assets/art/tip_bell.png', width: 30, height: 30, filterQuality: FilterQuality.medium), // 12-02: 입체 종
           const SizedBox(width: 10),

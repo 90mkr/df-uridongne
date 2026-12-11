@@ -163,7 +163,7 @@ class _PostPageState extends State<_PostPage> {
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: kBg,
         appBar: AppBar(backgroundColor: kBg, elevation: 0, surfaceTintColor: Colors.transparent,  automaticallyImplyLeading: false, titleSpacing: 0, title: PillHead('행사 알리기'),),
-        body: ListView(padding: const EdgeInsets.fromLTRB(kPad, 4, kPad, 40), children: [
+        body: ListView(padding: const EdgeInsets.fromLTRB(0, 4, 0, 40), children: [
           Container(
             padding: const EdgeInsets.all(14),
             decoration: cardBox(),
@@ -279,7 +279,7 @@ class _PlacePickState extends State<_PlacePick> {
             right: kPad,
             top: 12,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              padding: const EdgeInsets.symmetric(vertical: 9),
               decoration: cardBox(),
               child: const Text('지도를 움직여 빨간 핀을 행사 장소에 맞춰 주세요', style: TextStyle(fontSize: 13), textAlign: TextAlign.center),
             ),

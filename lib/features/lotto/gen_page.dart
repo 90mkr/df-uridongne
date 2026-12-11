@@ -98,7 +98,7 @@ class _GenPageState extends State<GenPage> {
         const SizedBox(height: 12),
         Container(
           decoration: cardBox(),
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
+          padding: const EdgeInsets.fromLTRB(0, 12, 0, 14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             // 무엇을 고를지 (고정수 / 제외수)
             Row(children: [
@@ -207,7 +207,7 @@ class _GenPageState extends State<GenPage> {
           const SizedBox(height: 16),
           Container(
             decoration: cardBox(),
-            padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+            padding: const EdgeInsets.fromLTRB(0, 8, 0, 8),
             child: Column(children: [
               for (final (i, g) in made.indexed)
                 TweenAnimationBuilder<double>(

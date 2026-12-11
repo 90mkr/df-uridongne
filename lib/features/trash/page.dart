@@ -195,7 +195,7 @@ class _TrashPageState extends State<TrashPage> {
 
   Widget _notice(String text, String btn, VoidCallback onTap) => Container(
         margin: const EdgeInsets.only(top: 12),
-        padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+        padding: const EdgeInsets.fromLTRB(0, 12, 0, 12),
         decoration: cardBox(),
         child: Row(children: [
           Expanded(child: Text(text, style: const TextStyle(fontSize: 12.5, height: 1.4))),

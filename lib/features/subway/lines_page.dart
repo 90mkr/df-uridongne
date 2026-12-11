@@ -1310,7 +1310,7 @@ class _StationCard extends StatelessWidget {
     final km = meters(c.pos, pos) / 1000;
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: kPad),
-      padding: const EdgeInsets.fromLTRB(14, 6, 4, 12),
+      padding: const EdgeInsets.fromLTRB(0, 6, 0, 12),
       decoration: cardBox(),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [

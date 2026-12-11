@@ -537,7 +537,7 @@ class _Note extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         decoration: cardBox(),
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.symmetric(vertical: 16),
         child: Text(text, style: T.body),
       );
 }
@@ -575,7 +575,7 @@ class _Hero extends StatelessWidget {
     ].join(' · ');
     return Container(
       decoration: cardBox(),
-      padding: const EdgeInsets.fromLTRB(18, 16, 16, 16),
+      padding: const EdgeInsets.fromLTRB(0, 16, 0, 16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Expanded(child: Text(prof.who.isEmpty ? '${prof.label} 기준' : '${prof.who} 기준 · ${prof.label}', style: T.small)),
@@ -674,7 +674,7 @@ class _Hours extends StatelessWidget {
     final barMax = compact ? 34.0 : 52.0;
     return Container(
       decoration: cardBox(),
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+      padding: const EdgeInsets.fromLTRB(0, 14, 0, 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           MixTitle(title.$1, title.$2, size: 14.5),
@@ -729,7 +729,7 @@ class _Tips extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         decoration: cardBox(),
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+        padding: const EdgeInsets.fromLTRB(0, 14, 0, 6),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const MixTitle('오늘의', '산책 팁', size: 14.5),
           const SizedBox(height: 6),

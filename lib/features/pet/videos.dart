@@ -354,7 +354,7 @@ class _PetVideoPageState extends State<PetVideoPage> {
             onTap: () => playVideo(top),
             child: Container(
               decoration: cardBox(),
-              padding: const EdgeInsets.all(10),
+              padding: const EdgeInsets.symmetric(vertical: 10),
               child: wide
                   ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       SizedBox(width: box.maxWidth * 0.48, child: _Thumb(x: top, big: true)),
@@ -372,7 +372,7 @@ class _PetVideoPageState extends State<PetVideoPage> {
         if (rest.isNotEmpty) ...[
           const SizedBox(height: 12),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: kPad),
+            padding: EdgeInsets.zero,
             child: Container(
               decoration: cardBox(),
               child: Column(children: [

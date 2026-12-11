@@ -69,7 +69,7 @@ class _PetLostPageState extends State<PetLostPage> {
       title: '실종·구조 동물',
       icon: 'pet',
       white: false,
-      body: ListView(padding: const EdgeInsets.fromLTRB(kPad, 16, kPad, 30), children: [
+      body: ListView(padding: const EdgeInsets.fromLTRB(0, 16, 0, 30), children: [
         // 알림 받기
         Container(
           decoration: cardBox(),
@@ -120,7 +120,7 @@ class _PetLostPageState extends State<PetLostPage> {
 
   Widget _empty(String t, String s) => Container(
         decoration: cardBox(),
-        padding: const EdgeInsets.fromLTRB(18, 22, 18, 22),
+        padding: const EdgeInsets.fromLTRB(0, 22, 0, 22),
         child: Column(children: [
           const LineIcon('pet', size: 54),
           const SizedBox(height: 10),

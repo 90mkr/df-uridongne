@@ -273,7 +273,7 @@ class _MissFormState extends State<MissForm> {
 
   Widget _picked() => Container(
         margin: const EdgeInsets.only(bottom: 14),
-        padding: const EdgeInsets.fromLTRB(12, 9, 6, 9),
+        padding: const EdgeInsets.fromLTRB(0, 9, 0, 9),
         decoration: cardBox(shadow: false),
         child: Row(children: [
           const Icon(Icons.check_rounded, size: 17, color: kBlue),

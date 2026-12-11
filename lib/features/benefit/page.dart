@@ -180,7 +180,7 @@ class _BenefitPageState extends State<BenefitPage> {
           decoration: cardBox(),
           child: Column(children: [
             for (var i = 0; i < l.length && i < more; i++) ...[
-              if (i > 0) const Divider(height: 1, thickness: 1, color: kLine, indent: 14, endIndent: 14),
+              if (i > 0) const Divider(height: 1, thickness: 1, color: kLine, indent: 0, endIndent: 0),
               _Row(b: l[i], onTap: () => openBenefit(context, l[i])),
             ],
           ]),
@@ -205,7 +205,7 @@ class _BenefitPageState extends State<BenefitPage> {
   }
 
   Widget _note(String t) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 22),
+        padding: const EdgeInsets.symmetric(vertical: 22),
         decoration: cardBox(),
         child: Text(t, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5, color: kSub, height: 1.5)),
       );
@@ -221,7 +221,7 @@ class _BenefitPageState extends State<BenefitPage> {
           onTap: _pickMe,
           child: Ink(
             decoration: cardBox(shadow: false),
-            padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+            padding: const EdgeInsets.fromLTRB(0, 12, 0, 12),
             child: Row(children: [
               const LineIcon('me', size: 30),
               const SizedBox(width: 10),
@@ -240,7 +240,7 @@ class _BenefitPageState extends State<BenefitPage> {
     }
     return Container(
       decoration: cardBox(),
-      padding: const EdgeInsets.fromLTRB(14, 6, 4, 6),
+      padding: const EdgeInsets.fromLTRB(0, 6, 0, 6),
       child: Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -362,7 +362,7 @@ class _Row extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 11, 12, 11),
+        padding: const EdgeInsets.fromLTRB(0, 11, 0, 11),
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

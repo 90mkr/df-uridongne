@@ -146,7 +146,7 @@ class _PetCalcPageState extends State<PetCalcPage> {
         // 결과 — 맨 위에 크게
         Container(
           decoration: cardBox(),
-          padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+          padding: const EdgeInsets.fromLTRB(0, 16, 0, 16),
           child: Row(children: [
             Expanded(child: _big('하루 사료', grams <= 0 ? '-' : '${grams.round()}g', '약 ${need.round()}kcal · 두 번 나누면 ${(grams / 2).round()}g씩')),
             Container(width: 1, height: 54, color: kLine),
@@ -157,7 +157,7 @@ class _PetCalcPageState extends State<PetCalcPage> {
         const SizedBox(height: 14),
         Container(
           decoration: cardBox(),
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          padding: const EdgeInsets.fromLTRB(0, 14, 0, 14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             _row('몸무게', kgCtl, 'kg', (v) => setState(() => kg = double.tryParse(v) ?? 0)),
             const SizedBox(height: 10),
@@ -175,7 +175,7 @@ class _PetCalcPageState extends State<PetCalcPage> {
           const SizedBox(height: 14),
           Container(
             decoration: cardBox(),
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+            padding: const EdgeInsets.fromLTRB(0, 14, 0, 14),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 Expanded(child: MixTitle(kid!.name, ' 몸무게 기록', size: 14.5)),

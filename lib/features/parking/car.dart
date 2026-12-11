@@ -192,7 +192,7 @@ class _CarBarState extends State<CarBar> {
           if (c == null) {
             return Container(
               decoration: cardBox(shadow: false), // 12-11 대표님(밤): 상세 화면은 박스 없이 (홈 카드만 박스)
-              padding: const EdgeInsets.fromLTRB(2, 10, 2, 10),
+              padding: const EdgeInsets.fromLTRB(0, 10, 0, 10),
               child: Row(children: [
                 Image.asset('assets/icons/car.png', width: 52, height: 52),
                 const SizedBox(width: 12),

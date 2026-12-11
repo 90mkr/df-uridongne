@@ -681,7 +681,7 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
     );
     return Container(
       decoration: cardBox(),
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      padding: const EdgeInsets.fromLTRB(0, 12, 0, 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           pill,

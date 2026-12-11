@@ -192,7 +192,7 @@ class _PetGuidePageState extends State<PetGuidePage> {
       const SizedBox(height: 22),
       // 찾기
       Padding(
-        padding: const EdgeInsets.symmetric(horizontal: kPad),
+        padding: EdgeInsets.zero,
         child: Container(
           height: 42,
           decoration: cardBox(),
@@ -255,7 +255,7 @@ class _PickCard extends StatelessWidget {
           child: Ink(
             width: 196,
             decoration: cardBox(shadow: false),
-            padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+            padding: const EdgeInsets.fromLTRB(0, 12, 0, 12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 Expanded(child: Text(catName, style: const TextStyle(fontSize: 11, color: kSub, fontWeight: FontWeight.w600))),
@@ -360,7 +360,7 @@ class PetGuideArticle extends StatelessWidget {
       case 'check':
         return Container(
           decoration: cardBox(),
-          padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+          padding: const EdgeInsets.fromLTRB(0, 10, 0, 10),
           child: Column(children: [
             for (final x in _list(b['x']))
               Padding(
@@ -382,7 +382,7 @@ class PetGuideArticle extends StatelessWidget {
       case 'warn':
         return Container(
           decoration: cardBox(),
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          padding: const EdgeInsets.fromLTRB(0, 12, 0, 12),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Row(children: [
               LineIcon('hosp', size: 24),

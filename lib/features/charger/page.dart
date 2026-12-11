@@ -452,7 +452,7 @@ class _ChargerPageState extends State<ChargerPage> {
           left: 12,
           top: 12,
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            padding: const EdgeInsets.symmetric(vertical: 7),
             decoration: cardBox(),
             child: const _Legend(small: true),
           ),
@@ -868,7 +868,7 @@ class _WatchBar extends StatelessWidget {
   const _WatchBar({required this.w});
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.fromLTRB(14, 9, 6, 9),
+        padding: const EdgeInsets.fromLTRB(0, 9, 0, 9),
         decoration: cardBox(),
         child: Row(children: [
           const Icon(Icons.notifications_active_outlined, size: 18, color: kBusy),

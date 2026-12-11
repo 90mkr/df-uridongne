@@ -640,7 +640,7 @@ class _BusPageState extends State<BusPage> {
     }
     return Container(
       decoration: cardBox(),
-      padding: const EdgeInsets.fromLTRB(16, 13, 6, 6),
+      padding: const EdgeInsets.fromLTRB(0, 13, 0, 6),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Padding(padding: EdgeInsets.only(top: 1), child: LineIconBus()),

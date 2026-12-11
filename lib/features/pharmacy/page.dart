@@ -201,7 +201,7 @@ class _PharmacyPageState extends State<PharmacyPage> {
               if (list.isEmpty)
                 Container(
                   decoration: cardBox(),
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.symmetric(vertical: 16),
                   child: Text(filter == PFilter.late ? '밤 10시 넘어서까지 여는 약국이 5km 안에 없어요.' : '조건에 맞는 약국이 없어요.', style: T.small),
                 )
               else ...[
@@ -400,7 +400,7 @@ class _HolidayPageState extends State<HolidayPage> {
         const Text('약국이 신고한 공휴일·주말 운영시간이에요. 명절엔 바뀌는 곳이 많으니 꼭 전화로 확인해 주세요.', style: T.tiny),
         const SizedBox(height: 10),
         if (list.isEmpty)
-          Container(decoration: cardBox(), padding: const EdgeInsets.all(16), child: const Text('5km 안에 이날 연다고 알려진 약국이 없어요. 아래 응급실·편의점을 이용해 주세요.', style: T.small))
+          Container(decoration: cardBox(), padding: const EdgeInsets.symmetric(vertical: 16), child: const Text('5km 안에 이날 연다고 알려진 약국이 없어요. 아래 응급실·편의점을 이용해 주세요.', style: T.small))
         else
           Container(
             decoration: cardBox(),
@@ -504,7 +504,7 @@ class _Timeline extends StatelessWidget {
     final idx = early ? when.prevIdx : when.idx;
     return Container(
       decoration: cardBox(),
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+      padding: const EdgeInsets.fromLTRB(0, 14, 0, 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           const Icon(Icons.schedule_rounded, size: 20, color: kBlue),
@@ -704,7 +704,7 @@ class PlaceRow extends StatelessWidget {
     return InkWell(
       onTap: () => showPlace(context, p, complex, when: when),
       child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 13, 12, 13),
+        padding: const EdgeInsets.fromLTRB(0, 13, 0, 13),
         decoration: BoxDecoration(border: line ? const Border(bottom: BorderSide(color: Color(0xFFECEDF1))) : null),
         child: Row(children: [
           if (hoursOf == null) ...[_StateIcon(s), const SizedBox(width: 10)],
@@ -837,7 +837,7 @@ class _PharmMapState extends State<_PharmMap> {
                   if (p.id == sel)
                     Container(
                       margin: const EdgeInsets.only(bottom: 2),
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                      padding: const EdgeInsets.symmetric(vertical: 5),
                       decoration: cardBox(),
                       child: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: kInk)),
                     ),
@@ -857,7 +857,7 @@ class _PharmMapState extends State<_PharmMap> {
             ? _PickCard(place: picked, complex: c, when: w)
             : Center(
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                  padding: const EdgeInsets.symmetric(vertical: 7),
                   decoration: cardBox(),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     const _Dot(kOpenC),
@@ -921,7 +921,7 @@ class _PickCard extends StatelessWidget {
     final p = place;
     return Container(
       decoration: cardBox(),
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      padding: const EdgeInsets.fromLTRB(0, 12, 0, 12),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
         InkWell(
           onTap: () => showPlace(context, p, complex, when: when),

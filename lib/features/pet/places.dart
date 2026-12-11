@@ -103,7 +103,7 @@ class _PetPlacesPageState extends State<PetPlacesPage> {
                             const SizedBox(height: 6),
                             Container(
                               decoration: cardBox(),
-                              padding: const EdgeInsets.symmetric(horizontal: 14),
+                              padding: EdgeInsets.zero,
                               child: Column(children: [for (final x in l.take(80)) PetRow(p: x.$1, m: x.$2)]),
                             ),
                             const SizedBox(height: 14),
@@ -288,7 +288,7 @@ class _FirstAid extends StatelessWidget {
       ('열사병 같을 때', '시원한 곳으로 옮겨 미지근한 물로 몸을 적시고 바로 병원으로 (얼음물 금지)'),
     ];
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+      padding: const EdgeInsets.fromLTRB(0, 14, 0, 8),
       decoration: cardBox(),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const MixTitle('응급할 때', '먼저 할 일', size: 14.5),

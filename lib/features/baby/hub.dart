@@ -196,7 +196,7 @@ class BabySoonPage extends StatelessWidget {
         const SizedBox(height: 22),
         Container(
           decoration: cardBox(),
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+          padding: const EdgeInsets.fromLTRB(0, 14, 0, 12),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('이 칸에서 보여 드릴 것', style: T.title),
             const SizedBox(height: 8),

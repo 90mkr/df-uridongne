@@ -34,7 +34,7 @@ class _DustCard extends StatelessWidget {
 
     return Container(
       decoration: cardBox(),
-      padding: const EdgeInsets.fromLTRB(16, 15, 16, 14),
+      padding: const EdgeInsets.fromLTRB(0, 15, 0, 14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
           const MixTitle('미세먼지', '지금', size: 14),

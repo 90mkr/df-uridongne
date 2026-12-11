@@ -114,7 +114,7 @@ class _PetHubState extends State<PetHub> {
           const SizedBox(height: 6),
           Container(
             decoration: cardBox(),
-            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+            padding: const EdgeInsets.symmetric(vertical: 14),
             child: LayoutBuilder(builder: (ctx, box) {
               final per = box.maxWidth > 520 ? 6 : 4; // 칸 12개: 휴대폰 4칸씩 3줄, 넓은 화면 6칸씩 2줄
               final w = box.maxWidth / per;
@@ -467,7 +467,7 @@ class _EmergencyRow extends StatelessWidget {
         onTap: onTap,
         child: Ink(
           decoration: cardBox(shadow: false),
-          padding: const EdgeInsets.fromLTRB(16, 13, 12, 13),
+          padding: const EdgeInsets.fromLTRB(0, 13, 0, 13),
           child: Row(children: [
             Image.asset('assets/art/pet_call.png', width: 40, height: 40, filterQuality: FilterQuality.medium),
             const SizedBox(width: 12),
@@ -502,7 +502,7 @@ class _Promo extends StatelessWidget {
         onTap: () => openUrl('${p['url'] ?? ''}'),
         child: Ink(
           decoration: cardBox(shadow: false),
-          padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+          padding: const EdgeInsets.fromLTRB(0, 14, 0, 14),
           child: Row(children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

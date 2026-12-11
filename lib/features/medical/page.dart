@@ -243,7 +243,7 @@ class _Box extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         decoration: cardBox(),
-        padding: const EdgeInsets.fromLTRB(16, 14, 14, 12),
+        padding: const EdgeInsets.fromLTRB(0, 14, 0, 12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
             Expanded(

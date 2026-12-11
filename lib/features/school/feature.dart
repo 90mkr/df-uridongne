@@ -290,7 +290,7 @@ class _PageState extends State<_Page> {
                           title: const {'초': '초등학교', '중': '중학교', '고': '고등학교'}[kind]!,
                           children: [
                             for (final (i, s) in others.where((s) => s.kind == kind).indexed) ...[
-                              if (i > 0) const Divider(height: 1, color: kLine, indent: 16, endIndent: 16),
+                              if (i > 0) const Divider(height: 1, color: kLine, indent: 0, endIndent: 0),
                               InkWell(
                                 onTap: () => _toggle(s),
                                 child: SizedBox(
@@ -371,7 +371,7 @@ class _MineState extends State<_Mine> {
     }
     return Container(
       decoration: cardBox(), // 12-10 대표님: 바깥 상자는 다른 화면과 같은 둥글기·그림자
-      padding: const EdgeInsets.fromLTRB(14, 16, 14, 8),
+      padding: const EdgeInsets.fromLTRB(0, 16, 0, 8),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           const SizedBox(width: 4),

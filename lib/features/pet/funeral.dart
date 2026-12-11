@@ -52,7 +52,7 @@ class _PetFuneralPageState extends State<PetFuneralPage> {
       title: '반려동물 장례',
       icon: 'pet',
       white: false,
-      body: ListView(padding: const EdgeInsets.fromLTRB(kPad, 16, kPad, 30), children: [
+      body: ListView(padding: const EdgeInsets.fromLTRB(0, 16, 0, 30), children: [
         Container(
           decoration: cardBox(),
           padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
@@ -80,7 +80,7 @@ class _PetFuneralPageState extends State<PetFuneralPage> {
         if (v == null)
           Container(
             decoration: cardBox(),
-            padding: const EdgeInsets.fromLTRB(18, 22, 18, 22),
+            padding: const EdgeInsets.fromLTRB(0, 22, 0, 22),
             child: Column(children: [
               const LineIcon('pet', size: 50),
               const SizedBox(height: 10),
@@ -92,7 +92,7 @@ class _PetFuneralPageState extends State<PetFuneralPage> {
         else
           Container(
             decoration: cardBox(),
-            padding: const EdgeInsets.symmetric(horizontal: 14),
+            padding: EdgeInsets.zero,
             child: Column(children: [
               for (var i = 0; i < v.length && i < 20; i++)
                 Container(
@@ -123,7 +123,7 @@ class _PetFuneralPageState extends State<PetFuneralPage> {
               onTap: () => openUrl('${memorial!['url']}'),
               child: Ink(
                 decoration: cardBox(shadow: false),
-                padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
+                padding: const EdgeInsets.fromLTRB(0, 16, 0, 16),
                 child: Row(children: [
                   const LineIcon('flower', size: 40),
                   const SizedBox(width: 12),

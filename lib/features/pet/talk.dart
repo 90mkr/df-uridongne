@@ -500,7 +500,7 @@ class _PetTalkPageState extends State<PetTalkPage> {
             ),
             const SizedBox(height: 12),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: kPad),
+              padding: EdgeInsets.zero,
               child: me == null
                   ? Container(decoration: cardBox(), child: _Invite(loggedIn: false, room: room, onTap: _write))
                   : l == null
@@ -508,7 +508,7 @@ class _PetTalkPageState extends State<PetTalkPage> {
                       : l.isEmpty
                           ? Container(
                               decoration: cardBox(),
-                              padding: const EdgeInsets.symmetric(vertical: 26, horizontal: 20),
+                              padding: const EdgeInsets.symmetric(vertical: 26),
                               child: Column(children: [
                                 const Emo('d_hmm', size: 72),
                                 const SizedBox(height: 8),
@@ -917,7 +917,7 @@ class _WritePageState extends State<_WritePage> {
         // 지금 기분 고르기 — 글 목록에 이 캐릭터가 얼굴로 나옴 (콕플 후기처럼)
         Container(
           decoration: cardBox(),
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+          padding: const EdgeInsets.fromLTRB(0, 10, 0, 8),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               const Expanded(child: Text('지금 기분은?', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800))),
@@ -959,7 +959,7 @@ class _WritePageState extends State<_WritePage> {
         const SizedBox(height: 14),
         Container(
           decoration: cardBox(),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+          padding: const EdgeInsets.symmetric(vertical: 4),
           child: TextField(
             controller: title,
             maxLength: 60,
@@ -970,7 +970,7 @@ class _WritePageState extends State<_WritePage> {
         const SizedBox(height: 10),
         Container(
           decoration: cardBox(),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+          padding: const EdgeInsets.symmetric(vertical: 4),
           child: TextField(
             controller: body,
             maxLength: 1000,
