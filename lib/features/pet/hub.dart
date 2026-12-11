@@ -131,7 +131,7 @@ class _PetHubState extends State<PetHub> {
                           if (t.$1.startsWith('pet_'))
                             Image.asset('assets/art/${t.$1}.png', width: 46, height: 46, filterQuality: FilterQuality.medium)
                           else
-                            SizedBox(width: 46, height: 46, child: Center(child: LineIcon(const {'calc': 'food', 'lost': 'search', 'funeral': 'flower'}[t.$1] ?? 'pet', size: 40))),
+                            SizedBox(width: 40, height: 40, child: Center(child: LineIcon(const {'calc': 'food', 'lost': 'search', 'funeral': 'flower'}[t.$1] ?? 'pet', size: 32))) // 12-12: 생활 도구 첫 화면처럼 조금 작게,
                           const SizedBox(height: 6),
                           // 작은 휴대폰에서도 잘리지 않게 줄여서 맞춤
                           FittedBox(fit: BoxFit.scaleDown, child: Text(t.$2, maxLines: 1, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: -0.4))),

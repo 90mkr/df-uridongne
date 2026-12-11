@@ -60,7 +60,7 @@ class BabyHub extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2),
                     child: Column(children: [
-                      SizedBox(width: 58, height: 58, child: Center(child: LineIcon(t.icon, size: 54))),
+                      SizedBox(width: 40, height: 40, child: Center(child: LineIcon(t.icon, size: 32))) // 12-12: 생활 도구 첫 화면처럼 조금 작게,
                       const SizedBox(height: 6),
                       FittedBox(fit: BoxFit.scaleDown, child: Text(t.name, maxLines: 1, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, letterSpacing: -0.4, color: kInk))),
                       const SizedBox(height: 1),
