@@ -330,7 +330,8 @@ class _NewsPageState extends State<NewsPage> {
 
 // ---------------- 소식 쓰기 (관리자만) ----------------
 class NewsWritePage extends StatefulWidget {
-  const NewsWritePage();
+  final Post? edit; // 12-11 대표님: 올린 소식 고치기
+  const NewsWritePage({this.edit});
   @override
   State<NewsWritePage> createState() => NewsWritePageState();
 }
@@ -340,6 +341,17 @@ class NewsWritePageState extends State<NewsWritePage> {
   final b = TextEditingController();
   bool busy = false;
   Uint8List? photo; // 소식 웹진 목록 왼쪽 사진 (12-11 대표님)
+
+  @override
+  void initState() {
+    super.initState();
+    final e = widget.edit;
+    if (e != null) {
+      t.text = e.title;
+      b.text = e.body;
+      if (e.photos.isNotEmpty || e.thumbs.isNotEmpty) photo = e.photo(0);
+    }
+  }
 
   // 고른 글자를 **…** 로 감싸기 (이미 감싸져 있으면 풀기)
   void _bold() {
@@ -394,6 +406,20 @@ class NewsWritePageState extends State<NewsWritePage> {
       return;
     }
     setState(() => busy = true);
+    final ed = widget.edit;
+    if (ed != null) {
+      final (np, err) = await updatePost(ed, title: title, body: body, photos: [if (photo != null) photo!], thumbs: const []);
+      if (!mounted) return;
+      if (err != null) {
+        setState(() => busy = false);
+        _say(err);
+        return;
+      }
+      _cache = null;
+      newsTick.value++;
+      Navigator.pop(context, np);
+      return;
+    }
     try {
       final doc = <String, dynamic>{
         'cid': kNewsCid,
@@ -448,14 +474,14 @@ class NewsWritePageState extends State<NewsWritePage> {
           surfaceTintColor: Colors.transparent,
           elevation: 0,
           
-          automaticallyImplyLeading: false, titleSpacing: 0, title: PillHead('니즈콕 소식 쓰기'),
+          automaticallyImplyLeading: false, titleSpacing: 0, title: PillHead(widget.edit != null ? '니즈콕 소식 고치기' : '니즈콕 소식 쓰기'),
           actions: [
             Padding(
               padding: const EdgeInsets.only(right: 12),
               child: FilledButton(
                 onPressed: busy ? null : _send,
                 style: FilledButton.styleFrom(backgroundColor: kBlue, shape: const StadiumBorder(), padding: const EdgeInsets.symmetric(horizontal: 18)),
-                child: const Text('올리기', style: TextStyle(fontWeight: FontWeight.w700)),
+                child: Text(widget.edit != null ? '고치기' : '올리기', style: const TextStyle(fontWeight: FontWeight.w700)),
               ),
             ),
           ],

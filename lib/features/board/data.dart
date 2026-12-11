@@ -16,7 +16,8 @@ import '../../core/push.dart' show pingNotify;
 const kBoards = [('free', '자유', '자유게시판'), ('news', '소식', '공지·소식'), ('share', '나눔', '나눔터'), ('rec', '추천', '업체 추천'), ('promo', '홍보', '동네 홍보'), ('dong', '우리 동', '우리 동 게시판'), ('lost', '분실', '분실물')];
 // 12-11 대표님: 글이 하나도 없어 당분간 게시판을 하나로 모음 — 우리 단지·우리 동네·분류는 숨기고
 // 「자유게시판」(전국 하나) + 「니즈콕 소식」만. 회원이 모이면 false 로 돌려 다시 연다 (숨긴 것은 지우지 않음).
-const kOneBoard = true;
+// → 12-11 저녁 대표님: 「소통방 전처럼 우리 단지 등 원래 4개로 복구」 — 다시 네 탭(우리 단지·우리 동네·전국톡·니즈콕 소식). 손님 글쓰기도 함께 꺼짐
+const kOneBoard = false;
 final kBoardCats = [for (final b in kBoards) (b.$1, b.$2)];
 String catName(String id) => kBoards.firstWhere((c) => c.$1 == id, orElse: () => ('', '자유', '자유게시판')).$2;
 String boardName(String id) => kBoards.firstWhere((c) => c.$1 == id, orElse: () => ('', '자유', '자유게시판')).$3;
@@ -36,6 +37,7 @@ class Post {
   final String area; // 동네 id (관리자 화면에서 지역 이름 찾기)
   final String cn; // 12-10 쓴 사람의 단지 이름 (관리자 「전체 글 보기」용, 옛 글은 빈칸)
   final bool done; // 나눔 완료
+  final bool edited; // 12-11 글 수정한 적 있음 (「수정됨」 표시)
   int get reactTotal => reacts.values.fold(0, (a, b) => a + b);
   bool get isNew => DateTime.now().difference(at).inHours < 24;
   const Post({
@@ -57,11 +59,12 @@ class Post {
     this.cn = '',
     this.area = '',
     this.done = false,
+    this.edited = false,
   });
 
-  Post copy({bool? done, int? views, Map<String, int>? reacts, int? comments}) => Post(
-      id: id, cid: cid, cat: cat, title: title, body: body, uid: uid, name: name, at: at, photos: photos, thumbs: thumbs,
-      comments: comments ?? this.comments, views: views ?? this.views, av: av, reacts: reacts ?? this.reacts, dong: dong, cn: cn, area: area, done: done ?? this.done);
+  Post copy({bool? done, int? views, Map<String, int>? reacts, int? comments, String? title, String? body, List<String>? photos, List<String>? thumbs, bool? edited}) => Post(
+      id: id, cid: cid, cat: cat, title: title ?? this.title, body: body ?? this.body, uid: uid, name: name, at: at, photos: photos ?? this.photos, thumbs: thumbs ?? this.thumbs,
+      comments: comments ?? this.comments, views: views ?? this.views, av: av, reacts: reacts ?? this.reacts, dong: dong, cn: cn, area: area, done: done ?? this.done, edited: edited ?? this.edited);
 
   bool get mine => writer?.uid == uid; // 손님도 자기 글은 지울 수 있게
   Uint8List photo(int i) => base64Decode(photos.length > i ? photos[i] : thumbs[i]);
@@ -85,6 +88,7 @@ class Post {
         cn: '${d['cn'] ?? ''}',
         area: '${d['area'] ?? ''}',
         done: d['done'] == true,
+        edited: d['ea'] != null,
       );
 }
 
@@ -199,6 +203,21 @@ Future<bool> deletePost(Post p) async {
     return true;
   } catch (_) {
     return false;
+  }
+}
+
+// 12-11 대표님: 글 수정 — 쓴 사람(또는 관리자)이 제목·내용·사진만 고침. 조회수·댓글·공감은 그대로
+Future<(Post?, String?)> updatePost(Post p, {required String title, required String body, required List<Uint8List> photos, required List<Uint8List> thumbs}) async {
+  if (writer == null) return (null, '로그인이 필요해요');
+  if (!await fbReady()) return (null, '서버에 연결하지 못했어요');
+  final ph = [for (final x in photos) base64Encode(x)], th = [for (final x in thumbs) base64Encode(x)];
+  try {
+    await db.collection('dn_posts').doc(p.id).update({'t': title, 'b': body, 'ph': ph, 'th': th, 'ea': fs.FieldValue.serverTimestamp()});
+    boardTick.value++;
+    return (p.copy(title: title, body: body, photos: ph, thumbs: th, edited: true), null);
+  } catch (e) {
+    final code = e is fs.FirebaseException ? ' (${e.code})' : '';
+    return (null, '고치지 못했어요$code');
   }
 }
 

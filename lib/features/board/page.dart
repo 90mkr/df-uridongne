@@ -625,6 +625,7 @@ class _ReadPageState extends State<PostReadPage> {
       builder: (ctx) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           if (p.mine && p.cat == 'share') ListTile(title: Text(p.done ? '나눔 다시 열기' : '나눔 완료로 표시'), onTap: () => Navigator.pop(ctx, 'done')),
+          if (p.mine || isAdmin) ListTile(title: const Text('글 수정'), onTap: () => Navigator.pop(ctx, 'edit')),
           if (p.mine || isAdmin) ListTile(title: const Text('글 지우기', style: TextStyle(color: Color(0xFFE5484D))), onTap: () => Navigator.pop(ctx, 'del')),
           if (!p.mine) ListTile(title: const Text('신고하기'), onTap: () => Navigator.pop(ctx, 'report')),
           if (!p.mine) ListTile(title: const Text('이 이웃 차단하기'), subtitle: const Text('이 사람의 글과 댓글이 더는 보이지 않아요', style: TextStyle(fontSize: 12)), onTap: () => Navigator.pop(ctx, 'block')),
@@ -632,6 +633,14 @@ class _ReadPageState extends State<PostReadPage> {
       ),
     );
     if (!mounted || r == null) return;
+    if (r == 'edit') {
+      final np = await Navigator.push<Post>(context, MaterialPageRoute(builder: (_) => p.cid == kNewsCid ? NewsWritePage(edit: p) : _WritePage(edit: p, cat: p.cat)));
+      if (np != null && mounted) {
+        setState(() => p = np);
+        toast(context, '고쳤어요');
+      }
+      return;
+    }
     if (r == 'done') {
       if (await setDone(p, !p.done) && mounted) {
         setState(() => p = p.copy(done: !p.done));
@@ -673,7 +682,7 @@ class _ReadPageState extends State<PostReadPage> {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(p.name.isEmpty ? '이웃' : p.name, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
-                  Text('${agoText(p.at)} · 조회 ${p.views}${p.done ? ' · 나눔 완료' : ''}', style: T.tiny),
+                  Text('${agoText(p.at)}${p.edited ? ' · 수정됨' : ''} · 조회 ${p.views}${p.done ? ' · 나눔 완료' : ''}', style: T.tiny),
                 ]),
               ),
             ]),
@@ -790,10 +799,11 @@ class _PickedPhoto {
 }
 
 class _WritePage extends StatefulWidget {
-  final Complex c;
+  final Complex? c; // 새 글일 때만 (수정은 글이 있던 게시판 그대로)
   final bool town, nation;
   final String cat;
-  const _WritePage({required this.c, this.town = false, this.nation = false, required this.cat});
+  final Post? edit; // 12-11 대표님: 글 수정 — 있으면 쓰던 내용을 채워 열고 「고치기」
+  const _WritePage({this.c, this.town = false, this.nation = false, required this.cat, this.edit});
   @override
   State<_WritePage> createState() => _WritePageState();
 }
@@ -806,12 +816,24 @@ class _WritePageState extends State<_WritePage> {
   @override
   void initState() {
     super.initState();
-    myDong(widget.c).then((d) => mounted ? setState(() => dong = d) : null);
+    final e = widget.edit;
+    if (e != null) {
+      title.text = e.title;
+      body.text = e.body;
+      dong = e.dong;
+      final n = e.photos.isNotEmpty ? e.photos.length : e.thumbs.length;
+      for (var i = 0; i < n && i < 3; i++) {
+        final full = e.photo(i);
+        photos.add(_PickedPhoto(full, i < e.thumbs.length ? base64Decode(e.thumbs[i]) : full));
+      }
+      return;
+    }
+    myDong(widget.c!).then((d) => mounted ? setState(() => dong = d) : null);
   }
 
   // 게시판 고르기: 아래에서 올라오는 창 (12-02 아파트톡처럼)
   Future<void> _pickCat() async {
-    final cats = kOneBoard ? [for (final b in kBoards) if (b.$1 == 'free') b] : [for (final b in kBoards) if (!(widget.nation && (b.$1 == 'dong' || b.$1 == 'news')) && !(b.$1 == 'dong' && (widget.town || widget.c.isHome))) b];
+    final cats = kOneBoard ? [for (final b in kBoards) if (b.$1 == 'free') b] : [for (final b in kBoards) if (!(widget.nation && (b.$1 == 'dong' || b.$1 == 'news')) && !(b.$1 == 'dong' && (widget.town || widget.c!.isHome))) b];
     final r = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: Colors.white,
@@ -834,7 +856,7 @@ class _WritePageState extends State<_WritePage> {
     );
     if (r == null || !mounted) return;
     if (r == 'dong' && dong.isEmpty) {
-      final d = await _askDong(context, widget.c);
+      final d = await _askDong(context, widget.c!);
       if (d == null) return;
       dong = d;
     }
@@ -872,7 +894,16 @@ class _WritePageState extends State<_WritePage> {
   Future<void> _send() async {
     if (title.text.trim().length < 2) return toast(context, '제목을 적어 주세요');
     setState(() => busy = true);
-    final e = await writePost(c: widget.c, town: widget.town, nation: widget.nation, dong: cat == 'dong' ? dong : '', cat: cat, title: title.text.trim(), body: body.text.trim(), photos: [for (final p in photos) p.full], thumbs: [for (final p in photos) p.thumb]);
+    final ed = widget.edit;
+    if (ed != null) {
+      final (np, err) = await updatePost(ed, title: title.text.trim(), body: body.text.trim(), photos: [for (final p in photos) p.full], thumbs: [for (final p in photos) p.thumb]);
+      if (!mounted) return;
+      setState(() => busy = false);
+      if (err != null) return toast(context, err);
+      Navigator.pop(context, np);
+      return;
+    }
+    final e = await writePost(c: widget.c!, town: widget.town, nation: widget.nation, dong: cat == 'dong' ? dong : '', cat: cat, title: title.text.trim(), body: body.text.trim(), photos: [for (final p in photos) p.full], thumbs: [for (final p in photos) p.thumb]);
     if (!mounted) return;
     setState(() => busy = false);
     if (e != null) return toast(context, e);
@@ -888,7 +919,7 @@ class _WritePageState extends State<_WritePage> {
           surfaceTintColor: Colors.transparent,
           elevation: 0,
           
-          automaticallyImplyLeading: false, titleSpacing: 0, title: PillHead(kOneBoard ? '글쓰기 · 자유게시판' : widget.nation ? '글쓰기 · 전국톡' : widget.town ? '글쓰기 · 우리 동네' : '글쓰기 · 우리 단지'),
+          automaticallyImplyLeading: false, titleSpacing: 0, title: PillHead(widget.edit != null ? '글 수정' : kOneBoard ? '글쓰기 · 자유게시판' : widget.nation ? '글쓰기 · 전국톡' : widget.town ? '글쓰기 · 우리 동네' : '글쓰기 · 우리 단지'),
           actions: [
             // 12-05 대표님: 글자만 있으니 안 보임 → 녹색 바탕 알약 단추
             Padding(
@@ -908,14 +939,14 @@ class _WritePageState extends State<_WritePage> {
                 icon: busy
                     ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                     : const Icon(Icons.send_rounded, size: 17),
-                label: Text(busy ? '올리는 중' : '올리기', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                label: Text(busy ? (widget.edit != null ? '고치는 중' : '올리는 중') : (widget.edit != null ? '고치기' : '올리기'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
               ),
             ),
           ],
         ),
         body: ListView(padding: const EdgeInsets.fromLTRB(kPad, 4, kPad, 40), children: [
-          // 글쓴이(프로필 그림 바꾸기) + 게시판
-          Row(children: [
+          // 글쓴이(프로필 그림 바꾸기) + 게시판 — 수정할 때는 빼고 바로 제목부터
+          if (widget.edit == null) Row(children: [
             InkWell(onTap: () => pickAvatar(context), customBorder: const CircleBorder(), child: const _MyAvatar(size: 40)),
             const SizedBox(width: 10),
             Expanded(
@@ -925,6 +956,7 @@ class _WritePageState extends State<_WritePage> {
               ]),
             ),
           ]),
+          if (widget.edit == null) ...[
           const SizedBox(height: 16),
           Text('게시판', style: T.title),
           const SizedBox(height: 6),
@@ -941,6 +973,7 @@ class _WritePageState extends State<_WritePage> {
               ]),
             ),
           ),
+          ],
           const SizedBox(height: 14),
           Field('제목', title, hint: cat == 'share' ? '예) 아기 의자 나눔해요' : (cat == 'rec' ? '예) 꼼꼼한 에어컨 청소 업체 추천해요' : '제목'), need: true, max: 60),
           Field('내용', body, hint: cat == 'share' ? '물건 상태, 받는 방법(문 앞·직접) 등을 적어 주세요' : '내용을 적어 주세요', lines: 7, max: 1000),
@@ -980,7 +1013,7 @@ class _WritePageState extends State<_WritePage> {
           ),
           const SizedBox(height: 14),
           // 쓰기 전 확인 (아파트톡처럼)
-          Container(
+          if (widget.edit == null) Container(
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
             decoration: BoxDecoration(color: const Color(0xFFF6F7F9), borderRadius: BorderRadius.circular(8)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -991,7 +1024,7 @@ class _WritePageState extends State<_WritePage> {
               ]),
               const SizedBox(height: 6),
               Text(
-                  '· ${widget.nation ? '전국 니즈콕 이웃 모두' : widget.town ? '우리 동네 이웃' : '${widget.c.name} 주민'}에게 보여요.\n'
+                  '· ${widget.nation ? '전국 니즈콕 이웃 모두' : widget.town ? '우리 동네 이웃' : '${widget.c!.name} 주민'}에게 보여요.\n'
                   '· 전화번호·주소 같은 개인정보는 적지 않는 게 좋아요.\n'
                   '· 광고·비방·다툼을 부르는 글은 신고되면 가려지고, 반복되면 글쓰기가 막혀요.\n'
                   '· 동네 가게 홍보는 「동네 홍보」 게시판에만 올려 주세요.',

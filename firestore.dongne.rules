@@ -101,6 +101,14 @@
         || (request.auth != null && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['n', 'ca'])
             && request.resource.data.n == resource.data.n + 1 && request.resource.data.ca == request.time)
         || (request.auth != null && resource.data.uid == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done']))
+        // 12-11 대표님: 쓴 사람은 제목·내용·사진만 고칠 수 있음 (고친 시각 ea)
+        || (request.auth != null && resource.data.uid == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['t', 'b', 'ph', 'th', 'ea'])
+            && request.resource.data.ea == request.time
+            && request.resource.data.t is string && request.resource.data.t.size() >= 2 && request.resource.data.t.size() <= 60
+            && request.resource.data.b is string && request.resource.data.b.size() <= 1000
+            && request.resource.data.ph is list && request.resource.data.ph.size() <= 3
+            && request.resource.data.th is list && request.resource.data.th.size() <= 3)
         // 12-02 조회수(v)는 누구나 +1 · 공감(r.감정)은 한 번에 한 감정만 ±1
         || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['v'])
             && request.resource.data.v == resource.data.get('v', 0) + 1)
