@@ -192,8 +192,9 @@ class _PharmacyPageState extends State<PharmacyPage> {
               // 12-03 대표님: 단추가 약국 그림을 가리지 않게 그림 아래쪽까지 내림 (자주 보는 장이 아니라 위 공간 넉넉히)
               SizedBox(height: (MediaQuery.sizeOf(context).width * 660 / 1344 - 130).clamp(10.0, 160.0)),
               _controls(),
-              const SizedBox(height: 16),
+              const SizedBox(height: 4),
               if (openCount == 0) ...[
+                const SectionBand(gap: 16),
                 _AltBlock(complex: c, places: all, when: ww, strong: true),
                 const SizedBox(height: 16),
               ],
@@ -204,13 +205,21 @@ class _PharmacyPageState extends State<PharmacyPage> {
                   child: Text(filter == PFilter.late ? '밤 10시 넘어서까지 여는 약국이 5km 안에 없어요.' : '조건에 맞는 약국이 없어요.', style: T.small),
                 )
               else ...[
+                // 12-12 대표님 「박스를 빼서 구분이 없음」: 구간마다 회색 띠 + 제목
+                const SectionBand(gap: 20),
                 _Timeline(places: list.take(6).toList(), when: ww),
+                const SectionBand(gap: 20),
+                Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  const MixTitle('가까운', ' 약국', size: 17),
+                  const SizedBox(width: 6),
+                  Text('${list.length}곳 · 가까운 순', style: T.small),
+                ]),
                 const SizedBox(height: 12),
                 _Featured(place: list.first, complex: c, when: ww),
                 if (list.length > 1) ...[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   Container(
-                    decoration: cardBox(),
+                    decoration: const BoxDecoration(border: Border(top: BorderSide(color: kLine))),
                     child: Column(children: [
                       for (final (i, p) in list.skip(1).take(show).indexed) PlaceRow(place: p, complex: c, when: ww, line: i < (list.length - 1).clamp(0, show) - 1),
                     ]),
@@ -223,10 +232,10 @@ class _PharmacyPageState extends State<PharmacyPage> {
                 ],
               ],
               if (openCount > 0) ...[
-                const SizedBox(height: 24),
+                const SectionBand(gap: 20),
                 _AltBlock(complex: c, places: all, when: ww, strong: false),
               ],
-              const SizedBox(height: 16),
+              const SectionBand(gap: 16),
               FutureBuilder<Map?>(
                 future: loadMeta(),
                 builder: (_, m) => Text(
@@ -604,15 +613,13 @@ class _Featured extends StatelessWidget {
         child: Ink(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(8),
-            // border: Border.all(color: kCardLine), (12-11 박스 없앰)
-            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Colors.white, Color(0xFFF4F9EA)]),
-            boxShadow: [BoxShadow(color: kBlue.withValues(alpha: 0.10), blurRadius: 18)],
+            // 12-12: 반쯤 남은 연두 바탕·번짐 그림자 뺌 (구간은 회색 띠·제목으로 나눔)
           ),
           child: Stack(children: [
             // 오른쪽 아래 옅은 약국 그림
             
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+              padding: const EdgeInsets.fromLTRB(2, 4, 2, 4),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Padding(padding: const EdgeInsets.only(top: 2), child: _StateIcon(s, size: 30)),
