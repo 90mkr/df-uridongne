@@ -1,21 +1,21 @@
 {
- "updated": "2026-12-10T22:16+09:00",
- "count": 822,
- "tiles": 116,
+ "updated": "2026-12-11T23:22+09:00",
+ "count": 837,
+ "tiles": 126,
  "tile": 10,
  "source": "한국문화정보원 한눈에보는문화정보",
  "sample": {
-  "serviceName": "공연",
-  "seq": "393376",
-  "title": "[대학로] 대표 코미디 연극 &lt;오백에 삼십&gt;",
-  "startDate": "20151121",
+  "serviceName": "전시",
+  "seq": "246265",
+  "title": "개방 수장고 개편",
+  "startDate": "20201203",
   "endDate": "20261231",
-  "place": "JTN아트홀",
-  "realmName": "연극",
-  "area": "서울",
-  "sigungu": "종로구",
-  "thumbnail": "http://www.culture.go.kr/upload/ucms/oneCltInfo/2026/202608/a4629ff32ba140548694a7230176c392.jpg",
-  "gpsX": "127.00393230387",
-  "gpsY": "37.5766441213197"
+  "place": "국립현대미술관 청주관",
+  "realmName": "전시",
+  "area": "충북",
+  "sigungu": "청주시",
+  "thumbnail": "http://www.culture.go.kr/upload/rdf/23/05/show_202305231185612403.jpg",
+  "gpsX": "127.48991744317918",
+  "gpsY": "36.65544975133425"
  }
 }
