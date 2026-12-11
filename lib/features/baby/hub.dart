@@ -38,45 +38,56 @@ class BabyHub extends StatelessWidget {
       title: '우리 동네 육아',
       icon: 'baby',
       white: false,
-      body: ListView(padding: const EdgeInsets.fromLTRB(kPad, 16, kPad, 30), children: [
+      body: ListView(padding: const EdgeInsets.fromLTRB(kPad, 14, kPad, 30), children: [
+        // 12-11 대표님(밤): 박스를 없앤 뒤 칸들이 떠 보이던 것 — 칸 사이는 화면 끝까지 닿는 옅은 띠로 나누고,
+        // 글자는 모두 화면 여백 선에 맞춤 (안쪽 들여쓰기 없앰)
         _NightCard(onOpen: (id) => _open(context, kBabyTiles.firstWhere((t) => t.id == id))),
-        const SizedBox(height: 22),
-        const MixTitle('육아', '생활', size: 15),
-        const SizedBox(height: 10),
-        Container(
-          decoration: cardBox(),
-          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
-          child: LayoutBuilder(builder: (ctx, box) {
-            final per = box.maxWidth > 520 ? 8 : 4; // 칸 8개: 휴대폰 4칸씩 2줄, 넓은 화면 한 줄
-            final w = box.maxWidth / per;
-            return Wrap(children: [
-              for (final t in kBabyTiles.where((t) => t.ready)) // 12-09 대표님: 자료 없는 빈 칸은 붙일 때까지 숨김
-                SizedBox(
-                  width: w,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(5),
-                    onTap: () => _open(context, t),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
-                      child: Column(children: [
-                        SizedBox(width: 46, height: 46, child: Center(child: LineIcon(t.icon, size: 38))),
-                        const SizedBox(height: 6),
-                        FittedBox(fit: BoxFit.scaleDown, child: Text(t.name, maxLines: 1, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: -0.4))),
-                        FittedBox(fit: BoxFit.scaleDown, child: Text(t.sub, maxLines: 1, style: T.tiny)),
-                      ]),
-                    ),
+        const _Band(),
+        const MixTitle('육아', '생활', size: 16),
+        const SizedBox(height: 6),
+        LayoutBuilder(builder: (ctx, box) {
+          final tiles = kBabyTiles.where((t) => t.ready).toList(); // 12-09 대표님: 자료 없는 빈 칸은 붙일 때까지 숨김
+          final max = box.maxWidth > 520 ? 8 : 4;
+          final per = tiles.length < max ? tiles.length.clamp(1, max) : max; // 칸이 적으면 한 줄을 고르게 나눠 오른쪽이 비지 않게
+          final w = box.maxWidth / per;
+          return Wrap(children: [
+            for (final t in tiles)
+              SizedBox(
+                width: w,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(6),
+                  onTap: () => _open(context, t),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2),
+                    child: Column(children: [
+                      SizedBox(width: 58, height: 58, child: Center(child: LineIcon(t.icon, size: 54))),
+                      const SizedBox(height: 6),
+                      FittedBox(fit: BoxFit.scaleDown, child: Text(t.name, maxLines: 1, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, letterSpacing: -0.4, color: kInk))),
+                      const SizedBox(height: 1),
+                      FittedBox(fit: BoxFit.scaleDown, child: Text(t.sub, maxLines: 1, style: T.tiny)),
+                    ]),
                   ),
                 ),
-            ]);
-          }),
-        ),
-        const SizedBox(height: 22),
+              ),
+          ]);
+        }),
+        const _Band(),
         const _KidRow(),
-        const SizedBox(height: 18),
+        const SizedBox(height: 22),
         Text('${c.name} 둘레 기준 · 공공 자료는 늦을 수 있어요. 병원은 방문 전 전화로 확인하세요.', style: T.tiny),
       ]),
     );
   }
+}
+
+// 칸 나눔 띠 — 박스 대신 화면 끝까지 닿는 옅은 회색 띠 (12-11 대표님 밤: 박스 뺀 자리 보완)
+class _Band extends StatelessWidget {
+  const _Band();
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 22),
+        child: Transform.scale(scaleX: 1 + 2 * kPad / (MediaQuery.sizeOf(context).width - 2 * kPad).clamp(1.0, 9999.0), child: Container(height: 8, color: const Color(0xFFF3F5F7))),
+      );
 }
 
 // 「밤에 아이가 아프면」 — 열이 나는 밤에 이 앱을 여는 이유가 되도록 맨 위에 크게
@@ -92,34 +103,32 @@ class _NightCard extends StatelessWidget {
       ('moon', 'night', night ? '지금 문 연 달빛어린이병원' : '달빛어린이병원', '밤·휴일 소아 진료'),
       ('peds', 'hosp', night ? '지금 진료 중인 소아과' : '가까운 소아과', '토요일·야간 진료 표시'),
     ];
-    return Container(
-      decoration: cardBox(),
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          const LineIcon('night', size: 30),
-          const SizedBox(width: 8),
-          const Expanded(child: MixTitle('밤에 아이가', '아프면', size: 16)),
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          const LineIcon('night', size: 52),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const MixTitle('밤에 아이가', '아프면', size: 19),
+              const SizedBox(height: 3),
+              Text(night ? '응급실까지 가지 않아도 되는 곳부터 찾아 드려요' : '열이 나는 밤을 위해 미리 알아 두세요', style: T.small),
+            ]),
+          ),
           if (night) const Pill('지금 밤·휴일', color: kBlue, bg: kSoft),
         ]),
-        const SizedBox(height: 4),
-        Padding(
-          padding: const EdgeInsets.only(left: 38),
-          child: Text(night ? '응급실까지 가지 않아도 되는 곳부터 찾아 드려요' : '열이 나는 밤을 위해 미리 알아 두세요', style: T.small),
-        ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
         for (final r in rows)
           InkWell(
             onTap: () => onOpen(r.$1),
             child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 11),
+              padding: const EdgeInsets.symmetric(vertical: 12),
               decoration: const BoxDecoration(border: Border(top: BorderSide(color: kLine))),
               child: Row(children: [
-                LineIcon(r.$2, size: 22),
-                const SizedBox(width: 10),
+                LineIcon(r.$2, size: 30),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(r.$3, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, letterSpacing: -0.3)),
+                    Text(r.$3, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, letterSpacing: -0.4)),
                     const SizedBox(height: 1),
                     Text(r.$4, style: T.tiny),
                   ]),
@@ -128,16 +137,19 @@ class _NightCard extends StatelessWidget {
               ]),
             ),
           ),
-        const SizedBox(height: 6),
+        Container(height: 1, color: kLine),
+        const SizedBox(height: 14),
         Row(children: [
-          Expanded(child: Btn('119 전화', icon: 'phone', h: 40, onTap: () => callTel('119'))),
+          Expanded(child: Btn('119 전화', icon: 'phone', h: 44, onTap: () => callTel('119'))),
           const SizedBox(width: 10),
-          Expanded(child: Btn('소아과 찾기', icon: 'hosp', h: 40, primary: true, onTap: () => onOpen('peds'))),
+          Expanded(child: Btn('소아과 찾기', icon: 'hosp', h: 44, primary: true, onTap: () => onOpen('peds'))),
         ]),
-        const SizedBox(height: 8),
-        Text('숨쉬기 힘들어하거나, 축 처지거나, 경련이 있으면 바로 119에 전화하세요.', style: T.tiny),
-      ]),
-    );
+        const SizedBox(height: 10),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Padding(padding: EdgeInsets.only(top: 1, right: 5), child: Icon(Icons.error_outline_rounded, size: 14, color: Color(0xFFE0603A))),
+          Expanded(child: Text('숨쉬기 힘들어하거나, 축 처지거나, 경련이 있으면 바로 119에 전화하세요.', style: T.tiny.copyWith(color: const Color(0xFF8A5040)))),
+        ]),
+      ]);
   }
 }
 
@@ -145,15 +157,14 @@ class _NightCard extends StatelessWidget {
 class _KidRow extends StatelessWidget {
   const _KidRow();
   @override
-  Widget build(BuildContext context) => Container(
-        decoration: cardBox(),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.zero,
         child: Row(children: [
-          const LineIcon('baby', size: 30),
-          const SizedBox(width: 10),
+          const LineIcon('baby', size: 48),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('우리 아이 등록', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, letterSpacing: -0.3)),
+              const Text('우리 아이 등록', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, letterSpacing: -0.3)),
               const SizedBox(height: 1),
               Text('생일만 넣으면 다음 예방접종·검진 날을 챙겨 드려요', style: T.tiny),
             ]),
