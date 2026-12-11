@@ -548,11 +548,17 @@ class SectionBand extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: EdgeInsets.symmetric(vertical: gap),
-        child: LayoutBuilder(
-          builder: (_, box) => OverflowBox(
-            maxWidth: box.maxWidth + 2 * kPad,
-            minWidth: box.maxWidth + 2 * kPad,
-            child: Container(height: 8, color: const Color(0xFFF3F5F7)),
+        // 12-12 고침: 목록 안에서 높이가 끝없이 늘어나 아래가 안 그려지던 것 → 높이 8 고정
+        child: SizedBox(
+          height: 8,
+          child: LayoutBuilder(
+            builder: (_, box) => OverflowBox(
+              maxWidth: box.maxWidth + 2 * kPad,
+              minWidth: box.maxWidth + 2 * kPad,
+              maxHeight: 8,
+              minHeight: 8,
+              child: const ColoredBox(color: Color(0xFFF3F5F7)),
+            ),
           ),
         ),
       );
