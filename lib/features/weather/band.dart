@@ -164,7 +164,7 @@ class _WeatherBandState extends State<WeatherBand> with SingleTickerProviderStat
           Positioned(
             left: 20,
             right: 20,
-            top: 36, // 12-11 대표님: 칩이 오른쪽 아파트 끝에 닿아 내용 전체를 칩 반 높이(12)만큼 위로
+            top: 48, // 12-12 대표님: 머리 줄과 하늘이 이어져 위가 답답 → 내용 전체를 단추 반 높이(12)만큼 다시 아래로 (12-11엔 칩이 아파트에 닿아 위로 올렸었음)
             child: DefaultTextStyle(
               style: TextStyle(color: ink, shadows: shadow, fontFamily: DefaultTextStyle.of(context).style.fontFamily),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
