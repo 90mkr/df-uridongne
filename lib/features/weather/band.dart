@@ -371,8 +371,10 @@ class _SkyModel {
   (_C, _C) skyColors() {
     // 12-06 대표님: 낮은 흰 하늘, 밤은 짙은 청록 (흐리면 낮엔 아주 옅은 회색, 밤엔 회청록)
     final d = dl;
-    final dayTop = _mix(<double>[255, 255, 255], <double>[232, 236, 240], gr);
-    final dayBot = _mix(<double>[255, 255, 255], <double>[248, 249, 251], gr);
+    // 12-11 대표님: 낮엔 위쪽이 머리 줄과 똑같은 흰색이라 경계가 안 생기고, 땅(지평선) 쪽으로 내려올수록
+    //  아주 옅은 하늘색이 살짝 (디자인필에서 회색 대신 쓰던 연한 하늘색 느낌) — 흐린 날도 위는 흰색, 아래만 조금 잿빛 하늘색
+    const dayTop = <double>[255, 255, 255];
+    final dayBot = _mix(<double>[234, 243, 251], <double>[232, 237, 243], gr);
     final nightTop = _mix(<double>[13, 43, 46], <double>[34, 46, 50], gr);
     final nightBot = _mix(<double>[29, 74, 68], <double>[56, 70, 70], gr);
     return (_mix(nightTop, dayTop, d), _mix(nightBot, dayBot, d));
@@ -609,7 +611,9 @@ class _BandPainter extends CustomPainter {
     canvas.clipRect(full); // 띠 밖으로는 아무것도 그리지 않음
 
     // 1. 하늘
-    canvas.drawRect(full, Paint()..shader = ui.Gradient.linear(Offset.zero, Offset(0, H), [_col(st), _col(sb)]));
+    // 낮: 위 20%는 흰색 그대로 → 머리 줄과 이어짐, 지평선(아래 80%) 쪽에서 가장 하늘색 (밤은 예전처럼 위아래 두 색)
+    canvas.drawRect(full,
+        Paint()..shader = ui.Gradient.linear(Offset.zero, Offset(0, H), [_col(st), _col(st), _col(sb), _col(sb)], [0, 0.2 * dl, 0.8, 1]));
     // 별
     final sa = nt * _cl(1 - g * 1.6);
     if (sa > 0.01) {
