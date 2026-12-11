@@ -68,17 +68,27 @@ class _TrashPageState extends State<TrashPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.white,
-        body: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: loading
-                ? Column(children: [_header(null), const Expanded(child: Center(child: CircularProgressIndicator(strokeWidth: 2)))])
-                : RefreshIndicator(
-                    onRefresh: () => _load(fresh: true),
-                    child: ListView(padding: const EdgeInsets.only(bottom: 34), children: _body(info!)),
-                  ),
+        // 12-11 화면 규칙: 흰 머리 줄 고정 + 그림은 아래 첫 칸 (내용과 같이 올라감)
+        body: Column(children: [
+          const WhiteHead('쓰레기·분리수거'),
+          Expanded(
+            child: MediaQuery.removePadding(
+              context: context,
+              removeTop: true,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 720),
+                  child: loading
+                      ? Column(children: [_header(null), const Expanded(child: Center(child: CircularProgressIndicator(strokeWidth: 2)))])
+                      : RefreshIndicator(
+                          onRefresh: () => _load(fresh: true),
+                          child: ListView(padding: const EdgeInsets.only(bottom: 34), children: _body(info!)),
+                        ),
+                ),
+              ),
+            ),
           ),
-        ),
+        ]),
       );
 
   Widget _pad(Widget w) => Padding(padding: const EdgeInsets.symmetric(horizontal: kPad), child: w);
@@ -155,13 +165,6 @@ class _TrashPageState extends State<TrashPage> {
               child: artImage('assets/art/trash_head.jpg', fit: BoxFit.cover, alignment: Alignment.centerRight, filterQuality: FilterQuality.medium),
             ),
           )),
-        ),
-        Positioned(
-          left: 4,
-          top: top + 14,
-          child: Row(children: [
-            const PillHead('쓰레기·분리수거', inset: 4),
-          ]),
         ),
       ]),
     );

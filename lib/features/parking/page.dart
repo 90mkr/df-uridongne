@@ -114,13 +114,19 @@ class _ParkingPageState extends State<ParkingPage> {
       value: SystemUiOverlayStyle.dark, // 12-02: 흰 머리 위 — 진한 아이콘
       child: Scaffold(
         backgroundColor: _page,
-        body: Stack(children: [
-          // 맨 위 파란 물결 (아래 끝은 바탕색으로 녹아 경계선이 없다)
-          // 12-11 대표님(밤): 그림은 제자리에 고정 — 대신 아래 내용은 바탕색 띠 위에 얹어 그림과 겹쳐 비치지 않게
-          Positioned(left: 0, right: 0, top: 0, height: top + (MediaQuery.of(context).size.width.clamp(0.0, 720.0) * 752 / 1344), child: const _WaveHead()),
-          ListView(padding: EdgeInsets.only(top: top, bottom: 30 + MediaQuery.of(context).padding.bottom), children: [
-            inner(_title()),
-            SizedBox(height: (MediaQuery.of(context).size.width.clamp(0.0, 720.0) * 752 / 1344 * 0.5).clamp(60.0, 220.0)), // 12-02: 입체 주차장 그림이 보이도록
+        // 12-11 화면 규칙: 흰 머리 줄 고정 + 그림은 아래 첫 칸 (내용과 같이 올라감)
+        body: Column(children: [
+          WhiteHead(widget.atName == null ? '주차장' : '${widget.atName} 근처', actions: [
+            HeadBtn(mapBig ? '지도 작게' : '지도 크게', icon: mapBig ? Icons.unfold_less_rounded : Icons.unfold_more_rounded, onTap: () => setState(() {
+              mapBig = !mapBig;
+              mapPx = null;
+            })),
+          ]),
+          Expanded(child: MediaQuery.removePadding(context: context, removeTop: true, child: ListView(padding: EdgeInsets.only(bottom: 30 + MediaQuery.of(context).padding.bottom), children: [
+            SizedBox(
+              height: (MediaQuery.of(context).size.width.clamp(0.0, 720.0) * 752 / 1344 * 0.72).clamp(120.0, 380.0),
+              child: const _WaveHead(),
+            ),
             ColoredBox(color: _page, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             inner(Padding(padding: const EdgeInsets.fromLTRB(kPad, 6, kPad, 0), child: CarBar(lots: all ?? const []))),
             inner(SizedBox(
@@ -172,24 +178,12 @@ class _ParkingPageState extends State<ParkingPage> {
             )),
             inner(_foot()),
             ])),
-          ]),
+          ]))),
         ]),
       ),
     );
   }
 
-  // ← P 주차장                                   지도 크게
-  Widget _title() => Padding(
-        padding: const EdgeInsets.fromLTRB(6, 6, kPad - 8, 6),
-        child: Row(children: [
-          PillHead(widget.atName == null ? '주차장' : '${widget.atName} 근처', inset: 6),
-          const Spacer(),
-          HeadBtn(mapBig ? '지도 작게' : '지도 크게', icon: mapBig ? Icons.unfold_less_rounded : Icons.unfold_more_rounded, onTap: () => setState(() {
-            mapBig = !mapBig;
-            mapPx = null;
-          })),
-        ]),
-      );
 
   Widget _head(int n) => Padding(
         padding: const EdgeInsets.fromLTRB(18, 14, 10, 12),

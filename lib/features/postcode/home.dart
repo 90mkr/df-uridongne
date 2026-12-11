@@ -113,45 +113,38 @@ class _PostHomeState extends State<PostHome> {
   // ---- 화면 (대표님 시안 11-25) ----
   // 위: 택배 사진(오른쪽 트럭·상자) — 아래 끝은 바탕색으로 서서히 녹여 경계선이 절대 안 생기게
   // 가운데: 파란 「택배 조회」 판 / 아래: 입체 아이콘 2×2 칸(칸마다 옅은 다른 빛)
-  static const _bgTop = Colors.white, _bgBottom = Colors.white; // 12-02 대표님: 녹색 바탕 다 걷어냄
+  static const _bgTop = Colors.white; // 12-02 대표님: 녹색 바탕 다 걷어냄
 
   @override
   Widget build(BuildContext context) {
-    final top = MediaQuery.of(context).padding.top;
     final w = MediaQuery.of(context).size.width;
     // 폰: 사진을 화면 너비에 맞춰(3:1) 트럭·상자가 제목 오른쪽에 다 보이게 / 넓은 화면: 높이 260 고정
-    final artH = w.clamp(0.0, 720.0) * 752 / 1344 + top * 0.4; // 12-02: 입체 애니메이션풍 택배 그림 // 상태 표시줄 밑까지 사진(하늘)이 깔림 — 띠를 따로 칠하지 않음
     final narrow = w < 380;
+    final artBox = (w.clamp(0.0, 720.0) * 752 / 1344 * 0.62).clamp(110.0, 300.0);
     return Scaffold(
       backgroundColor: _bgTop,
-      body: DecoratedBox(
-        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [_bgTop, _bgBottom])),
-        child: Stack(children: [
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 0,
-            height: artH,
-            child: ClipRect(
-            child: Stack(fit: StackFit.expand, children: [
-              Positioned(left: 0, right: 0, top: 0, bottom: 2, child: artImage('assets/art/post_head.jpg', fit: BoxFit.cover, alignment: Alignment.centerRight, filterQuality: FilterQuality.medium)),
-              // 아래 끝을 바탕색으로 덮어 녹임 (사진 끝 줄이 남지 않게 — 페이드 효과 대신 덮개)
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color.lerp(_bgTop, _bgBottom, (artH / MediaQuery.of(context).size.height).clamp(0.0, 1.0))!.withValues(alpha: 0), Color.lerp(_bgTop, _bgBottom, (artH / MediaQuery.of(context).size.height).clamp(0.0, 1.0))!.withValues(alpha: 0), Color.lerp(_bgTop, _bgBottom, (artH / MediaQuery.of(context).size.height).clamp(0.0, 1.0))!, Color.lerp(_bgTop, _bgBottom, (artH / MediaQuery.of(context).size.height).clamp(0.0, 1.0))!], stops: const [0, 0.55, 0.88, 1]),
+      // 12-11 화면 규칙: 흰 머리 줄 고정 + 그림은 아래 첫 칸 (내용과 같이 올라감 — 뒤에 깔리지 않음)
+      body: Column(children: [
+        const WhiteHead('택배·우편'),
+        Expanded(
+          child: MediaQuery.removePadding(
+            context: context,
+            removeTop: true,
+            child: ListView(padding: const EdgeInsets.only(bottom: 32), children: [
+              SizedBox(
+                height: artBox,
+                child: ShaderMask(
+                  shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white, Colors.white, Color(0x00FFFFFF)], stops: [0, 0.8, 1]).createShader(r),
+                  blendMode: BlendMode.dstIn,
+                  child: artImage('assets/art/post_head.jpg', fit: BoxFit.cover, alignment: Alignment.centerRight, filterQuality: FilterQuality.medium),
                 ),
               ),
-            ]),
-            ),
-          ),
-          Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 720),
-              child: ListView(padding: EdgeInsets.fromLTRB(kPad, top + 6, kPad, 32), children: [
-                Row(children: [
-                  const PillHead('택배·우편', inset: kPad),
-                ]),
-                SizedBox(height: (artH * 0.78 - top - 54).clamp(40.0, 260.0)),
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 720),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: kPad),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 _track(),
                 if (parcels.isNotEmpty) ...[const SizedBox(height: 12), _list()],
                 const SizedBox(height: 16),
@@ -166,11 +159,14 @@ class _PostHomeState extends State<PostHome> {
                   const SizedBox(width: 12),
                   Expanded(child: _tile('저장 주소', saved > 0 ? '$saved곳 저장해 둠' : '「부모님 댁」처럼 이름 붙여', 'housestar', const [Colors.white, Colors.white], narrow, () => _go(SavedPage(widget.c)))),
                 ]),
-              ]),
-            ),
+                    ]),
+                  ),
+                ),
+              ),
+            ]),
           ),
-        ]),
-      ),
+        ),
+      ]),
     );
   }
 
