@@ -236,7 +236,7 @@ class _TrashPageState extends State<TrashPage> {
     final nl = nextLine();
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 15, 14, 14),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8), border: Border.all(color: kCardLine), boxShadow: kShadow),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8)),  // 12-11 대표님: 상세 화면 박스 없앰
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
@@ -305,7 +305,7 @@ class _TrashPageState extends State<TrashPage> {
     const dayW = 40.0, rowH = 32.0, side = 10.0;
 
     return Container(
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8), border: Border.all(color: kCardLine), boxShadow: kShadow),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8)),  // 12-11 대표님: 상세 화면 박스 없앰
       clipBehavior: Clip.antiAlias,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         // 머리: 제목 + (같으면) 시간
@@ -518,7 +518,7 @@ class _TrashPageState extends State<TrashPage> {
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: kCardLine),
+                    // border: Border.all(color: kCardLine), (12-11 박스 없앰)
                   ),
                   padding: EdgeInsets.fromLTRB(narrow ? 10 : 12, 10, 6, 10),
                   child: Row(children: [

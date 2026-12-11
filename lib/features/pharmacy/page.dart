@@ -594,7 +594,7 @@ class _Featured extends StatelessWidget {
         child: Ink(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: kCardLine),
+            // border: Border.all(color: kCardLine), (12-11 박스 없앰)
             gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Colors.white, Color(0xFFF4F9EA)]),
             boxShadow: [BoxShadow(color: kBlue.withValues(alpha: 0.10), blurRadius: 18)],
           ),

@@ -198,8 +198,8 @@ class _Hero extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(kRadius),
-        border: Border.all(color: kCardLine),
-        boxShadow: kShadow,
+        // border: Border.all(color: kCardLine), (12-11 박스 없앰)
+        // boxShadow: kShadow, (12-11 박스 없앰)
       ),
       child: InkWell(
         onTap: () => showToilet(context, t, m),

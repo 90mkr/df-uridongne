@@ -177,7 +177,7 @@ class _PostHomeState extends State<PostHome> {
   // ---- 택배 조회: 파란 판 ----
   Widget _track() => Container(
         // 12-02 대표님: 녹색 판 걷고 흰 카드 (노란 「조회」 단추만 포인트)
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(kRadius), border: Border.all(color: kCardLine), boxShadow: kShadow),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(kRadius)),  // 12-11 대표님: 상세 화면 박스 없앰
         clipBehavior: Clip.antiAlias,
         child: Stack(children: [
           // 오른쪽 위 옅은 돋보기 (장식)

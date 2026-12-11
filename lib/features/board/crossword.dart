@@ -380,7 +380,7 @@ class _CrossState extends State<_Cross> with TickerProviderStateMixin {
             animation: shake,
             builder: (context, child) => Transform.translate(offset: Offset(math.sin(shake.value * math.pi * 6) * 8 * (1 - shake.value), 0), child: child),
             child: Container(
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(kRadius), border: Border.all(color: kCardLine), boxShadow: kShadow),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(kRadius)),  // 12-11 대표님: 상세 화면 박스 없앰
               padding: const EdgeInsets.fromLTRB(6, 10, 10, 10),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [

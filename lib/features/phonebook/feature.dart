@@ -279,7 +279,7 @@ class _PhonebookPageState extends State<PhonebookPage> {
                   onTap: () => showShop(context, s, c),
                   child: Container(
                     width: 184,
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(kRadius), border: Border.all(color: kCardLine), boxShadow: kShadow),
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(kRadius)),  // 12-11 대표님: 상세 화면 박스 없앰
                     clipBehavior: Clip.antiAlias,
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       SizedBox(
