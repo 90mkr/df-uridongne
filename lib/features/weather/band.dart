@@ -505,22 +505,19 @@ class _CloudArt {
       final c = Canvas(rec);
       c.scale(sc);
       final p = Path();
-      // 12-11 대표님 「UFO 같다」: 납작한 밑판이 두드러지던 것 → 위로 솟은 덩어리를 크게, 밑판은 작게 (모두 뭉게구름, 4~5는 작은 것)
+      // 12-11 대표님 「동그라미 모양이 인위적」: 큰 동그라미 몇 개 대신 크기 제각각 작은 솜뭉치 수십 개를
+      // 돔 모양 안에 흩뿌리고 크게 번지게 → 테두리가 들쭉날쭉한 실제 구름처럼
       final peak = 0.3 + q.nextDouble() * 0.4; // 가장 높이 솟은 자리 (좌우 비대칭)
       final sz = small ? 0.75 : 1.0;
-      final nb = 5 + q.nextInt(3);
-      for (var i = 0; i < nb; i++) {
-        final t = i / (nb - 1);
-        final rad = (11 + q.nextDouble() * 8) * sz;
-        p.addOval(Rect.fromCircle(center: Offset(60 + t * 150 * sz + (q.nextDouble() - 0.5) * 10, 100 - rad * 0.6), radius: rad));
+      final x0 = 60 * sz + 30, wid = 150 * sz;
+      for (var i = 0; i < 34; i++) {
+        final t = q.nextDouble();
+        final dome = math.exp(-math.pow((t - peak) / 0.3, 2)) * 0.85 + 0.15 + (q.nextDouble() - 0.5) * 0.25;
+        final y = 100 - q.nextDouble() * dome * 58 * sz;
+        final rad = (5 + q.nextDouble() * 12) * sz * (0.6 + dome * 0.6);
+        p.addOval(Rect.fromCircle(center: Offset(x0 + t * wid, y), radius: rad));
       }
-      final nt = 3 + q.nextInt(3);
-      for (var i = 0; i < nt; i++) {
-        final t = peak + (i - (nt - 1) / 2) * (0.15 + q.nextDouble() * 0.05);
-        final rad = (20 + q.nextDouble() * 16) * sz;
-        p.addOval(Rect.fromCircle(center: Offset(60 + t * 150 * sz, 86 - rad * 0.7 + (q.nextDouble() - 0.5) * 12), radius: rad));
-      }
-      p.addOval(Rect.fromCenter(center: Offset(60 + 75 * sz, 98), width: 140 * sz, height: 18));
+      p.addOval(Rect.fromCenter(center: Offset(x0 + wid / 2, 98), width: wid * 0.92, height: 14));
 
       final grad = ui.Gradient.linear(const Offset(0, 30), const Offset(0, 112), [_col(top), _col(top), _col(bot)], [0, 0.45, 1]);
       // 1) 넓게 번지는 엷은 테두리 (공기에 녹아드는 가장자리)
@@ -532,7 +529,7 @@ class _CloudArt {
       c.saveLayer(const Rect.fromLTWH(0, 0, 270, 150), Paint());
       c.drawPath(p, Paint()
         ..shader = grad
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, 1.9));
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, 2.5));
       // 3) 햇빛 받는 윗부분 은은한 밝음
       c.drawRect(
           const Rect.fromLTWH(0, 0, 270, 150),
