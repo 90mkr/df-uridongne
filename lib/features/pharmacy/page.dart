@@ -71,6 +71,7 @@ class PharmacyPage extends StatefulWidget {
 }
 
 class _PharmacyPageState extends State<PharmacyPage> {
+  final _artShift = ValueNotifier<double>(0); // 목록을 올린 만큼 위 그림도 같이 올림
   late Future<List<Place>> _f;
   Timer? _tick;
   When? pick; // null 이면 지금
@@ -91,6 +92,7 @@ class _PharmacyPageState extends State<PharmacyPage> {
   @override
   void dispose() {
     _tick?.cancel();
+    _artShift.dispose();
     super.dispose();
   }
 
@@ -148,13 +150,23 @@ class _PharmacyPageState extends State<PharmacyPage> {
             }
             return Stack(children: [
               // 12-01 대표님: 위쪽 녹색 물결 대신 입체 애니메이션풍 동네 약국 그림 (오른쪽, 배경이라 살짝 옅게)
+              // 12-11 대표님(밤): 그림이 제자리에 붙어 있어 목록이 그 위로 겹쳐 지나가던 것 — 목록과 같이 위로 올라가게
               Positioned(
                 left: 0,
                 right: 0,
                 top: 0,
-                child: IgnorePointer(child: AspectRatio(aspectRatio: 1344 / 660, child: Opacity(opacity: 0.85, child: Image.asset('assets/art/pharm_head.jpg', fit: BoxFit.cover, alignment: Alignment.centerRight, filterQuality: FilterQuality.medium)))),
+                child: ValueListenableBuilder<double>(
+                  valueListenable: _artShift,
+                  builder: (_, y, child) => Transform.translate(offset: Offset(0, -y), child: child),
+                  child: IgnorePointer(child: AspectRatio(aspectRatio: 1344 / 660, child: Opacity(opacity: 0.85, child: Image.asset('assets/art/pharm_head.jpg', fit: BoxFit.cover, alignment: Alignment.centerRight, filterQuality: FilterQuality.medium)))),
+                ),
               ),
-              ListView(padding: const EdgeInsets.fromLTRB(kPad, 10, kPad, 30), children: [
+              NotificationListener<ScrollNotification>(
+                onNotification: (n) {
+                  if (n.depth == 0 && n.metrics.axis == Axis.vertical) _artShift.value = math.max(0, n.metrics.pixels);
+                  return false;
+                },
+                child: ListView(padding: const EdgeInsets.fromLTRB(kPad, 10, kPad, 30), children: [
               if (run.isNotEmpty) ...[
                 _HolidayBanner(run: run, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => HolidayPage(complex: c, run: run, places: pharm)))),
                 const SizedBox(height: 14),
@@ -226,6 +238,7 @@ class _PharmacyPageState extends State<PharmacyPage> {
                 ),
               ),
             ]),
+              ),
             ]);
           },
         ),
