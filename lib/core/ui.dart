@@ -544,24 +544,40 @@ class _ScrollArtStackState extends State<ScrollArtStack> {
 // (kPad 좌우 여백이 있는 목록 안에서 써도 양옆 끝까지 닿음)
 class SectionBand extends StatelessWidget {
   final double gap;
-  const SectionBand({super.key, this.gap = 22});
+  final bool paper; // 12-12 대표님 시험: 띠를 2배(16)로 넓히고 종이 두 장 사이처럼 위아래 끝에 옅은 그림자
+  const SectionBand({super.key, this.gap = 22, this.paper = false});
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: EdgeInsets.symmetric(vertical: gap),
-        // 12-12 고침: 목록 안에서 높이가 끝없이 늘어나 아래가 안 그려지던 것 → 높이 8 고정
-        child: SizedBox(
-          height: 8,
-          child: LayoutBuilder(
-            builder: (_, box) => OverflowBox(
-              maxWidth: box.maxWidth + 2 * kPad,
-              minWidth: box.maxWidth + 2 * kPad,
-              maxHeight: 8,
-              minHeight: 8,
-              child: const ColoredBox(color: Color(0xFFF3F5F7)),
-            ),
+  Widget build(BuildContext context) {
+    final h = paper ? 16.0 : 8.0;
+    // 12-12 고침: 목록 안에서 높이가 끝없이 늘어나 아래가 안 그려지던 것 → 높이 고정
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: gap),
+      child: SizedBox(
+        height: h,
+        child: LayoutBuilder(
+          builder: (_, box) => OverflowBox(
+            maxWidth: box.maxWidth + 2 * kPad,
+            minWidth: box.maxWidth + 2 * kPad,
+            maxHeight: h,
+            minHeight: h,
+            child: paper
+                ? const DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        // 위: 윗장 밑으로 살짝 드리운 그림자 · 아래: 아랫장 가장자리 옅은 그늘
+                        colors: [Color(0xFFE3E7EB), Color(0xFFF1F3F5), Color(0xFFF3F5F7), Color(0xFFF3F5F7), Color(0xFFECEFF2)],
+                        stops: [0, 0.28, 0.45, 0.8, 1],
+                      ),
+                    ),
+                  )
+                : const ColoredBox(color: Color(0xFFF3F5F7)),
           ),
         ),
-      );
+      ),
+    );
+  }
 }
 
 
