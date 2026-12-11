@@ -213,6 +213,7 @@ class _BusPageState extends State<BusPage> {
     final wide = MediaQuery.sizeOf(context).width >= 760;
     final header = BusHeader(
       title: '단지 앞 버스',
+      alignW: mapView ? 900 : 720,
       trailing: stops.isEmpty ? null : BusPillBtn(mapView ? '도착 정보 보기' : '정류장 위치 보기', mapView ? Icons.view_list_outlined : Icons.map_outlined, _toggleMap, glass: true),
     );
     if (wide && mapView && !loading && stops.isNotEmpty) {
@@ -228,7 +229,8 @@ class _BusPageState extends State<BusPage> {
         slimBar: SlimBar(
           icon: const LineIcon('bus', size: 26),
           title: '단지 앞 버스',
-          actions: [if (stops.isNotEmpty) BusPillBtn(mapView ? '목록' : '지도', mapView ? Icons.view_list_outlined : Icons.map_outlined, _toggleMap, glass: true)],
+          // 12-11 대표님: 스크롤해도 위 단추와 같은 단추·같은 글 (오른쪽 끝도 내용 선에 맞춤)
+          actions: [if (stops.isNotEmpty) ...[BusPillBtn(mapView ? '도착 정보 보기' : '정류장 위치 보기', mapView ? Icons.view_list_outlined : Icons.map_outlined, _toggleMap, glass: true), const SizedBox(width: kPad - 8)]],
         ),
         map: ready && mapView ? _mapWidget() : null,
         maxWidth: mapView ? 900 : 720,

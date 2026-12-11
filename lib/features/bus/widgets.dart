@@ -16,7 +16,8 @@ class BusHeader extends StatelessWidget {
   final Widget? trailing;
   final List<Widget> actions;
   final bool art;
-  const BusHeader({super.key, required this.title, this.trailing, this.actions = const [], this.art = true});
+  final double alignW; // 아래 내용 폭 — 단추 왼쪽을 내용 카드 왼쪽 선에 맞춤 (대표님 12-11)
+  const BusHeader({super.key, required this.title, this.trailing, this.actions = const [], this.art = true, this.alignW = 720});
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +48,13 @@ class BusHeader extends StatelessWidget {
           ]),
         ),
         // 사진 머리띠일 때: 단추는 제목 밑 왼쪽 (대표님 11-24 — 오른쪽은 사진과 겹쳐 자리가 어색)
-        if (trailing != null && art) Positioned(left: 56, top: top + 60, child: trailing!),
+        // 12-11 대표님: 단추 왼쪽 = 아래 정류장 카드 왼쪽 선
+        if (trailing != null && art)
+          Positioned(
+            left: ((MediaQuery.sizeOf(context).width - alignW) / 2).clamp(0.0, double.infinity) + kPad,
+            top: top + 60,
+            child: trailing!,
+          ),
       ]),
     );
   }
@@ -71,7 +78,8 @@ class BusPillBtn extends StatelessWidget {
             onTap: onTap,
             child: Container(
               padding: const EdgeInsets.fromLTRB(11, 6, 14, 6),
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(9), border: Border.all(color: kLine)),
+              // 12-11 대표님: 테두리는 머리 알약과 같은 녹색으로 진하게 (1px)
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(9), border: Border.all(color: kBlue)),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(icon, size: 16, color: kBlue),
                 const SizedBox(width: 6),
