@@ -17,6 +17,7 @@ import 'feature.dart';
 import 'icons.dart';
 import 'banners.dart';
 import 'review_ask.dart';
+import 'update_ask.dart';
 import 'theme.dart';
 import 'here.dart';
 import 'ui.dart';
@@ -159,9 +160,10 @@ class _HomeTabState extends State<HomeTab> {
                 // 12-06 대표님: 머리 줄(우리 단지 이름 · 집/현위치 · 종) → 날씨 하늘 띠 → 「지금 우리 단지」 알림판(크게) 그대로
                 if (band != null) ...[
                   _Header(c: c, slim: true),
+                  const UpdateBar(), // 12-11 대표님: 새 버전이 있을 때만 머리 줄 아래 조그만 한 줄 (업데이트한 사람에겐 안 뜸)
                   KeyedSubtree(key: ValueKey('band${tc.id}$gen'), child: band),
                   Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: TodayHero(key: ValueKey('today${tc.id}$gen'), c: tc, bare: true, tight: true, noWeather: true))),
-                ] else _TopBand(c: c, child: top),
+                ] else ...[_TopBand(c: c, child: top), const UpdateBar()],
                 Center(
                   child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 720),
