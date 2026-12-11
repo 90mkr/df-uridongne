@@ -566,8 +566,8 @@ class _BusPageState extends State<BusPage> {
     final left = t == null ? _refreshSec : (_refreshSec - DateTime.now().difference(t).inSeconds).clamp(0, _refreshSec);
     final anyBusy = shown.any((s) => busy.contains(s.id));
     return [
-        GoBar(c: widget.complex),
-        const SizedBox(height: 14),
+        // 12-11 대표님: 이 화면에선 「어디로 가세요? 길찾기」 줄 뺌
+        const SizedBox(height: 4),
         Row(children: [
           if (picked != null)
             InkWell(
