@@ -121,28 +121,31 @@ class _HeadDelegate extends SliverPersistentHeaderDelegate {
   @override
   Widget build(BuildContext context, double shrink, bool overlaps) {
     final t = (shrink / (full - slim).clamp(1.0, 9999.0)).clamp(0.0, 1.0);
-    // 그림은 위로 넘어가며 흐려지고, 다 넘어가면 흰 제목 줄만 남음 (그림 조각을 남기지 않음)
+    // 12-11 대표님(밤): 스크롤할 때 ← 알약이 위로 올라갔다가 다시 내려오지 말고 그 자리에 딱 고정
+    // - 그림 머리는 위로 밀려 올라가지 않고 제자리에서 아래쪽부터 잘리며 흐려짐 (알약 자리가 안 움직임)
+    // - 접힐 때 나오는 제목 줄의 알약은 그림 머리 알약과 같은 자리(상태줄 + 6)에, 그림이 흐려지기 전에 먼저 완전히 나타남
+    //   → 두 알약이 반투명으로 겹쳐 깜빡이지 않음
     final fade = ((t - 0.55) / 0.45).clamp(0.0, 1.0);
+    final slimIn = ((t - 0.45) / 0.1).clamp(0.0, 1.0);
     return Stack(fit: StackFit.expand, children: [
       ClipRect(
         child: OverflowBox(
-          alignment: Alignment.bottomCenter,
+          alignment: Alignment.topCenter,
           minHeight: full,
           maxHeight: full,
-          // 12-11 대표님(밤): 접힐 때 그림 조각이 남지 않게 그림도 같이 흐려 없앰 (아래 제목 줄이 투명이라)
           child: IgnorePointer(ignoring: fade > 0.5, child: Opacity(opacity: 1 - fade, child: header)),
         ),
       ),
-      if (fade > 0)
+      if (slimIn > 0)
         Positioned.fill(
           child: IgnorePointer(
-            ignoring: fade < 0.5,
+            ignoring: slimIn < 1,
             child: Opacity(
-              opacity: fade,
+              opacity: slimIn,
               child: Container(
-                // 12-11 대표님(밤): 흰 바탕 줄 없이 투명 — 알약·단추만 내용 위에 떠 있음 (알약은 흰 테두리로 구분)
-                padding: EdgeInsets.only(top: top),
-                alignment: Alignment.centerLeft,
+                // 흰 바탕 줄 없이 투명 — 알약·단추만 내용 위에 떠 있음 (알약은 흰 테두리로 구분)
+                padding: EdgeInsets.only(top: top + 6),
+                alignment: Alignment.topLeft,
                 child: slimBar,
               ),
             ),
