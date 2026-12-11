@@ -22,7 +22,7 @@ class ChargerFeature extends Feature {
   @override
   int get order => 20;
   @override
-  String get version => '0.3.3';
+  String get version => '0.3.4';
   @override
   bool get ready => true;
   @override

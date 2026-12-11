@@ -164,6 +164,7 @@ def stations_from(rows):
                 "l": limit,
                 "k": KIND.get(str(r.get("kind") or "").strip(), ""),
                 "z": str(r.get("zcode") or "").strip(),
+                "g": str(r.get("zscode") or "").strip(),
                 "c": [],
             }
         s["c"].append([
@@ -187,6 +188,54 @@ def check_live(sample, zcode):
     ok = bool(got) and all(str(r.get("statId", "")) == sample for r in got)
     print(f"  충전소ID로 받기 시험({sample}): {'됨' if ok else '안 됨'} · {len(got)}줄")
     return ok
+
+
+SGG = os.path.join(OUT, "sgg")
+NAT_FRESH_DAYS = 3
+NAT_BUDGET = 35 * 60  # 초 — 넘으면 다음 번에 이어서
+
+
+def national(now):
+    """12-11 대표님 「이런 게 있으면 안 되는데」: 서울 길음처럼 모아 둔 동네가 아니면 앱이 시군구 전체를 바로 불렀는데,
+    큰 구는 다리에서 시간이 넘어 「자료를 모으고 있어요」만 떴다 → 전국 시도를 모두 받아 시군구별 파일로 미리 저장.
+    web/data/charger/sgg/<시군구 5자리>.json (모양은 동네 파일과 같음). 시도마다 3일에 한 번, 한 번에 35분 안에서 이어 받음."""
+    os.makedirs(SGG, exist_ok=True)
+    mark_path = os.path.join(SGG, "_done.json")
+    try:
+        mark = json.load(open(mark_path, encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        mark = {}
+    t0 = time.time()
+    today = datetime.now(KST)
+    for name, zcode in SIDO.items():
+        last = mark.get(zcode, "")
+        try:
+            if last and (today - datetime.strptime(last, "%Y-%m-%d %H:%M").replace(tzinfo=KST)).days < NAT_FRESH_DAYS:
+                continue
+        except Exception:  # noqa: BLE001
+            pass
+        if time.time() - t0 > NAT_BUDGET:
+            print("  전국 충전소: 시간이 다 돼 다음에 이어서")
+            break
+        print(f"[전국 {name}] 충전기 받는 중")
+        st = stations_from(fetch_sido(zcode))
+        if not st:
+            continue
+        live = check_live(next(iter(st)), zcode)
+        by = {}
+        for v in st.values():
+            g = v.get("g", "")
+            if len(g) >= 5:
+                by.setdefault(g[:5], []).append(v)
+        for g, mine in by.items():
+            mine.sort(key=lambda v: v["n"])
+            out = {"sgg": g, "updated": now, "live": live, "count": len(mine), "chargers": sum(len(v["c"]) for v in mine), "s": mine}
+            with open(os.path.join(SGG, f"{g}.json"), "w", encoding="utf-8") as f:
+                json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
+        print(f"  {name}: 시군구 {len(by)}곳 · 충전소 {len(st)}곳")
+        mark[zcode] = now
+        with open(mark_path, "w", encoding="utf-8") as f:
+            json.dump(mark, f, ensure_ascii=False, indent=1)
 
 
 def main():
@@ -218,6 +267,7 @@ def main():
             with open(os.path.join(OUT, f"{a['id']}.json"), "w", encoding="utf-8") as f:
                 json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
             print(f"  {a['name']}: 충전소 {len(mine)}곳 · 충전기 {out['chargers']}대")
+    national(now)
     print(f"끝 · 충전소 API 조회 {calls}번")
     return 0
 

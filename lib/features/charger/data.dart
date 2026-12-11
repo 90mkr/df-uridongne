@@ -202,11 +202,20 @@ const _kind = {'A0': '공공시설', 'B0': '주차시설', 'C0': '휴게시설',
 final Map<String, StationSet> _liveSets = {};
 
 Future<StationSet> _liveSet(Complex c) async {
-  if (!canLive) return const StationSet([], '', false);
   final sgg = await sggOf(c);
   if (sgg.isEmpty) return const StationSet([], '', false);
   final have = _liveSets[sgg];
   if (have != null) return have;
+  // 12-11 대표님(밤): 서울 길음처럼 큰 구는 시군구 전체를 바로 부르면 다리에서 시간이 넘어 빈 화면이 떴다
+  // → 자동 제작이 전국 시군구별로 미리 모아 둔 파일(charger/sgg/<시군구>.json)을 먼저 씀. 없을 때만 바로 부름
+  for (final g in {sgg, '${sgg.substring(0, 4)}0'}) {
+    final j = await getJson('${dataBase}charger/sgg/$g.json');
+    if (j is Map && (j['s'] as List? ?? const []).isNotEmpty) {
+      final set = StationSet([for (final x in j['s'] as List) if (Station.fromJson(x) case final s?) s], '${j['updated'] ?? ''}', j['live'] == true);
+      if (set.all.isNotEmpty) return _liveSets[sgg] = set;
+    }
+  }
+  if (!canLive) return const StationSet([], '', false);
   final st = <String, Map<String, dynamic>>{};
   for (var page = 1; page <= 3; page++) {
     List rows = const [];
