@@ -91,7 +91,6 @@ class _TrashPageState extends State<TrashPage> {
       _header(i),
       // 두 칸: 수거하지 않는 날 | 대형 폐기물 (머리 그림 아래에 살짝 겹침)
       Transform.translate(offset: const Offset(0, -16), child: _pad(_offBulk(z))),
-      _pad(_where(i)),
       if (z == null && i.needPick)
         _pad(_notice('이 지역은 구역마다 배출 요일이 달라요. 단지가 속한 구역을 골라 주세요.', '구역 고르기', _pickZone))
       else if (i.gov == null && !i.fromApt)
@@ -112,6 +111,7 @@ class _TrashPageState extends State<TrashPage> {
         _pad(_head('배출 방법')),
         _pad(_methods(z)),
       ],
+      _pad(const SectionBand(gap: 18)),
       _pad(_head('이건 어떻게 버려요?', big: true)),
       _pad(const GuideBox()),
       const SizedBox(height: 22),
@@ -158,49 +158,73 @@ class _TrashPageState extends State<TrashPage> {
             ),
           )),
         ),
+        // 12-12 대표님 「위쪽 디자인 보완」: 그림 왼쪽 빈자리에 우리 동네 · 제목 (아래 따로 있던 위치 줄을 올림)
+        if (i != null)
+          Positioned(
+            left: kPad,
+            right: artW * 0.55,
+            top: top + 14,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                const TrashIcon('pin', size: 14, line: kBlue, fill: Color(0xFFDCF9E8)),
+                const SizedBox(width: 3),
+                Flexible(
+                  child: Text(i.gov == null ? c.name : '${i.gov!.sido} ${i.gov!.gu}',
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: kSub, letterSpacing: -0.2)),
+                ),
+              ]),
+              const SizedBox(height: 6),
+              const Text.rich(
+                TextSpan(children: [
+                  TextSpan(text: '언제 뭘 버리는지\n', style: TextStyle(fontWeight: FontWeight.w300)),
+                  TextSpan(text: '배출 요일', style: TextStyle(fontWeight: FontWeight.w800)),
+                  TextSpan(text: ' 한눈에', style: TextStyle(fontWeight: FontWeight.w800, color: kBlue)),
+                ]),
+                style: TextStyle(fontSize: 19, color: kInk, letterSpacing: -0.7, height: 1.3),
+              ),
+              if (i.zone != null || (i.gov?.zones.length ?? 0) > 1) ...[
+                const SizedBox(height: 8),
+                InkWell(
+                  onTap: _pickZone,
+                  borderRadius: BorderRadius.circular(4),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Flexible(
+                        child: Text(i.zone?.label ?? '구역을 골라 주세요',
+                            maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kBlue)),
+                      ),
+                      const Icon(Icons.expand_more_rounded, size: 17, color: kBlue),
+                    ]),
+                  ),
+                ),
+              ],
+            ]),
+          ),
       ]),
     );
   }
 
-  // 위치 · 구역 (두 칸 아래 한 줄)
-  Widget _where(TrashInfo i) {
-    final g = i.gov;
-    final z = i.zone;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 0, 0, 4),
-      child: Row(children: [
-        const TrashIcon('pin', size: 16, line: kBlue, fill: Color(0xFFDCF9E8)),
-        const SizedBox(width: 4),
-        // 구역 이름이 길면 「…」 대신 옆으로 밀어 끝까지 (대표님 11-28)
-        Expanded(
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Text(
-              [g == null ? c.name : '${g.sido} ${g.gu}${i.dong.isNotEmpty ? ' · ${i.dong}' : ''}', if (z != null) z.label].join('  ·  '),
-              maxLines: 1,
-              softWrap: false,
-              style: const TextStyle(fontSize: 12, color: kSub),
+  // 12-12: 흩어진 글+글자 단추 → 위아래 선 안에 안내 + 초록 단추 하나
+  Widget _notice(String text, String btn, VoidCallback onTap) => Container(
+        margin: const EdgeInsets.only(top: 6),
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        decoration: const BoxDecoration(border: Border(top: BorderSide(color: kLine), bottom: BorderSide(color: kLine))),
+        child: Row(children: [
+          Expanded(child: Text(text, style: const TextStyle(fontSize: 13, height: 1.45, letterSpacing: -0.3))),
+          const SizedBox(width: 12),
+          Material(
+            color: kBlue,
+            shape: const StadiumBorder(),
+            child: InkWell(
+              customBorder: const StadiumBorder(),
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+                child: Text(btn, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white)),
+              ),
             ),
           ),
-        ),
-        if ((g?.zones.length ?? 0) > 1)
-          TextButton(
-            onPressed: _pickZone,
-            style: TextButton.styleFrom(foregroundColor: kBlue, padding: const EdgeInsets.symmetric(horizontal: 8), minimumSize: const Size(0, 30), textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-            child: const Text('구역 바꾸기'),
-          ),
-      ]),
-    );
-  }
-
-  Widget _notice(String text, String btn, VoidCallback onTap) => Container(
-        margin: const EdgeInsets.only(top: 12),
-        padding: const EdgeInsets.fromLTRB(0, 12, 0, 12),
-        decoration: cardBox(),
-        child: Row(children: [
-          Expanded(child: Text(text, style: const TextStyle(fontSize: 12.5, height: 1.4))),
-          const SizedBox(width: 8),
-          TextButton(onPressed: onTap, child: Text(btn, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700))),
         ]),
       );
 
@@ -396,8 +420,7 @@ class _TrashPageState extends State<TrashPage> {
         borderRadius: BorderRadius.circular(7),
         onTap: _edit,
         child: Container(
-          padding: const EdgeInsets.fromLTRB(14, 13, 10, 13),
-          decoration: BoxDecoration(color: const Color(0xFFF2FDF7), borderRadius: BorderRadius.circular(7)),
+          padding: const EdgeInsets.fromLTRB(0, 10, 0, 10), // 12-12: 연두 바탕 뺌
           child: Row(children: [
             const TrashIcon('mega', size: 24, line: kBlue, fill: Color(0xFFDCF9E8)),
             const SizedBox(width: 9),
@@ -413,7 +436,7 @@ class _TrashPageState extends State<TrashPage> {
       );
 
   Widget _head(String t, {bool big = false}) => Padding(
-        padding: const EdgeInsets.fromLTRB(0, 28, 0, 12),
+        padding: EdgeInsets.fromLTRB(0, big ? 2 : 28, 0, 12),
         child: Row(children: [
           Container(width: 3, height: big ? 20 : 17, decoration: BoxDecoration(color: big ? _green : kBlue, borderRadius: BorderRadius.circular(2))),
           const SizedBox(width: 8),
