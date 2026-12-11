@@ -208,8 +208,8 @@ class _Hero extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(kRadius),
-        // border: Border.all(color: kCardLine), (12-11 박스 없앰)
-        // boxShadow: kShadow, (12-11 박스 없앰)
+        border: Border.all(color: kCardLine), // 12-12 대표님: 가장 가까운 곳 칸은 박스 다시 (없으니 이상함)
+        boxShadow: kShadow,
       ),
       child: InkWell(
         onTap: () => showToilet(context, t, m),
@@ -345,7 +345,7 @@ class _ToiletHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
     return SizedBox(
-      height: top + (trailing != null ? 150 : 118),
+      height: top + (trailing != null ? 162 : 130),
       child: Stack(children: [
         Positioned.fill(child: IgnorePointer(child: Opacity(opacity: 0.85, child: artImage('assets/art/toilet_head.jpg', fit: BoxFit.cover, alignment: Alignment.bottomRight)))),
         const Positioned.fill(
@@ -362,12 +362,13 @@ class _ToiletHeader extends StatelessWidget {
           ]),
         ),
         // 12-09 대표님: 밖에서 급할 때 찾는 화면이라는 한 줄
+        // 12-12 대표님: 알약이 커져 글이 붙어 보임 → 아래로 내리고 내용 왼쪽 줄에 맞춤
         Positioned(
-          left: 56,
-          top: top + 50,
+          left: kPad,
+          top: top + 64,
           child: Text('밖에서 급할 때, 가장 가까운 곳부터', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, letterSpacing: -0.3, color: kSub)),
         ),
-        if (trailing != null) Positioned(left: 56, top: top + 82, child: trailing!),
+        if (trailing != null) Positioned(left: kPad, top: top + 94, child: trailing!),
       ]),
     );
   }
