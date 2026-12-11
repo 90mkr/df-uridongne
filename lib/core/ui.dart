@@ -545,7 +545,7 @@ class _ScrollArtStackState extends State<ScrollArtStack> {
 class SectionBand extends StatelessWidget {
   final double gap;
   final bool paper; // 12-12 대표님 시험: 띠를 2배(16)로 넓히고 종이 두 장 사이처럼 위아래 끝에 옅은 그림자
-  const SectionBand({super.key, this.gap = 22, this.paper = false});
+  const SectionBand({super.key, this.gap = 22, this.paper = true}); // 12-12 대표님 good → 모든 화면 기본
   @override
   Widget build(BuildContext context) {
     final h = paper ? 16.0 : 8.0;

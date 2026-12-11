@@ -42,7 +42,7 @@ class BabyHub extends StatelessWidget {
         // 12-11 대표님(밤): 박스를 없앤 뒤 칸들이 떠 보이던 것 — 칸 사이는 화면 끝까지 닿는 옅은 띠로 나누고,
         // 글자는 모두 화면 여백 선에 맞춤 (안쪽 들여쓰기 없앰)
         _NightCard(onOpen: (id) => _open(context, kBabyTiles.firstWhere((t) => t.id == id))),
-        const _Band(),
+        const SectionBand(),
         const MixTitle('육아', '생활', size: 16),
         const SizedBox(height: 6),
         LayoutBuilder(builder: (ctx, box) {
@@ -71,7 +71,7 @@ class BabyHub extends StatelessWidget {
               ),
           ]);
         }),
-        const _Band(),
+        const SectionBand(),
         const _KidRow(),
         const SizedBox(height: 22),
         Text('${c.name} 둘레 기준 · 공공 자료는 늦을 수 있어요. 병원은 방문 전 전화로 확인하세요.', style: T.tiny),
@@ -81,15 +81,6 @@ class BabyHub extends StatelessWidget {
 }
 
 // 칸 나눔 띠 — 박스 대신 화면 끝까지 닿는 옅은 회색 띠 (12-11 대표님 밤: 박스 뺀 자리 보완)
-class _Band extends StatelessWidget {
-  const _Band();
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 22),
-        child: Transform.scale(scaleX: 1 + 2 * kPad / (MediaQuery.sizeOf(context).width - 2 * kPad).clamp(1.0, 9999.0), child: Container(height: 8, color: const Color(0xFFF3F5F7))),
-      );
-}
-
 // 「밤에 아이가 아프면」 — 열이 나는 밤에 이 앱을 여는 이유가 되도록 맨 위에 크게
 class _NightCard extends StatelessWidget {
   final void Function(String id) onOpen;

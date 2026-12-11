@@ -194,7 +194,7 @@ class _PharmacyPageState extends State<PharmacyPage> {
               _controls(),
               const SizedBox(height: 4),
               if (openCount == 0) ...[
-                const SectionBand(gap: 16, paper: true),
+                const SectionBand(gap: 16),
                 _AltBlock(complex: c, places: all, when: ww, strong: true),
                 const SizedBox(height: 16),
               ],
@@ -206,9 +206,9 @@ class _PharmacyPageState extends State<PharmacyPage> {
                 )
               else ...[
                 // 12-12 대표님 「박스를 빼서 구분이 없음」: 구간마다 회색 띠 + 제목
-                const SectionBand(gap: 20, paper: true),
+                const SectionBand(gap: 20),
                 _Timeline(places: list.take(6).toList(), when: ww),
-                const SectionBand(gap: 20, paper: true),
+                const SectionBand(gap: 20),
                 Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                   const MixTitle('가까운', ' 약국', size: 17),
                   const SizedBox(width: 6),
@@ -232,10 +232,10 @@ class _PharmacyPageState extends State<PharmacyPage> {
                 ],
               ],
               if (openCount > 0) ...[
-                const SectionBand(gap: 20, paper: true),
+                const SectionBand(gap: 20),
                 _AltBlock(complex: c, places: all, when: ww, strong: false),
               ],
-              const SectionBand(gap: 16, paper: true),
+              const SectionBand(gap: 16),
               FutureBuilder<Map?>(
                 future: loadMeta(),
                 builder: (_, m) => Text(
