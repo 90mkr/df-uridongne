@@ -213,7 +213,7 @@ class _BusPageState extends State<BusPage> {
     final wide = MediaQuery.sizeOf(context).width >= 760;
     final header = BusHeader(
       title: '단지 앞 버스',
-      trailing: stops.isEmpty ? null : BusPillBtn(mapView ? '목록으로 보기' : '지도로 보기', mapView ? Icons.view_list_outlined : Icons.map_outlined, _toggleMap, glass: true),
+      trailing: stops.isEmpty ? null : BusPillBtn(mapView ? '도착 정보 보기' : '정류장 위치 보기', mapView ? Icons.view_list_outlined : Icons.map_outlined, _toggleMap, glass: true),
     );
     if (wide && mapView && !loading && stops.isNotEmpty) {
       return Scaffold(backgroundColor: kBg, body: Column(children: [header, Expanded(child: _mapPanelWide())]));
