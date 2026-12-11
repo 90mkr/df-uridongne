@@ -260,16 +260,15 @@ class _HomeCardState extends State<_HomeCard> {
 }
 
 
-// 노선 종류 색 (광역 빨강 · 간선 파랑 · 지선 초록 · 그 밖 파랑)
-// 12-01 대표님: 빨강·파랑은 너무 튀어서 녹색 둘레의 가까운 색으로만 변화 (간선 녹색 · 지선 청록 · 광역 올리브)
+// 노선 종류 색 — 12-11 대표님: 배지를 선만 그리는 모양으로 바꿔 색이 넓게 안 보이니
+// 버스 색(간선 파랑 · 지선 초록 · 광역 빨강)으로 다시 구분. 선과 글자만 이 색.
 Color _typeColor(String t) {
-  // 12-01 둘째: 녹색 둘레를 더 넓게 — 파랑 쪽 청록 · 녹색 · 황토 쪽 올리브 (탁하지 않게 맑은 색)
-  if (t.contains('광역') || t.contains('급행') || t.contains('좌석')) return const Color(0xFFB08A1E);
-  if (t.contains('지선') || t.contains('마을')) return const Color(0xFF1A8AAE);
-  return const Color(0xFF22A05C);
+  if (t.contains('광역') || t.contains('급행') || t.contains('좌석')) return const Color(0xFFD9474B);
+  if (t.contains('지선') || t.contains('마을')) return const Color(0xFF1E944F);
+  return const Color(0xFF2F6FD6);
 }
 
-// 노선 번호를 작은 버스 모양으로 (대표님 시안 12-01): 몸통 + 오른쪽 위 유리 빛 + 아래 바퀴 두 개
+// 노선 번호를 작은 버스 모양으로 (12-11 대표님: 흰 바탕 + 가는 선, 바퀴 없음)
 // 「5분」 → 「5분 전」 (곧 도착은 그대로) — 12-01 대표님: 버스 아이콘 대신 글로
 String _ago(String m) => m.endsWith('분') ? '$m 전' : m;
 
@@ -277,40 +276,30 @@ class _BusBadge extends StatelessWidget {
   final String no;
   final Color col;
   const _BusBadge(this.no, this.col);
-  // 12-01 대표님: 바퀴는 몸통과 같은 단색, 앞 유리는 가는 흰 세로선
+  // 12-11 대표님: 색을 꽉 채우면 톡톡 튀어서 — 흰 바탕 + 1px 종류 색 선으로 버스 모양만 단순하게,
+  // 바퀴 빼고 앞 유리 세로선 하나, 글자는 선과 같은 색
   @override
   Widget build(BuildContext context) => SizedBox(
         width: 50,
-        height: 23,
+        height: 21,
         child: Stack(children: [
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 0,
-            bottom: 3,
+          Positioned.fill(
             child: Container(
               alignment: Alignment.center,
-              padding: const EdgeInsets.only(left: 3, right: 6), // 오른쪽 앞 유리 자리만큼
+              padding: const EdgeInsets.only(left: 3, right: 9), // 오른쪽 앞 유리 자리만큼
               decoration: BoxDecoration(
-                color: col,
-                borderRadius: const BorderRadius.only(topLeft: Radius.circular(6), topRight: Radius.circular(8), bottomLeft: Radius.circular(4), bottomRight: Radius.circular(4)),
+                color: Colors.white,
+                border: Border.all(color: col, width: 1),
+                borderRadius: const BorderRadius.only(topLeft: Radius.circular(4), bottomLeft: Radius.circular(4), topRight: Radius.circular(8), bottomRight: Radius.circular(4)),
               ),
               child: FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text(no, maxLines: 1, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.3, height: 1.1)),
+                child: Text(no, maxLines: 1, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: col, letterSpacing: -0.3, height: 1.1)),
               ),
             ),
           ),
-          // 12-01 대표님 그림: 앞 유리 — 앞쪽은 몸통 둥근 모서리를 따라가고(테두리는 아주 가늘게 남김), 뒤쪽은 수직·아래는 수평
-          Positioned(
-            right: 1,
-            top: 1,
-            width: 3.6, // 12-01 대표님: 창문 폭 60%
-            height: 11,
-            child: Container(decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.92), borderRadius: const BorderRadius.only(topRight: Radius.circular(7), bottomRight: Radius.circular(1.5)))),
-          ),
-          Positioned(left: 9, bottom: 0, child: Container(width: 7, height: 5, decoration: BoxDecoration(color: col, borderRadius: const BorderRadius.vertical(bottom: Radius.circular(4))))),
-          Positioned(right: 9, bottom: 0, child: Container(width: 7, height: 5, decoration: BoxDecoration(color: col, borderRadius: const BorderRadius.vertical(bottom: Radius.circular(4))))),
+          // 앞 유리: 위 테두리에서 내려오는 세로선 + 가로선 (글자 끝 「|」로 안 보이게 위쪽 절반만)
+          Positioned(right: 0, top: 0, width: 8, height: 11, child: DecoratedBox(decoration: BoxDecoration(border: Border(left: BorderSide(color: col), bottom: BorderSide(color: col))))),
         ]),
       );
 }
