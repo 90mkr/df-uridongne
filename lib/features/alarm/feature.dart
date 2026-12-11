@@ -113,7 +113,6 @@ class _AlarmPageState extends State<AlarmPage> {
 
   @override
   Widget build(BuildContext context) {
-    final top = MediaQuery.of(context).padding.top;
     final w = MediaQuery.of(context).size.width;
     final cols = w >= 760 ? 4 : 2;
     final artH = w.clamp(0.0, 900.0) * 752 / 1344; // 12-02: 입체 애니메이션풍 아침 방 그림 (너비에 맞춤)
@@ -142,14 +141,16 @@ class _AlarmPageState extends State<AlarmPage> {
           ),
         ),
       ),
-      body: Stack(children: [
-        // 대표님 배경(시계·물결) — 아래는 바탕색 덮개로 녹여 경계선 없게, 사진은 덮개보다 2px 짧게
-        Positioned(
-          left: 0,
-          right: 0,
-          top: 0,
-          height: artH,
-          child: ClipRect(
+      // 12-11 화면 규칙: 흰 머리 줄 고정 + 그림은 목록과 같이 올라감
+      body: Column(children: [
+        const WhiteHead('알람'),
+        Expanded(
+          child: MediaQuery.removePadding(
+            context: context,
+            removeTop: true,
+            child: ScrollArtStack(
+              height: artH,
+              art: ClipRect(
             child: Stack(fit: StackFit.expand, children: [
               Positioned(left: 0, right: 0, top: 0, bottom: 2, child: artImage('assets/art/alarm_head.jpg', fit: BoxFit.cover, alignment: Alignment.topRight, filterQuality: FilterQuality.medium)),
               DecoratedBox(
@@ -159,14 +160,10 @@ class _AlarmPageState extends State<AlarmPage> {
               ),
             ]),
           ),
-        ),
-        Center(
+              child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 900),
-            child: ListView(padding: EdgeInsets.fromLTRB(kPad, top + 6, kPad, 100), children: [
-              Row(children: [
-                const PillHead('알람', inset: kPad),
-              ]),
+            child: ListView(padding: const EdgeInsets.fromLTRB(kPad, 0, kPad, 100), children: [
               SizedBox(height: (w.clamp(0.0, 900.0) * 752 / 1344 * 0.62).clamp(90.0, 340.0)), // 그림(시계·창)이 보이도록
               // 안내: 흰 알약 상자 (오른쪽은 배경 시계가 보이도록 여백)
               Padding(
@@ -224,6 +221,9 @@ class _AlarmPageState extends State<AlarmPage> {
                 ],
               ],
             ]),
+          ),
+        ),
+            ),
           ),
         ),
       ]),

@@ -495,3 +495,44 @@ class WhiteHead extends StatelessWidget {
         ]),
       );
 }
+
+/// 12-11 화면 규칙: 그림이 뒤에 깔린 화면용 — 아래 목록을 올린 만큼 그림도 같이 올라감 (제자리에 깔려 겹치지 않게)
+class ScrollArtStack extends StatefulWidget {
+  final Widget art;
+  final double height;
+  final Widget child; // 세로 스크롤 목록
+  const ScrollArtStack({super.key, required this.art, required this.height, required this.child});
+  @override
+  State<ScrollArtStack> createState() => _ScrollArtStackState();
+}
+
+class _ScrollArtStackState extends State<ScrollArtStack> {
+  final _y = ValueNotifier<double>(0);
+  @override
+  void dispose() {
+    _y.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Stack(children: [
+        Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          height: widget.height,
+          child: ValueListenableBuilder<double>(
+            valueListenable: _y,
+            builder: (_, y, child) => Transform.translate(offset: Offset(0, -y), child: child),
+            child: IgnorePointer(child: widget.art),
+          ),
+        ),
+        NotificationListener<ScrollNotification>(
+          onNotification: (n) {
+            if (n.depth == 0 && n.metrics.axis == Axis.vertical) _y.value = n.metrics.pixels < 0 ? 0 : n.metrics.pixels;
+            return false;
+          },
+          child: widget.child,
+        ),
+      ]);
+}

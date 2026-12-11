@@ -167,16 +167,24 @@ class _PageState extends State<_Page> {
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
-    final top = MediaQuery.of(context).padding.top;
     return Scaffold(
       backgroundColor: kBg,
-      body: Stack(children: [
+      // 12-11 화면 규칙: 흰 머리 줄 고정 + 그림은 목록과 같이 올라감
+      body: Column(children: [
+        const WhiteHead('학교 생활'),
+        Expanded(
+          child: MediaQuery.removePadding(
+            context: context,
+            removeTop: true,
+            child: ScrollArtStack(
+              height: 320,
+              art: Stack(children: [
         // 대표님 사진(11-25): 위쪽 학교 사진, 아래로 갈수록 바탕색에 녹아듦
         Positioned(
           left: 0,
           right: 0,
           top: 0,
-          height: top + 320, // 12-10 대표님: 상자를 30% 내려 학교 그림이 더 보이게
+          height: 320, // 12-10 대표님: 상자를 30% 내려 학교 그림이 더 보이게
           child: ClipRect(
             child: Stack(fit: StackFit.expand, children: [
               Positioned(left: 0, right: 0, top: 0, bottom: 2, child: artImage('assets/art/school_head.jpg', fit: BoxFit.cover, alignment: Alignment.centerRight, filterQuality: FilterQuality.high) /* 12-02 대표님: 실사 사진 → 입체 애니메이션풍 학교 */),
@@ -194,10 +202,11 @@ class _PageState extends State<_Page> {
           left: 0,
           right: 0,
           top: 0,
-          height: top + 120, // 12-10 대표님 「필터 핀트가 안 맞음」: 글자 뒤만 옅게, 그림(나무·학교)엔 덮지 않음
+          height: 120, // 12-10 대표님 「필터 핀트가 안 맞음」: 글자 뒤만 옅게, 그림(나무·학교)엔 덮지 않음
           child: const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xCCFFFFFF), Color(0x66FFFFFF), Color(0x00FFFFFF)], stops: [0, 0.35, 0.6]))),
         ),
-        FutureBuilder<List<School>>(
+              ]),
+              child: FutureBuilder<List<School>>(
           future: near,
           builder: (context, snap) {
             final all = snap.data ?? const <School>[];
@@ -206,10 +215,7 @@ class _PageState extends State<_Page> {
             return Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 720),
-                child: ListView(padding: EdgeInsets.fromLTRB(kPad, top + 6, kPad, 32), children: [
-                  Row(children: [
-                    const PillHead('학교 생활', inset: kPad),
-                  ]),
+                child: ListView(padding: const EdgeInsets.fromLTRB(kPad, 6, kPad, 32), children: [
                   const Padding(
                     padding: EdgeInsets.fromLTRB(8, 2, 0, 0),
                     child: Text('급식·시간표·학사일정을 한곳에서.\n학교가 나이스에 올린 자료라 바뀔 수 있어요.', style: TextStyle(fontSize: 12.5, color: Color(0xFF3F4756), height: 1.4)),
@@ -313,6 +319,9 @@ class _PageState extends State<_Page> {
               ),
             );
           },
+        ),
+            ),
+          ),
         ),
       ]),
     );
