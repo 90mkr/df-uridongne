@@ -485,6 +485,13 @@ class _LinesPageState extends State<LinesPage> {
     tc.value = Matrix4.translationValues(b.width / 2 - center.dx * s, b.height * fy - center.dy * s, 0)..multiply(Matrix4.diagonal3Values(s, s, s));
   }
 
+  // 우리 단지로 자리만 옮김 — 보던 배율은 그대로
+  void _homeKeep() {
+    final w = world;
+    if (w == null || box == null) return _initialView();
+    _setView(w.px(widget.c.pos), _sx(tc.value));
+  }
+
   // 흰 바탕 노선도: 처음 보는 자리·크기 (km = 화면 가로에 들어올 거리)
   void _resetView({LatLng? to, double km = 12}) {
     final w = world, b = box;
@@ -577,7 +584,7 @@ class _LinesPageState extends State<LinesPage> {
                 GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onVerticalDragUpdate: (d) => setState(() => _mapH = h + d.delta.dy),
-                  onVerticalDragEnd: (_) => setState(_initialView),
+                  // 12-12 대표님: 지도 크기를 바꿔도 보던 배율 그대로 (예전엔 다시 크게 키워짐)
                   child: _grip(true),
                 ),
                 // 12-10 대표님: 아래 정보를 올리면 지도 밑으로 숨지 말고 지도 위로 올라오게 — 올리는 만큼 지도가 줄어듦
@@ -671,7 +678,7 @@ class _LinesPageState extends State<LinesPage> {
               shape: const CircleBorder(side: BorderSide(color: Color(0xFFDDE2EA))),
               child: InkWell(
                 customBorder: const CircleBorder(),
-                onTap: () => _away && homeRegion != null ? _loadRegion(homeRegion!) : _initialView(),
+                onTap: () => _away && homeRegion != null ? _loadRegion(homeRegion!) : _homeKeep(), // 12-12 대표님: 집을 눌러도 배율은 그대로, 자리만 우리 단지로
                 child: const Padding(padding: EdgeInsets.all(9), child: Icon(Icons.home_outlined, size: 20, color: kBlue)),
               ),
             ),
