@@ -6,7 +6,6 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../features/registry.dart';
-import '../features/board/noti.dart';
 import '../features/board/news.dart' show NewsLine;
 import 'calendar_page.dart';
 import 'complex_info.dart';
@@ -529,18 +528,7 @@ class _Header extends StatelessWidget {
         if (c != null) Padding(padding: const EdgeInsets.only(left: 8), child: BaseSwitch(home: c!, compact: true)), // 12-07 대표님: 녹색 알약(solid) 말고 12-05 방식(옅은 회색 + 고른 쪽만 녹색)
         // 12-03 대표님: 작은 녹색 달력 → 내 기념일 · 행사·일정을 한 달 달력에 (12-07 대표님: 머리 줄에 늘 있어야 함 — 다시 넣음)
         if (c != null) Padding(padding: const EdgeInsets.only(left: 2), child: CalBtn(c: c!)),
-        // 12-02 대표님: 가는 선 종은 무엇인지 몰라서 안 눌림 → 입체 종 + 가끔 「따르릉」 흔들림
-        Padding(
-          padding: const EdgeInsets.only(left: 4),
-          child: Tooltip(
-            message: '알림 설정',
-            child: InkResponse(
-              radius: 24,
-              onTap: c == null ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => BoardNotiPage(c: c!))),
-              child: const Padding(padding: EdgeInsets.all(6), child: _RingBell(size: 32)),
-            ),
-          ),
-        ),
+        // 12-12 대표님: 맨 위 오른쪽 노란 알림 종 뺌 (알림 설정은 동네 이야기·내 정보에서)
       ]),
       ]),
     );
@@ -846,6 +834,7 @@ class ToolTile extends StatelessWidget {
 
 
 // 입체 종: 5초마다 한 번씩 「따르릉」 좌우로 떨림 (나머지 시간은 가만히)
+// ignore: unused_element
 class _RingBell extends StatefulWidget {
   final double size;
   const _RingBell({required this.size});

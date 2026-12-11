@@ -133,11 +133,7 @@ class _BoardPageState extends State<BoardPage> {
         elevation: 0,
          // 하단바 칸일 때 왼쪽에 붙지 않게 (대표님 11-28)
         actions: [
-          IconButton(
-            tooltip: '재미코너',
-            icon: const Icon(Icons.casino_outlined, size: 25, color: kSub),
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _FunPage(c: widget.c))),
-          ),
+          // 12-12 대표님: 위 재미코너 단추 뺌 (재미는 생활 도구에서)
           IconButton(tooltip: '내 프로필 그림', icon: const _MyAvatar(size: 28), onPressed: () => pickAvatar(context)),
           IconButton(
             tooltip: '알림 설정',
@@ -1069,6 +1065,7 @@ class _RingBellState extends State<_RingBell> with SingleTickerProviderStateMixi
 }
 
 // 재미코너 (12-11 대표님: 탭 자리를 니즈콕 소식에 내주고 위 오른쪽 단추로)
+// ignore: unused_element
 class _FunPage extends StatelessWidget {
   final Complex c;
   const _FunPage({required this.c});
