@@ -98,7 +98,7 @@ class _TrafficPageState extends State<TrafficPage> {
           right: 14,
           top: 12,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            DecoratedBox(decoration: const BoxDecoration(boxShadow: kShadow), child: _Tabs(tab: tab, onTap: (t) => setState(() => tab = t), counts: (cams.length, list.length))),
+            DecoratedBox(decoration: BoxDecoration(boxShadow: kShadow), child: _Tabs(tab: tab, onTap: (t) => setState(() => tab = t), counts: (cams.length, list.length))),
             if (tab != _Tab.cctv && listOpen && list.isNotEmpty) ...[
               const SizedBox(height: 8),
               Align(
