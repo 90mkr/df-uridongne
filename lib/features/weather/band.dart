@@ -545,7 +545,25 @@ class _CloudArt {
   }
 }
 
+// ignore: unused_element
 final _cloudArt = _CloudArt();
+
+// 12-12 입체 구름 그림 (assets/icons/w/cloud_3d.webp) — 한 번만 읽어 둠
+class _Cloud3D {
+  ui.Image? img;
+  bool busy = false;
+  ui.Image? get() {
+    if (img == null && !busy) {
+      busy = true;
+      rootBundle.load('assets/icons/w/cloud_3d.webp').then((b) => ui.instantiateImageCodec(b.buffer.asUint8List())).then((c) => c.getNextFrame()).then((f) {
+        img = f.image;
+      }).catchError((_) {});
+    }
+    return img;
+  }
+}
+
+final _cloud3d = _Cloud3D();
 
 // 땅 그림 (12-06 대표님) — 계절·낮밤·눈에 맞는 그림을 그때그때 읽어 둠
 class _LandArt {
@@ -653,22 +671,36 @@ class _BandPainter extends CustomPainter {
     cb = _mix(cb, [236, 190, 184], _cl(ss) * 0.35);
     ct = _mix(ct, _mix([84, 98, 102], [222, 227, 233], dl), g * 0.7);
     cb = _mix(cb, _mix([44, 56, 60], [150, 160, 174], dl), g * 0.75);
-    _cloudArt.ensure(ct, cb, () {});
-    final imgs = _cloudArt.imgs;
-    for (final c in sc.clouds) {
-      c.x += c.v * dt * (1 + g);
-      if (c.x > W + 30) c.x = -280 * c.s;
-      final a = _cl(m.cl - c.rank);
-      if (a < 0.01 || imgs.length < _CloudArt.kinds) continue;
-      final img = imgs[c.k];
-      // 반투명: 먼 구름은 옅게, 가까운 구름은 조금 진하게 — 흐린 날은 전체가 조금 더 짙어짐
-      final op = a * (0.55 + c.d * 0.3 + g * 0.12).clamp(0.0, 0.92);
-      const wide = 1.0;
-      canvas.drawImageRect(img, Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
-          Rect.fromLTWH(c.x, c.y - 40 * c.s, 270 * c.s * wide, 150 * c.s),
-          Paint()
-            ..color = Color.fromRGBO(0, 0, 0, op)
-            ..filterQuality = FilterQuality.medium);
+    // 12-12 대표님 「구름이 평면 같다」: 코드로 뭉친 구름 대신 힉스필드로 뽑은 입체 뭉게구름 한 장(흰색)을
+    // 낮·밤·흐림 색으로 곱해서 씀 — 아랫면 그늘이 살아 있어 입체로 보임. 홀수 번째는 좌우 뒤집어 모양을 바꿈
+    final cimg = _cloud3d.get();
+    if (cimg != null) {
+      final tintC = _col(_mix(ct, cb, 0.25));
+      final src = Rect.fromLTWH(0, 0, cimg.width.toDouble(), cimg.height.toDouble());
+      for (final c in sc.clouds) {
+        c.x += c.v * dt * (1 + g);
+        if (c.x > W + 30) c.x = -280 * c.s;
+        final a = _cl(m.cl - c.rank);
+        if (a < 0.01) continue;
+        final op = a * (0.6 + c.d * 0.3 + g * 0.1).clamp(0.0, 0.95);
+        final w = 210 * c.s * (c.k >= 4 ? 0.7 : 1.0);
+        final h = w * cimg.height / cimg.width;
+        final dst = Rect.fromLTWH(c.x, c.y - h * 0.75, w, h);
+        final paint = Paint()
+          ..color = Color.fromRGBO(255, 255, 255, op)
+          ..colorFilter = ColorFilter.mode(tintC, BlendMode.modulate)
+          ..filterQuality = FilterQuality.medium;
+        if (c.k.isOdd) {
+          canvas.save();
+          canvas.translate(dst.center.dx, 0);
+          canvas.scale(-1, 1);
+          canvas.translate(-dst.center.dx, 0);
+          canvas.drawImageRect(cimg, src, dst, paint);
+          canvas.restore();
+        } else {
+          canvas.drawImageRect(cimg, src, dst, paint);
+        }
+      }
     }
     // 3-1. 12-12 대표님: 풍경처럼 아주 가끔 — 맑은 낮엔 먼 하늘을 지나가는 새 몇 마리(새라는 느낌만 날 만큼 작고 옅게),
     //      맑은 밤엔 가늘고 짧게 스치는 유성. 비·눈·흐린 날엔 없음. 처음 열고 몇 초 뒤 한 번, 그 뒤로 1~2분에 한 번.
