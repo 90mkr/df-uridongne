@@ -8,7 +8,7 @@
   · 시간: KRIC 「열차별 운행시각표」 trainUseInfo/subwayTimetable (평일 8 · 토 7 · 휴일 9)
   · 방향: 같은 열차번호가 다음 역에 더 늦게 오면 D, 앞 역에 더 늦게 오면 U (실시간 상행·내선 = U 와 같은 쪽)
   · 종착: 열차 자료에 종착역 번호가 있으면 그 역 이름, 없으면 노선 끝역
-  · 역이 많아(700곳 넘음) 한 번에 다 못 받을 수 있어 25분 안에서 끊고, 다음 날 이어서 받는다 (6일 안에 받은 역은 건너뜀)
+  · 노선마다 여러 개씩 같이 받음. 역이 많아(700곳 넘음) 한 번에 다 못 받을 수 있어 25분 안에서 끊고, 다음 날 이어서 받는다 (6일 안에 받은 역은 건너뜀)
 
 저장: web/data/subway/sw/<번호>.json + idx.json — 부산·대구와 같은 모양
   idx 열쇠는 「역|노선」, 노선은 줄인 이름(1호선→1, 인천1호선→인천1, 수인분당선→수인분당, 공항철도→공항) — 앱 _lineKey 와 같은 규칙
@@ -19,6 +19,7 @@ import os
 import re
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -136,6 +137,11 @@ def main():
                 break
             names = [nm(n) for n in route.get("st", [])]
             codes = [code.get((op, ln, n)) for n in names]
+            # 한 노선 역들을 미리 여러 개씩 같이 받아 둠 (하나씩 받으면 25분에 240곳뿐이라, 12-11)
+            todo = [(op, ln, c, dc) for c in codes if c for dc in ("8", "7", "9") if (op, ln, c, dc) not in _tc]
+            if todo and time.time() - T0 < BUDGET:
+                with ThreadPoolExecutor(6) as ex:
+                    list(ex.map(lambda a: rows_of(*a), todo))
             for i, (n, c) in enumerate(zip(names, codes)):
                 if not c:
                     continue
