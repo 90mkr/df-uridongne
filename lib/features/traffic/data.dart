@@ -3,7 +3,8 @@
 //  · CCTV·사고·공사: 국가교통정보센터 (12-10 연결) — 해외 접속이 막혀 있고 월 호출 한도가 있어서
 //    디자인필 서버(designfeel.kr)의 「DF 교통 중계」 플러그인이 1시간에 한 번 전국 목록을 받아 두고 나눠 준다.
 //    영상 자체는 국가교통정보센터 영상 서버에서 휴대폰으로 바로 재생된다.
-//  · 경찰청 도시교통정보센터(UTIC, 시내 도로 CCTV)는 12-10 신청 — 승인 메일이 오면 같은 중계에 붙인다.
+//  · 경찰청 도시교통정보센터(UTIC, 시내 도로 CCTV·돌발): 12-11 승인 — 열쇠가 등록 서버 주소에서만 열려
+//    designfeel.kr 「DF 도시교통 중계」(df-utic-relay)가 대신 받아 준다. 두 곳 자료를 합쳐 보여 준다.
 //  · 이웃 제보: 아직 이 휴대폰에만 (나중에 파이어베이스 dn_traffic_reports, 로그인한 사람만, 2시간 뒤 사라짐)
 import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
@@ -12,11 +13,14 @@ import '../../core/data.dart';
 
 const kTrafficRelay = 'https://designfeel.kr/wp-json/df-traffic/v1/';
 const kTrafficSrc = '국가교통정보센터';
+const kUticRelay = 'https://designfeel.kr/wp-json/df-utic/v1/';
+const kUticSrc = '경찰청 도시교통정보센터';
 
 class Cctv {
   final String id, name, road, source, url;
   final LatLng pos;
-  const Cctv(this.id, this.name, this.road, this.source, this.pos, [this.url = '']);
+  final bool web; // true 면 바로 재생 주소가 없어 도시교통정보센터 영상 화면을 연다
+  const Cctv(this.id, this.name, this.road, this.source, this.pos, [this.url = '', this.web = false]);
 }
 
 enum RType { jam, accident, work, closed, etc, weather }
@@ -58,16 +62,33 @@ Future<List<Cctv>> loadCctv(LatLng c, {bool fresh = false}) async {
   final same = _cctvAt != null && meters(_cctvAt!, c) < 300;
   if (!fresh && same && _cctvTime != null && DateTime.now().difference(_cctvTime!).inMinutes < 10) return cctvs.value;
   cctvLoading.value = true;
-  final j = await getJson('${kTrafficRelay}cctv?lat=${c.latitude}&lng=${c.longitude}&r=12000${fresh ? '&fresh=1' : ''}');
+  final q = 'lat=${c.latitude}&lng=${c.longitude}&r=12000';
+  final got = await Future.wait([
+    getJson('${kTrafficRelay}cctv?$q${fresh ? '&fresh=1' : ''}'),
+    getJson('${kUticRelay}cctv?$q'),
+  ]);
   cctvLoading.value = false;
-  if (j is! Map || j['list'] is! List) return cctvs.value;
+  final j = got[0], u = got[1];
+  if ((j is! Map || j['list'] is! List) && (u is! Map || u['list'] is! List)) return cctvs.value;
   final out = <Cctv>[];
-  for (final x in j['list'] as List) {
+  for (final x in (j is Map && j['list'] is List) ? j['list'] as List : const []) {
     if (x is! Map) continue;
     final name = '${x['n'] ?? ''}';
     final lat = (x['y'] as num?)?.toDouble(), lng = (x['x'] as num?)?.toDouble();
     if (lat == null || lng == null || '${x['u'] ?? ''}'.isEmpty) continue;
     out.add(Cctv('c${out.length}_${name.hashCode}', _camName(name), _camRoad(name, '${x['r'] ?? ''}'), kTrafficSrc, LatLng(lat, lng), '${x['u']}'));
+  }
+  // 도시교통정보센터 (시내 도로) — 같은 자리(40m 안) 카메라는 하나만
+  for (final x in (u is Map && u['list'] is List) ? u['list'] as List : const []) {
+    if (x is! Map) continue;
+    final lat = (x['y'] as num?)?.toDouble(), lng = (x['x'] as num?)?.toDouble();
+    final url = '${x['u'] ?? ''}';
+    if (lat == null || lng == null || url.isEmpty) continue;
+    final p = LatLng(lat, lng);
+    if (out.any((o) => meters(o.pos, p) < 40)) continue;
+    final name = '${x['n'] ?? ''}'.trim();
+    final center = '${x['c'] ?? ''}'.trim();
+    out.add(Cctv('u${out.length}_${name.hashCode}', _camName(name.isEmpty ? '시내 도로' : name), center.isEmpty ? '시내 도로' : center, kUticSrc, p, url, '${x['t'] ?? ''}' == 'w'));
   }
   _cctvAt = c;
   _cctvTime = DateTime.now();
@@ -98,10 +119,16 @@ DateTime? _evTime;
 Future<void> loadEvents(LatLng c) async {
   final same = _evAt != null && meters(_evAt!, c) < 300;
   if (same && _evTime != null && DateTime.now().difference(_evTime!).inMinutes < 10) return;
-  final j = await getJson('${kTrafficRelay}event?lat=${c.latitude}&lng=${c.longitude}&r=15000');
-  if (j is! Map || j['list'] is! List) return;
+  final q = 'lat=${c.latitude}&lng=${c.longitude}&r=15000';
+  final got = await Future.wait([getJson('${kTrafficRelay}event?$q'), getJson('${kUticRelay}event?$q')]);
+  final j = got[0], u = got[1];
+  if ((j is! Map || j['list'] is! List) && (u is! Map || u['list'] is! List)) return;
   final out = <Report>[];
-  for (final x in j['list'] as List) {
+  for (final (src, list) in [
+    (kTrafficSrc, (j is Map && j['list'] is List) ? j['list'] as List : const []),
+    (kUticSrc, (u is Map && u['list'] is List) ? u['list'] as List : const []),
+  ]) {
+  for (final x in list) {
     if (x is! Map) continue;
     final lat = (x['y'] as num?)?.toDouble(), lng = (x['x'] as num?)?.toDouble();
     if (lat == null || lng == null) continue;
@@ -109,7 +136,10 @@ Future<void> loadEvents(LatLng c) async {
     final msg = '${x['msg'] ?? ''}'.replaceAll('"', '').trim();
     final road = '${x['road'] ?? ''}'.trim();
     final text = msg.isNotEmpty ? msg : (d.isNotEmpty ? d : t);
-    out.add(Report('e${out.length}', _evType(t, d), text, LatLng(lat, lng), _ymd('${x['s'] ?? ''}'), src: kTrafficSrc, road: road));
+    final p = LatLng(lat, lng), ty = _evType(t, '$d $msg');
+    if (src == kUticSrc && out.any((o) => o.type == ty && meters(o.pos, p) < 150)) continue; // 두 곳에 같은 사고
+    out.add(Report('e${out.length}', ty, text, p, _ymd('${x['s'] ?? ''}'), src: src, road: road));
+  }
   }
   // 날씨(빗길 등)는 뒤로, 사고·통제·공사를 앞으로
   int rank(Report r) => const {RType.accident: 0, RType.closed: 1, RType.work: 2, RType.jam: 3, RType.etc: 4, RType.weather: 5}[r.type]!;

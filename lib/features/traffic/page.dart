@@ -3,6 +3,7 @@
 // 12-10: CCTV·사고·공사는 국가교통정보센터 진짜 자료, CCTV는 누르면 실시간 영상(video_player, HLS).
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../core/data.dart';
@@ -529,6 +530,11 @@ class _CctvPlayerState extends State<_CctvPlayer> {
     final old = v;
     v = null;
     await old?.dispose();
+    if (cam.web) {
+      // 바로 재생 주소가 없는 시내 CCTV: 도시교통정보센터 영상 화면을 앱 안 창으로 연다
+      setState(() => busy = false);
+      return;
+    }
     if (cam.url.isEmpty) {
       setState(() {
         busy = false;
@@ -580,6 +586,21 @@ class _CctvPlayerState extends State<_CctvPlayer> {
     Widget inner;
     if (ctl != null && ctl.value.isInitialized) {
       inner = FittedBox(fit: BoxFit.cover, clipBehavior: Clip.hardEdge, child: SizedBox(width: ctl.value.size.width, height: ctl.value.size.height, child: VideoPlayer(ctl)));
+    } else if (cam.web && !busy) {
+      inner = Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        const LineIcon('cctv', size: 34, line: Colors.white70, fill: Color(0x22FFFFFF)),
+        const SizedBox(height: 10),
+        GestureDetector(
+          onTap: () => launchUrl(Uri.parse(cam.url), mode: LaunchMode.inAppBrowserView),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            decoration: BoxDecoration(border: Border.all(color: Colors.white54), borderRadius: BorderRadius.circular(5)),
+            child: const Text('실시간 영상 보기', style: TextStyle(fontSize: 12.5, color: Colors.white, fontWeight: FontWeight.w700, height: 1.2)),
+          ),
+        ),
+        const SizedBox(height: 8),
+        const Text('도시교통정보센터 영상 창이 열려요', style: TextStyle(fontSize: 11, color: Colors.white60, height: 1.2)),
+      ]);
     } else if (busy) {
       inner = const Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white70)));
     } else {

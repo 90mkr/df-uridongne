@@ -64,6 +64,10 @@ if "net.daum.android.map" not in s:
         </intent>"""
     s = s.replace("<queries>", "<queries>" + nav, 1)
 
+# 교통 CCTV: 인천·경기 도시교통 영상 서버가 http 라서 영상 재생 허용 (12-11)
+if "usesCleartextTraffic" not in s:
+    s = re.sub(r"<application(?=[\s>])", '<application android:usesCleartextTraffic="true"', s, count=1)
+
 open(path, "w", encoding="utf-8").write(s)
 
 # 출시용 만들 때 린트 검사 끄기 (영상 재생 부품의 린트 도구가 깨져 제작이 멈춤)
