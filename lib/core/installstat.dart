@@ -23,11 +23,15 @@ String _rid() {
 String _day(DateTime d) =>
     '${d.year}${d.month.toString().padLeft(2, '0')}${d.day.toString().padLeft(2, '0')}';
 
+String _ref = '';
+
 Future<String> _source() async {
   if (defaultTargetPlatform != TargetPlatform.android) return '';
   try {
     final d = await PlayInstallReferrer.installReferrer;
     final raw = d.installReferrer ?? '';
+    // 12-11: 「광고 외」로 잡힌 설치가 정말 광고가 아닌지 나중에 확인할 수 있게 받은 꼬리표를 그대로 조금 남김 (개인정보 없음)
+    _ref = raw.length > 200 ? raw.substring(0, 200) : raw;
     // 12-10: 구글 광고로 온 설치는 utm_source 대신 gclid 꼬리표가 붙어 와서 「알 수 없음」으로 잡히던 것
     if (raw.contains('gclid') || raw.contains('utm_medium=cpc') || raw.contains('adwords')) return 'google-ads';
     final m = RegExp(r'utm_source=([^&]+)').firstMatch(raw);
@@ -73,6 +77,7 @@ Future<void> logLaunch() async {
         'p': plat,
         'v': _kVer,
         'src': upgraded ? '' : await _source(),
+        'ref': upgraded ? '' : _ref,
         'up': upgraded,
       });
     }
