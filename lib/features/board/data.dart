@@ -14,13 +14,16 @@ import '../../core/push.dart' show pingNotify;
 // 게시판들 (대표님 11-25: 단체 홈페이지처럼 게시판 여러 개) — (id, 짧은 이름, 게시판 이름)
 // 12-02 대표님: 아파트톡처럼 소통방 강화 — 동네 홍보 · 우리 동(몇 동 주민끼리) 게시판 더함
 const kBoards = [('free', '자유', '자유게시판'), ('news', '소식', '공지·소식'), ('share', '나눔', '나눔터'), ('rec', '추천', '업체 추천'), ('promo', '홍보', '동네 홍보'), ('dong', '우리 동', '우리 동 게시판'), ('lost', '분실', '분실물')];
+// 12-11 대표님: 글이 하나도 없어 당분간 게시판을 하나로 모음 — 우리 단지·우리 동네·분류는 숨기고
+// 「자유게시판」(전국 하나) + 「니즈콕 소식」만. 회원이 모이면 false 로 돌려 다시 연다 (숨긴 것은 지우지 않음).
+const kOneBoard = true;
 final kBoardCats = [for (final b in kBoards) (b.$1, b.$2)];
 String catName(String id) => kBoards.firstWhere((c) => c.$1 == id, orElse: () => ('', '자유', '자유게시판')).$2;
 String boardName(String id) => kBoards.firstWhere((c) => c.$1 == id, orElse: () => ('', '자유', '자유게시판')).$3;
 
 // 12-10 대표님: 관리자가 쓴 글은 「디자인필」이 아니라 「니즈콕」으로 보이게
 const kOfficialName = '니즈콕';
-String get postName => isAdmin ? kOfficialName : (myName == kOfficialName || myName == '디자인필' ? '이웃' : myName);
+String get postName => me == null && isGuest ? guestName : isAdmin ? kOfficialName : (myName == kOfficialName || myName == '디자인필' ? '이웃' : myName);
 String shownName(String n) => n == '디자인필' ? kOfficialName : n;
 
 class Post {
@@ -60,7 +63,7 @@ class Post {
       id: id, cid: cid, cat: cat, title: title, body: body, uid: uid, name: name, at: at, photos: photos, thumbs: thumbs,
       comments: comments ?? this.comments, views: views ?? this.views, av: av, reacts: reacts ?? this.reacts, dong: dong, cn: cn, area: area, done: done ?? this.done);
 
-  bool get mine => me?.uid == uid;
+  bool get mine => writer?.uid == uid; // 손님도 자기 글은 지울 수 있게
   Uint8List photo(int i) => base64Decode(photos.length > i ? photos[i] : thumbs[i]);
 
   static Post of(String id, Map<String, dynamic> d) => Post(
@@ -150,8 +153,9 @@ Future<List<Post>> postsOf(Complex c, {bool town = false, bool nation = false}) 
 }
 
 Future<String?> writePost({required Complex c, bool town = false, bool nation = false, String dong = '', required String cat, required String title, required String body, required List<Uint8List> photos, required List<Uint8List> thumbs}) async {
-  final u = me;
+  final u = writer;
   if (u == null) return '로그인이 필요해요';
+  if (u.isAnonymous && !(kOneBoard && nation && cat == 'free')) return '로그인이 필요해요'; // 손님은 자유게시판만
   if (!await fbReady()) return '서버에 연결하지 못했어요';
   try {
     final doc = <String, dynamic>{
@@ -261,9 +265,13 @@ Future<List<Comment>> commentsOf(Post p) async {
   }
 }
 
+/// 손님(비회원)도 쓸 수 있는 글인지 — 게시판을 하나로 모은 동안의 자유게시판
+bool guestOk(Post p) => kOneBoard && p.cid == 'all' && p.cat == 'free';
+
 Future<String?> addComment(Post p, String body) async {
-  final u = me;
+  final u = writer;
   if (u == null) return '로그인이 필요해요';
+  if (u.isAnonymous && !guestOk(p)) return '로그인이 필요해요';
   try {
     final ref = db.collection('dn_posts').doc(p.id);
     final cm = <String, dynamic>{'b': body, 'uid': u.uid, 'name': postName, 'at': fs.FieldValue.serverTimestamp(), 'av': await myAvatar()};

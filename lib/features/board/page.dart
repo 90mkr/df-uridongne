@@ -34,8 +34,8 @@ class BoardPage extends StatefulWidget {
 
 // 12-02 대표님: 아파트톡처럼 — 세 층(우리 단지 · 우리 동네 · 전국톡) · 분류 알약 · 전체 N개 · 두 보기 · 조회·공감·댓글 수
 class _BoardPageState extends State<BoardPage> {
-  late String cat = widget.cat; // '' = 전체
-  late int scope = widget.c.isHome || widget.town ? 1 : 0; // 0 단지 · 1 동네 · 2 전국
+  late String cat = kOneBoard ? '' : widget.cat; // '' = 전체
+  late int scope = kOneBoard ? 2 : widget.c.isHome || widget.town ? 1 : 0; // 0 단지 · 1 동네 · 2 전국
   List<Post>? all;
   List<Post> extra = const []; // 글이 적을 때 아래에 잇는 전국톡 인기 글
   bool preview = true; // 본문 몇 줄 미리보기 (12-11 기본)
@@ -54,7 +54,7 @@ class _BoardPageState extends State<BoardPage> {
     () async {
       preview = await prefGet('board.view') != 'l'; // 12-11 대표님: 기본은 내용 몇 줄 보이는 방명록식
       dong = await myDong(widget.c);
-      if (widget.c.isHome && !hasTownBoard(widget.c)) scope = 2;
+      if (kOneBoard || (widget.c.isHome && !hasTownBoard(widget.c))) scope = 2;
       _load();
     }();
   }
@@ -101,7 +101,7 @@ class _BoardPageState extends State<BoardPage> {
 
   Future<void> _write() async {
     // 로그인 + 이메일 가입이면 메일 인증 확인 (대표님 11-28)
-    if (!await canWrite(context) || !mounted) return;
+    if (!await (kOneBoard && nation ? canWriteGuest(context) : canWrite(context)) || !mounted) return; // 12-11 자유게시판은 비회원도
     await Navigator.push(context, MaterialPageRoute(builder: (_) => _WritePage(c: widget.c, town: town, nation: nation, cat: cat.isEmpty ? 'free' : cat)));
   }
 
@@ -119,7 +119,7 @@ class _BoardPageState extends State<BoardPage> {
         ..addAll(news.where((p) => !ids.contains(p.id)))
         ..sort((a, b) => b.at.compareTo(a.at));
     }
-    final scopes = [if (!widget.c.isHome) (0, '우리 단지'), if (hasTownBoard(widget.c)) (1, '우리 동네'), (2, '전국톡'), (3, '니즈콕 소식')]; // 12-11 대표님: 재미코너 탭 자리를 니즈콕 소식으로 (재미코너는 위 오른쪽 단추)
+    final scopes = kOneBoard ? [(2, '자유게시판'), (3, '니즈콕 소식')] : [if (!widget.c.isHome) (0, '우리 단지'), if (hasTownBoard(widget.c)) (1, '우리 동네'), (2, '전국톡'), (3, '니즈콕 소식')]; // 12-11 대표님: 재미코너 탭 자리를 니즈콕 소식으로 (재미코너는 위 오른쪽 단추)
     final band = switch (scope) {
       0 => ('${widget.c.name} 주민', '에게만 보이는 공간이에요'),
       1 => ('$townName 이웃', '과 함께 보는 공간이에요'),
@@ -200,7 +200,7 @@ class _BoardPageState extends State<BoardPage> {
         ),
         // 12-11 대표님: 니즈콕 소식은 탭으로 옮겨서 목록 위 한 줄은 뺌
         // 분류 칸 (옆으로 밀기) — 12-02 대표님: 둥글기는 메인 위젯처럼 아주 작게(5)
-        if (scope != 3)
+        if (scope != 3 && !kOneBoard)
         SizedBox(
           height: 52,
           child: ListView(
@@ -234,7 +234,7 @@ class _BoardPageState extends State<BoardPage> {
           padding: const EdgeInsets.fromLTRB(kPad, 4, kPad - 6, 2),
           child: Row(children: [
             Text.rich(TextSpan(children: [
-              TextSpan(text: cat.isEmpty ? '전체 ' : '${cat == 'dong' && dong.isNotEmpty ? '$dong동' : boardName(cat)} '),
+              TextSpan(text: kOneBoard ? '자유게시판 ' : cat.isEmpty ? '전체 ' : '${cat == 'dong' && dong.isNotEmpty ? '$dong동' : boardName(cat)} '),
               TextSpan(text: '${l.length}', style: const TextStyle(fontWeight: FontWeight.w800)),
               const TextSpan(text: '개'),
             ]), style: const TextStyle(fontSize: 13, color: kInk)),
@@ -278,7 +278,7 @@ class _BoardPageState extends State<BoardPage> {
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(0, 0, 0, 96),
                     children: [
-                      if (me == null)
+                      if (me == null && !(kOneBoard && nation))
                         Padding(
                           padding: const EdgeInsets.fromLTRB(kPad, 8, kPad, 4),
                           child: Text('글쓰기·댓글은 로그인한 주민만 할 수 있어요', style: T.small),
@@ -531,6 +531,9 @@ class _Row extends StatelessWidget {
             Avatar(av: p.av, uid: p.uid, size: 20, name: p.name),
             const SizedBox(width: 6),
             Flexible(child: Text(p.name.isEmpty ? '이웃' : p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: kSub))),
+            // 12-11 대표님: 게시판을 전국 하나로 모은 동안 쓴 사람 동네(구)를 작게 — 단지 이름은 사는 곳이 드러나 안 씀
+            if (kOneBoard && p.cid != kNewsCid && (areaById(p.area)?.gu ?? '').isNotEmpty)
+              Text(' · ${areaById(p.area)!.gu}', maxLines: 1, style: const TextStyle(fontSize: 12, color: kMute)),
             const SizedBox(width: 12),
             stat(Icons.visibility_outlined, p.views),
             stat(Icons.sentiment_satisfied_alt_rounded, p.reactTotal),
@@ -603,7 +606,7 @@ class _ReadPageState extends State<PostReadPage> {
   Future<void> _send() async {
     final t = ctl.text.trim();
     if (t.isEmpty) return;
-    if (!await canWrite(context) || !mounted) return;
+    if (!await (guestOk(p) ? canWriteGuest(context) : canWrite(context)) || !mounted) return; // 12-11 자유게시판은 비회원도
     setState(() => busy = true);
     final e = await addComment(p, t);
     if (!mounted) return;
@@ -656,7 +659,7 @@ class _ReadPageState extends State<PostReadPage> {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         
-        automaticallyImplyLeading: false, titleSpacing: 0, title: PillHead(p.cid == 'nk_news' ? '니즈콕 소식' : p.cid == 'all' ? '전국톡 · ${boardName(p.cat)}' : p.cat == 'dong' && p.dong.isNotEmpty ? '${p.dong}동 게시판' : boardName(p.cat)),
+        automaticallyImplyLeading: false, titleSpacing: 0, title: PillHead(p.cid == 'nk_news' ? '니즈콕 소식' : p.cid == 'all' ? (kOneBoard ? '자유게시판' : '전국톡 · ${boardName(p.cat)}') : p.cat == 'dong' && p.dong.isNotEmpty ? '${p.dong}동 게시판' : boardName(p.cat)),
         actions: [IconButton(onPressed: _menu, icon: const Icon(Icons.more_vert_rounded))],
       ),
       body: Column(children: [
@@ -735,7 +738,7 @@ class _ReadPageState extends State<PostReadPage> {
                         },
                         child: const Padding(padding: EdgeInsets.all(4), child: Text('차단', style: TextStyle(fontSize: 11, color: kMute))),
                       ),
-                    if (c.uid == me?.uid || isAdmin)
+                    if (c.uid == writer?.uid || isAdmin)
                       InkWell(
                         onTap: () async {
                           if (await deleteComment(p, c)) _load();
@@ -760,7 +763,7 @@ class _ReadPageState extends State<PostReadPage> {
                   maxLines: 3,
                   decoration: InputDecoration(
                     counterText: '',
-                    hintText: me == null ? '로그인하고 댓글 남기기' : '댓글을 남겨 주세요',
+                    hintText: me == null && !guestOk(p) ? '로그인하고 댓글 남기기' : '댓글을 남겨 주세요',
                     isDense: true,
                     filled: true,
                     fillColor: const Color(0xFFF5F9F7),
@@ -808,7 +811,7 @@ class _WritePageState extends State<_WritePage> {
 
   // 게시판 고르기: 아래에서 올라오는 창 (12-02 아파트톡처럼)
   Future<void> _pickCat() async {
-    final cats = [for (final b in kBoards) if (!(widget.nation && (b.$1 == 'dong' || b.$1 == 'news')) && !(b.$1 == 'dong' && (widget.town || widget.c.isHome))) b];
+    final cats = kOneBoard ? [for (final b in kBoards) if (b.$1 == 'free') b] : [for (final b in kBoards) if (!(widget.nation && (b.$1 == 'dong' || b.$1 == 'news')) && !(b.$1 == 'dong' && (widget.town || widget.c.isHome))) b];
     final r = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: Colors.white,
@@ -885,7 +888,7 @@ class _WritePageState extends State<_WritePage> {
           surfaceTintColor: Colors.transparent,
           elevation: 0,
           
-          automaticallyImplyLeading: false, titleSpacing: 0, title: PillHead(widget.nation ? '글쓰기 · 전국톡' : widget.town ? '글쓰기 · 우리 동네' : '글쓰기 · 우리 단지'),
+          automaticallyImplyLeading: false, titleSpacing: 0, title: PillHead(kOneBoard ? '글쓰기 · 자유게시판' : widget.nation ? '글쓰기 · 전국톡' : widget.town ? '글쓰기 · 우리 동네' : '글쓰기 · 우리 단지'),
           actions: [
             // 12-05 대표님: 글자만 있으니 안 보임 → 녹색 바탕 알약 단추
             Padding(
@@ -917,7 +920,7 @@ class _WritePageState extends State<_WritePage> {
             const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(myName.isEmpty ? '이웃' : myName, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
+                Text(myName.isEmpty ? (isGuest ? guestName : '이웃') : myName, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
                 InkWell(onTap: () => pickAvatar(context), child: const Text('프로필 그림 바꾸기', style: TextStyle(fontSize: 12, color: kBlue))),
               ]),
             ),

@@ -52,7 +52,39 @@ Future<bool> fbReady() => _fbF ??= () async {
     }();
 
 fs.FirebaseFirestore get db => fs.FirebaseFirestore.instance;
-fa.User? get me => fbOn ? fa.FirebaseAuth.instance.currentUser : null;
+// 12-11 대표님: 자유게시판은 비회원도 글·댓글 → 이름 없는 「손님」 계정(익명 로그인)을 씀.
+// 손님 계정은 앱 다른 곳에서는 로그인 안 한 것으로 본다 (me == null). 글쓴이 확인·신고·차단은 손님 번호로 그대로 됨.
+fa.User? get me {
+  final u = fbOn ? fa.FirebaseAuth.instance.currentUser : null;
+  return u != null && u.isAnonymous ? null : u;
+}
+
+/// 글·댓글을 쓰는 사람 (회원 또는 손님)
+fa.User? get writer => fbOn ? fa.FirebaseAuth.instance.currentUser : null;
+bool get isGuest => writer?.isAnonymous ?? false;
+
+/// 손님 이름: 「손님」+ 손님 번호 끝 4자리 (같은 휴대폰이면 늘 같음)
+String get guestName {
+  final id = writer?.uid ?? '';
+  var h = 0;
+  for (final c in id.codeUnits) {
+    h = (h * 31 + c) & 0x7fffffff;
+  }
+  return '손님${(h % 9000 + 1000)}';
+}
+
+/// 비회원이면 손님 계정으로 들어간다 (이미 회원·손님이면 그대로)
+Future<bool> enterAsGuest() async {
+  if (!await fbReady()) return false;
+  if (writer != null) return true;
+  try {
+    await fa.FirebaseAuth.instance.signInAnonymously();
+    return writer != null;
+  } catch (e) {
+    debugPrint('손님 들어가기 실패: $e');
+    return false;
+  }
+}
 bool get isAdmin => kAdminEmails.contains(me?.email?.toLowerCase()) && (me?.emailVerified ?? false);
 final authTick = ValueNotifier<int>(0);
 

@@ -62,7 +62,7 @@ class _HomeCardState extends State<_HomeCard> {
 
   // 단지 글 + 동네 글을 함께 최신순 (주택이면 동네 글만) — 단지 글이 없어도 카드가 비지 않게
   Future<void> _load() async {
-    final r = await Future.wait([if (!widget.c.isHome) postsOf(widget.c), postsOf(widget.c, town: true)]);
+    final r = kOneBoard ? [await postsOf(widget.c, nation: true)] : await Future.wait([if (!widget.c.isHome) postsOf(widget.c), postsOf(widget.c, town: true)]); // 12-11 게시판 하나로 모은 동안은 자유게시판 글
     final v = [for (final x in r) ...x]..sort((a, b) => b.at.compareTo(a.at));
     if (mounted) setState(() => l = v);
   }
@@ -86,8 +86,8 @@ class _HomeCardState extends State<_HomeCard> {
             Row(children: [
               const LineIcon('board', size: 32),
               const SizedBox(width: 10),
-              Expanded(child: MixTitle(widget.c.isHome ? '우리 동네' : '우리 단지', '이야기', size: 15)),
-              Text(v.isEmpty ? '소식·나눔·자유' : '글 ${v.length}', style: const TextStyle(fontSize: 12, color: kSub)),
+              Expanded(child: MixTitle(kOneBoard ? '동네' : widget.c.isHome ? '우리 동네' : '우리 단지', '이야기', size: 15)),
+              Text(v.isEmpty ? (kOneBoard ? '자유게시판' : '소식·나눔·자유') : '글 ${v.length}', style: const TextStyle(fontSize: 12, color: kSub)),
               const Icon(Icons.chevron_right_rounded, color: kSub, size: 20),
             ]),
             const SizedBox(height: 8),
@@ -96,7 +96,7 @@ class _HomeCardState extends State<_HomeCard> {
             else if (v.isEmpty)
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
-                child: Text('${widget.c.isHome ? _town : widget.c.name} 이웃과 나눔·소식을 나눠 보세요. 첫 글을 남겨 주세요!', style: T.small),
+                child: Text(kOneBoard ? '전국 니즈콕 이웃과 이야기를 나눠 보세요. 첫 글을 남겨 주세요!' : '${widget.c.isHome ? _town : widget.c.name} 이웃과 나눔·소식을 나눠 보세요. 첫 글을 남겨 주세요!', style: T.small),
               )
             else
               for (final p in v.take(3))

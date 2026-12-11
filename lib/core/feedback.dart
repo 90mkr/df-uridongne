@@ -23,6 +23,14 @@ bool get needMailCheck {
 }
 
 /// 글쓰기 전에 부름: 로그인 + (이메일 가입이면) 인증 확인. 쓸 수 있으면 true
+/// 12-11 대표님: 자유게시판만 비회원도 — 회원이면 평소대로, 아니면 손님으로 바로 (손님이 안 되면 로그인 창)
+Future<bool> canWriteGuest(BuildContext context) async {
+  if (me != null) return canWrite(context);
+  if (await enterAsGuest()) return true;
+  if (!context.mounted) return false;
+  return canWrite(context);
+}
+
 Future<bool> canWrite(BuildContext context) async {
   if (me == null) {
     toast(context, '로그인하면 글을 쓸 수 있어요');
