@@ -260,6 +260,7 @@ final Map<String, List<RouteStop>> _routeStops = {};
 Future<RouteInfo?> routeInfo(int city, String routeId) async {
   final k = '$city/$routeId';
   if (_infos.containsKey(k)) return _infos[k];
+  if (city == kSeoulCity) return _infos[k] = await _seoulRouteInfo(routeId); // 12-11 서울 노선 화면
   final items = await _call('BusRouteInfoInqireService/getRouteInfoIem', {'cityCode': '$city', 'routeId': routeId}, keep: const Duration(hours: 12));
   if (items == null) return null;
   final x = items.isEmpty ? null : items.first;
@@ -284,6 +285,11 @@ Future<List<RouteStop>> routeStops(int city, String routeId) async {
   final k = '$city/$routeId';
   final have = _routeStops[k];
   if (have != null) return have;
+  if (city == kSeoulCity) {
+    final l = await _seoulRouteStops(routeId);
+    if (l.isNotEmpty) _routeStops[k] = l;
+    return l;
+  }
   final items = await _call('BusRouteInfoInqireService/getRouteAcctoThrghSttnList', {'cityCode': '$city', 'routeId': routeId, 'numOfRows': '300', 'pageNo': '1'},
       keep: const Duration(hours: 12));
   if (items == null) return const [];
@@ -305,7 +311,7 @@ Future<List<RouteStop>> routeStops(int city, String routeId) async {
 }
 
 Future<List<BusOnRoute>?> busesOn(int city, String routeId) async {
-  if (city == kSeoulCity) return null;
+  if (city == kSeoulCity) return _seoulBuses(routeId); // 12-11 대표님: 서울도 버스가 노선 위에서 움직이게
   final items = await _call('BusLcInfoInqireService/getRouteAcctoBusLcList', {'cityCode': '$city', 'routeId': routeId, 'numOfRows': '100', 'pageNo': '1'});
   if (items == null) return null;
   return [
@@ -482,6 +488,83 @@ Future<List<Arrival>?> _seoulArrivals(Stop s) async {
     ));
   }
   out.sort((a, b) => a.secs.compareTo(b.secs));
+  return out;
+}
+
+
+// 12-11 대표님: 서울 노선 화면 — 노선 정보·경유 정류장·실시간 버스 위치 (서울시 버스정보시스템)
+const _seoulTypes = {'1': '공항', '2': '마을', '3': '간선', '4': '지선', '5': '순환', '6': '광역', '7': '인천', '8': '경기', '0': '공용'};
+
+String _seoulHm(dynamic v) {
+  final t = _s(v).replaceAll(RegExp(r'\D'), '');
+  if (t.length >= 12) return '${t.substring(8, 10)}:${t.substring(10, 12)}'; // yyyyMMddHHmm..
+  if (t.length == 4) return '${t.substring(0, 2)}:${t.substring(2, 4)}';
+  return '';
+}
+
+Future<RouteInfo?> _seoulRouteInfo(String rid) async {
+  final items = await _sb('busRouteInfo/getRouteInfo', {'busRouteId': rid}, cache: 43200);
+  if (items == null || items.isEmpty) return null;
+  final x = items.first;
+  final gap = _s(x['term']);
+  return RouteInfo(
+    id: rid,
+    no: _s(x['busRouteNm']),
+    type: _seoulTypes[_s(x['routeType'])] ?? '',
+    start: _s(x['stStationNm']),
+    end: _s(x['edStationNm']),
+    first: _seoulHm(x['firstBusTm']),
+    last: _seoulHm(x['lastBusTm']),
+    gap: gap.isEmpty || gap == '0' ? '' : '$gap분',
+  );
+}
+
+// 서울 정류장은 앱에서 「정류소 고유번호(arsId)」로 다룸 — 버스 위치는 정류장 순번(sectOrd)으로 맞춤
+final Map<String, List<String>> _seoulStIds = {}; // 노선 → 순번별 정류소 ID(station)
+
+Future<List<RouteStop>> _seoulRouteStops(String rid) async {
+  final items = await _sb('busRouteInfo/getStaionByRoute', {'busRouteId': rid}, cache: 43200);
+  if (items == null) return const [];
+  final out = <RouteStop>[];
+  var turned = false;
+  final ids = <String>[];
+  for (final x in items) {
+    final y = _d(x['gpsY']), lng = _d(x['gpsX']);
+    final ord = _i(x['seq']);
+    out.add(RouteStop(
+      id: _s(x['arsId']),
+      name: _s(x['stationNm']),
+      no: _s(x['arsId']),
+      ord: ord,
+      updown: turned ? 1 : 0,
+      pos: y == null || lng == null ? null : LatLng(y, lng),
+    ));
+    ids.add(_s(x['station']));
+    if (_s(x['transYn']) == 'Y') turned = true; // 회차 정류장 다음부터 돌아오는 길
+  }
+  out.sort((a, b) => a.ord.compareTo(b.ord));
+  _seoulStIds[rid] = ids;
+  return out;
+}
+
+Future<List<BusOnRoute>?> _seoulBuses(String rid) async {
+  final items = await _sb('buspos/getBusPosByRtid', {'busRouteId': rid});
+  if (items == null) return null;
+  final stops = await routeStops(kSeoulCity, rid);
+  final out = <BusOnRoute>[];
+  for (final x in items) {
+    final ord = _i(x['sectOrd']);
+    final y = _d(x['gpsY']), lng = _d(x['gpsX']);
+    final st = stops.where((r) => r.ord == ord).firstOrNull;
+    final plain = _s(x['plainNo']);
+    out.add(BusOnRoute(
+      nodeId: st?.id ?? '',
+      nodeName: st?.name ?? '',
+      vehicleNo: plain.isNotEmpty ? plain : _s(x['vehId']),
+      ord: ord,
+      pos: y == null || lng == null || y == 0 ? null : LatLng(y, lng),
+    ));
+  }
   return out;
 }
 
