@@ -392,10 +392,8 @@ class TransitCard extends StatelessWidget {
   // 아래 내용이 없으면(SizedBox.shrink) 머리줄만 — 머리 아래 모서리도 둥글게, 아래 여백 없음 (12-02)
   bool get _onlyHead => body is SizedBox && (body as SizedBox).height == 0;
   @override
-  Widget build(BuildContext context) => Stack(clipBehavior: Clip.none, children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 10),
-          child: shadowWrap(Material(
+  // 12-11 대표님: 입체 아이콘이 카드 윗선 밖으로 걸쳐 있던 것을 머리줄 상자 안으로
+  Widget build(BuildContext context) => shadowWrap(Material(
             color: Colors.white,
             borderRadius: BorderRadius.circular(kRadius),
             clipBehavior: Clip.antiAlias,
@@ -408,8 +406,10 @@ class TransitCard extends StatelessWidget {
                     height: 64,
                     margin: const EdgeInsets.all(1),
                     decoration: BoxDecoration(color: tint, borderRadius: _onlyHead ? BorderRadius.circular(kRadius - 1) : const BorderRadius.vertical(top: Radius.circular(kRadius - 1))),
-                    padding: const EdgeInsets.fromLTRB(78, 0, 12, 0),
+                    padding: const EdgeInsets.fromLTRB(10, 0, 12, 0),
                     child: Row(children: [
+                      IgnorePointer(child: LineIcon(icon, size: 48)),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
                           MixTitle(bold, thin, size: 17),
@@ -437,9 +437,5 @@ class TransitCard extends StatelessWidget {
                 ]),
               ),
             ),
-          )),
-        ),
-        // 입체 아이콘: 카드 윗선을 넘어 살짝 올라옴 (누르기는 카드가 받음)
-        Positioned(left: 12, top: -4, child: IgnorePointer(child: LineIcon(icon, size: 58))),
-      ]);
+          ));
 }
