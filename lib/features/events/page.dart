@@ -150,23 +150,7 @@ class _EventsPageState extends State<EventsPage> {
               left: 0,
               right: 0,
               child: Center(
-                child: Material(
-                  color: kInk,
-                  borderRadius: BorderRadius.circular(22),
-                  elevation: 2,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(22),
-                    onTap: () => setState(() => listView = !listView),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(listView ? Icons.map_outlined : Icons.view_agenda_outlined, color: Colors.white, size: 18),
-                        const SizedBox(width: 6),
-                        Text(listView ? '지도로 보기' : '목록 ${l.length}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13.5)),
-                      ]),
-                    ),
-                  ),
-                ),
+                child: MapToggleBtn(onMap: !listView, listText: '목록 ${l.length}곳', onTap: () => setState(() => listView = !listView)),
               ),
             ),
           ]),

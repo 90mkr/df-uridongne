@@ -216,13 +216,9 @@ class _ChargerPageState extends State<ChargerPage> {
           child: Row(children: [
             PillHead('전기차 충전소', inset: side + 2),
             const Spacer(),
-            _GlassBtn(icon: Image.asset('assets/icons/car.png', width: 20, height: 20), text: '내 차', onTap: () => showMyCar(context)),
+            HeadBtn('내 차', iconWidget: Image.asset('assets/icons/car.png', width: 18, height: 18), onTap: () => showMyCar(context)),
             const SizedBox(width: 6),
-            _GlassBtn(
-              icon: Icon(mapView ? Icons.format_list_bulleted_rounded : Icons.place_rounded, size: 18, color: kInk),
-              text: mapView ? '목록' : '지도',
-              onTap: () => setState(() => mapView = !mapView),
-            ),
+            MapToggleBtn(onMap: mapView, onTap: () => setState(() => mapView = !mapView)),
           ]),
         ),
         Positioned(
@@ -476,30 +472,6 @@ class _ChargerPageState extends State<ChargerPage> {
   }
 }
 
-// ── 작은 부품들
-class _GlassBtn extends StatelessWidget {
-  final Widget icon;
-  final String text;
-  final VoidCallback onTap;
-  const _GlassBtn({required this.icon, required this.text, required this.onTap});
-  @override
-  Widget build(BuildContext context) => Material(
-        color: const Color(0xE6FFFFFF),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9), side: const BorderSide(color: Color(0xFFE4EFE9))),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(9),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(10, 7, 12, 7),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              icon,
-              const SizedBox(width: 5),
-              Text(text, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk)),
-            ]),
-          ),
-        ),
-      );
-}
 
 class _Chip extends StatelessWidget {
   final String text;

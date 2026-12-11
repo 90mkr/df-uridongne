@@ -128,11 +128,8 @@ class _PharmacyPageState extends State<PharmacyPage> {
         icon: 'pharm',
         white: false,
         actions: [
-          TextButton.icon(
-            onPressed: () => setState(() => mapView = !mapView),
-            icon: LineIcon(mapView ? 'list' : 'map', size: 20),
-            label: Text(mapView ? '목록으로 보기' : '지도로 보기', style: const TextStyle(fontSize: 13, color: kInk, fontWeight: FontWeight.w600)),
-          ),
+          MapToggleBtn(onMap: mapView, onTap: () => setState(() => mapView = !mapView)),
+          const SizedBox(width: 12),
         ],
         body: FutureBuilder<List<Place>>(
           future: _f,

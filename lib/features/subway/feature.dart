@@ -488,22 +488,7 @@ class _PageState extends State<_Page> {
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
-    Widget mapBtn() => Material(
-          color: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5), side: const BorderSide(color: kCardLine)),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(5),
-            onTap: () => pushNearby(context, 'subway', c, (b) => LinesPage(c: b)),
-            child: const Padding(
-              padding: EdgeInsets.fromLTRB(10, 8, 12, 8),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(Icons.route_rounded, size: 16, color: kBlue),
-                SizedBox(width: 4),
-                Text('노선도 보기', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: -0.3, color: kBlue)),
-              ]),
-            ),
-          ),
-        );
+    Widget mapBtn() => HeadBtn('노선도 보기', icon: Icons.route_rounded, onTap: () => pushNearby(context, 'subway', c, (b) => LinesPage(c: b))); // 12-11 대표님: 머리 단추 통일
     final header =
         SizedBox(
           height: top + 136,

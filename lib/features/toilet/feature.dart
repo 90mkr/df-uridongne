@@ -129,8 +129,8 @@ class _ToiletPageState extends State<ToiletPage> {
               bg: Colors.white,
               maxWidth: 720,
               padding: const EdgeInsets.fromLTRB(kPad, 14, kPad, 30),
-              header: _ToiletHeader(trailing: _GlassBtn(map ? '목록으로 보기' : '지도로 보기', map ? Icons.view_list_outlined : Icons.map_outlined, () => setState(() => map = !map))),
-              slimBar: SlimBar(icon: const LineIcon('toilet', size: 26), title: '가까운 공중화장실', actions: [_GlassBtn('지도', Icons.map_outlined, () => setState(() => map = true))]),
+              header: _ToiletHeader(trailing: MapToggleBtn(onMap: map, onTap: () => setState(() => map = !map))),
+              slimBar: SlimBar(icon: const LineIcon('toilet', size: 26), title: '가까운 공중화장실', actions: [MapToggleBtn(onMap: map, onTap: () => setState(() => map = !map))]),
               children: [
                       Text(fromGps ? '지금 계신 곳에서 가까운 순' : '${widget.complex.name} 기준 · 위치를 켜면 지금 계신 곳 기준', style: T.small),
                       const SizedBox(height: 10),
@@ -146,7 +146,7 @@ class _ToiletPageState extends State<ToiletPage> {
                     ],
             )
           : Column(children: [
-              _ToiletHeader(trailing: list.isEmpty ? null : _GlassBtn(map ? '목록으로 보기' : '지도로 보기', map ? Icons.view_list_outlined : Icons.map_outlined, () => setState(() => map = !map))),
+              _ToiletHeader(trailing: list.isEmpty ? null : MapToggleBtn(onMap: map, onTap: () => setState(() => map = !map))),
               Expanded(child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: body))),
             ]),
     );
@@ -363,27 +363,3 @@ class _ToiletHeader extends StatelessWidget {
   }
 }
 
-class _GlassBtn extends StatelessWidget {
-  final String text;
-  final IconData icon;
-  final VoidCallback onTap;
-  const _GlassBtn(this.text, this.icon, this.onTap);
-  @override
-  Widget build(BuildContext context) => Material(
-        color: const Color(0xF2FFFFFF),
-        borderRadius: BorderRadius.circular(9),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(9),
-          onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(11, 6, 14, 6),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(9), border: Border.all(color: kLine)),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(icon, size: 16, color: kBlue),
-              const SizedBox(width: 6),
-              Text(text, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk)),
-            ]),
-          ),
-        ),
-      );
-}

@@ -184,14 +184,10 @@ class _ParkingPageState extends State<ParkingPage> {
         child: Row(children: [
           PillHead(widget.atName == null ? '주차장' : '${widget.atName} 근처', inset: 6),
           const Spacer(),
-          IconButton(
-            tooltip: mapBig ? '지도 작게' : '지도 크게',
-            onPressed: () => setState(() {
-              mapBig = !mapBig;
-              mapPx = null;
-            }),
-            icon: Icon(mapBig ? Icons.view_agenda_outlined : Icons.map_outlined, size: 25, color: _navy),
-          ),
+          HeadBtn(mapBig ? '지도 작게' : '지도 크게', icon: mapBig ? Icons.unfold_less_rounded : Icons.unfold_more_rounded, onTap: () => setState(() {
+            mapBig = !mapBig;
+            mapPx = null;
+          })),
         ]),
       );
 

@@ -186,20 +186,7 @@ class _ShopListPageState extends State<ShopListPage> {
   }
 
   // 「지도로 보기」 단추 → 하단 지도 탭
-  Widget _mapBtn() => InkWell(
-        borderRadius: BorderRadius.circular(9),
-        onTap: () => _toMap(),
-        child: Container(
-          height: 34,
-          padding: const EdgeInsets.fromLTRB(9, 0, 12, 0),
-          decoration: BoxDecoration(color: const Color(0xFFF1FCF6), borderRadius: BorderRadius.circular(9), border: Border.all(color: const Color(0xFFD2F5E1))),
-          child: const Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.map_outlined, size: 17, color: kBlue),
-            SizedBox(width: 4),
-            Text('지도로 보기', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: kBlue)),
-          ]),
-        ),
-      );
+  Widget _mapBtn() => MapToggleBtn(onMap: false, onTap: () => _toMap()); // 12-11 대표님: 모든 화면 같은 단추
 
   // 두 줄 (대표님 11-28): 윗줄 정렬·영업 중, 아랫줄 과·종류 고르기 (옆으로 밀어서)
   Widget _bar(int n, bool wide) {

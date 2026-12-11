@@ -56,7 +56,8 @@ class _PetTripPageState extends State<PetTripPage> {
       icon: 'event',
       actions: [
         if (!loading && all.isNotEmpty)
-          TextButton(onPressed: () => setState(() => map = !map), child: Text(map ? '목록 보기' : '지도 보기', style: const TextStyle(fontWeight: FontWeight.w700))),
+          MapToggleBtn(onMap: map, onTap: () => setState(() => map = !map)),
+          const SizedBox(width: 10),
       ],
       body: Column(children: [
         Container(

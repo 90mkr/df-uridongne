@@ -79,7 +79,8 @@ class _PetPlacesPageState extends State<PetPlacesPage> {
       icon: kindIcon(k),
       actions: [
         if (!loading && all.isNotEmpty)
-          TextButton(onPressed: () => setState(() => map = !map), child: Text(map ? '목록 보기' : '지도 보기', style: const TextStyle(fontWeight: FontWeight.w700))),
+          MapToggleBtn(onMap: map, onTap: () => setState(() => map = !map)),
+          const SizedBox(width: 10),
       ],
       body: loading
           ? const PetLoading('가까운 곳을 찾고 있어요')
@@ -193,7 +194,8 @@ class _PetEmergencyPageState extends State<PetEmergencyPage> {
       icon: 'night',
       actions: [
         if (!loading && top != null)
-          TextButton(onPressed: () => setState(() => map = !map), child: Text(map ? '목록 보기' : '지도 보기', style: const TextStyle(fontWeight: FontWeight.w700))),
+          MapToggleBtn(onMap: map, onTap: () => setState(() => map = !map)),
+          const SizedBox(width: 10),
       ],
       body: loading
           ? const PetLoading('밤에도 여는 동물병원을 찾고 있어요')

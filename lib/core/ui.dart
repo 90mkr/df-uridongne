@@ -439,3 +439,40 @@ class TransitCard extends StatelessWidget {
             ),
           ));
 }
+
+/// 12-11 대표님(밤): 「지도 보기」 단추가 방마다 제각각 — 머리 줄·그림 위에 놓는 단추는 모두 이것 하나로
+/// 땅콩(알약) 모양 · 반투명 흰 바탕 · 녹색 1px 테두리 · 녹색 아이콘 + 진한 글자 (단지 앞 버스 「정류장 위치 보기」 기준)
+class HeadBtn extends StatelessWidget {
+  final String text;
+  final IconData? icon;
+  final Widget? iconWidget; // 그림 아이콘을 쓸 때 (예: 내 차)
+  final VoidCallback onTap;
+  const HeadBtn(this.text, {super.key, this.icon, this.iconWidget, required this.onTap});
+  @override
+  Widget build(BuildContext context) => Material(
+        color: const Color(0xF2FFFFFF),
+        shape: const StadiumBorder(side: BorderSide(color: kBlue)),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 7, 17, 7),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              if (iconWidget != null) SizedBox(width: 18, height: 18, child: iconWidget) else if (icon != null) Icon(icon, size: 16, color: kBlue),
+              if (iconWidget != null || icon != null) const SizedBox(width: 6),
+              Text(text, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk, letterSpacing: -0.2)),
+            ]),
+          ),
+        ),
+      );
+}
+
+/// 지도 ↔ 목록 바꾸기 단추 — 모든 화면 같은 글·같은 아이콘 (지도로 보기 / 목록으로 보기)
+class MapToggleBtn extends StatelessWidget {
+  final bool onMap; // 지금 지도를 보고 있나
+  final VoidCallback onTap;
+  final String mapText, listText;
+  const MapToggleBtn({super.key, required this.onMap, required this.onTap, this.mapText = '지도로 보기', this.listText = '목록으로 보기'});
+  @override
+  Widget build(BuildContext context) => HeadBtn(onMap ? listText : mapText, icon: onMap ? Icons.view_list_outlined : Icons.map_outlined, onTap: onTap);
+}

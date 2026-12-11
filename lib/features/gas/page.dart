@@ -172,9 +172,8 @@ class _GasPageState extends State<GasPage> {
             PillHead(narrow ? '싼 주유소 찾기' : '가격 싼 주유소 찾기', inset: side + 2),
             const Spacer(),
             if (canMap)
-              _GlassBtn(
-                icon: Icon(showMap ? Icons.format_list_bulleted_rounded : Icons.map_outlined, size: 17, color: kInk),
-                text: showMap ? '목록' : '지도',
+              MapToggleBtn(
+                onMap: showMap,
                 onTap: () => setState(() {
                   showMap = !showMap;
                   sel = null;
@@ -375,30 +374,6 @@ class _GasPageState extends State<GasPage> {
   }
 }
 
-// ── 작은 부품들
-class _GlassBtn extends StatelessWidget {
-  final Widget icon;
-  final String text;
-  final VoidCallback onTap;
-  const _GlassBtn({required this.icon, required this.text, required this.onTap});
-  @override
-  Widget build(BuildContext context) => Material(
-        color: const Color(0xE6FFFFFF),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9), side: const BorderSide(color: Color(0xFFE4EFE9))),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(9),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(10, 7, 12, 7),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              icon,
-              const SizedBox(width: 5),
-              Text(text, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk)),
-            ]),
-          ),
-        ),
-      );
-}
 
 class _Chip extends StatelessWidget {
   final String text;

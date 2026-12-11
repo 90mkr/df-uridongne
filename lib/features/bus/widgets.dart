@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/icons.dart';
 import '../../core/theme.dart';
+import '../../core/ui.dart';
 import '../../core/remote.dart';
 import '../../core/back_nav.dart';
 
@@ -70,23 +71,7 @@ class BusPillBtn extends StatelessWidget {
   const BusPillBtn(this.text, this.icon, this.onTap, {super.key, this.iconColor = kInk, this.glass = false});
   @override
   Widget build(BuildContext context) => glass
-      ? Material(
-          // 12-11 대표님: 땅콩(알약)식 — 양 끝 완전히 둥글게, 좌우 여백 넉넉히
-          color: const Color(0xF2FFFFFF),
-          shape: const StadiumBorder(side: BorderSide(color: kBlue)),
-          child: InkWell(
-            customBorder: const StadiumBorder(),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 7, 17, 7),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(icon, size: 16, color: kBlue),
-                const SizedBox(width: 6),
-                Text(text, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk)),
-              ]),
-            ),
-          ),
-        )
+      ? HeadBtn(text, icon: icon, onTap: onTap) // 12-11 대표님: 모든 화면 머리 단추는 공용 HeadBtn 하나
       : Material(
         color: Colors.white,
         borderRadius: BorderRadius.circular(11),
