@@ -168,3 +168,28 @@ SubRoute? findRoute(List<SubLine> lines, String from, String to) {
   if (line != null && cur.length >= 2) legs.add(RouteLeg(line, cur));
   return legs.isEmpty ? null : SubRoute(legs);
 }
+
+/// 한 노선 안에서 두 역 사이 정거장 수 (못 가면 null) — 막차 역산에서 「이 열차가 그 역을 지나가나」 셀 때 씀
+int? lineDist(SubLine l, String a, String b) {
+  if (a == b) return 0;
+  final adj = _adj(l);
+  if (!adj.containsKey(a) || !adj.containsKey(b)) return null;
+  final seen = <String>{a};
+  var cur = <String>[a];
+  var d = 0;
+  while (cur.isNotEmpty) {
+    d++;
+    final nxt = <String>[];
+    for (final n in cur) {
+      for (final m in adj[n] ?? const <String>{}) {
+        if (m == b) return d;
+        if (seen.add(m)) nxt.add(m);
+      }
+    }
+    cur = nxt;
+  }
+  return null;
+}
+
+/// 노선 안 역 이름들 (시간표의 종착역 이름을 맞춰 볼 때)
+Iterable<String> lineStationNames(SubLine l) => _adj(l).keys;

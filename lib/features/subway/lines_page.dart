@@ -6,6 +6,7 @@
 //  · 환승역은 흰 알약, 우리 단지는 파란 점 + 이름표
 //  · 아래: 호선 고르기 → 그 노선 띠(역 순서·환승·우리 역) → 역을 누르면 다음 열차·환승·지도 앱 실시간·길찾기
 // 자료: web/data/subway/lines_<권역>.json (collector/features/subway_lines.py 가 주 1회 모음)
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -20,6 +21,7 @@ import '../../core/icons.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import 'data.dart';
+import 'last_train.dart';
 import 'route.dart';
 
 class SubLine {
@@ -1535,6 +1537,8 @@ class _RoutePanel extends StatelessWidget {
                   TextSpan(text: '   약 ${r.minutes}분 · ${r.stops}정거장', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: kSub)),
                 ]),
               ),
+              // 막차 역산 (대표님 12-11): 늦어도 몇 시에 타야 도착역까지 가는지
+              _LastTrainBox(key: ValueKey(routeKey(r)), route: r),
               const SizedBox(height: 12),
               Container(height: 1, color: const Color(0xFFEEF1F5)),
               const SizedBox(height: 12),
@@ -1587,10 +1591,87 @@ class _RoutePanel extends StatelessWidget {
             Expanded(flex: 2, child: _Btn(label: '실시간·자세히 (카카오맵)', strong: true, onTap: () => _openRouteApp('kakao', r))),
           ]),
           const SizedBox(height: 8),
-          const Text('시간은 거리로 어림한 값이에요. 실시간 도착·정확한 시간은 지도 앱에서 확인하세요.', style: T.tiny),
+          const Text('소요 시간은 거리로 어림한 값이에요. 막차는 시간표 기준이라 당일 사정으로 달라질 수 있어요.', style: T.tiny),
           const SizedBox(height: 4),
         ],
       ]),
+    );
+  }
+}
+
+// 경로 결과 안 「오늘 막차」 줄 (대표님 12-11)
+// 출발역에서 늦어도 몇 시 열차를 타야 하는지 + 갈아타는 곳 막차. 1분마다 남은 시간을 다시 그림
+class _LastTrainBox extends StatefulWidget {
+  final SubRoute route;
+  const _LastTrainBox({super.key, required this.route});
+  @override
+  State<_LastTrainBox> createState() => _LastTrainBoxState();
+}
+
+class _LastTrainBoxState extends State<_LastTrainBox> {
+  LastTrain? _lt;
+  bool _done = false;
+  Timer? _tick;
+
+  @override
+  void initState() {
+    super.initState();
+    lastTrainFor(widget.route, DateTime.now()).then((v) {
+      if (mounted) {
+        setState(() {
+          _lt = v;
+          _done = true;
+        });
+      }
+    });
+    _tick = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_done) {
+      return const Padding(padding: EdgeInsets.only(top: 10), child: Text('오늘 막차를 계산하고 있어요…', style: T.tiny));
+    }
+    final lt = _lt;
+    if (lt == null) {
+      return const Padding(padding: EdgeInsets.only(top: 10), child: Text('이 경로 일부 역은 시간표를 아직 모으는 중이라 막차를 셀 수 없어요', style: T.tiny));
+    }
+    const warm = Color(0xFFE0603A);
+    final left = lt.dep - serviceNow(DateTime.now());
+    final gone = left < 0;
+    final soon = !gone && left <= 60;
+    final f = lt.first;
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        decoration: BoxDecoration(color: const Color(0xFFF7F8FA), borderRadius: BorderRadius.circular(6)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          Text.rich(TextSpan(children: [
+            const TextSpan(text: '오늘 막차  ', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: kSub)),
+            TextSpan(text: hm(lt.dep), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: gone ? kMute : kInk, letterSpacing: -0.5, decoration: gone ? TextDecoration.lineThrough : null)),
+            TextSpan(text: '  ${f.from} 출발 → ${hm(lt.arr)}쯤 도착', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: kSub)),
+          ])),
+          const SizedBox(height: 3),
+          Text(
+            gone ? '오늘 막차는 이미 지났어요' : (soon ? '막차까지 $left분 남았어요 · ${f.end}행' : '늦어도 ${hm(lt.dep)}에 ${f.from}에서 ${f.end}행을 타세요'),
+            style: TextStyle(fontSize: 12, fontWeight: soon ? FontWeight.w800 : FontWeight.w600, color: soon ? warm : kSub, height: 1.35),
+          ),
+          for (var i = 1; i < lt.legs.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text('${lt.legs[i].from} 갈아타기 막차 ${hm(lt.legs[i].dep)} · ${lt.legs[i].line.name} ${lt.legs[i].end}행', style: const TextStyle(fontSize: 11.5, color: kSub, height: 1.35)),
+            ),
+        ]),
+      ),
     );
   }
 }

@@ -387,3 +387,11 @@ Future<String> seoulStationName(String name) => _seoulName(name);
 
 /// 이 노선과 다른 노선 번호 (실시간 도착에서 걸러 낼 것)
 List<String> swOtherLines(String line) => [for (final e in _swLine.entries) if (!_sameLine(e.value, line)) e.key];
+
+// ---------------- 막차 역산용 (12-11) ----------------
+/// 이 자리(역 좌표)·역 이름·노선의 하루 전체 시간표 — 수도권은 sw, 부산·대구·대전·광주는 각 도시 자료
+Future<Map<String, List<(String, String)>>> dayTimetable(LatLng p, String name, String line) {
+  final city = _capital(p) ? 'sw' : _metroCity(p);
+  if (city.isEmpty) return Future.value(const {});
+  return _metroTT(city, name, line);
+}
