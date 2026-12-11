@@ -18,10 +18,21 @@ const _annivSoft = Color(0xFFFFF1D2);
 /// 홈 머리에 두는 작은 녹색 달력 단추
 class CalBtn extends StatelessWidget {
   final Complex c;
-  const CalBtn({super.key, required this.c});
+  final bool plain; // 12-12 대표님: 테두리·바탕 없이 달력 아이콘만 (깔끔하게)
+  final bool dark; // 밤하늘 위 → 흰 아이콘
+  const CalBtn({super.key, required this.c, this.plain = false, this.dark = false});
 
   @override
-  Widget build(BuildContext context) => Tooltip(
+  Widget build(BuildContext context) => plain
+      ? Tooltip(
+          message: '달력',
+          child: InkResponse(
+            radius: 22,
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CalendarPage(c: c))),
+            child: Padding(padding: const EdgeInsets.all(7), child: Icon(Icons.calendar_month_rounded, size: 25, color: dark ? Colors.white : kBlue)),
+          ),
+        )
+      : Tooltip(
         message: '달력',
         child: InkResponse(
           radius: 24,
