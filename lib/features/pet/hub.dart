@@ -109,9 +109,9 @@ class _PetHubState extends State<PetHub> {
               onGuide: () => _go(PetGuidePage(complex: c))),
           const SizedBox(height: 8),
           const _HomeToggle(),
-          const SizedBox(height: 14),
-          const MixTitle('반려동물', '생활', size: 15),
-          const SizedBox(height: 10),
+          const SectionBand(), // 12-12 대표님: 구간마다 회색 띠로 구분
+          const MixTitle('반려동물', ' 생활 바로가기', size: 17),
+          const SizedBox(height: 6),
           Container(
             decoration: cardBox(),
             padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
@@ -143,17 +143,17 @@ class _PetHubState extends State<PetHub> {
               ]);
             }),
           ),
-          const SizedBox(height: 22),
+          const SectionBand(),
           // 우리 구 멍냥 소통방 (대표님 11-26)
           PetTalkStrip(complex: c),
-          const SizedBox(height: 22),
+          const SectionBand(),
           // 주제별 추천 영상 (대표님 11-26) — 칩만 누르면 바로
           PetVideoStrip(complex: c),
-          const SizedBox(height: 18),
+          const SectionBand(),
           // 밤·휴일 응급 병원 — 맨 위 대신 아래 한 줄로 (대표님 11-26)
           _EmergencyRow(night: petNightNow(DateTime.now()), nearNight: nearNight, nearHosp: nearHosp, loaded: loaded, onTap: () => _go(PetEmergencyPage(complex: c))),
           for (final p in promos) ...[const SizedBox(height: 14), _Promo(p: p)],
-          const SizedBox(height: 18),
+          const SectionBand(gap: 16),
           Text('${c.name} 둘레 3km 기준 (드문 칸은 8km) · 소상공인 상가정보·인허가 자료', style: T.tiny),
         ]),
       ),

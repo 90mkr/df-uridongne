@@ -47,13 +47,14 @@ class CultureHub extends StatelessWidget {
       title: '우리동네 문화',
       icon: 'culture',
       white: false,
-      body: ListView(padding: const EdgeInsets.fromLTRB(kPad, 16, kPad, 30), children: [
+      // 12-12 대표님 「어디가 어딘지 구분이」: 구간마다 회색 띠 + 같은 모양 제목
+      body: ListView(padding: const EdgeInsets.fromLTRB(kPad, 18, kPad, 30), children: [
         const _CultureDay(),
-        const SizedBox(height: 12),
+        const SectionBand(),
         _EventsBlock(c: c, onOpen: (e) => _openEvents(context, e)),
-        const SizedBox(height: 22),
-        const MixTitle('문화', '생활', size: 15),
-        const SizedBox(height: 10),
+        const SectionBand(),
+        const MixTitle('문화', ' 생활 바로가기', size: 17),
+        const SizedBox(height: 6),
         Container(
           decoration: cardBox(),
           padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
@@ -81,7 +82,7 @@ class CultureHub extends StatelessWidget {
             ]);
           }),
         ),
-        const SizedBox(height: 18),
+        const SectionBand(gap: 16),
         Text('${c.name} 둘레 기준 · 행사는 바뀔 수 있어요. 가기 전에 주최 측에 확인하세요.', style: T.tiny),
       ]),
     );
@@ -99,9 +100,9 @@ class _CultureDay extends StatelessWidget {
     final movie = movieWednesday(wed);
     return Container(
       decoration: cardBox(),
-      padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
+      padding: EdgeInsets.zero,
       child: Row(children: [
-        const LineIcon('culture', size: 34),
+        const LineIcon('culture', size: 44),
         const SizedBox(width: 10),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -111,7 +112,7 @@ class _CultureDay extends StatelessWidget {
                   today ? '오늘은 문화가 있는 날' : '다음 문화가 있는 날 · ${wed.month}월 ${wed.day}일(${_wk[wed.weekday]})',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, letterSpacing: -0.3),
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, letterSpacing: -0.5),
                 ),
               ),
               if (today) ...[const SizedBox(width: 6), const Pill('오늘', color: kBlue, bg: kSoft)],
@@ -178,13 +179,13 @@ class _EventsBlockState extends State<_EventsBlock> {
         InkWell(
           onTap: () => widget.onOpen(null),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 13, 8, 10),
+            padding: const EdgeInsets.fromLTRB(0, 0, 0, 12),
             child: Row(children: [
-              const LineIcon('event', size: 30),
+              const LineIcon('event', size: 44),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const MixTitle('우리 동네', ' 행사·축제', size: 15),
+                  const MixTitle('우리 동네', ' 행사·축제', size: 17),
                   const SizedBox(height: 2),
                   Text(
                     v == null

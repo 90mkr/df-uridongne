@@ -537,3 +537,22 @@ class _ScrollArtStackState extends State<ScrollArtStack> {
         ),
       ]));
 }
+
+
+// 12-12 대표님 「어디가 어딘지 구분이」: 상자를 뺀 화면의 구간 나눔 — 화면 끝까지 닿는 옅은 회색 띠 8px
+// (kPad 좌우 여백이 있는 목록 안에서 써도 양옆 끝까지 닿음)
+class SectionBand extends StatelessWidget {
+  final double gap;
+  const SectionBand({super.key, this.gap = 22});
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.symmetric(vertical: gap),
+        child: LayoutBuilder(
+          builder: (_, box) => OverflowBox(
+            maxWidth: box.maxWidth + 2 * kPad,
+            minWidth: box.maxWidth + 2 * kPad,
+            child: Container(height: 8, color: const Color(0xFFF3F5F7)),
+          ),
+        ),
+      );
+}
