@@ -46,7 +46,7 @@ class Station {
 
   /// 방향(U 상행 · D 하행)별 지금 이후 열차 n대
   List<Departure> next(String ud, DateTime now, {int n = 3}) {
-    final list = tt['${dayCode(now)}$ud'] ?? tt['01$ud'] ?? const [];
+    final list = _of(dayCode(now), ud);
     // 12-06 대표님: 2분 40초 남았으면 3분이 아니라 2분 (올림 말고 내림 — 그래야 안 놓침). 초까지 따져 셈
     final cur = now.hour * 3600 + now.minute * 60 + now.second;
     final out = <Departure>[];
@@ -70,7 +70,7 @@ class Station {
 
   /// 방향 이름: 그 방향 막차 종착역 기준 「계양 방면」
   String towards(String ud, DateTime now) {
-    final list = tt['${dayCode(now)}$ud'] ?? tt['01$ud'] ?? const [];
+    final list = _of(dayCode(now), ud);
     if (list.isEmpty) return ud == 'U' ? '상행' : '하행';
     final counts = <String, int>{};
     for (final (_, e) in list) {
@@ -82,7 +82,10 @@ class Station {
   }
 
   /// 그날(01 평일·02 토·03 일) 한 방향 전체 시간표 — 「전체 시간표」 창 (대표님 12-07)
-  List<(String, String)> day(String code, String ud) => tt['$code$ud'] ?? (code == '01' ? const [] : tt['01$ud'] ?? const []);
+  List<(String, String)> day(String code, String ud) => _of(code, ud);
+
+  // 그날 시간표 — 토요일 표가 없는 노선(서울교통공사 등)은 휴일 표, 그것도 없으면 평일 표 (12-11)
+  List<(String, String)> _of(String code, String ud) => tt['$code$ud'] ?? (code == '02' ? tt['03$ud'] : null) ?? tt['01$ud'] ?? const [];
 
   /// 이 역에 요일별 시간표가 따로 있나 (없으면 요일 고르기 칸을 숨김)
   bool hasDay(String code) => tt.keys.any((k) => k.startsWith(code));
