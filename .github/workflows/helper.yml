@@ -1,0 +1,30 @@
+name: 도우미 글
+# 12-11 대표님: 「니즈콕」(운영자) 이름으로 전국 자유게시판에 하루 1~2개 (collector/helper_post.py).
+#  · 매일 아침 8시쯤 「오늘의 질문」
+#  · 토요일 밤 10시·11시, 일요일 아침 9시 반에 로또 당첨번호 (나온 뒤 한 번만 — 같은 회차는 두 번 안 올라감)
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'question 또는 lotto'
+        default: 'question'
+  schedule:
+    - cron: '5 23 * * *'      # 매일 08:05 (한국)
+    - cron: '10 13,14 * * 6'  # 토 22:10, 23:10
+    - cron: '30 0 * * 0'      # 일 09:30
+concurrency:
+  group: helper-post
+  cancel-in-progress: false
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+      MODE: ${{ inputs.mode || (github.event.schedule == '5 23 * * *' && 'question' || 'lotto') }}
+    steps:
+      - uses: actions/checkout@v4
+        if: env.FIREBASE_SA != ''
+      - name: 올리기
+        if: env.FIREBASE_SA != ''
+        run: pip install -q google-auth requests && python3 collector/helper_post.py
