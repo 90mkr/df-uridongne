@@ -43,7 +43,7 @@ class MeTab extends StatelessWidget {
                     const PillHead('내 정보', inset: kPad),
                     const SizedBox(height: 14),
                     Container(
-                      decoration: cardBox(),
+                      decoration: homeCardBox(), // 12-12 대표님: 내 정보 상자는 원래대로
                       padding: const EdgeInsets.all(16),
                       child: Row(children: [
                         // 12-05 대표님: 고른 프로필 그림이 여기에도 (누르면 바꾸기)
@@ -171,7 +171,7 @@ class MeTab extends StatelessWidget {
   }
 
   Widget _group(List<Widget> rows) => Container(
-        decoration: cardBox(),
+        decoration: homeCardBox(), // 12-12 대표님: 설정·도움 묶음 상자 원래대로 (구분되게)
         child: Column(children: [
           for (var i = 0; i < rows.length; i++) ...[if (i > 0) const Divider(height: 1, color: Color(0xFFEFF1F4)), rows[i]],
         ]),

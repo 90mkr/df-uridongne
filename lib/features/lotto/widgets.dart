@@ -208,8 +208,8 @@ class PrizeTable extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(rank, style: head),
             const SizedBox(height: 3),
-            Text(p, maxLines: 1, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: kInk, height: 1.25, letterSpacing: -0.3)),
-            Text(w, maxLines: 1, style: const TextStyle(fontSize: 11, color: kSub, height: 1.3)),
+            FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(p, maxLines: 1, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: kInk, height: 1.25, letterSpacing: -0.3))),
+            FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(w, maxLines: 1, style: const TextStyle(fontSize: 11, color: kSub, height: 1.3))),
           ]),
         );
     Widget line() => Container(width: 1, height: 38, color: div);
@@ -234,7 +234,8 @@ class PrizeTable extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(6),
       child: Container(
-        color: const Color(0xFFF4F9F6),
+        // 12-12 대표님: 아래 회색 상자는 뺌 (위 당첨번호 상자만 유지) — 위아래 선으로만 구분
+        decoration: const BoxDecoration(border: Border(top: BorderSide(color: kLine), bottom: BorderSide(color: kLine))),
         child: LayoutBuilder(builder: (ctx, box) {
           if (box.maxWidth >= 4 * 88 + 128 + 4) {
             return IntrinsicHeight(
