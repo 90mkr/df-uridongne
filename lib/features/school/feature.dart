@@ -4,6 +4,7 @@
 // 상세: 우리 아이 학교마다 탭 넷 — 급식 · 시간표(학년·반 고르기) · 학사일정(달력) · 학교 정보 / 주변 초·중·고 고르기
 import 'package:flutter/material.dart';
 
+import '../../core/box_tabs.dart';
 import '../../core/data.dart';
 import '../../core/feature.dart';
 import '../../core/home_layout.dart';
@@ -36,7 +37,7 @@ class SchoolFeature extends Feature {
   @override
   int get order => 62;
   @override
-  String get version => '0.4.1';
+  String get version => '0.4.2';
   @override
   bool get ready => true;
   @override
@@ -163,6 +164,7 @@ class _PageState extends State<_Page> {
 
   var q = '';
   var searching = false;
+  var kindTab = '초'; // 12-12 대표님: 학교가 너무 길어 초·중·고 탭으로 나눔
 
   @override
   Widget build(BuildContext context) {
@@ -284,34 +286,43 @@ class _PageState extends State<_Page> {
                       const Padding(padding: EdgeInsets.symmetric(vertical: 20), child: Text('단지 3km 안 학교 자료를 모으고 있어요', style: T.small, textAlign: TextAlign.center)),
                     if (all.isNotEmpty && others.isEmpty)
                       const Padding(padding: EdgeInsets.symmetric(vertical: 20), child: Text('찾는 학교가 없어요', style: T.small, textAlign: TextAlign.center)),
-                    for (final kind in ['초', '중', '고'])
-                      if (others.any((s) => s.kind == kind)) ...[
-                        _KindBox(
-                          title: const {'초': '초등학교', '중': '중학교', '고': '고등학교'}[kind]!,
-                          children: [
-                            for (final (i, s) in others.where((s) => s.kind == kind).indexed) ...[
-                              if (i > 0) const Divider(height: 1, color: kLine, indent: 0, endIndent: 0),
-                              InkWell(
-                                onTap: () => _toggle(s),
-                                child: SizedBox(
-                                  height: 54,
-                                  child: Row(children: [
-                                    const SizedBox(width: 14),
-                                    const LineIcon('school', size: 26),
-                                    const SizedBox(width: 12),
-                                    Expanded(child: Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, letterSpacing: -0.3))),
-                                    Text(distText(meters(widget.c.pos, s.pos)), style: const TextStyle(fontSize: 12, color: kSub)),
-                                    const SizedBox(width: 12),
-                                    const Icon(Icons.add_circle_outline_rounded, color: kBlue, size: 24),
-                                    const SizedBox(width: 14),
-                                  ]),
-                                ),
+                    // 12-12 대표님: 초·중·고를 한 줄로 길게 늘어놓지 말고 탭으로 나눔 (동네이야기 상자 탭)
+                    if (others.isNotEmpty)
+                      Builder(builder: (_) {
+                        final kinds = [for (final k in ['초', '중', '고']) if (others.any((s) => s.kind == k)) k];
+                        final cur = kinds.contains(kindTab) ? kindTab : kinds.first;
+                        const names = {'초': '초등학교', '중': '중학교', '고': '고등학교'};
+                        final list = others.where((s) => s.kind == cur).toList();
+                        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                          BoxTabs(
+                            labels: [for (final k in kinds) '${names[k]} ${others.where((s) => s.kind == k).length}'],
+                            on: kinds.indexOf(cur),
+                            height: 40,
+                            fontSize: 13.5,
+                            onTap: (i) => setState(() => kindTab = kinds[i]),
+                          ),
+                          for (final (i, s) in list.indexed) ...[
+                            if (i > 0) const Divider(height: 1, color: kLine),
+                            InkWell(
+                              onTap: () => _toggle(s),
+                              child: SizedBox(
+                                height: 54,
+                                child: Row(children: [
+                                  const SizedBox(width: 4),
+                                  const LineIcon('school', size: 26),
+                                  const SizedBox(width: 12),
+                                  Expanded(child: Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, letterSpacing: -0.3))),
+                                  Text(distText(meters(widget.c.pos, s.pos)), style: const TextStyle(fontSize: 12, color: kSub)),
+                                  const SizedBox(width: 12),
+                                  const Icon(Icons.add_circle_outline_rounded, color: kBlue, size: 24),
+                                  const SizedBox(width: 4),
+                                ]),
                               ),
-                            ],
+                            ),
                           ],
-                        ),
-                        const SizedBox(height: 12),
-                      ],
+                          const Divider(height: 1, color: kLine),
+                        ]);
+                      }),
                   ],
                 ]),
               ),
@@ -325,25 +336,6 @@ class _PageState extends State<_Page> {
 }
 
 // 초·중·고 묶음: 옅은 파랑 머리 띠 + 흰 목록
-class _KindBox extends StatelessWidget {
-  final String title;
-  final List<Widget> children;
-  const _KindBox({required this.title, required this.children});
-  @override
-  Widget build(BuildContext context) => Container(
-        decoration: cardBox(), // 12-10 대표님: 바깥 상자는 다른 화면과 같은 둥글기·그림자
-        clipBehavior: Clip.antiAlias,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Container(
-            color: const Color(0xFFEFF8F3),
-            padding: const EdgeInsets.fromLTRB(16, 9, 16, 9),
-            child: Text(title, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF4A5468))),
-          ),
-          ...children,
-        ]),
-      );
-}
-
 // 우리 아이 학교: 이름 · 급식 알림 · 별(빼기) / 다가오는 쉬는 날·행사 알약 / 날짜별 급식 줄 (대표님 시안 11-25)
 class _Mine extends StatefulWidget {
   final School s;
