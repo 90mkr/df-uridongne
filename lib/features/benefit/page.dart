@@ -72,8 +72,9 @@ class _BenefitPageState extends State<BenefitPage> {
     final gu = guName(widget.c);
     return Scaffold(
       backgroundColor: kBg,
+      // 12-11 화면 규칙: 흰 머리 줄 고정
       body: Column(children: [
-        _head(gu),
+        const WhiteHead('우리 동네 지원금·혜택'),
         Expanded(
           child: Center(
             child: ConstrainedBox(
@@ -92,13 +93,13 @@ class _BenefitPageState extends State<BenefitPage> {
 
   // 12-09 대표님: 버스·화장실처럼 위에 동화풍 그림 (복지관·주민센터) + 제목 + 우리 구 혜택 수
   Widget _head(String gu) {
-    final top = MediaQuery.paddingOf(context).top;
-    final full = MediaQuery.sizeOf(context).width;
-    final side = (full - full.clamp(0, 720).toDouble()) / 2;
+    const top = 0.0; // 12-11 화면 규칙: 알약 줄은 흰 머리 줄로 — 그림 칸은 목록 첫 칸
+    final full = MediaQuery.sizeOf(context).width.clamp(0.0, 720.0);
+    const side = 0.0;
     final sido = sidoName(widget.c);
     final ready = set != null && !set!.empty;
     return SizedBox(
-      height: top + 150,
+      height: top + 104,
       child: Stack(children: [
         Positioned(
           right: 0,
@@ -117,18 +118,10 @@ class _BenefitPageState extends State<BenefitPage> {
             ),
           ),
         ),
-        Positioned(
-          left: side,
-          right: side,
-          top: top + 6,
-          child: Row(children: [
-            PillHead('우리 동네 지원금·혜택', inset: side),
-          ]),
-        ),
         if (ready)
           Positioned(
             left: side + kPad,
-            top: top + 72,
+            top: top + 22,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('$sido $gu에서 받을 수 있는', style: T.small),
               const SizedBox(height: 2),
@@ -160,7 +153,7 @@ class _BenefitPageState extends State<BenefitPage> {
       ('nat', '전국'),
       ('youth', '청년정책'),
     ];
-    return ListView(padding: const EdgeInsets.fromLTRB(kPad, 8, kPad, 34), children: [
+    final kids = <Widget>[
       _meBar(),
       const SizedBox(height: 14),
       // ── 칸
@@ -206,6 +199,11 @@ class _BenefitPageState extends State<BenefitPage> {
           style: T.tiny),
       const SizedBox(height: 4),
       const Text('자료: 행정안전부 대한민국 공공서비스(혜택) 정보 · 온통청년(한국고용정보원)', style: T.tiny),
+    ];
+    // 12-11 화면 규칙: 그림은 목록 첫 칸 — 내용과 같이 위로 올라감
+    return ListView(padding: const EdgeInsets.only(bottom: 34), children: [
+      _head(gu),
+      for (final k in kids) Padding(padding: const EdgeInsets.symmetric(horizontal: kPad), child: k),
     ]);
   }
 

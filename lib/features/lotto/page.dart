@@ -78,7 +78,10 @@ class _LottoPageState extends State<LottoPage> {
     Widget inner(Widget w) => Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: w));
     return Scaffold(
       backgroundColor: kLottoBg,
-      body: RefreshIndicator(
+      // 12-11 화면 규칙: 흰 머리 줄 고정 + 그림은 아래 첫 칸 (내용과 같이 올라감)
+      body: Column(children: [
+        const WhiteHead('복권'),
+        Expanded(child: MediaQuery.removePadding(context: context, removeTop: true, child: RefreshIndicator(
         onRefresh: () async {
           final d = await loadDraws(fresh: true);
           if (mounted && d != null) setState(() => draws = d);
@@ -107,7 +110,8 @@ class _LottoPageState extends State<LottoPage> {
                   ]),
           )),
         ]),
-      ),
+      ))),
+      ]),
     );
   }
 
@@ -138,14 +142,7 @@ class _LottoPageState extends State<LottoPage> {
         ),
       ),
       Column(children: [
-        SizedBox(height: top + 6),
-        inner(Padding(
-          padding: const EdgeInsets.fromLTRB(2, 0, kPad, 0),
-          child: Row(children: [
-            const PillHead('복권', inset: 2),
-          ]),
-        )),
-        SizedBox(height: full < 600 ? 120 : 170), // 그림(복권방)이 보이도록 카드를 아래로
+        SizedBox(height: full < 600 ? 140 : 190), // 그림(복권방)이 보이도록 카드를 아래로
         inner(Padding(padding: const EdgeInsets.symmetric(horizontal: kPad), child: _result())),
       ]),
     ]);
