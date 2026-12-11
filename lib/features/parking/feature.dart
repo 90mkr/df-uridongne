@@ -24,7 +24,7 @@ class ParkingFeature extends Feature {
   @override
   int get order => 30;
   @override
-  String get version => '0.3.1';
+  String get version => '0.3.2';
   @override
   bool get ready => true;
   @override

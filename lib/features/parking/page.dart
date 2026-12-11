@@ -37,6 +37,7 @@ class _ParkingPageState extends State<ParkingPage> {
   String filter = '전체'; // 전체 · 지금 무료 · 공영 · 24시간
   bool cheap = false; // 싼 순
   bool mapBig = false;
+  double? mapPx; // 손잡이로 끌어 바꾼 지도 높이 (12-11 대표님: 지도 크기 조절)
 
   LatLng get from => widget.at ?? widget.complex.pos;
 
@@ -106,17 +107,21 @@ class _ParkingPageState extends State<ParkingPage> {
     final top = MediaQuery.of(context).padding.top;
     final now = DateTime.now();
     Widget inner(Widget w) => Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: w));
-    final mapH = (mapBig ? full.height * 0.55 : full.height * 0.25).clamp(180.0, 620.0);
+    final mapBase = (full.height * 0.25).clamp(180.0, 620.0);
+    final mapMax = (full.height * 0.72).clamp(240.0, 900.0);
+    final mapH = (mapPx ?? (mapBig ? (full.height * 0.55).clamp(180.0, 620.0) : mapBase)).clamp(160.0, mapMax);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark, // 12-02: 흰 머리 위 — 진한 아이콘
       child: Scaffold(
         backgroundColor: _page,
         body: Stack(children: [
           // 맨 위 파란 물결 (아래 끝은 바탕색으로 녹아 경계선이 없다)
+          // 12-11 대표님(밤): 그림은 제자리에 고정 — 대신 아래 내용은 바탕색 띠 위에 얹어 그림과 겹쳐 비치지 않게
           Positioned(left: 0, right: 0, top: 0, height: top + (MediaQuery.of(context).size.width.clamp(0.0, 720.0) * 752 / 1344), child: const _WaveHead()),
           ListView(padding: EdgeInsets.only(top: top, bottom: 30 + MediaQuery.of(context).padding.bottom), children: [
             inner(_title()),
             SizedBox(height: (MediaQuery.of(context).size.width.clamp(0.0, 720.0) * 752 / 1344 * 0.5).clamp(60.0, 220.0)), // 12-02: 입체 주차장 그림이 보이도록
+            ColoredBox(color: _page, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             inner(Padding(padding: const EdgeInsets.fromLTRB(kPad, 6, kPad, 0), child: CarBar(lots: all ?? const []))),
             inner(SizedBox(
               height: 58,
@@ -126,20 +131,14 @@ class _ParkingPageState extends State<ParkingPage> {
             )),
             inner(Padding(
               padding: const EdgeInsets.fromLTRB(kPad, 10, kPad, 0),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 220),
+              child: SizedBox(
                 height: mapH,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(9),
-                  border: Border.all(color: const Color(0xFFE0F0E7)),
-                  boxShadow: const [BoxShadow(color: Color(0x0F18472C), blurRadius: 16)],
-                ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(8),
                   child: all == null
                       ? Container(color: kBg)
                       : DongneMap(
-                          key: ValueKey('$km$filter${from.latitude}$mapBig'),
+                          key: ValueKey('$km$filter${from.latitude}'),
                           center: from,
                           zoom: km == 1 ? 15 : (km == 2 ? 14 : (km == 3 ? 13.3 : 12.5)),
                           pinFill: _fill,
@@ -151,23 +150,28 @@ class _ParkingPageState extends State<ParkingPage> {
                 ),
               ),
             )),
-            inner(Padding(
-              padding: const EdgeInsets.fromLTRB(kPad - 4, 16, kPad - 4, 0),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFE6F1EB)),
-                  boxShadow: const [BoxShadow(color: Color(0x0D18472C), blurRadius: 18)],
-                ),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  _head(list.length),
-                  Container(height: 1, color: const Color(0xFFEFF5F2)),
-                  ..._rows(list, now),
-                ]),
+            // 지도 높이 손잡이 — 끌어서 조절, 누르면 크게 ↔ 기본 (다른 지도 화면과 같은 방식)
+            inner(GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onVerticalDragUpdate: (d) => setState(() => mapPx = (mapH + d.delta.dy).clamp(160.0, mapMax)),
+              onTap: () => setState(() => mapPx = (mapH - mapMax).abs() < 2 ? mapBase : mapMax),
+              child: SizedBox(
+                height: 26,
+                width: double.infinity,
+                child: Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: const Color(0xFFC5CDD9), borderRadius: BorderRadius.circular(2)))),
               ),
             )),
+            inner(Padding(
+              padding: const EdgeInsets.fromLTRB(kPad - 4, 4, kPad - 4, 0),
+              // 12-11 대표님(밤): 목록 박스(흰 바탕·테두리·그림자) 없앰 — 줄로만 나눔
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                _head(list.length),
+                Container(height: 1, color: const Color(0xFFEFF5F2)),
+                ..._rows(list, now),
+              ]),
+            )),
             inner(_foot()),
+            ])),
           ]),
         ]),
       ),
@@ -182,7 +186,10 @@ class _ParkingPageState extends State<ParkingPage> {
           const Spacer(),
           IconButton(
             tooltip: mapBig ? '지도 작게' : '지도 크게',
-            onPressed: () => setState(() => mapBig = !mapBig),
+            onPressed: () => setState(() {
+              mapBig = !mapBig;
+              mapPx = null;
+            }),
             icon: Icon(mapBig ? Icons.view_agenda_outlined : Icons.map_outlined, size: 25, color: _navy),
           ),
         ]),
