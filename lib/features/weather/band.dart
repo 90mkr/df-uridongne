@@ -396,9 +396,9 @@ class _Tree {
 
 class _Cloud {
   double x;
-  final double y, s, v;
-  final int k;
-  _Cloud(this.x, this.y, this.s, this.v, this.k);
+  final double y, s, v, d; // d = 깊이 (0 멀리 · 1 가까이)
+  final int k, rank; // rank = 구름이 적은 날 먼저 나오는 순서
+  _Cloud(this.x, this.y, this.s, this.v, this.k, this.d, this.rank);
 }
 
 class _Drop {
@@ -430,11 +430,15 @@ class _Scene {
   factory _Scene.make(double w, double h) {
     final r = math.Random(7);
     final clouds = <_Cloud>[];
-    for (var i = 0; i < 10; i++) {
-      final cs = 0.32 + r.nextDouble() * 0.3;
-      // 12-06 대표님: 구름 윗부분이 띠 위 경계에서 잘리지 않게 — 구름 꼭대기가 띠 안 8px 아래부터
-      clouds.add(_Cloud(r.nextDouble() * (w + 160) - 80, 8 + 36 * cs + r.nextDouble() * 44, cs, 4 + r.nextDouble() * 8, i % 4));
+    // 12-11 대표님: 스티커처럼 똑같이 떠 있지 말고 실제 하늘처럼 — 멀리(작고 옅고 느리게)·가까이(크고 진하게) 겹쳐 흘러감
+    for (var i = 0; i < 12; i++) {
+      final d = (i * 0.618 + r.nextDouble() * 0.2) % 1.0;
+      final cs = 0.26 + d * 0.36 + r.nextDouble() * 0.12;
+      // 구름 윗부분이 띠 위 경계에서 잘리지 않게 (12-06) — 먼 구름은 조금 위, 가까운 구름은 조금 아래
+      final y = 8 + 36 * cs + (1 - d) * 6 + r.nextDouble() * 42;
+      clouds.add(_Cloud(r.nextDouble() * (w + 200) - 100, y, cs, 2.5 + d * 8 + r.nextDouble() * 2, i % _CloudArt.kinds, d, i));
     }
+    clouds.sort((a, b) => a.d.compareTo(b.d)); // 먼 것부터 그려 가까운 것이 위로 겹침
     final stars = [for (var i = 0; i < (w / 6.5).round(); i++) _Star(r.nextDouble() * w, r.nextDouble() * h * 0.55, 0.6 + r.nextDouble() * 1.1, r.nextDouble() * 6)];
     final drops = [for (var i = 0; i < 140; i++) _Drop(r.nextDouble() * w * 1.2, r.nextDouble() * h, 0.8 + r.nextDouble() * 0.5, 300 + r.nextDouble() * 140)];
     final flakes = [for (var i = 0; i < 70; i++) _Flake(r.nextDouble() * w, r.nextDouble() * h, 1.6 + r.nextDouble() * 2, 20 + r.nextDouble() * 24, r.nextDouble() * 6)];
@@ -486,33 +490,63 @@ class _CloudArt {
     });
   }
 
+  static const kinds = 6; // 0~3 뭉게구름 · 4~5 길게 퍼진 엷은 구름
+
+  // 12-11 대표님: 가장자리가 딱 잘린 스티커 구름 → 솜처럼 번지는 가장자리, 아래 그림자 없이 공기 속에 녹아드는 구름
   static Future<List<ui.Image>> _make(_C top, _C bot) async {
     const sc = 2.0;
     final out = <ui.Image>[];
-    for (var n = 0; n < 4; n++) {
-      final q = math.Random(n * 97 + 5);
+    for (var n = 0; n < kinds; n++) {
+      final q = math.Random(n * 131 + 11);
+      final flat = n >= 4;
       final rec = ui.PictureRecorder();
       final c = Canvas(rec);
       c.scale(sc);
       final p = Path();
-      final bumps = 4 + q.nextInt(2);
-      for (var i = 0; i < bumps; i++) {
-        final x = 70 + i * (130 / (bumps - 1)) + q.nextDouble() * 8;
-        final rad = 24 + math.sin(i / (bumps - 1) * math.pi) * 22 + q.nextDouble() * 6;
-        p.addOval(Rect.fromCircle(center: Offset(x, 96 - rad * 0.75), radius: rad));
+      final peak = 0.3 + q.nextDouble() * 0.4; // 가장 높이 솟은 자리 (좌우 비대칭)
+      if (flat) {
+        // 길게 퍼진 엷은 구름: 작은 덩어리를 가로로 길게
+        final nb = 8 + q.nextInt(3);
+        for (var i = 0; i < nb; i++) {
+          final t = i / (nb - 1);
+          final hump = math.exp(-math.pow((t - peak) / 0.35, 2));
+          final rad = 7 + hump * 8 + q.nextDouble() * 4;
+          p.addOval(Rect.fromCircle(center: Offset(40 + t * 190 + (q.nextDouble() - 0.5) * 12, 90 - rad * 0.4 + (q.nextDouble() - 0.5) * 8), radius: rad));
+        }
+      } else {
+        // 뭉게구름: 아래 작은 덩어리 줄 + 위로 솟은 큰 덩어리 2~4개
+        final nb = 6 + q.nextInt(3);
+        for (var i = 0; i < nb; i++) {
+          final t = i / (nb - 1);
+          final rad = 10 + q.nextDouble() * 9;
+          p.addOval(Rect.fromCircle(center: Offset(50 + t * 170 + (q.nextDouble() - 0.5) * 10, 96 - rad * 0.5 + (q.nextDouble() - 0.5) * 5), radius: rad));
+        }
+        final nt = 2 + q.nextInt(3);
+        for (var i = 0; i < nt; i++) {
+          final t = peak + (i - (nt - 1) / 2) * (0.16 + q.nextDouble() * 0.06);
+          final rad = 17 + q.nextDouble() * 15;
+          p.addOval(Rect.fromCircle(center: Offset(50 + t * 170, 80 - rad * 0.55 + (q.nextDouble() - 0.5) * 10), radius: rad));
+        }
       }
-      p.addRRect(RRect.fromLTRBR(50, 70, 220, 112, const Radius.circular(21)));
-      // 아주 옅은 그림자 (아래로 살짝)
-      c.drawPath(p.shift(const Offset(0, 6)), Paint()
-        ..color = const Color(0x2E283C5A)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7));
+      p.addOval(Rect.fromCenter(center: Offset(135, flat ? 90 : 97), width: flat ? 192 : 176, height: flat ? 16 : 24));
+
+      final grad = ui.Gradient.linear(Offset(0, flat ? 60 : 30), const Offset(0, 112), [_col(top), _col(top), _col(bot)], [0, 0.45, 1]);
+      // 1) 넓게 번지는 엷은 테두리 (공기에 녹아드는 가장자리)
+      c.drawPath(p, Paint()
+        ..shader = grad
+        ..color = const Color(0x66000000) // 40%
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, flat ? 4.5 : 4));
+      // 2) 몸통 (가장자리를 부드럽게 흐림)
       c.saveLayer(const Rect.fromLTWH(0, 0, 270, 150), Paint());
-      c.drawPath(p, Paint()..shader = ui.Gradient.linear(const Offset(0, 20), const Offset(0, 114), [_col(top), _col(bot)]));
+      c.drawPath(p, Paint()
+        ..shader = grad
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, flat ? 2.5 : 1.9));
+      // 3) 햇빛 받는 윗부분 은은한 밝음
       c.drawRect(
           const Rect.fromLTWH(0, 0, 270, 150),
           Paint()
             ..blendMode = BlendMode.srcATop
-            ..shader = ui.Gradient.radial(const Offset(105, 40), 80, [const Color(0x8CFFFFFF), const Color(0x00FFFFFF)]));
+            ..shader = ui.Gradient.radial(Offset(50 + peak * 170, 46), 90, [const Color(0x66FFFFFF), const Color(0x00FFFFFF)]));
       c.restore();
       final pic = rec.endRecording();
       out.add(await pic.toImage((270 * sc).round(), (150 * sc).round()));
@@ -626,16 +660,19 @@ class _BandPainter extends CustomPainter {
     cb = _mix(cb, _mix([44, 56, 60], [150, 160, 174], dl), g * 0.75);
     _cloudArt.ensure(ct, cb, () {});
     final imgs = _cloudArt.imgs;
-    for (var i = 0; i < sc.clouds.length; i++) {
-      final c = sc.clouds[i];
+    for (final c in sc.clouds) {
       c.x += c.v * dt * (1 + g);
-      if (c.x > W + 20) c.x = -270 * c.s;
-      final a = _cl(m.cl - i);
-      if (a < 0.01 || imgs.length < 4) continue;
+      if (c.x > W + 30) c.x = -280 * c.s;
+      final a = _cl(m.cl - c.rank);
+      if (a < 0.01 || imgs.length < _CloudArt.kinds) continue;
       final img = imgs[c.k];
-      canvas.drawImageRect(img, Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()), Rect.fromLTWH(c.x, c.y - 40 * c.s, 270 * c.s, 150 * c.s),
+      // 반투명: 먼 구름은 옅게, 가까운 구름은 조금 진하게 — 흐린 날은 전체가 조금 더 짙어짐
+      final op = a * (0.55 + c.d * 0.3 + g * 0.12).clamp(0.0, 0.92);
+      final wide = c.k >= 4 ? 1.35 : 1.0; // 길게 퍼진 엷은 구름
+      canvas.drawImageRect(img, Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
+          Rect.fromLTWH(c.x, c.y - 40 * c.s, 270 * c.s * wide, 150 * c.s),
           Paint()
-            ..color = Color.fromRGBO(0, 0, 0, a)
+            ..color = Color.fromRGBO(0, 0, 0, op)
             ..filterQuality = FilterQuality.medium);
     }
     // 4. 언덕과 나무 (밤엔 푸르스름하게, 흐리면 색이 빠짐)
