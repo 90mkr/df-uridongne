@@ -4,7 +4,6 @@
 // ─ 카드: 흰 바탕 + 둥근 모서리 14 + 1px 옅은 회색 선 + 아주 옅은 그림자(아래로 처지지 않게 고르게).
 // ─ 화면 바탕은 아주 옅은 회색(kBg), 카드는 흰색. 테두리는 1px 넘게 쓰지 않는다.
 // ─ 아이콘: 가는 선 + 옅은 면 (icons.dart의 LineIcon). 동그라미 안에 넣지 않는다.
-import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
 const kBlue = Color(0xFF17924F); // 강조 — 12-01 대표님: 파랑 → 네이버 같은 녹색 (이름은 그대로 kBlue)
@@ -73,14 +72,66 @@ ThemeData dongneTheme() {
       titleTextStyle: TextStyle(fontFamily: 'Pretendard', fontSize: 17, fontWeight: FontWeight.w700, color: kInk, letterSpacing: -0.3),
     ),
     snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating, backgroundColor: kInk),
-    // 화면 왼쪽 끝에서 오른쪽으로 밀면 이전 화면 (아이폰식 넘김, 12-10 대표님) — 모든 하위 화면에 한꺼번에
+    // 12-11 대표님: 화면 바뀔 때 오른쪽에서 미끄러져 들어오지 말고 그 자리에서 빠르게 페이드인.
+    // 왼쪽 끝에서 오른쪽으로 밀면 이전 화면(12-10)은 그대로 둠
     pageTransitionsTheme: const PageTransitionsTheme(builders: {
-      TargetPlatform.android: CupertinoPageTransitionsBuilder(),
-      TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-      TargetPlatform.fuchsia: CupertinoPageTransitionsBuilder(),
-      TargetPlatform.linux: CupertinoPageTransitionsBuilder(),
-      TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
-      TargetPlatform.windows: CupertinoPageTransitionsBuilder(),
+      TargetPlatform.android: FadeInPlaceTransitions(),
+      TargetPlatform.iOS: FadeInPlaceTransitions(),
+      TargetPlatform.fuchsia: FadeInPlaceTransitions(),
+      TargetPlatform.linux: FadeInPlaceTransitions(),
+      TargetPlatform.macOS: FadeInPlaceTransitions(),
+      TargetPlatform.windows: FadeInPlaceTransitions(),
     }),
   );
+}
+
+
+/// 그 자리에서 빠른 페이드인 (전환 시간의 앞 절반만 써서 약 0.15초) + 왼쪽 끝 밀어 이전 화면
+class FadeInPlaceTransitions extends PageTransitionsBuilder {
+  const FadeInPlaceTransitions();
+
+  @override
+  Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) {
+    final fade = CurvedAnimation(parent: animation, curve: const Interval(0, 0.5, curve: Curves.easeOut), reverseCurve: const Interval(0.5, 1, curve: Curves.easeIn));
+    return FadeTransition(
+      opacity: fade,
+      child: route.isFirst ? child : _EdgeSwipeBack(route: route, child: child),
+    );
+  }
+}
+
+class _EdgeSwipeBack extends StatefulWidget {
+  final PageRoute route;
+  final Widget child;
+  const _EdgeSwipeBack({required this.route, required this.child});
+  @override
+  State<_EdgeSwipeBack> createState() => _EdgeSwipeBackState();
+}
+
+class _EdgeSwipeBackState extends State<_EdgeSwipeBack> {
+  double _dx = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(children: [
+      widget.child,
+      Positioned(
+        left: 0,
+        top: 0,
+        bottom: 0,
+        width: 22,
+        child: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onHorizontalDragStart: (_) => _dx = 0,
+          onHorizontalDragUpdate: (d) => _dx += d.delta.dx,
+          onHorizontalDragEnd: (d) {
+            if (_dx > 60 || (d.primaryVelocity ?? 0) > 500) {
+              if (widget.route.isCurrent) widget.route.navigator?.maybePop();
+            }
+            _dx = 0;
+          },
+        ),
+      ),
+    ]);
+  }
 }
