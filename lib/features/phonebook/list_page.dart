@@ -153,7 +153,7 @@ class _ShopListPageState extends State<ShopListPage> {
       height: 56,
       padding: const EdgeInsets.only(left: 4, right: 14),
       child: Row(children: [
-        PillHead(widget.cat == null || finding ? null : title, inset: 4),
+        PillHead(widget.cat == null || finding ? null : title, inset: 4, count: widget.cat == null || finding ? null : '${items.length}'),
         const SizedBox(width: 8),
         if (widget.cat == null || finding)
           Expanded(
@@ -163,8 +163,6 @@ class _ShopListPageState extends State<ShopListPage> {
             ),
           )
         else ...[
-          const SizedBox(width: 6),
-          Text('${items.length}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w300, color: kSub)),
           if (wide) ...[
             const SizedBox(width: 10),
             Flexible(child: Text('${c.name} 기준', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: kMute))),

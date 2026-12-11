@@ -181,7 +181,8 @@ class PillHead extends StatefulWidget {
   final String? title;
   final double inset;
   final double maxTitle; // 제목이 길면 말줄임
-  const PillHead(this.title, {super.key, this.inset = 0, this.maxTitle = 230});
+  final String? count; // 제목 옆 숫자 (예: 병원 473) — 알약 안에 같이
+  const PillHead(this.title, {super.key, this.inset = 0, this.maxTitle = 230, this.count});
 
   @override
   State<PillHead> createState() => _PillHeadState();
@@ -244,6 +245,10 @@ class _PillHeadState extends State<PillHead> {
                 constraints: BoxConstraints(maxWidth: widget.maxTitle),
                 child: Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, softWrap: false, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.4, decoration: TextDecoration.none)),
               ),
+              if (widget.count != null) ...[
+                const SizedBox(width: 6),
+                Text(widget.count!, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w300, color: Color(0xE6FFFFFF), decoration: TextDecoration.none)),
+              ],
             ],
           ]),
         ),
