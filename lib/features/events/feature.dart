@@ -114,7 +114,7 @@ class _HomeCardState extends State<_HomeCard> {
     final wk = whenRange(EvWhen.weekend, now);
     final weekend = v?.where((e) => e.overlaps(wk.$1, wk.$2)).length ?? 0;
     return Container(
-      decoration: cardBox(),
+      decoration: homeCardBox(),
       clipBehavior: Clip.antiAlias,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         InkWell(

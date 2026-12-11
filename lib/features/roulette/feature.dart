@@ -117,7 +117,7 @@ class _HomeCardState extends State<_HomeCard> with SingleTickerProviderStateMixi
           label: '오늘 뭐 먹지 룰렛 열기',
           child: SizedBox(
           width: double.infinity,
-          child: shadowWrap(Material(
+          child: homeShadowWrap(Material(
           color: Colors.transparent,
           child: InkWell(
             borderRadius: BorderRadius.circular(kRadius),

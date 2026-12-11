@@ -377,7 +377,7 @@ class _IconRow extends StatelessWidget {
     return LayoutBuilder(builder: (context, box) {
       final w = (box.maxWidth / 4.5).clamp(64.0, 96.0);
       return Container(
-        decoration: cardBox(),
+        decoration: homeCardBox(),
         padding: const EdgeInsets.fromLTRB(0, 14, 0, 12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Padding(
@@ -457,7 +457,7 @@ class _EditBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         height: 56,
-        decoration: cardBox(),
+        decoration: homeCardBox(),
         padding: const EdgeInsets.only(left: 4, right: 2),
         child: Row(children: [
           IconButton(

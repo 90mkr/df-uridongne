@@ -160,7 +160,7 @@ class AptInfoCard extends StatelessWidget {
       cells.add(('준공', '$built년'));
     }
     return Container(
-      decoration: cardBox(),
+      decoration: homeCardBox(),
       padding: const EdgeInsets.fromLTRB(14, 13, 14, 14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
         const Row(children: [

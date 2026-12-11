@@ -74,13 +74,13 @@ class _HomeCardState extends State<_HomeCard> {
   @override
   Widget build(BuildContext context) {
     final v = l ?? const <Post>[];
-    return shadowWrap(Material(
+    return homeShadowWrap(Material(
       color: Colors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(kRadius),
         onTap: _open,
         child: Ink(
-          decoration: cardBox(shadow: false),
+          decoration: homeCardBox(shadow: false),
           padding: const EdgeInsets.fromLTRB(14, 13, 12, 10),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [

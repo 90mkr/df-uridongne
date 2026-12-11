@@ -72,13 +72,13 @@ class TrashRowCard extends StatelessWidget {
       sub = h.isEmpty ? '정해진 장소에 내 주세요' : '$h 사이에 내 주세요';
     }
 
-    return shadowWrap(Material(
+    return homeShadowWrap(Material(
       color: Colors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(kRadius),
         onTap: onTap,
         child: Ink(
-          decoration: cardBox(shadow: false),
+          decoration: homeCardBox(shadow: false),
           padding: const EdgeInsets.fromLTRB(14, 13, 12, 12),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Padding(padding: EdgeInsets.only(top: 2), child: LineIcon('trash', size: 34)),

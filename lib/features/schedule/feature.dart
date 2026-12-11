@@ -453,7 +453,7 @@ class _CalCardState extends State<_CalCard> {
     final n = sel.difference(today).inDays;
     final head = n == 0 ? '오늘' : (n == 1 ? '내일' : '${sel.month}월 ${sel.day}일');
     return Container(
-      decoration: cardBox(),
+      decoration: homeCardBox(),
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       child: IntrinsicHeight(
         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

@@ -28,17 +28,27 @@ final kShadow = [
   BoxShadow(color: const Color(0xFF14291D).withValues(alpha: 0.04), blurRadius: 2, offset: Offset.zero),
 ];
 
-// 기본 카드 모양: 모든 기능 카드는 이걸 쓴다
-BoxDecoration cardBox({double r = kRadius, Color color = Colors.white, bool shadow = true}) => BoxDecoration(
+// 홈(단지 홈) 위젯 카드 모양 — 홈만 박스 (12-11 대표님: 위젯이니까)
+BoxDecoration homeCardBox({double r = kRadius, Color color = Colors.white, bool shadow = true}) => BoxDecoration(
       color: color,
       borderRadius: BorderRadius.circular(r),
       border: Border.all(color: kCardLine, width: 1),
       boxShadow: shadow ? kShadow : null,
     );
 
-/// Ink(누르는 물결 카드)는 그림자가 잘려 안 보임 → 바깥에 그림자만 따로 깔아 줌 (12-01 「노선도만 그림자 있음」)
-Widget shadowWrap(Widget child, {double r = kRadius}) =>
+// 상세 화면 카드 모양 — 12-11 대표님(밤): 「모든 박스 없애세요. 복잡했던 이유가 이거였네」
+// 테두리·그림자 없이 바탕만 (흰 화면 위라 사실상 박스 없음). 바탕색을 따로 준 곳(고른 칸 등)만 색이 남음.
+BoxDecoration cardBox({double r = kRadius, Color color = Colors.white, bool shadow = true}) => BoxDecoration(
+      color: color == Colors.white ? null : color,
+      borderRadius: BorderRadius.circular(r),
+    );
+
+/// 홈 위젯용: Ink(누르는 물결 카드)는 그림자가 잘려 안 보임 → 바깥에 그림자만 따로 깔아 줌
+Widget homeShadowWrap(Widget child, {double r = kRadius}) =>
     DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(r), boxShadow: kShadow), child: child);
+
+/// 상세 화면용: 12-11 박스 없애기 — 그림자 없음
+Widget shadowWrap(Widget child, {double r = kRadius}) => child;
 
 // 글자 크기 (작고 촘촘하게, 크기 차이로 위계)
 class T {

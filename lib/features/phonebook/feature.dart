@@ -103,7 +103,7 @@ class _HomeCardState extends State<_HomeCard> {
       ]);
     }
     return Container(
-      decoration: cardBox(),
+      decoration: homeCardBox(),
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         InkWell(

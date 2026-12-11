@@ -76,7 +76,7 @@ class HomeCardBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final art = _art[icon];
     final deco = art == null
-        ? cardBox()
+        ? homeCardBox()
         : BoxDecoration(
             gradient: LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight, colors: [Colors.white, Color.lerp(Colors.white, art.$2, 0.75)!]),
             borderRadius: BorderRadius.circular(kRadius),
@@ -332,13 +332,13 @@ class MainRowCard extends StatelessWidget {
   const MainRowCard({super.key, required this.icon, required this.bold, required this.thin, this.sub = '', this.trailing, this.onTap, this.subLines = 2});
 
   @override
-  Widget build(BuildContext context) => shadowWrap(Material(
+  Widget build(BuildContext context) => homeShadowWrap(Material(
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(kRadius),
           onTap: onTap,
           child: Ink(
-            decoration: cardBox(shadow: false),
+            decoration: homeCardBox(shadow: false),
             padding: const EdgeInsets.fromLTRB(14, 13, 12, 13),
             child: Row(children: [
               LineIcon(icon, size: 34),
@@ -393,7 +393,7 @@ class TransitCard extends StatelessWidget {
   bool get _onlyHead => body is SizedBox && (body as SizedBox).height == 0;
   @override
   // 12-11 대표님: 입체 아이콘이 카드 윗선 밖으로 걸쳐 있던 것을 머리줄 상자 안으로
-  Widget build(BuildContext context) => shadowWrap(Material(
+  Widget build(BuildContext context) => homeShadowWrap(Material(
             color: Colors.white,
             borderRadius: BorderRadius.circular(kRadius),
             clipBehavior: Clip.antiAlias,
