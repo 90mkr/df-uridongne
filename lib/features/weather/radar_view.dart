@@ -29,7 +29,7 @@ class RadarCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: cardBox(),
+      decoration: floatBox(),
       clipBehavior: Clip.antiAlias,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Padding(

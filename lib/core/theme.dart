@@ -36,6 +36,14 @@ BoxDecoration homeCardBox({double r = kRadius, Color color = Colors.white, bool 
       boxShadow: shadow ? kShadow : null,
     );
 
+// 지도 위에 뜨는 칸(교통 소식·범례·단추 등) — 12-12 대표님 「안보임 설명글」: 박스를 없애니 지도 위 글이 비쳐 안 보임 → 지도 위만 흰 바탕+옅은 그림자
+BoxDecoration floatBox({double r = kRadius}) => BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(r),
+      border: Border.all(color: kCardLine, width: 1),
+      boxShadow: kShadow,
+    );
+
 // 상세 화면 카드 모양 — 12-11 대표님(밤): 「모든 박스 없애세요. 복잡했던 이유가 이거였네」
 // 테두리·그림자 없이 바탕만 (흰 화면 위라 사실상 박스 없음). 바탕색을 따로 준 곳(고른 칸 등)만 색이 남음.
 BoxDecoration cardBox({double r = kRadius, Color color = Colors.white, bool shadow = true}) => BoxDecoration(

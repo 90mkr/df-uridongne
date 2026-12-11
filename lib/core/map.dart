@@ -264,7 +264,7 @@ class _PlainCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(kRadius),
           onTap: p.onTap == null ? null : () => p.onTap!(context),
           child: Ink(
-            decoration: cardBox(shadow: false),
+            decoration: floatBox(),
             padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
             child: Row(children: [
               Expanded(

@@ -98,7 +98,7 @@ class _TrafficPageState extends State<TrafficPage> {
           right: 14,
           top: 12,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            _Tabs(tab: tab, onTap: (t) => setState(() => tab = t), counts: (cams.length, list.length)),
+            DecoratedBox(decoration: const BoxDecoration(boxShadow: kShadow), child: _Tabs(tab: tab, onTap: (t) => setState(() => tab = t), counts: (cams.length, list.length))),
             if (tab != _Tab.cctv && listOpen && list.isNotEmpty) ...[
               const SizedBox(height: 8),
               Align(
@@ -180,7 +180,7 @@ class _RecentBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        decoration: cardBox(),
+        decoration: floatBox(),
         padding: const EdgeInsets.fromLTRB(12, 8, 4, 6),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
           Row(children: [
@@ -229,7 +229,7 @@ class _Legend extends StatelessWidget {
         ]);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-      decoration: cardBox(),
+      decoration: floatBox(),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         dot(_go, '원활'),
         const SizedBox(width: 10),
@@ -255,7 +255,7 @@ class _SquareBtn extends StatelessWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(kRadius),
           onTap: onTap,
-          child: Ink(width: 42, height: 42, decoration: cardBox(), child: Center(child: LineIcon(icon, size: 22, line: kInk, fill: kSoftGreen))),
+          child: Ink(width: 42, height: 42, decoration: floatBox(), child: Center(child: LineIcon(icon, size: 22, line: kInk, fill: kSoftGreen))),
         ),
       );
 }
