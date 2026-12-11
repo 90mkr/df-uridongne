@@ -146,7 +146,7 @@ class _WeatherBandState extends State<WeatherBand> with SingleTickerProviderStat
           Positioned(
             left: 20,
             right: 20,
-            top: 48,
+            top: 36, // 12-11 대표님: 칩이 오른쪽 아파트 끝에 닿아 내용 전체를 칩 반 높이(12)만큼 위로
             child: DefaultTextStyle(
               style: TextStyle(color: ink, shadows: shadow, fontFamily: DefaultTextStyle.of(context).style.fontFamily),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -174,7 +174,7 @@ class _WeatherBandState extends State<WeatherBand> with SingleTickerProviderStat
           Positioned(
             left: 0,
             right: 0,
-            top: 148,
+            top: 136,
             height: 24,
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
