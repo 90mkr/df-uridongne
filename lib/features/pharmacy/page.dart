@@ -145,7 +145,7 @@ class _PharmacyPageState extends State<PharmacyPage> {
             if (mapView) {
               return _PharmMap(key: ValueKey('$filter-${pick?.label}'), places: list, complex: c, when: ww, controls: _controls(onMap: true));
             }
-            return Stack(children: [
+            return Stack(clipBehavior: Clip.hardEdge, children: [
               // 12-01 대표님: 위쪽 녹색 물결 대신 입체 애니메이션풍 동네 약국 그림 (오른쪽, 배경이라 살짝 옅게)
               // 12-11 대표님(밤): 그림이 제자리에 붙어 있어 목록이 그 위로 겹쳐 지나가던 것 — 목록과 같이 위로 올라가게
               Positioned(

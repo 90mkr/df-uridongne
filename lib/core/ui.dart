@@ -515,7 +515,8 @@ class _ScrollArtStackState extends State<ScrollArtStack> {
   }
 
   @override
-  Widget build(BuildContext context) => Stack(children: [
+  // 12-12 대표님 화면: 올라간 그림이 위 흰 제목 줄을 덮지 않게 이 칸 안에서 잘라 냄
+  Widget build(BuildContext context) => ClipRect(child: Stack(children: [
         Positioned(
           left: 0,
           right: 0,
@@ -534,5 +535,5 @@ class _ScrollArtStackState extends State<ScrollArtStack> {
           },
           child: widget.child,
         ),
-      ]);
+      ]));
 }
