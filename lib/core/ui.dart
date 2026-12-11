@@ -482,10 +482,11 @@ class WhiteHead extends StatelessWidget {
   final String? title;
   final List<Widget> actions;
   final String? count;
-  const WhiteHead(this.title, {super.key, this.actions = const [], this.count});
+  final bool clear; // 12-12: 처음엔 투명 (FloatHeadPage 가 스크롤하면 흰 바탕을 깔아 줌)
+  const WhiteHead(this.title, {super.key, this.actions = const [], this.count, this.clear = false});
   @override
   Widget build(BuildContext context) => Container(
-        color: Colors.white,
+        color: clear ? null : Colors.white,
         padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top + 6, bottom: 6),
         child: Row(children: [
           PillHead(title, count: count),
@@ -555,4 +556,63 @@ class SectionBand extends StatelessWidget {
           ),
         ),
       );
+}
+
+
+/// 머리 줄 높이 (상태 표시줄 + 알약 줄)
+double floatHeadH(BuildContext c) => MediaQuery.paddingOf(c).top + 56;
+
+/// 12-12 대표님 「해더 때문에 가려서 보기 싫은데 — 처음엔 투명이다가 스크롤하면 흰색 배경」
+/// 머리 줄이 화면 위에 떠 있고, 맨 위에선 투명(그림이 뒤로 보임) → 내리면 흰 바탕이 깔림.
+/// 안쪽 화면에는 MediaQuery 위 여백 = 머리 줄 높이로 알려 줌 (그림 칸이 그만큼 위로 늘어나 머리 뒤까지 채움)
+class FloatHeadPage extends StatefulWidget {
+  final String? title;
+  final List<Widget> actions;
+  final String? count;
+  final Widget child;
+  const FloatHeadPage({super.key, required this.title, this.actions = const [], this.count, required this.child});
+  @override
+  State<FloatHeadPage> createState() => _FloatHeadPageState();
+}
+
+class _FloatHeadPageState extends State<FloatHeadPage> {
+  final _a = ValueNotifier<double>(0);
+  @override
+  void dispose() {
+    _a.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    final hh = floatHeadH(context);
+    return Stack(children: [
+      Positioned.fill(
+        child: NotificationListener<ScrollNotification>(
+          onNotification: (n) {
+            if (n.depth == 0 && n.metrics.axis == Axis.vertical) _a.value = (n.metrics.pixels / 24).clamp(0.0, 1.0);
+            return false;
+          },
+          child: MediaQuery(data: mq.copyWith(padding: mq.padding.copyWith(top: hh)), child: widget.child),
+        ),
+      ),
+      Positioned(
+        left: 0,
+        right: 0,
+        top: 0,
+        child: ValueListenableBuilder<double>(
+          valueListenable: _a,
+          builder: (_, v, child) => DecoratedBox(
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: v),
+              border: Border(bottom: BorderSide(color: const Color(0xFFE9ECEF).withValues(alpha: v))),
+            ),
+            child: child,
+          ),
+          child: WhiteHead(widget.title, actions: widget.actions, count: widget.count, clear: true),
+        ),
+      ),
+    ]);
+  }
 }

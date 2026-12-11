@@ -177,6 +177,13 @@ class _BackFabState extends State<BackFab> {
 final pillRoutes = <Route>{};
 final pillTick = ValueNotifier<int>(0);
 
+/// 이 아래 PillHead 는 그리지 않음 (자리만) — ArtScrollPage 그림 머리용
+class PillHide extends InheritedWidget {
+  const PillHide({super.key, required super.child});
+  @override
+  bool updateShouldNotify(PillHide o) => false;
+}
+
 class PillHead extends StatefulWidget {
   final String? title;
   final double inset;
@@ -225,6 +232,8 @@ class _PillHeadState extends State<PillHead> {
 
   @override
   Widget build(BuildContext context) {
+    // 12-12: 그림 머리 안의 알약은 숨김 (떠 있는 머리 줄에 같은 알약이 있음)
+    if (context.dependOnInheritedWidgetOfExactType<PillHide>() != null) return const SizedBox(height: 43);
     final nav = Navigator.of(context);
     final t = widget.title;
     Widget pill = Material(

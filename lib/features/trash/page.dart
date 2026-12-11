@@ -69,13 +69,8 @@ class _TrashPageState extends State<TrashPage> {
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.white,
         // 12-11 화면 규칙: 흰 머리 줄 고정 + 그림은 아래 첫 칸 (내용과 같이 올라감)
-        body: Column(children: [
-          const WhiteHead('쓰레기·분리수거'),
-          Expanded(
-            child: MediaQuery.removePadding(
-              context: context,
-              removeTop: true,
-              child: Center(
+        body: FloatHeadPage(title: '쓰레기·분리수거',
+ child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 720),
                   child: loading
@@ -85,10 +80,7 @@ class _TrashPageState extends State<TrashPage> {
                           child: ListView(padding: const EdgeInsets.only(bottom: 34), children: _body(info!)),
                         ),
                 ),
-              ),
-            ),
-          ),
-        ]),
+              )),
       );
 
   Widget _pad(Widget w) => Padding(padding: const EdgeInsets.symmetric(horizontal: kPad), child: w);
@@ -136,7 +128,7 @@ class _TrashPageState extends State<TrashPage> {
   // ── 맨 위 (대표님 시안 11-25): ← 재활용 아이콘 「쓰레기·분리수거」 + 오른쪽 그림(쓰레기통·상자·병)
   // 그림 왼쪽·아래는 바탕으로 서서히 녹여 경계선이 안 생기게
   Widget _header(TrashInfo? i) {
-    final top = MediaQuery.of(context).padding.top;
+    final top = floatHeadH(context);
     final w = MediaQuery.of(context).size.width.clamp(0, 720).toDouble();
     // 12-01 대표님: 입체 애니메이션풍 분리배출 그림 (단지 앞 수거함), 띠 조금 높게
     final artW = (w * 0.56).clamp(190.0, 380.0);

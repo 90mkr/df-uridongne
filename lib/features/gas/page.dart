@@ -100,8 +100,7 @@ class _GasPageState extends State<GasPage> {
     return Scaffold(
       backgroundColor: _page,
       // 12-11 화면 규칙: 흰 머리 줄 고정 + 그림은 아래 첫 칸 (내용과 같이 올라감)
-      body: Column(children: [
-        WhiteHead(MediaQuery.sizeOf(context).width < 380 ? '싼 주유소 찾기' : '가격 싼 주유소 찾기', actions: [
+      body: FloatHeadPage(title: MediaQuery.sizeOf(context).width < 380 ? '싼 주유소 찾기' : '가격 싼 주유소 찾기', actions: [
           if (!loading && d != null && d.stations.isNotEmpty)
             MapToggleBtn(
               onMap: showMap,
@@ -110,12 +109,8 @@ class _GasPageState extends State<GasPage> {
                 sel = null;
               }),
             ),
-        ]),
-        Expanded(
-          child: MediaQuery.removePadding(
-            context: context,
-            removeTop: true,
-            child: loading
+        ],
+ child: loading
           ? Column(children: [_head(false), const Expanded(child: Center(child: CircularProgressIndicator(strokeWidth: 2)))])
           : d == null || d.stations.isEmpty
               ? Column(children: [_head(false), const Expanded(child: _Empty())])
@@ -134,16 +129,13 @@ class _GasPageState extends State<GasPage> {
                           ..._list(d, list),
                         ]),
                       )),
-                    ]),
-          ),
-        ),
-      ]),
+                    ])),
     );
   }
 
   // ── 맨 위: 오른쪽 주유소 사진(왼쪽·아래는 바탕색으로 녹아 들어감) + ← 아이콘 제목 + 지도 보기 + 큰 제목
   Widget _head(bool canMap) {
-    final top = MediaQuery.of(context).padding.top;
+    final top = floatHeadH(context);
     final full = MediaQuery.of(context).size.width;
     final w = full.clamp(0, 720).toDouble();
     final narrow = w < 380;

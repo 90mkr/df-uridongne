@@ -74,10 +74,8 @@ class _BenefitPageState extends State<BenefitPage> {
     return Scaffold(
       backgroundColor: kBg,
       // 12-11 화면 규칙: 흰 머리 줄 고정
-      body: Column(children: [
-        const WhiteHead('우리 동네 지원금·혜택'),
-        Expanded(
-          child: Center(
+      body: FloatHeadPage(title: '우리 동네 지원금·혜택',
+ child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 720),
               child: set == null
@@ -86,15 +84,13 @@ class _BenefitPageState extends State<BenefitPage> {
                       ? _emptyAll()
                       : _body(gu),
             ),
-          ),
-        ),
-      ]),
+          )),
     );
   }
 
   // 12-09 대표님: 버스·화장실처럼 위에 동화풍 그림 (복지관·주민센터) + 제목 + 우리 구 혜택 수
   Widget _head(String gu) {
-    const top = 0.0; // 12-11 화면 규칙: 알약 줄은 흰 머리 줄로 — 그림 칸은 목록 첫 칸
+    final top = floatHeadH(context); // 12-11 화면 규칙: 알약 줄은 흰 머리 줄로 — 그림 칸은 목록 첫 칸
     final full = MediaQuery.sizeOf(context).width.clamp(0.0, 720.0);
     const side = 0.0;
     final sido = sidoName(widget.c);

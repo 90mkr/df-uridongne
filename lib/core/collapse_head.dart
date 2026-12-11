@@ -59,6 +59,13 @@ class ArtScrollPage extends StatefulWidget {
 
 class _ArtScrollPageState extends State<ArtScrollPage> {
   double? mh; // 지도 높이 (손잡이로 바꾼 값)
+  final _a = ValueNotifier<double>(0); // 머리 줄 흰 바탕 진하기 (스크롤)
+
+  @override
+  void dispose() {
+    _a.dispose();
+    super.dispose();
+  }
 
 
   @override
@@ -75,23 +82,13 @@ class _ArtScrollPageState extends State<ArtScrollPage> {
       Widget view = CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
         slivers: [
-          // 12-11 대표님(밤) 화면 규칙: 머리 줄은 모든 화면 흰 바탕으로 맨 위 고정 (← 알약 + 오른쪽 단추)
-          SliverPersistentHeader(pinned: true, delegate: _WhiteBar(slimH, top, widget.slimBar)),
-          // 그림은 머리 아래 첫 칸 — 내용과 같이 위로 올라감 (그림 머리 안의 알약 줄은 잘라 내고 그림·단추만)
-          if (widget.fullH - slimH > 8)
-            SliverToBoxAdapter(
-              child: SizedBox(
-                height: widget.fullH - slimH + 10,
-                child: ClipRect(
-                  child: OverflowBox(
-                    alignment: Alignment.bottomCenter,
-                    minHeight: widget.fullH,
-                    maxHeight: widget.fullH,
-                    child: widget.header,
-                  ),
-                ),
-              ),
+          // 12-12 대표님: 머리 줄은 위에 떠 있고 처음엔 투명 → 그림이 맨 위까지 보임. 내리면 흰 바탕
+          SliverToBoxAdapter(
+            child: SizedBox(
+              height: widget.fullH + 10,
+              child: ClipRect(child: OverflowBox(alignment: Alignment.topCenter, minHeight: widget.fullH, maxHeight: widget.fullH, child: PillHide(child: widget.header))),
             ),
+          ),
           if (widget.map != null)
             SliverToBoxAdapter(
               child: inner(Column(children: [
@@ -118,12 +115,42 @@ class _ArtScrollPageState extends State<ArtScrollPage> {
         ],
       );
       if (widget.onRefresh != null) view = RefreshIndicator(onRefresh: widget.onRefresh!, edgeOffset: MediaQuery.paddingOf(context).top + 56, child: view);
-      return view;
+      return Stack(children: [
+        Positioned.fill(
+          child: NotificationListener<ScrollNotification>(
+            onNotification: (n) {
+              if (n.depth == 0 && n.metrics.axis == Axis.vertical) _a.value = (n.metrics.pixels / 24).clamp(0.0, 1.0);
+              return false;
+            },
+            child: view,
+          ),
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          height: slimH,
+          child: ValueListenableBuilder<double>(
+            valueListenable: _a,
+            builder: (_, v, child) => Container(
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: v),
+                border: Border(bottom: BorderSide(color: const Color(0xFFE9ECEF).withValues(alpha: v))),
+              ),
+              padding: EdgeInsets.only(top: top + 6),
+              alignment: Alignment.topLeft,
+              child: child,
+            ),
+            child: widget.slimBar,
+          ),
+        ),
+      ]);
     });
   }
 }
 
-/// 흰 바탕 고정 머리 줄 (12-11 화면 규칙)
+/// 흰 바탕 고정 머리 줄 (12-11 화면 규칙) — 12-12 떠 있는 머리 줄로 바뀌어 지금은 안 씀
+// ignore: unused_element
 class _WhiteBar extends SliverPersistentHeaderDelegate {
   final double h, top;
   final Widget bar;

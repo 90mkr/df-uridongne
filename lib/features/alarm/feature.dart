@@ -142,14 +142,12 @@ class _AlarmPageState extends State<AlarmPage> {
         ),
       ),
       // 12-11 화면 규칙: 흰 머리 줄 고정 + 그림은 목록과 같이 올라감
-      body: Column(children: [
-        const WhiteHead('알람'),
-        Expanded(
-          child: MediaQuery.removePadding(
+      body: FloatHeadPage(title: '알람',
+ child: MediaQuery.removePadding(
             context: context,
             removeTop: true,
             child: ScrollArtStack(
-              height: artH,
+              height: artH + floatHeadH(context),
               art: ClipRect(
             child: Stack(fit: StackFit.expand, children: [
               Positioned(left: 0, right: 0, top: 0, bottom: 2, child: artImage('assets/art/alarm_head.jpg', fit: BoxFit.cover, alignment: Alignment.topRight, filterQuality: FilterQuality.medium)),
@@ -164,7 +162,7 @@ class _AlarmPageState extends State<AlarmPage> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 900),
             child: ListView(padding: const EdgeInsets.fromLTRB(kPad, 0, kPad, 100), children: [
-              SizedBox(height: (w.clamp(0.0, 900.0) * 752 / 1344 * 0.62).clamp(90.0, 340.0)), // 그림(시계·창)이 보이도록
+              SizedBox(height: (w.clamp(0.0, 900.0) * 752 / 1344 * 0.62).clamp(90.0, 340.0) + floatHeadH(context)), // 그림(시계·창)이 보이도록
               // 안내: 흰 알약 상자 (오른쪽은 배경 시계가 보이도록 여백)
               Padding(
                 padding: EdgeInsets.only(right: w < 600 ? 0 : w * 0.18),
@@ -224,9 +222,7 @@ class _AlarmPageState extends State<AlarmPage> {
           ),
         ),
             ),
-          ),
-        ),
-      ]),
+          )),
     );
   }
 

@@ -80,9 +80,8 @@ class _LottoPageState extends State<LottoPage> {
     return Scaffold(
       backgroundColor: kLottoBg,
       // 12-11 화면 규칙: 흰 머리 줄 고정 + 그림은 아래 첫 칸 (내용과 같이 올라감)
-      body: Column(children: [
-        const WhiteHead('복권'),
-        Expanded(child: MediaQuery.removePadding(context: context, removeTop: true, child: RefreshIndicator(
+      body: FloatHeadPage(title: '복권',
+ child: RefreshIndicator(
         onRefresh: () async {
           final d = await loadDraws(fresh: true);
           if (mounted && d != null) setState(() => draws = d);
@@ -111,14 +110,13 @@ class _LottoPageState extends State<LottoPage> {
                   ]),
           )),
         ]),
-      ))),
-      ]),
+      )),
     );
   }
 
   // ── 맨 위: 대표님 로또 그림(아래는 바탕에 녹아 경계선 없음) + ← 아이콘 복권 + 당첨번호 카드가 그림 위에 걸침
   Widget _head(Widget Function(Widget) inner) {
-    final top = MediaQuery.of(context).padding.top;
+    final top = floatHeadH(context);
     final full = MediaQuery.of(context).size.width;
     final narrow = full < 380;
     final artH = top + (full < 600 ? 250.0 : 320.0);
@@ -143,7 +141,7 @@ class _LottoPageState extends State<LottoPage> {
         ),
       ),
       Column(children: [
-        SizedBox(height: full < 600 ? 140 : 190), // 그림(복권방)이 보이도록 카드를 아래로
+        SizedBox(height: top + (full < 600 ? 140 : 190)), // 그림(복권방)이 보이도록 카드를 아래로
         inner(Padding(padding: const EdgeInsets.symmetric(horizontal: kPad), child: _result())),
       ]),
     ]);

@@ -167,31 +167,23 @@ class _ChargerPageState extends State<ChargerPage> {
     return Scaffold(
       backgroundColor: _page,
       // 12-11 화면 규칙: 흰 머리 줄 고정 + 그림은 아래 첫 칸 (내용과 같이 올라감)
-      body: Column(children: [
-        WhiteHead('전기차 충전소', actions: [
+      body: FloatHeadPage(title: '전기차 충전소', actions: [
           HeadBtn('내 차', iconWidget: Image.asset('assets/icons/car.png', width: 18, height: 18), onTap: () => showMyCar(context)),
           MapToggleBtn(onMap: mapView, onTap: () => setState(() => mapView = !mapView)),
-        ]),
-        Expanded(
-          child: MediaQuery.removePadding(
-            context: context,
-            removeTop: true,
-            child: loading
+        ],
+ child: loading
                 ? Column(children: [_head(), const Expanded(child: Center(child: CircularProgressIndicator(strokeWidth: 2)))])
                 : empty
                     ? Column(children: [_head(), Expanded(child: inner(_empty()))])
                     : mapView
                         ? Column(children: [_head(), Expanded(child: _map(list))])
-                        : _list(list, inner),
-          ),
-        ),
-      ]),
+                        : _list(list, inner)),
     );
   }
 
   // ── 맨 위: 오른쪽 충전소 사진(왼쪽·아래는 바탕에 녹임) + ← 아이콘 제목 + 내 차·지도 + 고르기
   Widget _head() {
-    final top = MediaQuery.of(context).padding.top;
+    final top = floatHeadH(context);
     final full = MediaQuery.of(context).size.width;
     final w = full.clamp(0, 720).toDouble();
     final narrow = w < 380;

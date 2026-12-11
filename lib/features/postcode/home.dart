@@ -124,15 +124,13 @@ class _PostHomeState extends State<PostHome> {
     return Scaffold(
       backgroundColor: _bgTop,
       // 12-11 화면 규칙: 흰 머리 줄 고정 + 그림은 아래 첫 칸 (내용과 같이 올라감 — 뒤에 깔리지 않음)
-      body: Column(children: [
-        const WhiteHead('택배·우편'),
-        Expanded(
-          child: MediaQuery.removePadding(
+      body: FloatHeadPage(title: '택배·우편',
+ child: MediaQuery.removePadding(
             context: context,
             removeTop: true,
             child: ListView(padding: const EdgeInsets.only(bottom: 32), children: [
               SizedBox(
-                height: artBox,
+                height: artBox + floatHeadH(context),
                 child: ShaderMask(
                   shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white, Colors.white, Color(0x00FFFFFF)], stops: [0, 0.8, 1]).createShader(r),
                   blendMode: BlendMode.dstIn,
@@ -164,9 +162,7 @@ class _PostHomeState extends State<PostHome> {
                 ),
               ),
             ]),
-          ),
-        ),
-      ]),
+          )),
     );
   }
 

@@ -115,16 +115,15 @@ class _ParkingPageState extends State<ParkingPage> {
       child: Scaffold(
         backgroundColor: _page,
         // 12-11 화면 규칙: 흰 머리 줄 고정 + 그림은 아래 첫 칸 (내용과 같이 올라감)
-        body: Column(children: [
-          WhiteHead(widget.atName == null ? '주차장' : '${widget.atName} 근처', actions: [
+        body: FloatHeadPage(title: widget.atName == null ? '주차장' : '${widget.atName} 근처', actions: [
             HeadBtn(mapBig ? '지도 작게' : '지도 크게', icon: mapBig ? Icons.unfold_less_rounded : Icons.unfold_more_rounded, onTap: () => setState(() {
               mapBig = !mapBig;
               mapPx = null;
             })),
-          ]),
-          Expanded(child: MediaQuery.removePadding(context: context, removeTop: true, child: ListView(padding: EdgeInsets.only(bottom: 30 + MediaQuery.of(context).padding.bottom), children: [
+          ],
+ child: MediaQuery.removePadding(context: context, removeTop: true, child: ListView(padding: EdgeInsets.only(bottom: 30 + MediaQuery.of(context).padding.bottom), children: [
             SizedBox(
-              height: (MediaQuery.of(context).size.width.clamp(0.0, 720.0) * 752 / 1344 * 0.72).clamp(120.0, 380.0),
+              height: (MediaQuery.of(context).size.width.clamp(0.0, 720.0) * 752 / 1344 * 0.72).clamp(120.0, 380.0) + floatHeadH(context),
               child: const _WaveHead(),
             ),
             ColoredBox(color: _page, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -179,7 +178,6 @@ class _ParkingPageState extends State<ParkingPage> {
             inner(_foot()),
             ])),
           ]))),
-        ]),
       ),
     );
   }
