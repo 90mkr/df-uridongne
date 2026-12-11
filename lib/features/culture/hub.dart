@@ -71,7 +71,7 @@ class CultureHub extends StatelessWidget {
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
                       child: Column(children: [
-                        SizedBox(width: 40, height: 40, child: Center(child: LineIcon(t.icon, size: 32))) // 12-12 대표님: 생활 도구 첫 화면처럼 조금 작게,
+                        SizedBox(width: 40, height: 40, child: Center(child: LineIcon(t.icon, size: 32))), // 12-12 대표님: 생활 도구 첫 화면처럼 조금 작게
                         const SizedBox(height: 6),
                         FittedBox(fit: BoxFit.scaleDown, child: Text(t.name, maxLines: 1, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: -0.4))),
                         FittedBox(fit: BoxFit.scaleDown, child: Text(t.sub, maxLines: 1, style: T.tiny)),

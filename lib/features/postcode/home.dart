@@ -129,13 +129,30 @@ class _PostHomeState extends State<PostHome> {
             context: context,
             removeTop: true,
             child: ListView(padding: const EdgeInsets.only(bottom: 32), children: [
+              // 12-12 대표님: 그림 아래 빈 공간이 넓음 → 그림을 위로 올리고(건물 위는 잘려도 됨) 높이를 줄임,
+              // 「택배 조회」 제목은 그림 왼쪽 아래 빈 자리(트럭 앞)로 올려 붙임 → 운송장 칸이 그림 바로 밑에 옴
               SizedBox(
-                height: artBox + floatHeadH(context),
-                child: ShaderMask(
-                  shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white, Colors.white, Color(0x00FFFFFF)], stops: [0, 0.8, 1]).createShader(r),
-                  blendMode: BlendMode.dstIn,
-                  child: artImage('assets/art/post_head.jpg', fit: BoxFit.cover, alignment: Alignment.centerRight, filterQuality: FilterQuality.medium),
-                ),
+                height: artBox + floatHeadH(context) - 40,
+                child: Stack(children: [
+                  Positioned.fill(
+                    child: ShaderMask(
+                      shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white, Colors.white, Color(0x00FFFFFF)], stops: [0, 0.86, 1]).createShader(r),
+                      blendMode: BlendMode.dstIn,
+                      child: artImage('assets/art/post_head.jpg', fit: BoxFit.cover, alignment: const Alignment(1, 0.75), filterQuality: FilterQuality.medium),
+                    ),
+                  ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 4,
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 720),
+                        child: Padding(padding: const EdgeInsets.symmetric(horizontal: kPad), child: _trackTitle()),
+                      ),
+                    ),
+                  ),
+                ]),
               ),
               Center(
                 child: ConstrainedBox(
@@ -166,7 +183,18 @@ class _PostHomeState extends State<PostHome> {
     );
   }
 
-  // ---- 택배 조회: 파란 판 ----
+  // 「택배 조회」 제목 — 12-12: 머리 그림 왼쪽 아래(트럭 앞) 빈 자리에 올려 둠
+  Widget _trackTitle() => Row(children: [
+        Image.asset('assets/icons/parcel.png', width: 34, height: 34),
+        const SizedBox(width: 8),
+        const Text('택배 조회', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: kInk, letterSpacing: -0.5)),
+        if (parcels.isNotEmpty) ...[
+          const SizedBox(width: 8),
+          Text('${parcels.where((p) => !p.done).length}건 오는 중', style: const TextStyle(fontSize: 12, color: kBlue, fontWeight: FontWeight.w700)),
+        ],
+      ]);
+
+  // ---- 택배 조회 ----
   Widget _track() => Container(
         // 12-02 대표님: 녹색 판 걷고 흰 카드 (노란 「조회」 단추만 포인트)
         decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(kRadius)),  // 12-11 대표님: 상세 화면 박스 없앰
@@ -174,21 +202,10 @@ class _PostHomeState extends State<PostHome> {
         child: Stack(children: [
           // 오른쪽 위 옅은 돋보기 (장식)
           
+          // 12-12 대표님: 운송장 칸·조회 단추 양끝을 아래 우편번호 찾기 칸들과 맞춤 (안쪽 여백 없앰)
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+            padding: const EdgeInsets.fromLTRB(0, 6, 0, 0),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Image.asset('assets/icons/parcel.png', width: 36, height: 36),
-                const SizedBox(width: 10),
-                const Text('택배 조회', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: kInk, letterSpacing: -0.5)),
-                const Spacer(),
-                if (parcels.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 4),
-                    child: Text('${parcels.where((p) => !p.done).length}건 오는 중', style: const TextStyle(fontSize: 12, color: kBlue, fontWeight: FontWeight.w700)),
-                  ),
-              ]),
-              const SizedBox(height: 14),
               Row(children: [
                 Expanded(
                   child: Container(
