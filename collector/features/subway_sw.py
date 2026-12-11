@@ -187,6 +187,17 @@ def main():
                     json.dump(st, f, ensure_ascii=False, separators=(",", ":"))
                 idx[key] = fname
                 done += 1
+    # 12-11: 목록을 폴더에 있는 파일 전부로 다시 맞춤 — 여러 번 나눠 받거나 다른 자료 갱신과 겹치면서
+    # 파일은 787곳인데 목록은 247곳뿐이라 길음·정릉 같은 역이 「시간표 준비 중」으로 나오던 것
+    for fn in sorted(os.listdir(DIR)):
+        if not fn.endswith(".json") or fn == "idx.json":
+            continue
+        try:
+            st = json.load(open(os.path.join(DIR, fn), encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            continue
+        if st.get("n") and st.get("tt"):
+            idx.setdefault(f"{st['n']}|{line_key(st.get('l', ''))}", fn[:-5])
     with open(idx_path, "w", encoding="utf-8") as f:
         json.dump(idx, f, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
     print(f"== sw(수도권): 새로 받은 역 {done}곳 · 아직 새것이라 건너뜀 {skipped}곳 · 목록 {len(idx)}곳" + (" · 시간이 다 돼 다음에 이어서" if stopped else ""))
