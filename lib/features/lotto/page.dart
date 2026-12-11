@@ -97,15 +97,13 @@ class _LottoPageState extends State<LottoPage> {
                       _checkButtons(),
                       if (mine.isNotEmpty && draws?.latest != null) ...[const SizedBox(height: 22), _mine()],
                     ]),
-                    const SizedBox(height: 40),
                     _zone('02', '번호 뽑기', '재미로, 또는 내 조건에 맞춰 뽑아요', [_pickRow()]),
-                    const SizedBox(height: 40),
                     _zone('03', '우리 단지 근처', '1등 나온 집과 가까운 판매점', [
                       _wins(),
                       const SizedBox(height: 26),
                       _shops(),
                     ]),
-                    const SizedBox(height: 36),
+                    const SectionBand(gap: 18),
                     _foot(),
                   ]),
           )),
@@ -136,12 +134,13 @@ class _LottoPageState extends State<LottoPage> {
               stops: [0, 0.45, 0.78, 1],
             ).createShader(r),
             blendMode: BlendMode.dstIn,
-            child: artImage('assets/art/lotto_head3d.jpg', fit: BoxFit.cover, alignment: Alignment.centerRight, filterQuality: FilterQuality.medium),
+            child: artImage('assets/art/lotto_head3d.jpg', fit: BoxFit.cover, alignment: const Alignment(1, 0.7), // 12-12 대표님: 그림을 위로 (위는 잘려도 됨)
+                 filterQuality: FilterQuality.medium),
           ),
         ),
       ),
       Column(children: [
-        SizedBox(height: top + (full < 600 ? 140 : 190)), // 그림(복권방)이 보이도록 카드를 아래로
+        SizedBox(height: top + (full < 600 ? 168 : 220)), // 12-12 대표님: 카드가 그림(사람 얼굴)을 너무 가려 조금 아래로
         inner(Padding(padding: const EdgeInsets.symmetric(horizontal: kPad), child: _result())),
       ]),
     ]);
@@ -285,9 +284,9 @@ class _LottoPageState extends State<LottoPage> {
       ]);
 
   // 구역 머리: 옅은 윗선 + 번호 + 제목 + 한 줄 설명 (구역 사이를 넓게 띄워 나눔)
+  // 12-12 대표님: 구역 사이는 옅은 선 대신 다른 화면과 같은 「종이 그림자」 띠
   Widget _zone(String no, String title, String sub, List<Widget> kids) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Container(height: 1, color: const Color(0xFFE3E8E5)),
-        const SizedBox(height: 14),
+        const SectionBand(gap: 18),
         Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
           Text(no, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: kBlue, letterSpacing: 0.6)),
           const SizedBox(width: 8),
@@ -388,8 +387,8 @@ class _LottoPageState extends State<LottoPage> {
       ]),
       const SizedBox(height: 10),
       Container(
-        decoration: _card(),
-        padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
+        decoration: _flat(),
+        padding: const EdgeInsets.fromLTRB(0, 0, 0, 0),
         child: games.isEmpty
             ? Padding(
                 padding: const EdgeInsets.symmetric(vertical: 10),
@@ -413,8 +412,8 @@ class _LottoPageState extends State<LottoPage> {
     final show = showAllWins ? near : near.take(6).toList();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Container(
-        decoration: _card(),
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+        decoration: _flat(),
+        padding: const EdgeInsets.fromLTRB(0, 4, 0, 4),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
             const Icon(Icons.location_on_rounded, size: 22, color: kBlue),
@@ -488,7 +487,7 @@ class _LottoPageState extends State<LottoPage> {
       if (near.isNotEmpty) ...[
         const SizedBox(height: 10),
         Container(
-          decoration: _card(),
+          decoration: _flat(),
           child: Column(children: [
             for (var i = 0; i < show.length; i++) ...[
               if (i > 0) Container(height: 1, margin: const EdgeInsets.symmetric(horizontal: 16), color: const Color(0xFFF0F2F6)),
@@ -524,7 +523,7 @@ class _LottoPageState extends State<LottoPage> {
       const MixTitle('복권 판매점', '가까운 순'),
       const SizedBox(height: 10),
       Container(
-        decoration: _card(),
+        decoration: _flat(),
         child: near.isEmpty
             ? Padding(
                 padding: const EdgeInsets.all(16),
@@ -554,6 +553,9 @@ class _LottoPageState extends State<LottoPage> {
           ]),
         ),
       );
+
+  // 12-12 대표님: 맨 위 당첨번호 상자만 박스, 아래 구역은 박스 없이 (구역 사이는 종이 그림자 띠)
+  static BoxDecoration _flat() => const BoxDecoration();
 
   // 시안 카드: 흰 바탕 · 둥근 16 · 아주 옅은 선 · 고르게 퍼진 옅은 그림자
   static BoxDecoration _card({double r = 8}) => BoxDecoration(
