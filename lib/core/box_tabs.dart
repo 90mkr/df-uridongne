@@ -11,7 +11,9 @@ class BoxTabs extends StatelessWidget {
   final ValueChanged<int> onTap;
   final double height, fontSize;
   final Set<int> badges; // 「N」 표시할 칸 (새 글 있을 때, 12-11 니즈콕 소식 탭)
-  const BoxTabs({super.key, required this.labels, required this.on, required this.onTap, this.height = 42, this.fontSize = 14, this.badges = const {}});
+  final Widget? trailing; // 12-12 대표님: 오른쪽 빈자리(아랫줄만 이어짐)에 「지금 영업 중」 같은 켜고 끄기 · 개수
+  final double? tabWidth; // 정해진 폭(정렬 탭처럼 칸이 적을 때) — 없으면 줄 전체를 똑같이 나눔
+  const BoxTabs({super.key, required this.labels, required this.on, required this.onTap, this.height = 42, this.fontSize = 14, this.badges = const {}, this.trailing, this.tabWidth});
 
   static const _off = Color(0xFFF3F5F4);
   static const _line = BorderSide(color: Color(0xFFDDE2DF));
@@ -19,8 +21,8 @@ class BoxTabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
         for (final (i, t) in labels.indexed)
-          Expanded(
-            child: Material(
+          _slot(
+            Material(
               color: i == on ? Colors.white : _off,
               child: InkWell(
                 onTap: () => onTap(i),
@@ -64,5 +66,16 @@ class BoxTabs extends StatelessWidget {
               ),
             ),
           ),
+        if (trailing != null || tabWidth != null)
+          Expanded(
+            child: Container(
+              height: height,
+              alignment: Alignment.centerRight,
+              decoration: const BoxDecoration(border: Border(bottom: _line)),
+              child: trailing,
+            ),
+          ),
       ]);
+
+  Widget _slot(Widget w) => tabWidth != null ? SizedBox(width: tabWidth, child: w) : Expanded(child: w);
 }

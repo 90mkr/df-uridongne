@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 import '../../core/data.dart';
 import '../../core/feature.dart';
 import '../../core/icons.dart';
+import '../../core/box_tabs.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../registry.dart';
@@ -191,29 +192,42 @@ class _ShopListPageState extends State<ShopListPage> {
   // 두 줄 (대표님 11-28): 윗줄 정렬·영업 중, 아랫줄 과·종류 고르기 (옆으로 밀어서)
   Widget _bar(int n, bool wide) {
     final ss = subs;
-    final top = SizedBox(
-      height: 42,
-      child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.fromLTRB(16, 4, 16, 4), children: [
-        _chip('이웃 추천 순', sort == Sort.rec, () => setState(() {
-              sort = Sort.rec;
-              _changed();
-            })),
-        _chip('가까운 순', sort == Sort.near, () => setState(() {
-              sort = Sort.near;
-              _changed();
-            })),
-        _chip('지금 영업 중', openOnly, () => setState(() {
-              openOnly = !openOnly;
-              _changed();
-            }), dot: true),
-      ]),
+    // 12-12 대표님: 정렬은 동네이야기처럼 상자 탭 — 아래 종류 칩과 모양이 달라 구분됨
+    final top = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+      child: BoxTabs(
+        labels: const ['이웃 추천 순', '가까운 순'],
+        on: sort == Sort.near ? 1 : 0,
+        height: 38,
+        fontSize: 13.5,
+        tabWidth: 104,
+        onTap: (i) => setState(() {
+          sort = i == 1 ? Sort.near : Sort.rec;
+          _changed();
+        }),
+        trailing: InkWell(
+          borderRadius: BorderRadius.circular(4),
+          onTap: () => setState(() {
+            openOnly = !openOnly;
+            _changed();
+          }),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(6, 6, 0, 6),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(openOnly ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded, size: 19, color: openOnly ? kBlue : kMute),
+              const SizedBox(width: 4),
+              Text('지금 영업 중', style: TextStyle(fontSize: 13, fontWeight: openOnly ? FontWeight.w700 : FontWeight.w500, color: openOnly ? kInk : kSub)),
+            ]),
+          ),
+        ),
+      ),
     );
     if (ss.isEmpty) return Padding(padding: const EdgeInsets.only(bottom: 4), child: top);
     return Column(mainAxisSize: MainAxisSize.min, children: [
       top,
       SizedBox(
         height: 42,
-        child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.fromLTRB(16, 2, 16, 8), children: [
+        child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.fromLTRB(16, 0, 16, 8), children: [
           _chip('전체', sub.isEmpty, () => setState(() {
                 sub = '';
                 _changed();
@@ -228,7 +242,7 @@ class _ShopListPageState extends State<ShopListPage> {
     ]);
   }
 
-  Widget _chip(String t, bool on, VoidCallback f, {bool dot = false, bool light = false}) {
+  Widget _chip(String t, bool on, VoidCallback f, {bool dot = false, bool light = true}) {
     final bg = on ? (light ? const Color(0xFFF1FCF6) : kInk) : Colors.white;
     final fg = on ? (light ? kBlue : Colors.white) : kSub;
     return Padding(

@@ -7,6 +7,7 @@ import '../../core/data.dart';
 import '../../core/feature.dart';
 import '../../core/map.dart';
 import '../../core/nav.dart';
+import '../../core/box_tabs.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import 'ball_pick.dart';
@@ -474,13 +475,15 @@ class _LottoPageState extends State<LottoPage> {
               ),
             ),
             const SizedBox(height: 2),
-            Row(children: [
-              _sortPill('많이 나온 순', byCount, () => setState(() => byCount = true)),
-              const SizedBox(width: 8),
-              _sortPill('가까운 순', !byCount, () => setState(() => byCount = false)),
-              const Spacer(),
-              Text('${near.length}곳', style: const TextStyle(fontSize: 12, color: kSub)),
-            ]),
+            BoxTabs( // 12-12 대표님: 동네이야기처럼 상자 탭
+              labels: const ['많이 나온 순', '가까운 순'],
+              on: byCount ? 0 : 1,
+              height: 38,
+              fontSize: 13,
+              tabWidth: 100,
+              onTap: (i) => setState(() => byCount = i == 0),
+              trailing: Text('${near.length}곳', style: const TextStyle(fontSize: 12, color: kSub)),
+            ),
           ],
         ]),
       ),
@@ -499,20 +502,6 @@ class _LottoPageState extends State<LottoPage> {
       ],
     ]);
   }
-
-  Widget _sortPill(String t, bool on, VoidCallback onTap) => InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          decoration: BoxDecoration(
-            color: on ? kBlue : Colors.white,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: on ? kBlue : kLine),
-          ),
-          child: Text(t, style: TextStyle(fontSize: 12.5, fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: on ? Colors.white : kInk)),
-        ),
-      );
 
   void _bigMap(List<(Store, double)> near) => Navigator.of(context).push(MaterialPageRoute(
         builder: (_) => DetailPage(

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../core/data.dart';
 import '../../core/icons.dart';
 import '../../core/remote.dart';
+import '../../core/box_tabs.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import 'data.dart';
@@ -157,17 +158,17 @@ class _BenefitPageState extends State<BenefitPage> {
       _meBar(),
       const SizedBox(height: 14),
       // ── 칸
-      SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(children: [
-          for (final t in tabs) ...[
-            _Tab(label: t.$2, n: _count(t.$1), on: tab == t.$1, onTap: () => setState(() {
-                  tab = t.$1;
-                  field = '';
-                  more = 40;
-                })),
-          ],
-        ]),
+      // 12-12 대표님: 동네이야기처럼 상자 탭
+      BoxTabs(
+        labels: [for (final t in tabs) '${t.$2} ${_count(t.$1)}'],
+        on: tabs.indexWhere((t) => t.$1 == tab).clamp(0, tabs.length - 1).toInt(),
+        height: 40,
+        fontSize: 13.5,
+        onTap: (i) => setState(() {
+          tab = tabs[i].$1;
+          field = '';
+          more = 40;
+        }),
       ),
       const SizedBox(height: 10),
       // ── 분야 칩 + 찾기
@@ -301,29 +302,6 @@ class _BenefitPageState extends State<BenefitPage> {
       if (m.age == '청년' && set!.gu.isEmpty && set!.youth.isNotEmpty) tab = 'youth';
     });
   }
-}
-
-class _Tab extends StatelessWidget {
-  final String label;
-  final int n;
-  final bool on;
-  final VoidCallback onTap;
-  const _Tab({required this.label, required this.n, required this.on, required this.onTap});
-  @override
-  Widget build(BuildContext context) => InkWell(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(2, 6, 14, 7),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text.rich(TextSpan(children: [
-              TextSpan(text: label, style: TextStyle(fontWeight: on ? FontWeight.w800 : FontWeight.w500, color: on ? kInk : kSub)),
-              TextSpan(text: ' $n', style: TextStyle(fontWeight: FontWeight.w600, color: on ? kBlue : kMute, fontSize: 12)),
-            ]), style: const TextStyle(fontSize: 14.5, letterSpacing: -0.3)),
-            const SizedBox(height: 5),
-            Container(height: 2, width: 22, color: on ? kInk : Colors.transparent),
-          ]),
-        ),
-      );
 }
 
 class _Chip extends StatelessWidget {

@@ -8,6 +8,7 @@ import '../../core/feature.dart';
 import '../../core/icons.dart';
 import '../../core/map.dart';
 import '../../core/nav.dart';
+import '../../core/box_tabs.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import 'data.dart';
@@ -124,27 +125,14 @@ class _Seg extends StatelessWidget {
   final ValueChanged<bool> onChange;
   const _Seg({required this.far, required this.onChange});
   @override
-  Widget build(BuildContext context) {
-    Widget one(String t, String s, bool on, bool v) => Expanded(
-          child: GestureDetector(
-            onTap: () => onChange(v),
-            child: Container(
-              height: 40,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(color: on ? kInk : Colors.white),
-              child: Text.rich(TextSpan(children: [
-                TextSpan(text: t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: on ? Colors.white : kInk)),
-                TextSpan(text: '  $s', style: TextStyle(fontSize: 11, color: on ? Colors.white70 : kSub)),
-              ])),
-            ),
-          ),
-        );
-    return Container(
-      decoration: BoxDecoration(border: Border.all(color: kLine), borderRadius: BorderRadius.circular(5)),
-      clipBehavior: Clip.antiAlias,
-      child: Row(children: [one('우리 동네', '10km', !far, false), Container(width: 1, height: 40, color: kLine), one('주말 나들이', '60km', far, true)]),
-    );
-  }
+  // 12-12 대표님: 동네이야기처럼 상자 탭
+  Widget build(BuildContext context) => BoxTabs(
+        labels: const ['우리 동네 · 10km', '주말 나들이 · 60km'],
+        on: far ? 1 : 0,
+        height: 40,
+        fontSize: 13.5,
+        onTap: (i) => onChange(i == 1),
+      );
 }
 
 Widget _thumb(String url, double w, double h) {

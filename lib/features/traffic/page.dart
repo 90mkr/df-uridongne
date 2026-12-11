@@ -9,6 +9,7 @@ import '../../core/data.dart';
 import '../../core/dnmap.dart';
 import '../../core/icons.dart';
 import '../../core/nmap.dart' show naverMapOn;
+import '../../core/box_tabs.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import 'data.dart';
@@ -158,41 +159,15 @@ class _Tabs extends StatelessWidget {
   final (int, int) counts;
   const _Tabs({required this.tab, required this.onTap, required this.counts});
 
+  // 12-12 대표님: 동네이야기처럼 상자 탭
   @override
-  Widget build(BuildContext context) {
-    Widget one(_Tab t, String word, int? n) {
-      final on = t == tab;
-      return Expanded(
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => onTap(t),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 160),
-            height: 34,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: on ? kInk : Colors.transparent, borderRadius: BorderRadius.circular(5)),
-            child: Text.rich(
-              TextSpan(children: [
-                TextSpan(text: word),
-                if (n != null) TextSpan(text: ' $n', style: TextStyle(fontWeight: FontWeight.w400, color: on ? Colors.white70 : kMute)),
-              ]),
-              style: TextStyle(fontSize: 13, fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: on ? Colors.white : kSub, height: 1.2),
-            ),
-          ),
-        ),
+  Widget build(BuildContext context) => BoxTabs(
+        labels: ['전체', 'CCTV ${counts.$1}', '사고·공사 ${counts.$2}'],
+        on: _Tab.values.indexOf(tab),
+        height: 40,
+        fontSize: 13.5,
+        onTap: (i) => onTap(_Tab.values[i]),
       );
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: cardBox(),
-      child: Row(children: [
-        one(_Tab.all, '전체', null),
-        one(_Tab.cctv, 'CCTV', counts.$1),
-        one(_Tab.report, '사고·공사', counts.$2),
-      ]),
-    );
-  }
 }
 
 // ---------- 최근 제보 상자 (지도 위) ----------
