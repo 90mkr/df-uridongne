@@ -423,7 +423,7 @@ class _NaverLink extends StatelessWidget {
   Widget build(BuildContext context) {
     final a = at;
     // 12-07 대표님: 시간표 역은 이 줄을 「전체 시간표」로 — 홈에서 바로 막차까지 보게 (실시간 역은 그대로 지도 앱으로)
-    final table = s.hasTable && (s.id != 'sw' || onOpen != null);
+    final table = s.hasFull; // 하루 시간표가 있는 역 (수도권은 subway_sw.py 자료가 있는 역)
     final inApp = !table && onOpen != null; // 시간표 없는 실시간 역 (홈) → 앱 안 역 화면
     String hm(DateTime t) => '${t.hour < 12 ? '오전' : '오후'} ${t.hour % 12 == 0 ? 12 : t.hour % 12}:${t.minute.toString().padLeft(2, '0')}';
     return Padding(

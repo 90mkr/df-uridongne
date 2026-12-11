@@ -11,7 +11,7 @@ import '../../core/ui.dart';
 import 'data.dart';
 import 'feature.dart' show lineColor;
 
-Future<void> openTimetable(BuildContext context, Station s, {String? ud}) => showSheet(context, (ctx) => _Sheet(s: s, ud0: ud));
+Future<void> openTimetable(BuildContext context, Station s, {String? ud}) => showSheet(context, (ctx) => _Sheet(s: s.asTable, ud0: ud)); // 12-11: 실시간 역은 하루 시간표로
 
 class _Sheet extends StatefulWidget {
   final Station s;

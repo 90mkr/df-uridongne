@@ -1,0 +1,190 @@
+"""서울·수도권 지하철 역별 시간표 (대표님 12-11 「서울도 첫 화면에서 지도 앱으로 날려 보내지 말고 전체 시간표를」)
+
+서울·수도권은 실시간 도착(다리 /sw/)만 있어서 홈 카드 아래 줄이 바깥 지도 앱으로 넘어갔다.
+대구·대전(subway_dgdj.py)과 같은 길로 수도권 시간표를 받아 둔다 — 실시간 숫자는 그대로, 「전체 시간표」만 이 자료로.
+
+  · 역 순서: kric_routes.json 권역 01 (subway_kric.py)
+  · 역 번호: 레일포털 「운영기관_역사_코드정보」 xlsx
+  · 시간: KRIC 「열차별 운행시각표」 trainUseInfo/subwayTimetable (평일 8 · 토 7 · 휴일 9)
+  · 방향: 같은 열차번호가 다음 역에 더 늦게 오면 D, 앞 역에 더 늦게 오면 U (실시간 상행·내선 = U 와 같은 쪽)
+  · 종착: 열차 자료에 종착역 번호가 있으면 그 역 이름, 없으면 노선 끝역
+  · 역이 많아(700곳 넘음) 한 번에 다 못 받을 수 있어 25분 안에서 끊고, 다음 날 이어서 받는다 (6일 안에 받은 역은 건너뜀)
+
+저장: web/data/subway/sw/<번호>.json + idx.json — 부산·대구와 같은 모양
+  idx 열쇠는 「역|노선」, 노선은 줄인 이름(1호선→1, 인천1호선→인천1, 수인분당선→수인분당, 공항철도→공항) — 앱 _lineKey 와 같은 규칙
+열쇠: 깃허브 비밀 KRIC_KEY
+"""
+import json
+import os
+import re
+import sys
+import time
+import urllib.parse
+import urllib.request
+from datetime import datetime, timedelta, timezone
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from xlsx_mini import sheets  # noqa: E402
+
+KEY = os.environ.get("KRIC_KEY", "").strip()
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+OUT = os.path.join(ROOT, "web", "data", "subway")
+DIR = os.path.join(OUT, "sw")
+CODE_URL = "https://data.kric.go.kr/rips/download.file?type=L&id=18&answerId=18&fileId=1"
+UA = {"User-Agent": "Mozilla/5.0 (needskok collector)"}
+KST = timezone(timedelta(hours=9))
+BUDGET = 25 * 60  # 초 — 이 안에서 끊고 다음에 이어서
+FRESH_DAYS = 6
+T0 = time.time()
+
+
+def get(url, timeout=40):
+    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
+        return r.read()
+
+
+def nm(s):
+    n = re.sub(r"\(.*?\)|\s", "", str(s or ""))
+    return n[:-1] if len(n) > 2 and n.endswith("역") else n
+
+
+def line_key(s):
+    """노선 이름 줄이기 — 앱(data.dart _lineKey)과 같아야 함"""
+    return re.sub(r"\s|선$|철도|호", "", re.sub(r"선$", "", str(s or "").strip()))
+
+
+_tc = {}
+_sample = []
+
+
+def rows_of(op, ln, stin, day):
+    k = (op, ln, stin, day)
+    if k in _tc:
+        return _tc[k]
+    q = urllib.parse.urlencode({"serviceKey": KEY, "format": "json", "railOprIsttCd": op, "dayCd": day, "lnCd": ln, "stinCd": stin})
+    rows = []
+    for _ in range(3):
+        try:
+            rows = json.loads(get(f"https://openapi.kric.go.kr/openapi/trainUseInfo/subwayTimetable?{q}").decode("utf-8", "replace")).get("body") or []
+            break
+        except Exception:  # noqa: BLE001
+            time.sleep(1)
+    if rows and not _sample:
+        _sample.append(rows[0])
+        print("  자료 한 줄 예:", json.dumps(rows[0], ensure_ascii=False)[:400])
+    _tc[k] = rows if isinstance(rows, list) else []
+    return _tc[k]
+
+
+def times(op, ln, stin, day):
+    """{열차번호: (hhmm, 종착역번호)} (자정 넘은 열차는 24시 넘게)"""
+    out = {}
+    for r in rows_of(op, ln, stin, day):
+        if not isinstance(r, dict):
+            continue
+        t = re.sub(r"\D", "", str(r.get("dptTm") or r.get("arvTm") or ""))[:4]
+        if len(t) == 4 and t != "0000":
+            if int(t[:2]) < 3:
+                t = f"{int(t[:2]) + 24}{t[2:]}"
+            out[str(r.get("trnNo", ""))] = (t, str(r.get("tmnStinCd") or r.get("endStinCd") or ""))
+    return out
+
+
+def fresh(path):
+    try:
+        u = json.load(open(path, encoding="utf-8")).get("u", "")
+        return u and datetime.now(KST).date() - datetime.strptime(u, "%Y-%m-%d").date() < timedelta(days=FRESH_DAYS)
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def main():
+    if not KEY:
+        print("KRIC_KEY 없음 — 건너뜀")
+        return
+    try:
+        kr = json.load(open(os.path.join(OUT, "kric_routes.json"), encoding="utf-8"))["regions"]
+    except Exception:  # noqa: BLE001
+        print("kric_routes.json 없음 — subway_kric 먼저")
+        return
+    rows = next(iter(sheets(get(CODE_URL, 60)).values()))
+    ix = {h: i for i, h in enumerate(rows[0])}
+    code, cname = {}, {}  # (op, ln, 역이름) → 역번호 · (op, 역번호) → 역이름
+    for r in rows[1:]:
+        try:
+            op, ln, stin, sn = r[ix["RAIL_OPR_ISTT_CD"]], r[ix["LN_CD"]], r[ix["STIN_CD"]], nm(r[ix["STIN_NM"]])
+        except (IndexError, KeyError):
+            continue
+        code[(op, ln, sn)] = stin
+        cname[(op, stin)] = sn
+    os.makedirs(DIR, exist_ok=True)
+    idx_path = os.path.join(DIR, "idx.json")
+    try:
+        idx = json.load(open(idx_path, encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        idx = {}
+    today = datetime.now(KST).strftime("%Y-%m-%d")
+    done = skipped = 0
+    stopped = False
+    for line in kr.get("01", []):
+        if stopped:
+            break
+        op, ln = line.get("op", ""), line.get("ln", "")
+        lk = line_key(line.get("name") or ln)
+        for route in line.get("routes", []):
+            if stopped:
+                break
+            names = [nm(n) for n in route.get("st", [])]
+            codes = [code.get((op, ln, n)) for n in names]
+            for i, (n, c) in enumerate(zip(names, codes)):
+                if not c:
+                    continue
+                fname = re.sub(r"[^A-Za-z0-9_]", "", f"{op}_{ln}_{c}")
+                path = os.path.join(DIR, f"{fname}.json")
+                key = f"{n}|{lk}"
+                if fresh(path):
+                    idx.setdefault(key, fname)
+                    skipped += 1
+                    continue
+                if time.time() - T0 > BUDGET:
+                    stopped = True
+                    break
+                st = {"n": n, "l": line.get("name") or ln, "u": today, "tt": {},
+                      "nb": [names[i - 1] if i else "", names[i + 1] if i + 1 < len(names) else ""]}
+                for day, dc in (("01", "8"), ("02", "7"), ("03", "9")):
+                    here = times(op, ln, c, dc)
+                    if not here:
+                        continue
+                    nxt = times(op, ln, codes[i + 1], dc) if i + 1 < len(codes) and codes[i + 1] else {}
+                    prv = times(op, ln, codes[i - 1], dc) if i and codes[i - 1] else {}
+                    for trn, (t, tmn) in here.items():
+                        if tmn and tmn == c:
+                            continue  # 이 역에서 끝나는 열차는 떠나지 않음
+                        if trn in nxt and nxt[trn][0] >= t:
+                            d, dest = "D", names[-1]
+                        elif trn in prv and prv[trn][0] >= t:
+                            d, dest = "U", names[0]
+                        elif i + 1 == len(names):
+                            d, dest = "U", names[0]
+                        elif i == 0:
+                            d, dest = "D", names[-1]
+                        else:
+                            continue
+                        if tmn and cname.get((op, tmn)):
+                            dest = cname[(op, tmn)]
+                        st["tt"].setdefault(f"{day}{d}", []).append([t, dest])
+                if not st["tt"]:
+                    continue
+                for k in st["tt"]:
+                    st["tt"][k] = [list(x) for x in sorted({tuple(x) for x in st["tt"][k]})]
+                with open(path, "w", encoding="utf-8") as f:
+                    json.dump(st, f, ensure_ascii=False, separators=(",", ":"))
+                idx[key] = fname
+                done += 1
+    with open(idx_path, "w", encoding="utf-8") as f:
+        json.dump(idx, f, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+    print(f"== sw(수도권): 새로 받은 역 {done}곳 · 아직 새것이라 건너뜀 {skipped}곳 · 목록 {len(idx)}곳" + (" · 시간이 다 돼 다음에 이어서" if stopped else ""))
+
+
+if __name__ == "__main__":
+    main()

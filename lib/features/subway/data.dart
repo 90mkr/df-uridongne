@@ -26,9 +26,17 @@ class Station {
   final LatLng pos;
   final Map<String, List<(String, String)>> tt; // 「01U」 → [(hhmm, 종착)]
   final String prev, next2; // 앞 역(U 방향) · 뒤 역(D 방향) — 「이전역 ‹ 이 역 › 다음역」 띠
-  const Station({required this.name, required this.line, required this.id, required this.pos, required this.tt, this.prev = '', this.next2 = ''});
+  // 서울·수도권 실시간 역의 하루 전체 시간표 (12-11 대표님 — 홈에서 지도 앱으로 날리지 말고 앱 안 「전체 시간표」로). tt 는 실시간 곧 올 열차
+  final Map<String, List<(String, String)>> full;
+  const Station({required this.name, required this.line, required this.id, required this.pos, required this.tt, this.prev = '', this.next2 = '', this.full = const {}});
 
-  bool get hasTable => tt.isNotEmpty;
+  bool get hasTable => tt.isNotEmpty || full.isNotEmpty;
+
+  /// 하루 전체 시간표가 있나 (실시간만 받은 역은 없음) — 「전체 시간표」 줄을 띄울지
+  bool get hasFull => full.isNotEmpty || (id != 'sw' && tt.isNotEmpty);
+
+  /// 「전체 시간표」 창에 넘길 시간표 역 (실시간 역이면 하루 시간표로 바꿔서)
+  Station get asTable => full.isEmpty ? this : Station(name: name, line: line, id: 'swt', pos: pos, tt: full, prev: prev, next2: next2);
 
   // 이 역에서 떠나는 방향만 (끝역은 한 방향뿐 — 송도달빛축제공원·인천 등)
   List<String> get dirs => [for (final ud in ['U', 'D']) if (tt.keys.any((k) => k.endsWith(ud))) ud];
@@ -283,9 +291,14 @@ Future<List<Station>> stationsLive(LatLng p, {double km = 2}) async {
       continue;
     }
     jobs.add(() async {
-      final live = await _seoulLive(name, line);
-      if (live.isEmpty) return;
-      out[i] = Station(name: name, line: line, id: 'sw', pos: LatLng(lat, lng), tt: {for (final e in live.entries) '$day${e.key}': e.value});
+      // 12-11 대표님: 실시간 숫자는 그대로, 하루 전체 시간표도 같이 (subway_sw.py 가 모아 둔 것)
+      final got = await Future.wait([_seoulLive(name, line), _metroTT('sw', name, line)]);
+      final live = got[0], table = got[1];
+      if (live.isNotEmpty) {
+        out[i] = Station(name: name, line: line, id: 'sw', pos: LatLng(lat, lng), tt: {for (final e in live.entries) '$day${e.key}': e.value}, full: table);
+      } else if (table.isNotEmpty) {
+        out[i] = Station(name: name, line: line, id: 'swt', pos: LatLng(lat, lng), tt: table); // 실시간이 안 올 때는 시간표로 계산
+      }
     }());
   }
   await Future.wait(jobs);
@@ -303,6 +316,9 @@ String _metroCity(LatLng p) {
 }
 
 final Map<String, Map<String, String>> _metroIdx = {};
+final Map<String, Map<String, List<(String, String)>>> _metroTTCache = {}; // 홈 카드가 20초마다 다시 불러도 시간표 파일은 한 번만
+
+String _lineKey(String s) => s.trim().replaceAll(RegExp(r'\s|선$|철도|호'), '');
 
 Future<Map<String, List<(String, String)>>> _metroTT(String city, String name0, String line) async {
   try {
@@ -313,14 +329,35 @@ Future<Map<String, List<(String, String)>>> _metroTT(String city, String name0, 
       _metroIdx[city] = idx;
     }
     final name = name0.replaceAll(RegExp(r'\(.*?\)'), '').trim();
-    final ln = line.replaceAll(RegExp(r'\D'), '');
-    var code = idx['$name|$ln'];
-    if (code == null && ln.isEmpty) {
-      for (final e in idx.entries) {
-        if (e.key.startsWith('$name|')) code = e.value;
+    String? code;
+    if (city == 'sw') {
+      // 수도권: 노선 이름을 줄여 맞춤 (1호선→1 · 인천1호선→인천1 · 수인분당선→수인분당 · 공항철도→공항) — subway_sw.py line_key 와 같은 규칙
+      final lk = _lineKey(line);
+      code = idx['$name|$lk'];
+      if (code == null) {
+        for (final e in idx.entries) {
+          if (!e.key.startsWith('$name|')) continue;
+          final k = e.key.substring(name.length + 1);
+          // 숫자만인 노선(1호선)은 정확히 맞을 때만 — 「1」이 「인천1」에 붙지 않게
+          if (lk.isEmpty || (RegExp(r'\D').hasMatch(lk) && (k.contains(lk) || lk.contains(k)))) {
+            code = e.value;
+            break;
+          }
+        }
+      }
+    } else {
+      final ln = line.replaceAll(RegExp(r'\D'), '');
+      code = idx['$name|$ln'];
+      if (code == null && ln.isEmpty) {
+        for (final e in idx.entries) {
+          if (e.key.startsWith('$name|')) code = e.value;
+        }
       }
     }
     if (code == null) return const {};
+    final ck = '$city/$code';
+    final had = _metroTTCache[ck];
+    if (had != null) return had;
     final j = await getJson('${dataBase}subway/$city/$code.json');
     final raw = j is Map ? j['tt'] : null;
     if (raw is! Map) return const {};
@@ -333,6 +370,7 @@ Future<Map<String, List<(String, String)>>> _metroTT(String city, String name0, 
         ];
       }
     });
+    _metroTTCache[ck] = tt;
     return tt;
   } catch (_) {
     return const {};
