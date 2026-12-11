@@ -1,6 +1,10 @@
 """전국 자동 점검 (본부 방만 고침, 대표님 12-03)
 대표 동네 20곳을 크롬 미리보기(?probe=1)로 하나씩 열어, 앱이 남기는 「PROBE:{…}」 줄과 화면 사진을 모아
 점검표(index.html)를 만든다. 사용: run.py 주소 저장폴더
+
+12-11 대표님 「광주·포항에서 0건이면 불타는데 인천에 앉아서 어떻게 아나」 → 전국 249개 시군구 모두 점검:
+  NATION=1  store/regions.json 의 시군구 249곳을 점검 (SHARD=몇 번째 · SHARDS=몇 조각 — 여러 대가 나눠 돎)
+            화면 사진은 한 장만. 합치기·알림은 .github/probe/merge.py
 """
 import json
 import os
@@ -8,7 +12,6 @@ import sys
 import time
 from datetime import datetime, timedelta, timezone
 
-from playwright.sync_api import sync_playwright
 
 URL, OUT = sys.argv[1].rstrip("/") + "/", sys.argv[2]
 os.makedirs(f"{OUT}/img", exist_ok=True)
@@ -38,6 +41,29 @@ PLACES = [
     ("경북 군위 읍내", "rural", 36.2427, 128.5728, "", False),
     ("전남 해남 시골", "rural", 34.5733, 126.5992, "", False),
 ]
+NATION = os.environ.get("NATION") == "1"
+METRO = ("서울", "인천", "부산", "대구", "광주", "대전")  # 지하철이 시 전체에 있는 곳 (군은 뺌)
+
+
+def nation_places():
+    """store/regions.json 249곳 → (이름, 크기, 위도, 경도, '', False) — SHARD/SHARDS 로 나눔"""
+    import urllib.request
+    with urllib.request.urlopen("https://raw.githubusercontent.com/90mkr/df-uridongne/store/regions.json", timeout=60) as r:
+        reg = json.loads(r.read().decode("utf-8"))
+    out = []
+    for sd in reg["sido"]:
+        for a in sd["areas"]:
+            if not a.get("lat"):
+                continue
+            nm = a["name"]
+            kind = "rural" if nm.endswith("군") else ("big" if sd["name"] in METRO + ("울산",) else "mid")
+            out.append((f'{sd["name"]} {nm}', kind, a["lat"], a["lng"], "", False))
+    k, n = int(os.environ.get("SHARD", "0")), int(os.environ.get("SHARDS", "1"))
+    return out[k::n]
+
+
+if NATION:
+    PLACES = nation_places()
 SUBWAY_CITIES = ("서울", "인천", "경기 성남", "경기 화성", "부산", "대구", "광주", "대전")
 # 동네에 거의 늘 있어야 할 장소 (지도 점 0이면 이상)
 NEED_PTS = {"pharmacy": "약국", "gas": "주유소", "toilet": "화장실", "charger": "충전소"}
@@ -53,6 +79,8 @@ def judge(name, kind, r):
     for fid, v in sorted(f.items()):
         if "err" in v:
             cells[fid] = ("red", f"오류: {v['err'][:60]}")
+        elif fid == "pharmacy" and v.get("pts", 0) == 0 and not 9 <= hour < 20:
+            cells[fid] = ("yellow", "근처 문 연 약국 0곳 (영업시간 밖이라 정상일 수 있음)")
         elif fid in NEED_PTS and v.get("pts", 0) == 0:
             cells[fid] = ("yellow" if kind == "rural" else "red", f"근처 {NEED_PTS[fid]} 0곳")
         elif v.get("ms", 0) > 15000:
@@ -67,7 +95,7 @@ def judge(name, kind, r):
     else:
         cells["버스"] = ("green", f"정류장 {b['stops']}곳 · {b.get('first', '')}")
     s = x.get("subway", {})
-    want = name.startswith(SUBWAY_CITIES)
+    want = name.startswith(METRO) and not name.endswith("군") if NATION else name.startswith(SUBWAY_CITIES)
     if "err" in s:
         cells["지하철"] = ("red", f"오류: {s['err'][:60]}")
     elif s.get("stations", 0) == 0:
@@ -84,11 +112,12 @@ def judge(name, kind, r):
 
 
 def run():
+    from playwright.sync_api import sync_playwright
     rows = []
     with sync_playwright() as p:
         b = p.chromium.launch(args=["--use-gl=swiftshader", "--enable-unsafe-swiftshader"])
         for i, (name, kind, lat, lng, ar, apt) in enumerate(PLACES):
-            cx = {"id": f"probe_{i}" if apt else f"home_17643{i:05d}", "n": name, "a": "", "ar": ar, "y": lat, "x": lng}
+            cx = {"id": f"probe_{i}" if apt else f"home_17643{i + (1000 if NATION else 0):05d}", "n": name, "a": "", "ar": ar, "y": lat, "x": lng}
             ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=1, locale="ko-KR", timezone_id="Asia/Seoul",
                                 geolocation={"latitude": lat, "longitude": lng}, permissions=["geolocation"])
             ctx.add_init_script(
@@ -116,8 +145,8 @@ def run():
                     time.sleep(2)
                 time.sleep(3)
                 shots = []
-                for k in range(3):  # 홈 위·가운데·아래
-                    fn = f"img/{i:02d}_{k}.jpg"
+                for k in range(1 if NATION else 3):  # 홈 위·가운데·아래 (전국은 맨 위 한 장)
+                    fn = f"img/{os.environ.get('SHARD', '0')}_{i:02d}_{k}.jpg" if NATION else f"img/{i:02d}_{k}.jpg"
                     pg.screenshot(path=f"{OUT}/{fn}", type="jpeg", quality=55)
                     shots.append(fn)
                     pg.mouse.move(195, 500)
