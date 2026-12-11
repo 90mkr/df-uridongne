@@ -189,6 +189,17 @@ class PillHead extends StatefulWidget {
 
 class _PillHeadState extends State<PillHead> {
   Route? _r;
+  double? _dx; // 실제로 화면 왼쪽 끝까지 당길 거리 (가운데 정렬된 넓은 화면에서도 끝에 붙게)
+
+  void _measure() {
+    if (!mounted) return;
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return;
+    // 화면 넘김 동안의 움직임에 흔들리지 않게 그 화면(Scaffold) 기준으로 잼
+    final anc = Scaffold.maybeOf(context)?.context.findRenderObject();
+    final x = box.localToGlobal(Offset.zero, ancestor: anc is RenderBox ? anc : null).dx;
+    if ((x - (_dx ?? -1)).abs() > 0.5) setState(() => _dx = x);
+  }
 
   @override
   void didChangeDependencies() {
@@ -238,7 +249,9 @@ class _PillHeadState extends State<PillHead> {
         ),
       ),
     );
-    if (widget.inset != 0) pill = Transform.translate(offset: Offset(-widget.inset, 0), child: pill);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+    final dx = _dx ?? widget.inset;
+    if (dx != 0) pill = Transform.translate(offset: Offset(-dx, 0), child: pill);
     return Align(alignment: Alignment.centerLeft, widthFactor: 1, child: pill);
   }
 }
