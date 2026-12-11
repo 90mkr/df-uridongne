@@ -172,11 +172,11 @@ class BusDotLine extends StatelessWidget {
   }
 }
 
-// 노선 종류 색 (광역 빨강 · 간선 파랑 · 지선 초록) — 홈 카드와 같게
+// 노선 종류 색 (광역 빨강 · 간선 파랑 · 지선·마을 초록) — 12-11 홈 카드와 같은 색 (선·글자에만 씀)
 Color busTypeColor(String t) {
-  if (t.contains('광역') || t.contains('급행') || t.contains('좌석')) return const Color(0xFFE5484D);
-  if (t.contains('지선') || t.contains('마을')) return const Color(0xFF2EA36B);
-  return kBlue;
+  if (t.contains('광역') || t.contains('급행') || t.contains('좌석')) return const Color(0xFFD9474B);
+  if (t.contains('지선') || t.contains('마을')) return const Color(0xFF1E944F);
+  return const Color(0xFF2F6FD6);
 }
 
 // 움직이는 버스 둘레로 원이 퍼져 나가는 효과 (대표님 11-25: 달리는 느낌)

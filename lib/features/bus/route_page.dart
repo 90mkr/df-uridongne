@@ -443,8 +443,9 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
     return Scaffold(
       backgroundColor: kBg,
       body: ArtScrollPage(
-        fullH: top + 104,
-        header: BusHeader(title: '${a.routeNo}번 노선', actions: [...acts, const SizedBox(width: 4)]),
+        // 12-11 대표님: 노선 화면은 위 정류장 그림 없이 (지도가 바로 보이게)
+        fullH: top + 64,
+        header: BusHeader(title: '${a.routeNo}번 노선', art: false, actions: [...acts, const SizedBox(width: 4)]),
         slimBar: SlimBar(icon: const LineIcon('bus', size: 26), title: '${a.routeNo}번 노선', actions: acts),
         map: _mapView(),
         children: [

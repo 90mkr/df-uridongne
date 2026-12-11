@@ -18,6 +18,7 @@ import 'lines_page.dart';
 import 'timetable_sheet.dart';
 import '../../core/remote.dart';
 import '../../core/back_nav.dart';
+import '../../core/collapse_head.dart';
 
 const _ink = Color(0xFF32AB64);
 
@@ -33,7 +34,7 @@ class SubwayFeature extends Feature {
   @override
   int get order => 20;
   @override
-  String get version => '0.8.2';
+  String get version => '0.8.3';
   @override
   bool get ready => true;
 
@@ -472,15 +473,38 @@ class _NaverLink extends StatelessWidget {
 }
 
 // 상세: 둘레 역들 — 홈 카드와 같은 사진 머리띠 · 노선 띠 · 시간 알약 (대표님 11-24)
-class _Page extends StatelessWidget {
+class _Page extends StatefulWidget {
   final Complex c;
   const _Page({required this.c});
   @override
+  State<_Page> createState() => _PageState();
+}
+
+// 12-11 대표님: 위 그림은 고정하지 않고 스크롤하면 같이 위로 사라짐 (버스 화면과 같은 ArtScrollPage)
+class _PageState extends State<_Page> {
+  late final Future<List<Station>> _f = nearStations(widget.c, km: 3);
+  Complex get c => widget.c;
+
+  @override
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
-    return Scaffold(
-      backgroundColor: kBg,
-      body: Column(children: [
+    Widget mapBtn() => Material(
+          color: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5), side: const BorderSide(color: kCardLine)),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(5),
+            onTap: () => pushNearby(context, 'subway', c, (b) => LinesPage(c: b)),
+            child: const Padding(
+              padding: EdgeInsets.fromLTRB(10, 8, 12, 8),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.route_rounded, size: 16, color: kBlue),
+                SizedBox(width: 4),
+                Text('노선도 보기', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: -0.3, color: kBlue)),
+              ]),
+            ),
+          ),
+        );
+    final header =
         SizedBox(
           height: top + 136,
           child: Stack(children: [
@@ -498,22 +522,7 @@ class _Page extends StatelessWidget {
                 const PillHead('가까운 역 지하철'),
                 const Spacer(),
                 // 12-01 대표님: 「노선도 보기」는 제목 줄 오른쪽 위로 (「길찾기」 단추와 같은 모양)
-                Material(
-                  color: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5), side: const BorderSide(color: kCardLine)),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(5),
-                    onTap: () => pushNearby(context, 'subway', c, (b) => LinesPage(c: b)),
-                    child: const Padding(
-                      padding: EdgeInsets.fromLTRB(10, 8, 12, 8),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(Icons.route_rounded, size: 16, color: kBlue),
-                        SizedBox(width: 4),
-                        Text('노선도 보기', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: -0.3, color: kBlue)),
-                      ]),
-                    ),
-                  ),
-                ),
+                mapBtn(),
                 const SizedBox(width: kPad),
               ]),
             ),
@@ -529,23 +538,24 @@ class _Page extends StatelessWidget {
               ]),
             ),
           ]),
-        ),
-        Expanded(
-          child: FutureBuilder<List<Station>>(
-            future: nearStations(c, km: 3),
-            builder: (context, snap) {
-              if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator(color: kBlue));
-              final l = (snap.data ?? const <Station>[]).take(5).toList();
-              if (l.isEmpty) return const Center(child: Text('단지 3km 안에 지하철역이 없어요', style: T.small));
-              final now = DateTime.now();
-              return Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 720),
-                  child: ListView(padding: const EdgeInsets.fromLTRB(kPad, 14, kPad, 28), children: [
-                    // 「어디로 가세요?」 길찾기 — 버스 화면과 같은 칸 (대표님 11-26: 버스에 있으면 지하철에도)
-                    GoBar(c: c),
-                    const SizedBox(height: 14),
-                    // 12-11 대표님: 상세 화면은 박스를 빼고 선으로만 나눔 (박스 속 박스가 복잡하고 폭을 잃음) — 홈 위젯은 박스 유지
+        );
+    return Scaffold(
+      backgroundColor: kBg,
+      body: FutureBuilder<List<Station>>(
+        future: _f,
+        builder: (context, snap) {
+          final l = (snap.data ?? const <Station>[]).take(5).toList();
+          final now = DateTime.now();
+          final List<Widget> kids;
+          if (snap.connectionState != ConnectionState.done) {
+            kids = const [Padding(padding: EdgeInsets.only(top: 60), child: Center(child: CircularProgressIndicator(color: kBlue)))];
+          } else if (l.isEmpty) {
+            kids = const [Padding(padding: EdgeInsets.only(top: 60), child: Center(child: Text('단지 3km 안에 지하철역이 없어요', style: T.small)))];
+          } else {
+            kids = [
+              // 「어디로 가세요?」 길찾기 — 버스 화면과 같은 칸 (대표님 11-26: 버스에 있으면 지하철에도)
+              GoBar(c: c),
+              const SizedBox(height: 14),
                     for (final (si, s) in l.indexed) ...[
                       if (si > 0) Container(height: 3, margin: const EdgeInsets.symmetric(vertical: 14), color: const Color(0xFFDDEFE3)), // 역과 역 사이: 옅은 녹색 굵은 선
                       Padding(
@@ -615,13 +625,18 @@ class _Page extends StatelessWidget {
                         ]),
                       ),
                     ],
-                  ]),
-                ),
-              );
-            },
-          ),
-        ),
-      ]),
+            ];
+          }
+          return ArtScrollPage(
+            fullH: top + 136,
+            header: header,
+            slimBar: SlimBar(title: '가까운 역 지하철', actions: [mapBtn(), const SizedBox(width: kPad - 8)]),
+            maxWidth: 720,
+            padding: const EdgeInsets.fromLTRB(kPad, 14, kPad, 28),
+            children: kids,
+          );
+        },
+      ),
     );
   }
 }

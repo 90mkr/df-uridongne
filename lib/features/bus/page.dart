@@ -210,10 +210,10 @@ class _BusPageState extends State<BusPage> {
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
     final wide = MediaQuery.sizeOf(context).width >= 760;
-    // 12-11 대표님: 이 화면엔 위 정류장 그림 없음 (지도·도착 정보가 바로 보이게)
+    // 12-11 대표님(밤): 이 첫 화면엔 위 정류장 그림을 살림 — 그림을 빼라고 한 곳은 노선을 누르고 들어간 노선 화면.
+    // 그림은 고정이 아니라 스크롤하면 위로 같이 사라짐 (ArtScrollPage)
     final header = BusHeader(
       title: '단지 앞 버스',
-      art: false,
       alignW: mapView ? 900 : 720,
       trailing: stops.isEmpty ? null : BusPillBtn(mapView ? '도착 정보 보기' : '정류장 위치 보기', mapView ? Icons.view_list_outlined : Icons.map_outlined, _toggleMap, glass: true),
     );
@@ -225,7 +225,7 @@ class _BusPageState extends State<BusPage> {
     return Scaffold(
       backgroundColor: kBg,
       body: ArtScrollPage(
-        fullH: top + 64,
+        fullH: top + (stops.isEmpty ? 104 : 136),
         header: header,
         slimBar: SlimBar(
           icon: const LineIcon('bus', size: 26),
@@ -322,9 +322,9 @@ class _BusPageState extends State<BusPage> {
         ),
       );
 
-  Widget _stopCard(Stop s) => Container(
-        decoration: cardBox(),
-        padding: const EdgeInsets.fromLTRB(18, 16, 10, 16),
+  // 12-11 대표님: 상세 화면은 박스 없이 (박스 속 박스가 복잡하고 폭을 잃음) — 홈 위젯만 박스
+  Widget _stopCard(Stop s) => Padding(
+        padding: const EdgeInsets.fromLTRB(2, 6, 0, 4),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Padding(padding: EdgeInsets.only(top: 2), child: Icon(Icons.location_on_rounded, size: 24, color: kBlue)),
@@ -414,7 +414,7 @@ class _BusPageState extends State<BusPage> {
     final rows = byRoute(a);
     return Column(children: [
       for (var i = 0; i < rows.length; i++) ...[
-        if (i > 0) const SizedBox(height: 8),
+        if (i > 0) Container(height: 1, color: kLine), // 12-11: 줄마다 박스 대신 가는 선
         _ArrCard(r: rows[i], gone: _ago, onTap: () => openRoute(context, s, rows[i].first)),
       ],
     ]);
@@ -430,11 +430,11 @@ class _BusPageState extends State<BusPage> {
         ]),
       );
 
-  Widget _notice() => Container(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-        decoration: BoxDecoration(color: const Color(0xFFECF8F1), borderRadius: BorderRadius.circular(7)),
-        child: const Row(children: [
-          Icon(Icons.info_outline_rounded, size: 24, color: kBlue),
+  // 12-11: 바탕색 상자 빼고 글만
+  Widget _notice() => const Padding(
+        padding: EdgeInsets.fromLTRB(2, 0, 0, 0),
+        child: Row(children: [
+          Icon(Icons.info_outline_rounded, size: 18, color: kSub),
           SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -459,10 +459,11 @@ class _BusPageState extends State<BusPage> {
       borderRadius: BorderRadius.circular(8),
       onTap: () => openRoute(context, s, a),
       child: Container(
-        decoration: cardBox(),
+        // 12-11: 박스 빼고 위에 옅은 녹색 굵은 선으로 구간만 나눔 (지하철 화면과 같게)
+        decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFDDEFE3), width: 3))),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 10, 12),
+            padding: const EdgeInsets.fromLTRB(2, 16, 0, 12),
             child: Row(children: [
               Container(
                 width: 34,
@@ -477,7 +478,7 @@ class _BusPageState extends State<BusPage> {
           ),
           Container(height: 1, color: kLine),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+            padding: const EdgeInsets.fromLTRB(2, 14, 0, 16),
             child: IntrinsicHeight(
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Expanded(
@@ -695,8 +696,8 @@ class _BusPageState extends State<BusPage> {
           Container(
             constraints: const BoxConstraints(minWidth: 58),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(color: col, borderRadius: BorderRadius.circular(6)),
-            child: Text(a.routeNo, maxLines: 1, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.3, height: 1.2)),
+            decoration: BoxDecoration(color: Colors.white, border: Border.all(color: col), borderRadius: BorderRadius.circular(6)),
+            child: Text(a.routeNo, maxLines: 1, textAlign: TextAlign.center, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: col, letterSpacing: -0.3, height: 1.2)),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -751,15 +752,15 @@ class _ArrCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(8),
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFFE8F1EC))),
+        padding: const EdgeInsets.fromLTRB(0, 12, 0, 12),
         child: Row(children: [
           Column(mainAxisSize: MainAxisSize.min, children: [
             Container(
               constraints: const BoxConstraints(minWidth: 64),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-              decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [col.withValues(alpha: 0.85), col]), borderRadius: BorderRadius.circular(7)),
-              child: Text(a.routeNo, maxLines: 1, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.3, height: 1.2)),
+              // 12-11 대표님: 노선 번호는 색 꽉 채우지 말고 흰 바탕 + 1px 선, 글자만 버스 색 (홈 카드와 같게)
+              decoration: BoxDecoration(color: Colors.white, border: Border.all(color: col), borderRadius: BorderRadius.circular(7)),
+              child: Text(a.routeNo, maxLines: 1, textAlign: TextAlign.center, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: col, letterSpacing: -0.3, height: 1.2)),
             ),
             const SizedBox(height: 3),
             Text(routeTypeShort(a.type) + (a.lowFloor ? '·저상' : ''), style: const TextStyle(fontSize: 10.5, color: kSub)),
