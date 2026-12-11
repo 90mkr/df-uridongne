@@ -218,7 +218,7 @@ class _BusPageState extends State<BusPage> {
       trailing: stops.isEmpty ? null : BusPillBtn(mapView ? '도착 정보 보기' : '정류장 위치 보기', mapView ? Icons.view_list_outlined : Icons.map_outlined, _toggleMap, glass: true),
     );
     if (wide && mapView && !loading && stops.isNotEmpty) {
-      return Scaffold(backgroundColor: kBg, body: Column(children: [header, Expanded(child: _mapPanelWide())]));
+      return Scaffold(backgroundColor: kBg, body: Column(children: [BusHeader(title: '단지 앞 버스', alignW: 900, art: false, trailing: header.trailing), Expanded(child: _mapPanelWide())])); // 12-11 화면 규칙: 흰 머리 줄
     }
     // 12-10 대표님: 처음엔 그림 머리가 다 보이고, 스크롤하면 그림을 넘어 지도·정보가 위로 올라옴 (정보가 지도 밑으로 숨지 않게)
     final ready = !loading && stops.isNotEmpty;
@@ -226,7 +226,8 @@ class _BusPageState extends State<BusPage> {
       backgroundColor: kBg,
       body: ArtScrollPage(
         fullH: top + (stops.isEmpty ? 104 : 136),
-        header: header,
+        // 12-11 화면 규칙: 단추는 흰 머리 줄에만 — 그림 칸에는 단추를 다시 그리지 않음
+        header: BusHeader(title: '단지 앞 버스', alignW: mapView ? 900 : 720),
         slimBar: SlimBar(
           icon: const LineIcon('bus', size: 26),
           title: '단지 앞 버스',

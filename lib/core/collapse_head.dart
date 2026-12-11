@@ -75,7 +75,23 @@ class _ArtScrollPageState extends State<ArtScrollPage> {
       Widget view = CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
         slivers: [
-          SliverPersistentHeader(pinned: true, delegate: _HeadDelegate(widget.header, widget.fullH, slimH, top, widget.slimBar, widget.bg)),
+          // 12-11 대표님(밤) 화면 규칙: 머리 줄은 모든 화면 흰 바탕으로 맨 위 고정 (← 알약 + 오른쪽 단추)
+          SliverPersistentHeader(pinned: true, delegate: _WhiteBar(slimH, top, widget.slimBar)),
+          // 그림은 머리 아래 첫 칸 — 내용과 같이 위로 올라감 (그림 머리 안의 알약 줄은 잘라 내고 그림·단추만)
+          if (widget.fullH - slimH > 8)
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: widget.fullH - slimH + 10,
+                child: ClipRect(
+                  child: OverflowBox(
+                    alignment: Alignment.bottomCenter,
+                    minHeight: widget.fullH,
+                    maxHeight: widget.fullH,
+                    child: widget.header,
+                  ),
+                ),
+              ),
+            ),
           if (widget.map != null)
             SliverToBoxAdapter(
               child: inner(Column(children: [
@@ -101,12 +117,33 @@ class _ArtScrollPageState extends State<ArtScrollPage> {
           SliverToBoxAdapter(child: SizedBox(height: widget.map == null ? 0 : vh * 0.35)),
         ],
       );
-      if (widget.onRefresh != null) view = RefreshIndicator(onRefresh: widget.onRefresh!, edgeOffset: widget.fullH, child: view);
+      if (widget.onRefresh != null) view = RefreshIndicator(onRefresh: widget.onRefresh!, edgeOffset: MediaQuery.paddingOf(context).top + 56, child: view);
       return view;
     });
   }
 }
 
+/// 흰 바탕 고정 머리 줄 (12-11 화면 규칙)
+class _WhiteBar extends SliverPersistentHeaderDelegate {
+  final double h, top;
+  final Widget bar;
+  _WhiteBar(this.h, this.top, this.bar);
+  @override
+  double get maxExtent => h;
+  @override
+  double get minExtent => h;
+  @override
+  Widget build(BuildContext context, double shrink, bool overlaps) => Container(
+        color: Colors.white,
+        padding: EdgeInsets.only(top: top + 6),
+        alignment: Alignment.topLeft,
+        child: bar,
+      );
+  @override
+  bool shouldRebuild(_WhiteBar o) => o.bar != bar || o.h != h || o.top != top;
+}
+
+// ignore: unused_element
 class _HeadDelegate extends SliverPersistentHeaderDelegate {
   final Widget header, slimBar;
   final double full, slim, top;

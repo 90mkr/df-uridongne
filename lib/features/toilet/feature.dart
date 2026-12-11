@@ -129,7 +129,7 @@ class _ToiletPageState extends State<ToiletPage> {
               bg: Colors.white,
               maxWidth: 720,
               padding: const EdgeInsets.fromLTRB(kPad, 14, kPad, 30),
-              header: _ToiletHeader(trailing: MapToggleBtn(onMap: map, onTap: () => setState(() => map = !map))),
+              header: const _ToiletHeader(), // 12-11 화면 규칙: 단추는 흰 머리 줄에만
               slimBar: SlimBar(icon: const LineIcon('toilet', size: 26), title: '가까운 공중화장실', actions: [MapToggleBtn(onMap: map, onTap: () => setState(() => map = !map))]),
               children: [
                       Text(fromGps ? '지금 계신 곳에서 가까운 순' : '${widget.complex.name} 기준 · 위치를 켜면 지금 계신 곳 기준', style: T.small),
@@ -146,7 +146,17 @@ class _ToiletPageState extends State<ToiletPage> {
                     ],
             )
           : Column(children: [
-              _ToiletHeader(trailing: list.isEmpty ? null : MapToggleBtn(onMap: map, onTap: () => setState(() => map = !map))),
+              // 12-11 화면 규칙: 지도·빈 화면도 흰 머리 줄 (그림 없이)
+              Container(
+                color: Colors.white,
+                padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top + 6, bottom: 6),
+                child: Row(children: [
+                  const PillHead('가까운 공중화장실'),
+                  const Spacer(),
+                  if (list.isNotEmpty) MapToggleBtn(onMap: map, onTap: () => setState(() => map = !map)),
+                  const SizedBox(width: kPad - 8),
+                ]),
+              ),
               Expanded(child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: body))),
             ]),
     );
