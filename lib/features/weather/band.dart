@@ -621,13 +621,13 @@ class _BandPainter extends CustomPainter {
     }
     if (dl > 0.02 && vis > 0.02) {
       final a = math.min(dl * 1.5, 1.0) * vis;
-      canvas.drawRect(full, Paint()..shader = ui.Gradient.radial(Offset(sx, sy), 70, [Color.fromRGBO(255, 236, 170, 0.55 * a), const Color(0x00FFECAA)]));
+      canvas.drawRect(full, Paint()..shader = ui.Gradient.radial(Offset(sx, sy), 38, [Color.fromRGBO(255, 236, 170, 0.5 * a), const Color(0x00FFECAA)]));
       final warm = _cl(ss) > 0.3;
       canvas.drawCircle(
           Offset(sx, sy),
-          17,
+          8.5, // 12-11 대표님: 해가 커서 달 같다 → 반 크기 (빛 번짐도 줄임)
           Paint()
-            ..shader = ui.Gradient.radial(Offset(sx - 6, sy - 6), 22, [
+            ..shader = ui.Gradient.radial(Offset(sx - 3, sy - 3), 11, [
               Color.fromRGBO(255, 251, 224, a),
               warm ? Color.fromRGBO(255, 201, 120, a) : Color.fromRGBO(255, 224, 122, a),
               warm ? Color.fromRGBO(243, 154, 90, a) : Color.fromRGBO(246, 183, 60, a),
