@@ -374,7 +374,8 @@ class _LinesPageState extends State<LinesPage> {
       camC = null;
       camZ = null;
     });
-    linesOf(r).then((l) {
+    linesOf(r).then((l) async {
+      final w0 = await _worldOf(r, _regions[r]!, l);
       if (!mounted || region != r) return;
       double dist(SubLine x) => x.stations.map((s) => meters(widget.c.pos, s.$2)).fold(double.infinity, (a, b) => a < b ? a : b);
       final n = r != homeRegion ? <SubLine>[] : (l.where((x) => dist(x) <= 5000).toList()..sort((a, b) => dist(a).compareTo(dist(b))));
@@ -399,7 +400,7 @@ class _LinesPageState extends State<LinesPage> {
         all = l;
         near = n;
         byName = bn;
-        world = _World(_regions[r]!);
+        world = w0;
         nearSt = ns.take(6).toList();
         rFrom = _defFrom; // 출발역은 가장 가까운 역부터
         if (n.isEmpty) showAll = true;
@@ -619,6 +620,7 @@ class _LinesPageState extends State<LinesPage> {
       }
       return ClipRect(
         child: Stack(children: [
+          if (w.schem) const Positioned.fill(child: ColoredBox(color: _darkBg)), // 12-12 도식 노선도는 어두운 바탕
           // 손가락 움직임만 받는 판 — 그림은 그 위에 화면 기준으로 따로 그림
           // (대표님 11-26: 확대·축소하면 글자가 깨알처럼 작아짐 → 글자는 늘 화면에서 같은 크기)
           Positioned.fill(
@@ -909,11 +911,98 @@ class _LinesPageState extends State<LinesPage> {
 class _World {
   final List<double> bbox; // 서 남 동 북
   static const perKm = 60.0; // 1배일 때 1km = 60점
-  _World(this.bbox);
+  // 12-12 대표님 「광고 없는 깔끔한 노선도」: 도식 노선도(가로·세로·45도) 자리 — 있으면 지도 좌표 대신 이 자리에 그림
+  final Map<String, Offset>? sk; // 역 좌표 열쇠(_k) → 도식 자리
+  final Map<String, List<Offset>> bends; // '열쇠|열쇠' → 꺾이는 점
+  final List<(LatLng, Offset)> ref; // 도식 자리를 아는 역들 (역이 아닌 점은 가까운 역들로 어림)
+  final Size? _size;
+  final Map<String, Offset> _guess = {};
+  _World(this.bbox, {this.sk, this.bends = const {}, this.ref = const [], Size? size}) : _size = size;
+  bool get schem => sk != null;
   double get _cos => math.cos((bbox[1] + bbox[3]) / 2 * math.pi / 180);
-  Size get size => Size((bbox[2] - bbox[0]) * 111 * _cos * perKm, (bbox[3] - bbox[1]) * 111 * perKm);
-  Offset px(LatLng p) => Offset((p.longitude - bbox[0]) * 111 * _cos * perKm, (bbox[3] - p.latitude) * 111 * perKm);
-  LatLng ll(Offset o) => LatLng(bbox[3] - o.dy / (111 * perKm), bbox[0] + o.dx / (111 * _cos * perKm));
+  Size get size => _size ?? Size((bbox[2] - bbox[0]) * 111 * _cos * perKm, (bbox[3] - bbox[1]) * 111 * perKm);
+  Offset _geo(LatLng p) => Offset((p.longitude - bbox[0]) * 111 * _cos * perKm, (bbox[3] - p.latitude) * 111 * perKm);
+  Offset px(LatLng p) {
+    final m = sk;
+    if (m == null) return _geo(p);
+    final k = _k(p);
+    final hit = m[k];
+    if (hit != null) return hit;
+    return _guess[k] ??= _near(p);
+  }
+
+  // 역이 아닌 점(우리 단지 등): 가장 가까운 역 셋의 도식 자리를 거리로 섞음
+  Offset _near(LatLng p) {
+    if (ref.isEmpty) return Offset.zero;
+    final ds = [for (final r in ref) (meters(p, r.$1), r.$2)]..sort((a, b) => a.$1.compareTo(b.$1));
+    var wx = 0.0, wy = 0.0, ws = 0.0;
+    for (final (d, o) in ds.take(3)) {
+      final w = 1 / math.max(d * d, 1);
+      wx += o.dx * w;
+      wy += o.dy * w;
+      ws += w;
+    }
+    return Offset(wx / ws, wy / ws);
+  }
+
+  List<Offset> corners(LatLng a, LatLng b) => sk == null ? const [] : (bends['${_k(a)}|${_k(b)}'] ?? const []);
+
+  LatLng ll(Offset o) {
+    if (sk == null || ref.isEmpty) return LatLng(bbox[3] - o.dy / (111 * perKm), bbox[0] + o.dx / (111 * _cos * perKm));
+    var best = ref.first;
+    for (final r in ref) {
+      if ((r.$2 - o).distanceSquared < (best.$2 - o).distanceSquared) best = r;
+    }
+    return best.$1;
+  }
+}
+
+// 도식 노선도 자료 (수도권부터) — web/data/subway/schem_<권역>.json (tools/subway_schem 으로 계산)
+Future<_World> _worldOf(String region, List<double> bbox, List<SubLine> lines) async {
+  if (region != 'capital') return _World(bbox);
+  try {
+    final j = await getJson('${dataBase}subway/schem_$region.json');
+    if (j is! Map) return _World(bbox);
+    final unit = ((j['unit_km'] as num?) ?? 1.3).toDouble() * _World.perKm;
+    const pad = 3.0;
+    final st = <String, Offset>{};
+    var mx = 0.0, my = 0.0;
+    (j['st'] as Map).forEach((k, v) {
+      final o = Offset(((v[0] as num).toDouble() + pad) * unit, ((v[1] as num).toDouble() + pad) * unit);
+      st['$k'] = o;
+      mx = math.max(mx, o.dx);
+      my = math.max(my, o.dy);
+    });
+    final sk = <String, Offset>{};
+    final keys = <String, Set<String>>{};
+    final ref = <(LatLng, Offset)>[];
+    for (final l in lines) {
+      for (final s in l.stations) {
+        final o = st[_nm(s.$1)];
+        if (o == null) continue;
+        final k = _k(s.$2);
+        if (sk.containsKey(k)) continue;
+        sk[k] = o;
+        (keys[_nm(s.$1)] ??= {}).add(k);
+        ref.add((s.$2, o));
+      }
+    }
+    if (sk.length < 50) return _World(bbox);
+    final bends = <String, List<Offset>>{};
+    (j['bend'] as Map? ?? const {}).forEach((k, v) {
+      final ab = '$k'.split('|');
+      if (ab.length != 2) return;
+      final pts = [for (final q in v as List) Offset(((q[0] as num).toDouble() + pad) * unit, ((q[1] as num).toDouble() + pad) * unit)];
+      for (final ka in keys[ab[0]] ?? const <String>{}) {
+        for (final kb in keys[ab[1]] ?? const <String>{}) {
+          bends['$ka|$kb'] = pts;
+        }
+      }
+    });
+    return _World(bbox, sk: sk, bends: bends, ref: ref, size: Size(mx + pad * unit, my + pad * unit));
+  } catch (_) {
+    return _World(bbox);
+  }
 }
 
 // 지도(웹 메르카토르) 화면 자리 — 지도 위 역 이름이 겹치는지 볼 때
@@ -932,7 +1021,10 @@ double _nameW(String n) {
   return w;
 }
 
+const _darkBg = Color(0xFF1E222A); // 12-12 도식 노선도 바탕 (어둡게)
+
 class _Painter extends CustomPainter {
+  bool get dark => world.schem;
   final _World world;
   final List<SubLine> lines;
   final Set<String> strongSet;
@@ -1034,7 +1126,14 @@ class _Painter extends CustomPainter {
         final pth = Path();
         for (var i = 0; i < path.length; i++) {
           final o = world.px(path[i]);
-          i == 0 ? pth.moveTo(o.dx, o.dy) : pth.lineTo(o.dx, o.dy);
+          if (i == 0) {
+            pth.moveTo(o.dx, o.dy);
+          } else {
+            for (final c in world.corners(path[i - 1], path[i])) {
+              pth.lineTo(c.dx, c.dy);
+            }
+            pth.lineTo(o.dx, o.dy);
+          }
         }
         canvas.drawPath(pth, p);
       }
@@ -1044,7 +1143,7 @@ class _Painter extends CustomPainter {
       drawLine(l, l.color.withValues(alpha: 0.42), 3.2 / s); // 대표님 11-26: 다른 노선이 너무 흐려 안 보임
     }
     for (final l in bold.reversed) {
-      drawLine(l, Colors.white, lw + 3 / s);
+      drawLine(l, dark ? _darkBg : Colors.white, lw + 3 / s);
       drawLine(l, l.color, lw);
     }
 
@@ -1065,7 +1164,7 @@ class _Painter extends CustomPainter {
           ..strokeWidth = w
           ..strokeCap = StrokeCap.round
           ..strokeJoin = StrokeJoin.round;
-        canvas.drawPath(pth, pen(Colors.white, rw + 4 / s));
+        canvas.drawPath(pth, pen(dark ? _darkBg : Colors.white, rw + 4 / s));
         canvas.drawPath(pth, pen(leg.line.color, rw));
         // 화살표: 구간마다 몇 개 (진행 방향)
         final step = math.max(1, leg.count ~/ 3);
@@ -1221,13 +1320,13 @@ class _Painter extends CustomPainter {
       final tp = _text(n,
           size: fs(sel ? 15 : (pri == 1 ? 13.5 : (pri == 3 ? 11.5 : 12.5))),
           w: sel ? FontWeight.w800 : (pri == 1 ? FontWeight.w700 : FontWeight.w600),
-          color: sel ? Colors.white : (pri == 3 ? kSub : kInk)); // 대표님 11-26: 글자 더 크게
+          color: sel ? Colors.white : (dark ? (pri == 3 ? const Color(0xFF9AA3B2) : const Color(0xFFEEF1F5)) : (pri == 3 ? kSub : kInk))); // 대표님 11-26: 글자 더 크게
       // 키우면 더 보이는 것: 갈아타는 노선 색 점(이름 옆) · 작은 정보 줄(이름 아래)
       final inf = info[n];
       final others = (inf == null || px < _midPx) ? const <SubLine>[] : [for (final x in byName[n] ?? const <SubLine>[]) if (x != inf.$1) x];
       final far = inf != null && px >= _farPx;
       final subT = far ? _subText(n, inf.$1, others) : '';
-      final sub = subT.isEmpty ? null : _text(subT, size: fs(9.5), w: FontWeight.w500, color: sel ? Colors.white : kSub);
+      final sub = subT.isEmpty ? null : _text(subT, size: fs(9.5), w: FontWeight.w500, color: sel ? Colors.white : (dark ? const Color(0xFF9AA3B2) : kSub));
       final dist = far && homeWord.isNotEmpty ? _text(_distText(inf.$2), size: fs(9.5), w: FontWeight.w700, color: sel ? Colors.white : kBlue) : null;
       final dotR = 3.0 * g, dotGap = 2.5 * g, dotLead = 4.0 * g, distLead = 6.0 * g;
       final dotsW = others.isEmpty ? 0.0 : dotLead + others.length * (dotR * 2 + dotGap) - dotGap;
@@ -1260,7 +1359,7 @@ class _Painter extends CustomPainter {
           ..maskFilter = MaskFilter.blur(BlurStyle.normal, 6 / s));
         canvas.drawRRect(pill, Paint()..color = kBlue);
       } else {
-        canvas.drawRRect(RRect.fromRectAndRadius(at.inflate(1.5 / s), Radius.circular(3 / s)), Paint()..color = const Color(0xD9FFFFFF));
+        canvas.drawRRect(RRect.fromRectAndRadius(at.inflate(1.5 / s), Radius.circular(3 / s)), Paint()..color = dark ? const Color(0xCC1E222A) : const Color(0xD9FFFFFF));
       }
       canvas.save();
       canvas.translate(at.left, at.top);
