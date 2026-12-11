@@ -97,13 +97,48 @@ Future<List<(int, String)>> _boardable(RouteLeg leg, String code) async {
   return out;
 }
 
-/// 오늘 이 경로의 막차. 시간표가 없는 구간이 있으면 null
-Future<LastTrain?> lastTrainFor(SubRoute r, DateTime now) async {
+// 구간별 탈 수 있는 열차 — 같은 경로·같은 요일이면 한 번만 셈 (막차·지금 나가면 둘 다 씀)
+final _trainCache = <String, List<List<(int, String)>>>{};
+
+Future<List<List<(int, String)>>?> _routeTrains(SubRoute r, DateTime now) async {
   // 새벽 0~3시는 전날 시간표의 연장
   final base = now.hour < 4 ? now.subtract(const Duration(hours: 4)) : now;
   final code = Station.dayCode(base);
+  final ck = '$code|${routeKey(r)}';
+  final have = _trainCache[ck];
+  if (have != null) return have;
   final trains = await Future.wait([for (final l in r.legs) _boardable(l, code)]);
   if (trains.any((t) => t.isEmpty)) return null;
+  return _trainCache[ck] = trains;
+}
+
+/// 지금(+역까지 걷는 시간) 나가면 탈 수 있는 열차 이어 타기. 오늘 열차가 끝났으면 null
+Future<LastTrain?> nextTripFor(SubRoute r, DateTime now, int walkMin) async {
+  final trains = await _routeTrains(r, now);
+  if (trains == null) return null;
+  var t = serviceNow(now) + walkMin;
+  final out = <LastLeg>[];
+  for (var i = 0; i < r.legs.length; i++) {
+    final leg = r.legs[i];
+    (int, String)? pick;
+    for (final x in trains[i]) {
+      if (x.$1 >= t) {
+        pick = x;
+        break;
+      }
+    }
+    if (pick == null) return null;
+    final ride = leg.minutes.round();
+    out.add(LastLeg(leg.line, leg.from, leg.to, pick.$2, pick.$1, pick.$1 + ride));
+    t = pick.$1 + ride + _xferMin;
+  }
+  return LastTrain(out);
+}
+
+/// 오늘 이 경로의 막차. 시간표가 없는 구간이 있으면 null
+Future<LastTrain?> lastTrainFor(SubRoute r, DateTime now) async {
+  final trains = await _routeTrains(r, now);
+  if (trains == null) return null;
   final out = List<LastLeg?>.filled(r.legs.length, null);
   var deadline = 1 << 30; // 다음 구간 출발 시각까지 닿아야 하는 마감
   for (var i = r.legs.length - 1; i >= 0; i--) {

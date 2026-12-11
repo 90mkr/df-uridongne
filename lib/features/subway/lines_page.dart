@@ -1609,24 +1609,70 @@ class _LastTrainBox extends StatefulWidget {
 }
 
 class _LastTrainBoxState extends State<_LastTrainBox> {
-  LastTrain? _lt;
+  LastTrain? _lt, _next;
   bool _done = false;
+  int _walk = 5; // 역까지 걷는 시간(분) — 휴대폰에 기억
   Timer? _tick;
 
   @override
   void initState() {
     super.initState();
-    lastTrainFor(widget.route, DateTime.now()).then((v) {
-      if (mounted) {
-        setState(() {
-          _lt = v;
-          _done = true;
-        });
-      }
+    _load();
+    _tick = Timer.periodic(const Duration(seconds: 30), (_) => _refresh());
+  }
+
+  Future<void> _load() async {
+    final w = int.tryParse(await prefGet('subway.walk') ?? '');
+    if (w != null) _walk = w;
+    final now = DateTime.now();
+    final lt = await lastTrainFor(widget.route, now);
+    final nx = lt == null ? null : await nextTripFor(widget.route, now, _walk);
+    if (!mounted) return;
+    setState(() {
+      _lt = lt;
+      _next = nx;
+      _done = true;
     });
-    _tick = Timer.periodic(const Duration(seconds: 30), (_) {
+  }
+
+  Future<void> _refresh() async {
+    if (_lt == null) {
       if (mounted) setState(() {});
-    });
+      return;
+    }
+    final nx = await nextTripFor(widget.route, DateTime.now(), _walk);
+    if (mounted) setState(() => _next = nx);
+  }
+
+  Future<void> _pickWalk() async {
+    final v = await showModalBottomSheet<int>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(10))),
+      builder: (_) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Text('${widget.route.from}역까지 걷는 시간', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: kInk)),
+            const SizedBox(height: 4),
+            const Text('지금 나가면 탈 열차를 이 시간만큼 뒤로 잡아요', style: T.tiny),
+            const SizedBox(height: 14),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final m in const [0, 3, 5, 7, 10, 15, 20])
+                ChoiceChip(
+                  label: Text(m == 0 ? '역에 있음' : '$m분'),
+                  selected: m == _walk,
+                  onSelected: (_) => Navigator.pop(context, m),
+                ),
+            ]),
+          ]),
+        ),
+      ),
+    );
+    if (v == null || v == _walk) return;
+    _walk = v;
+    await prefSet('subway.walk', '$v');
+    await _refresh();
   }
 
   @override
@@ -1638,29 +1684,69 @@ class _LastTrainBoxState extends State<_LastTrainBox> {
   @override
   Widget build(BuildContext context) {
     if (!_done) {
-      return const Padding(padding: EdgeInsets.only(top: 10), child: Text('오늘 막차를 계산하고 있어요…', style: T.tiny));
+      return const Padding(padding: EdgeInsets.only(top: 10), child: Text('지금 나가면 탈 열차와 막차를 계산하고 있어요…', style: T.tiny));
     }
     final lt = _lt;
     if (lt == null) {
       return const Padding(padding: EdgeInsets.only(top: 10), child: Text('이 경로 일부 역은 시간표를 아직 모으는 중이라 막차를 셀 수 없어요', style: T.tiny));
     }
     const warm = Color(0xFFE0603A);
-    final left = lt.dep - serviceNow(DateTime.now());
+    final nowM = serviceNow(DateTime.now());
+    final left = lt.dep - nowM;
     final gone = left < 0;
     final soon = !gone && left <= 60;
     final f = lt.first;
+    final nx = _next;
+    // 지금 나가면: 집에서 나서야 할 때까지 남은 분 = 열차 출발 - 걷는 시간 - 지금
+    final go = nx == null ? null : nx.dep - _walk - nowM;
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: Container(
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
         decoration: BoxDecoration(color: const Color(0xFFF7F8FA), borderRadius: BorderRadius.circular(6)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          // ① 지금 나가면 (대표님 12-11 「와 좋네」 2순위)
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(
+              child: nx == null
+                  ? const Text('오늘은 탈 수 있는 열차가 없어요', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: kSub))
+                  : Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                      Text.rich(TextSpan(children: [
+                        const TextSpan(text: '지금 나가면  ', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: kSub)),
+                        TextSpan(text: hm(nx.dep), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: kInk, letterSpacing: -0.5)),
+                        TextSpan(text: '  열차 → ${hm(nx.arr)}쯤 도착', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: kSub)),
+                      ])),
+                      const SizedBox(height: 2),
+                      Text(
+                        go! <= 0 ? '바로 나가세요 · ${nx.first.end}행' : '$go분 뒤 나가면 돼요 · ${nx.first.end}행',
+                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: kBlue, height: 1.35),
+                      ),
+                    ]),
+            ),
+            const SizedBox(width: 8),
+            InkWell(
+              onTap: _pickWalk,
+              borderRadius: BorderRadius.circular(20),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFDDE2EA))),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(Icons.directions_walk_rounded, size: 13, color: kSub),
+                  const SizedBox(width: 3),
+                  Text(_walk == 0 ? '역에 있음' : '역까지 $_walk분', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: kSub)),
+                  const Icon(Icons.expand_more_rounded, size: 14, color: kSub),
+                ]),
+              ),
+            ),
+          ]),
+          const Padding(padding: EdgeInsets.symmetric(vertical: 9), child: SizedBox(height: 1, child: ColoredBox(color: Color(0xFFE6E9EE)))),
+          // ② 오늘 막차
           Text.rich(TextSpan(children: [
             const TextSpan(text: '오늘 막차  ', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: kSub)),
-            TextSpan(text: hm(lt.dep), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: gone ? kMute : kInk, letterSpacing: -0.5, decoration: gone ? TextDecoration.lineThrough : null)),
+            TextSpan(text: hm(lt.dep), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: gone ? kMute : kInk, letterSpacing: -0.4, decoration: gone ? TextDecoration.lineThrough : null)),
             TextSpan(text: '  ${f.from} 출발 → ${hm(lt.arr)}쯤 도착', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: kSub)),
           ])),
-          const SizedBox(height: 3),
+          const SizedBox(height: 2),
           Text(
             gone ? '오늘 막차는 이미 지났어요' : (soon ? '막차까지 $left분 남았어요 · ${f.end}행' : '늦어도 ${hm(lt.dep)}에 ${f.from}에서 ${f.end}행을 타세요'),
             style: TextStyle(fontSize: 12, fontWeight: soon ? FontWeight.w800 : FontWeight.w600, color: soon ? warm : kSub, height: 1.35),
