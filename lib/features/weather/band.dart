@@ -20,6 +20,10 @@ import 'feature.dart' show weatherBrief;
 
 const kBandHeight = 246.0; // 12-06 대표님: 위 여백 넉넉히 (+34) · 단지 그림 자리 (+26)
 
+// 12-12 대표님: 밤에 홈 머리 줄(흰 바탕)과 하늘 띠 사이 경계 → 하늘 맨 위 색과 글자 밝기를 머리 줄에 알려 줌
+// (색, 밝은 하늘인지) — 하늘 띠가 없으면 null
+final bandSky = ValueNotifier<(Color, bool)?>(null);
+
 class WeatherBand extends StatefulWidget {
   final Complex c;
   final Widget place; // 단지 이름 줄 (누르면 단지 정보)
@@ -52,6 +56,18 @@ class _WeatherBandState extends State<WeatherBand> with SingleTickerProviderStat
     _minute = Timer.periodic(const Duration(minutes: 1), (_) {
       if (mounted) setState(_apply);
     });
+    _clock.addListener(_pub);
+  }
+
+  // 하늘 맨 위 색을 머리 줄로 (조금이라도 바뀌었을 때만)
+  void _pub() {
+    final (top, _) = _sky.skyColors();
+    final col = _col(top);
+    final lite = _sky.lite;
+    final cur = bandSky.value;
+    if (cur == null || cur.$2 != lite || (cur.$1.r - col.r).abs() > 0.004 || (cur.$1.g - col.g).abs() > 0.004 || (cur.$1.b - col.b).abs() > 0.004) {
+      bandSky.value = (col, lite);
+    }
   }
 
   void _apply() {
@@ -65,6 +81,8 @@ class _WeatherBandState extends State<WeatherBand> with SingleTickerProviderStat
 
   @override
   void dispose() {
+    _clock.removeListener(_pub);
+    bandSky.value = null;
     _ticker.dispose();
     _minute?.cancel();
     _clock.dispose();

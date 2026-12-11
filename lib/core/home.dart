@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../features/registry.dart';
 import '../features/board/news.dart' show NewsLine;
+import '../features/weather/band.dart' show bandSky;
 import 'calendar_page.dart';
 import 'complex_info.dart';
 import 'home_layout.dart';
@@ -158,7 +159,11 @@ class _HomeTabState extends State<HomeTab> {
               children: [
                 // 12-06 대표님: 머리 줄(우리 단지 이름 · 집/현위치 · 종) → 날씨 하늘 띠 → 「지금 우리 단지」 알림판(크게) 그대로
                 if (band != null) ...[
-                  _Header(c: c, slim: true),
+                  // 12-12 대표님: 하늘을 머리 줄까지 이어서 경계 없앰 — 밤엔 흰 글씨, 낮엔 지금처럼
+                  ValueListenableBuilder<(Color, bool)?>(
+                    valueListenable: bandSky,
+                    builder: (_, sky, __) => _Header(c: c, slim: true, bg: sky?.$1, dark: sky != null && !sky.$2),
+                  ),
                   const UpdateBar(), // 12-11 대표님: 새 버전이 있을 때만 머리 줄 아래 조그만 한 줄 (업데이트한 사람에겐 안 뜸)
                   KeyedSubtree(key: ValueKey('band${tc.id}$gen'), child: band),
                   Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: TodayHero(key: ValueKey('today${tc.id}$gen'), c: tc, bare: true, tight: true, noWeather: true))),
@@ -479,11 +484,14 @@ class _Header extends StatelessWidget {
   final Complex? c;
   final bool clear; // 그림 띠 위: 바탕 없음
   final bool slim; // 12-06: 단지 이름 없이 단추만 (이름은 날씨 띠 안에)
-  const _Header({required this.c, this.clear = false, this.slim = false});
+  final Color? bg; // 12-12: 하늘 띠 맨 위 색 (밤엔 짙은 하늘)
+  final bool dark; // 12-12: 짙은 하늘 위 → 흰 글씨
+  const _Header({required this.c, this.clear = false, this.slim = false, this.bg, this.dark = false});
   @override
   Widget build(BuildContext context) {
+    final ink = dark ? Colors.white : kInk;
     return Container(
-      color: clear ? Colors.transparent : kBg,
+      color: bg ?? (clear ? Colors.transparent : kBg),
       padding: const EdgeInsets.fromLTRB(kPad, 12, 12, 4),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
       Row(children: [
@@ -498,7 +506,7 @@ class _Header extends StatelessWidget {
                   final town = here ? (areaAt(myPos.value!)?.name ?? '') : '';
                   // 12-05 대표님: 집 쪽도 글로 「기준으로 보는 중」을 보여 줘 단추를 못 읽어도 알게
                   // 12-06 대표님: 위 줄은 회색 「우리 단지」 한마디만
-                  if (slim) return Text(here ? (town.isEmpty ? '현재 위치' : '지금 ${town.split('/').first}') : (c?.isHome == true ? '우리 집' : '우리 단지'), style: const TextStyle(fontSize: 12.5, color: kSub, height: 1.3));
+                  if (slim) return Text(here ? (town.isEmpty ? '현재 위치' : '지금 ${town.split('/').first}') : (c?.isHome == true ? '우리 집' : '우리 단지'), style: TextStyle(fontSize: 12.5, color: dark ? Colors.white70 : kSub, height: 1.3));
                   return Text(here ? '지금 ${town.isEmpty ? '현재 위치' : town} 기준으로 보는 중' : (c?.isHome == true ? '우리 집 기준으로 보는 중' : '우리 단지 기준으로 보는 중'),
                       style: T.tiny.copyWith(color: kBlue, fontWeight: FontWeight.w700));
                 },
@@ -515,11 +523,11 @@ class _Header extends StatelessWidget {
                           ]),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: slim ? 17 : 14, letterSpacing: -0.5, height: 1.25), // 작게 해서 이름이 더 보이게 (대표님 11-28: 16 → 14) · 12-06 머리 줄은 크게
+                          style: TextStyle(fontSize: slim ? 17 : 14, letterSpacing: -0.5, height: 1.25, color: ink), // 작게 해서 이름이 더 보이게 (대표님 11-28: 16 → 14) · 12-06 머리 줄은 크게
                         ),
                 ),
                 SizedBox(width: slim ? 6 : 0),
-                Icon(Icons.chevron_right_rounded, size: slim ? 22 : 20),
+                Icon(Icons.chevron_right_rounded, size: slim ? 22 : 20, color: ink),
               ]),
             ]),
           ),
