@@ -211,7 +211,7 @@ Future<StationSet> _liveSet(Complex c) async {
   for (var page = 1; page <= 3; page++) {
     List rows = const [];
     try {
-      final r = await dgGet('$_api?pageNo=$page&numOfRows=9999&dataType=JSON&zcode=${sgg.substring(0, 2)}&zscode=$sgg', cache: 3600);
+      final r = await dgGet('$_api?pageNo=$page&numOfRows=9999&dataType=JSON&zcode=${sgg.substring(0, 2)}&zscode=$sgg', cache: 3600, secs: 40);
       if (r.statusCode == 200) rows = _items(jsonDecode(utf8.decode(r.bodyBytes)));
     } catch (_) {}
     for (final r in rows) {

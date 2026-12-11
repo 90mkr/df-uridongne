@@ -30,6 +30,6 @@ String dgUrl(String url, {int cache = 30}) {
 /// 앱이 다리를 부를 때 붙이는 머리값 (다리가 남의 사용을 막는 데 씀)
 const dgHeaders = {'X-App': 'dongne'};
 
-/// 부르기 (응답 그대로). 시간 초과 10초.
-Future<http.Response> dgGet(String url, {int cache = 30}) =>
-    http.get(Uri.parse(dgUrl(url, cache: cache)), headers: kDataProxy.isNotEmpty ? dgHeaders : const {}).timeout(const Duration(seconds: 10));
+/// 부르기 (응답 그대로). 시간 초과 기본 10초 — 시군구 전체처럼 큰 자료는 secs 를 늘린다 (12-11 전국 점검: 서울·부산 충전소가 10초를 넘겨 0곳으로 나옴).
+Future<http.Response> dgGet(String url, {int cache = 30, int secs = 10}) =>
+    http.get(Uri.parse(dgUrl(url, cache: cache)), headers: kDataProxy.isNotEmpty ? dgHeaders : const {}).timeout(Duration(seconds: secs));
