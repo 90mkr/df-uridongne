@@ -71,15 +71,14 @@ class BusPillBtn extends StatelessWidget {
   @override
   Widget build(BuildContext context) => glass
       ? Material(
+          // 12-11 대표님: 땅콩(알약)식 — 양 끝 완전히 둥글게, 좌우 여백 넉넉히
           color: const Color(0xF2FFFFFF),
-          borderRadius: BorderRadius.circular(9),
+          shape: const StadiumBorder(side: BorderSide(color: kBlue)),
           child: InkWell(
-            borderRadius: BorderRadius.circular(9),
+            customBorder: const StadiumBorder(),
             onTap: onTap,
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(11, 6, 14, 6),
-              // 12-11 대표님: 테두리는 머리 알약과 같은 녹색으로 진하게 (1px)
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(9), border: Border.all(color: kBlue)),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 7, 17, 7),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(icon, size: 16, color: kBlue),
                 const SizedBox(width: 6),
