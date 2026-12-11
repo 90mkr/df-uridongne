@@ -21,7 +21,7 @@ class LottoFeature extends Feature {
   @override
   int get order => 50;
   @override
-  String get version => '0.2.0';
+  String get version => '0.2.1';
   @override
   bool get ready => true;
   @override

@@ -26,7 +26,7 @@ class AlarmFeature extends Feature {
   @override
   int get order => 61;
   @override
-  String get version => '0.2.0';
+  String get version => '0.2.1';
   @override
   bool get ready => true;
 
