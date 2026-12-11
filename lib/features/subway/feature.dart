@@ -33,7 +33,7 @@ class SubwayFeature extends Feature {
   @override
   int get order => 20;
   @override
-  String get version => '0.8.0';
+  String get version => '0.8.1';
   @override
   bool get ready => true;
 
@@ -545,10 +545,11 @@ class _Page extends StatelessWidget {
                     // 「어디로 가세요?」 길찾기 — 버스 화면과 같은 칸 (대표님 11-26: 버스에 있으면 지하철에도)
                     GoBar(c: c),
                     const SizedBox(height: 14),
-                    for (final s in l) ...[
-                      Container(
-                        decoration: cardBox(),
-                        padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+                    // 12-11 대표님: 상세 화면은 박스를 빼고 선으로만 나눔 (박스 속 박스가 복잡하고 폭을 잃음) — 홈 위젯은 박스 유지
+                    for (final (si, s) in l.indexed) ...[
+                      if (si > 0) Container(height: 3, margin: const EdgeInsets.symmetric(vertical: 14), color: const Color(0xFFDDEFE3)), // 역과 역 사이: 옅은 녹색 굵은 선
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(0, 4, 0, 0),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                           Container(
                             padding: const EdgeInsets.fromLTRB(2, 2, 4, 10),
@@ -597,12 +598,12 @@ class _Page extends StatelessWidget {
                                   ),
                                   const SizedBox(width: 8),
                                   Expanded(
-                                    child: Wrap(spacing: 6, runSpacing: 4, children: [
+                                    // 12-11 대표님: 시간 알약 바탕도 빼고 글자만 (첫 열차만 녹색)
+                                    child: Wrap(spacing: 14, runSpacing: 4, children: [
                                       for (final (i, d) in s.next(ud, now, n: 3).indexed)
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                                          decoration: BoxDecoration(color: i == 0 ? const Color(0xFFF1FCF6) : const Color(0xFFF5F9F7), borderRadius: BorderRadius.circular(6)),
-                                          child: Text('${d.clock} · ${d.minsText}', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: i == 0 ? kBlue : kInk)),
+                                        Padding(
+                                          padding: const EdgeInsets.symmetric(vertical: 4),
+                                          child: Text('${d.clock} · ${d.minsText}', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: -0.3, color: i == 0 ? kBlue : kInk)),
                                         ),
                                       if (s.next(ud, now).isEmpty) const Text('오늘 열차 끝', style: T.small),
                                     ]),
@@ -613,7 +614,6 @@ class _Page extends StatelessWidget {
                           _NaverLink(s: s),
                         ]),
                       ),
-                      const SizedBox(height: 12),
                     ],
                   ]),
                 ),
