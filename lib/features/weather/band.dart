@@ -671,11 +671,19 @@ class _BandPainter extends CustomPainter {
     cb = _mix(cb, [236, 190, 184], _cl(ss) * 0.35);
     ct = _mix(ct, _mix([84, 98, 102], [222, 227, 233], dl), g * 0.7);
     cb = _mix(cb, _mix([44, 56, 60], [150, 160, 174], dl), g * 0.75);
-    // 12-12 대표님 「구름이 평면 같다」: 코드로 뭉친 구름 대신 힉스필드로 뽑은 입체 뭉게구름 한 장(흰색)을
+    // 12-12 대표님 「구름이 평면 같다」「색종이 같으면 안 됨, 실제 같은」: 코드로 뭉친 구름 대신 힉스필드로 뽑은 사진풍 구름 한 장(흰색)을
     // 낮·밤·흐림 색으로 곱해서 씀 — 아랫면 그늘이 살아 있어 입체로 보임. 홀수 번째는 좌우 뒤집어 모양을 바꿈
     final cimg = _cloud3d.get();
     if (cimg != null) {
-      final tintC = _col(_mix(ct, cb, 0.25));
+      // 낮엔 흰 하늘에서 그늘이 탁해 보이지 않게 밝게 들어 올림 (밤은 그대로 곱함)
+      final tc = _mix(ct, cb, 0.25 * (1 - dl));
+      final k = 1 - 0.45 * dl;
+      final cf = ColorFilter.matrix(<double>[
+        tc[0] / 255 * k, 0, 0, 0, tc[0] * (1 - k), //
+        0, tc[1] / 255 * k, 0, 0, tc[1] * (1 - k), //
+        0, 0, tc[2] / 255 * k, 0, tc[2] * (1 - k), //
+        0, 0, 0, 1, 0,
+      ]);
       final src = Rect.fromLTWH(0, 0, cimg.width.toDouble(), cimg.height.toDouble());
       for (final c in sc.clouds) {
         c.x += c.v * dt * (1 + g);
@@ -688,7 +696,7 @@ class _BandPainter extends CustomPainter {
         final dst = Rect.fromLTWH(c.x, c.y - h * 0.75, w, h);
         final paint = Paint()
           ..color = Color.fromRGBO(255, 255, 255, op)
-          ..colorFilter = ColorFilter.mode(tintC, BlendMode.modulate)
+          ..colorFilter = cf
           ..filterQuality = FilterQuality.medium;
         if (c.k.isOdd) {
           canvas.save();
