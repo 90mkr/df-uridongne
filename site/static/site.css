@@ -256,3 +256,9 @@ table.t{width:100%;border-collapse:collapse;font-size:13.5px;min-width:640px}
  .ftr .wrap{gap:12px}
 }
 button,input,select,textarea{font-family:inherit}
+/* 12-12 기능 바로가기 작은 칸 (기능 소개 페이지·첫 화면) */
+.mg{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.mg a{display:flex;align-items:center;gap:10px;padding:11px 14px;border:1px solid var(--cl);border-radius:var(--r);background:#fff;box-shadow:var(--sh);font-size:14px;font-weight:600;letter-spacing:-.2px;transition:border-color .15s}
+.mg a:hover{border-color:var(--g);color:inherit}
+.mg img{width:34px;height:34px;flex:none}
+@media(max-width:900px){.mg{grid-template-columns:repeat(2,1fr)}}
