@@ -191,16 +191,22 @@ class DetailPage extends StatelessWidget {
   final List<Widget> actions;
   final Widget body;
   final bool white;
-  const DetailPage({super.key, required this.title, this.icon, this.actions = const [], required this.body, this.white = true});
+  final bool overlay; // 12-12 대표님: 머리띠를 투명하게 — 알약·단추가 내용(지도) 위에 떠 있게
+  const DetailPage({super.key, required this.title, this.icon, this.actions = const [], required this.body, this.white = true, this.overlay = false});
 
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: white ? Colors.white : kBg,
+        extendBodyBehindAppBar: overlay,
         appBar: AppBar(
-          
+          backgroundColor: overlay ? Colors.transparent : null,
+          surfaceTintColor: overlay ? Colors.transparent : null,
+          shadowColor: overlay ? Colors.transparent : null,
+          elevation: overlay ? 0 : null,
+          scrolledUnderElevation: overlay ? 0 : null,
           automaticallyImplyLeading: false, titleSpacing: 0, title: PillHead(title),
           actions: [...actions, const SizedBox(width: 6)],
-          bottom: PreferredSize(preferredSize: const Size.fromHeight(1), child: Container(height: 1, color: kLine)),
+          bottom: overlay ? null : PreferredSize(preferredSize: const Size.fromHeight(1), child: Container(height: 1, color: kLine)),
         ),
         body: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: body)),
       );

@@ -485,6 +485,16 @@ class _LinesPageState extends State<LinesPage> {
     tc.value = Matrix4.translationValues(b.width / 2 - center.dx * s, b.height * fy - center.dy * s, 0)..multiply(Matrix4.diagonal3Values(s, s, s));
   }
 
+  // + − 단추: 화면 가운데를 기준으로 키우고 줄임
+  void _zoomBy(double f) {
+    final b = box;
+    if (b == null) return;
+    final m = tc.value;
+    final s = _sx(m);
+    final c = Offset((b.width / 2 - m.storage[12]) / s, (b.height / 2 - m.storage[13]) / s);
+    _setView(c, (s * f).clamp(0.04, _maxS), fy: 0.5);
+  }
+
   // 우리 단지로 자리만 옮김 — 보던 배율은 그대로
   void _homeKeep() {
     final w = world;
@@ -555,6 +565,7 @@ class _LinesPageState extends State<LinesPage> {
     return DetailPage(
       title: '지하철 노선도',
       icon: 'subway',
+      overlay: true, // 12-12 대표님: 머리띠 투명 — 노선도가 맨 위까지 크게, 알약·「지도 위에 보기」는 노선도 위에
       actions: [
         if (a != null && a.isNotEmpty)
           Padding(
@@ -669,6 +680,8 @@ class _LinesPageState extends State<LinesPage> {
               ),
             ),
           ),
+          // 12-12 대표님: 왼쪽 아래 + − 단추로도 확대·축소
+          Positioned(left: 12, bottom: 12, child: _ZoomBtns(onIn: () => _zoomBy(1.6), onOut: () => _zoomBy(1 / 1.6))),
           // 우리 단지로 돌아가기
           Positioned(
             right: 12,
@@ -778,7 +791,8 @@ class _LinesPageState extends State<LinesPage> {
             child: sel ? _StationTag(name: name, color: l.color) : (lab ? _NamedDot(name: name, color: l.color, strong: multi) : _Dot(color: l.color)),
           ));
         }
-        return DnMap(
+        return Stack(children: [
+          Positioned.fill(child: DnMap(
           center: startC ?? widget.c.pos,
           zoom: startZ,
           lines: lines,
@@ -794,7 +808,17 @@ class _LinesPageState extends State<LinesPage> {
               camZ ??= zoom;
             }
           },
-        );
+        )),
+          // 12-12 대표님: 지도 위에서도 왼쪽 아래 + −
+          Positioned(
+            left: 12,
+            bottom: 12,
+            child: _ZoomBtns(
+              onIn: () => ctl.move(camC ?? startC ?? widget.c.pos, ((camZ ?? startZ) + 1).clamp(5.0, 19.0)),
+              onOut: () => ctl.move(camC ?? startC ?? widget.c.pos, ((camZ ?? startZ) - 1).clamp(5.0, 19.0)),
+            ),
+          ),
+        ]);
       });
 
   // ---- 아래: 호선 고르기 · 역 정보 (노선 띠는 뺌, 대표님 11-27·28) ----
@@ -866,14 +890,18 @@ class _LinesPageState extends State<LinesPage> {
         // 경로 결과가 떠 있는 동안은 호선 단추 줄을 숨김 (대표님 11-28: 결과와 단추가 다 붙어 정신없음) — ✕ 로 지우면 다시 나옴
         if (!(routeMode && route != null)) ...[
         const SizedBox(height: 10),
-        SizedBox(
-          height: 32,
-          child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: kPad), children: [
-            _RegionChip(label: kRegionNames[region] ?? region, onTap: _pickRegion),
-            if (near.isNotEmpty) _Chip(label: '우리 동네', color: kInk, on: !routeMode && pick == null && !showAll, onTap: () => _choose(null)),
-            _Chip(label: '전체', color: kInk, on: pick == null && showAll, onTap: () => _choose(null, all: true)),
-            for (final l in [...near, ...a.where((x) => !near.contains(x))])
-              _Chip(label: l.name, color: l.color, on: pick == l.name, onTap: () => _choose(pick == l.name ? null : l.name)),
+        // 12-12 대표님: 옆으로 한없이 넘기지 않게 — 줄바꿈해서 아래로 쭉
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: kPad),
+          child: Wrap(runSpacing: 6, children: [
+            for (final w in [
+              _RegionChip(label: kRegionNames[region] ?? region, onTap: _pickRegion),
+              if (near.isNotEmpty) _Chip(label: '우리 동네', color: kInk, on: !routeMode && pick == null && !showAll, onTap: () => _choose(null)),
+              _Chip(label: '전체', color: kInk, on: pick == null && showAll, onTap: () => _choose(null, all: true)),
+              for (final l in [...near, ...a.where((x) => !near.contains(x))])
+                _Chip(label: l.name, color: l.color, on: pick == l.name, onTap: () => _choose(pick == l.name ? null : l.name)),
+            ])
+              SizedBox(height: 32, child: w),
           ]),
         ),
         ],
@@ -2165,4 +2193,21 @@ class _LineHomeWidgetState extends State<LineHomeWidget> {
       onTap: _open,
     );
   }
+}
+
+// 확대·축소 단추 (12-12 대표님) — 흰 바탕 세로 두 칸, 집 단추와 같은 테두리
+class _ZoomBtns extends StatelessWidget {
+  final VoidCallback onIn, onOut;
+  const _ZoomBtns({required this.onIn, required this.onOut});
+  @override
+  Widget build(BuildContext context) => Material(
+        color: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(19), side: const BorderSide(color: Color(0xFFDDE2EA))),
+        clipBehavior: Clip.antiAlias,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          InkWell(onTap: onIn, child: const SizedBox(width: 38, height: 38, child: Icon(Icons.add_rounded, size: 20, color: kInk))),
+          Container(width: 22, height: 1, color: const Color(0xFFE6EAF0)),
+          InkWell(onTap: onOut, child: const SizedBox(width: 38, height: 38, child: Icon(Icons.remove_rounded, size: 20, color: kInk))),
+        ]),
+      );
 }
