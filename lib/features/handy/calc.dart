@@ -174,10 +174,17 @@ class _CalcPageState extends State<CalcPage> {
   Widget build(BuildContext context) {
     final pre = done ? null : _eval();
     final shownExpr = expr.isEmpty ? '0' : expr;
-    // 위 칸: 식 + 답
-    final top = Container(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-      decoration: BoxDecoration(color: const Color(0xFFF6F8F7), borderRadius: BorderRadius.circular(kRadius)),
+
+    // 액정 (12-13 대표님: 계산기 모양처럼) — 옅은 회녹색 액정 + 안쪽 그림자, 글자는 짙은 먹색
+    const lcdInk = Color(0xFF1E2A22);
+    final lcd = Container(
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(8),
+        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFB9C7B4), Color(0xFFD3DECD)]),
+        border: Border.all(color: const Color(0xFF0E1012), width: 1),
+        boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 0, spreadRadius: 3)],
+      ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           _tag(deg ? 'DEG' : 'RAD', () {
@@ -189,19 +196,19 @@ class _CalcPageState extends State<CalcPage> {
           const Spacer(),
           GestureDetector(
             onTap: _showHist,
-            child: const Padding(padding: EdgeInsets.all(4), child: Icon(Icons.history_rounded, size: 20, color: kSub)),
+            child: const Padding(padding: EdgeInsets.all(2), child: Icon(Icons.history_rounded, size: 19, color: Color(0xAA1E2A22))),
           ),
         ]),
-        const SizedBox(height: 6),
+        const SizedBox(height: 4),
         Align(
           alignment: Alignment.centerRight,
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             reverse: true,
-            child: Text(shownExpr, style: TextStyle(fontSize: done ? 16 : 24, fontWeight: done ? FontWeight.w500 : FontWeight.w700, color: done ? kSub : kInk, letterSpacing: -0.3)),
+            child: Text(shownExpr, style: TextStyle(fontSize: done ? 15 : 21, fontWeight: FontWeight.w600, color: lcdInk.withValues(alpha: done ? 0.65 : 1), letterSpacing: -0.2)),
           ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 2),
         GestureDetector(
           onLongPress: () {
             final v = done ? fmtNum(ans) : (pre == null ? null : fmtNum(pre));
@@ -209,13 +216,22 @@ class _CalcPageState extends State<CalcPage> {
             Clipboard.setData(ClipboardData(text: v.replaceAll(',', '')));
             ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$v 복사했어요'), duration: const Duration(seconds: 1)));
           },
-          child: Align(
-            alignment: Alignment.centerRight,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                err ?? (done ? '= ${fmtNum(ans)}' : (pre == null || toks.length < 2 ? ' ' : '= ${fmtNum(pre)}')),
-                style: TextStyle(fontSize: done ? 36 : 18, fontWeight: FontWeight.w800, letterSpacing: -0.8, color: err != null ? const Color(0xFFE5483D) : (done ? kInk : kMute), fontFeatures: const [FontFeature.tabularFigures()]),
+          child: SizedBox(
+            height: 46,
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  err ?? (done ? fmtNum(ans) : (pre == null || toks.length < 2 ? (toks.isEmpty ? '0' : ' ') : fmtNum(pre))),
+                  style: TextStyle(
+                    fontSize: err != null ? 18 : (done ? 40 : 24),
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.5,
+                    color: err != null ? const Color(0xFFB3261E) : lcdInk.withValues(alpha: done || toks.isEmpty ? 1 : 0.45),
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
               ),
             ),
           ),
@@ -223,104 +239,169 @@ class _CalcPageState extends State<CalcPage> {
       ]),
     );
 
-    // 공학 단추 (2nd 누르면 역함수)
+    // 공학 단추 — 위 작은 노란 글씨가 2nd 를 누르면 되는 것 (진짜 계산기처럼)
     final s = second;
-    final sci = <(String, VoidCallback, bool)>[
-      ('2nd', () => setState(() => second = !second), s),
-      (s ? 'sin⁻¹' : 'sin', () => _tap(s ? 'asin(' : 'sin('), false),
-      (s ? 'cos⁻¹' : 'cos', () => _tap(s ? 'acos(' : 'cos('), false),
-      (s ? 'tan⁻¹' : 'tan', () => _tap(s ? 'atan(' : 'tan('), false),
-      (s ? 'eˣ' : 'ln', () => _tap(s ? 'e^(' : 'ln('), false),
-      (s ? 'x³' : 'x²', () => _tap(s ? '³' : '²'), false),
-      ('xʸ', () => _tap('^'), false),
-      (s ? '∛' : '√', () => _tap(s ? '∛(' : '√('), false),
-      (s ? '10ˣ' : 'log', () => _tap(s ? '10^(' : 'log('), false),
-      ('n!', () => _tap('!'), false),
-      ('(', () => _tap('('), false),
-      (')', () => _tap(')'), false),
-      (s ? 'e' : 'π', () => _tap(s ? 'e' : 'π'), false),
-      ('1/x', () => _tap('^(−1)'), false),
-      ('Ans', () => _tap('Ans'), false),
+    final sci = <(String, String, VoidCallback)>[
+      ('2nd', '', () => setState(() => second = !second)),
+      ('sin', 'sin⁻¹', () => _tap(s ? 'asin(' : 'sin(')),
+      ('cos', 'cos⁻¹', () => _tap(s ? 'acos(' : 'cos(')),
+      ('tan', 'tan⁻¹', () => _tap(s ? 'atan(' : 'tan(')),
+      ('ln', 'eˣ', () => _tap(s ? 'e^(' : 'ln(')),
+      ('x²', 'x³', () => _tap(s ? '³' : '²')),
+      ('xʸ', '', () => _tap('^')),
+      ('√', '∛', () => _tap(s ? '∛(' : '√(')),
+      ('log', '10ˣ', () => _tap(s ? '10^(' : 'log(')),
+      ('n!', '', () => _tap('!')),
+      ('(', '', () => _tap('(')),
+      (')', '', () => _tap(')')),
+      ('π', 'e', () => _tap(s ? 'e' : 'π')),
+      ('1/x', '', () => _tap('^(−1)')),
+      ('Ans', '', () => _tap('Ans')),
     ];
     final pad = <(String, VoidCallback, int)>[
-      ('AC', _clear, 2), ('⌫', _back, 2), ('%', () => _tap('%'), 2), ('÷', () => _tap('÷'), 1),
+      ('AC', _clear, 2), ('⌫', _back, 2), ('%', () => _tap('%'), 1), ('÷', () => _tap('÷'), 1),
       ('7', () => _tap('7'), 0), ('8', () => _tap('8'), 0), ('9', () => _tap('9'), 0), ('×', () => _tap('×'), 1),
       ('4', () => _tap('4'), 0), ('5', () => _tap('5'), 0), ('6', () => _tap('6'), 0), ('−', () => _tap('−'), 1),
       ('1', () => _tap('1'), 0), ('2', () => _tap('2'), 0), ('3', () => _tap('3'), 0), ('+', () => _tap('+'), 1),
-      ('EXP', () => _tap('×10^('), 2), ('0', () => _tap('0'), 0), ('.', () => _tap('.'), 0), ('=', _equal, 3),
+      ('EXP', () => _tap('×10^('), 1), ('0', () => _tap('0'), 0), ('.', () => _tap('.'), 0), ('=', _equal, 3),
     ];
 
     return LayoutBuilder(builder: (context, box) {
-      const gap = 6.0;
-      final w = box.maxWidth - kPad * 2;
+      const gap = 7.0, inner = 12.0;
+      final w = box.maxWidth - kPad * 2 - inner * 2;
       final sw = (w - gap * 4) / 5 - 0.1;
       final nw = (w - gap * 3) / 4 - 0.1;
-      // 세로 공간에 맞춰 단추 높이를 정함 (작은 폰에서도 한 화면에)
-      final avail = box.maxHeight - 150 - 16 - 20;
-      final sh = ((avail - gap * 7) * 0.36 / 3).clamp(30.0, 44.0);
-      final nh = ((avail - gap * 7 - sh * 3) / 5).clamp(40.0, 64.0);
+      // 세로 공간에 맞춰 단추 높이 (작은 폰에서도 한 화면)
+      final avail = box.maxHeight - 14 - inner * 2 - 26 - 128 - 14 - 12;
+      final sh = ((avail - gap * 7) * 0.34 / 3).clamp(32.0, 46.0);
+      final nh = ((avail - gap * 7 - sh * 3) / 5).clamp(40.0, 62.0);
       return Padding(
-        padding: const EdgeInsets.fromLTRB(kPad, 4, kPad, 10),
-        child: Column(children: [
-          top,
-          const Spacer(),
-          Wrap(spacing: gap, runSpacing: gap, children: [
-            for (final b in sci) _key(b.$1, b.$2, sw, sh, kind: b.$3 ? 4 : 5),
+        padding: const EdgeInsets.fromLTRB(kPad, 2, kPad, 12),
+        child: Container(
+          // 몸체: 짙은 먹색 플라스틱 + 둥근 모서리 + 테두리 빛
+          padding: const EdgeInsets.fromLTRB(inner, 10, inner, inner),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3A3F45), Color(0xFF24282C)]),
+            border: Border.all(color: const Color(0xFF50565D), width: 1),
+            boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 16)],
+          ),
+          child: Column(children: [
+            // 이름표 + 태양 전지판
+            SizedBox(
+              height: 26,
+              child: Row(children: [
+                const Text('NEEDZKOK', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.6, color: Color(0xFFD9DEE3))),
+                const SizedBox(width: 6),
+                const Text('공학 계산기', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w500, color: Color(0xFF9AA2AA))),
+                const Spacer(),
+                Container(
+                  width: 74,
+                  height: 16,
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(color: const Color(0xFF15171A), borderRadius: BorderRadius.circular(3)),
+                  child: Row(children: [
+                    for (var k = 0; k < 4; k++) ...[
+                      if (k > 0) const SizedBox(width: 2),
+                      Expanded(child: Container(decoration: BoxDecoration(borderRadius: BorderRadius.circular(1), gradient: const LinearGradient(colors: [Color(0xFF3B2F2A), Color(0xFF55443B)])))),
+                    ],
+                  ]),
+                ),
+              ]),
+            ),
+            const SizedBox(height: 6),
+            lcd,
+            const Spacer(),
+            Wrap(spacing: gap, runSpacing: gap, children: [
+              for (final b in sci) _Key(b.$1, b.$3, w: sw, h: sh, kind: b.$1 == '2nd' ? (second ? 5 : 4) : 4, alt: b.$2),
+            ]),
+            const SizedBox(height: 12),
+            Wrap(spacing: gap, runSpacing: gap, children: [
+              for (final b in pad) _Key(b.$1, b.$2, w: nw, h: nh, kind: b.$3),
+            ]),
           ]),
-          const SizedBox(height: 12),
-          Wrap(spacing: gap, runSpacing: gap, children: [
-            for (final b in pad) _key(b.$1, b.$2, nw, nh, kind: b.$3),
-          ]),
-        ]),
+        ),
       );
     });
-  }
-
-  // kind: 0 숫자 · 1 연산자 · 2 지우기류 · 3 = · 4 켜진 2nd · 5 공학
-  Widget _key(String t, VoidCallback f, double w, double h, {int kind = 0}) {
-    final bg = switch (kind) {
-      3 => kBlue,
-      4 => kInk,
-      1 => const Color(0xFFE7F6EE),
-      2 => const Color(0xFFF0F2F1),
-      5 => const Color(0xFFF6F8F7),
-      _ => Colors.white,
-    };
-    final fg = switch (kind) {
-      3 || 4 => Colors.white,
-      1 => kBlue,
-      _ => kInk,
-    };
-    return SizedBox(
-      width: w,
-      height: h,
-      child: Material(
-        color: bg,
-        borderRadius: BorderRadius.circular(kRadius),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(kRadius),
-          onTap: f,
-          child: Container(
-            alignment: Alignment.center,
-            decoration: kind == 0 ? BoxDecoration(borderRadius: BorderRadius.circular(kRadius), border: Border.all(color: kCardLine)) : null,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(t, style: TextStyle(fontSize: kind == 5 || kind == 4 ? 14 : (kind == 0 ? 21 : 19), fontWeight: kind == 0 ? FontWeight.w600 : FontWeight.w700, color: fg)),
-            ),
-          ),
-        ),
-      ),
-    );
   }
 
   Widget _tag(String t, VoidCallback f, {bool on = false}) => GestureDetector(
         onTap: f,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-          decoration: BoxDecoration(color: on ? kInk : Colors.white, borderRadius: BorderRadius.circular(99), border: Border.all(color: on ? kInk : kCardLine)),
-          child: Text(t, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: on ? Colors.white : kSub)),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+          decoration: BoxDecoration(color: on ? const Color(0xFF1E2A22) : Colors.transparent, borderRadius: BorderRadius.circular(3), border: Border.all(color: const Color(0x991E2A22))),
+          child: Text(t, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 0.5, color: on ? const Color(0xFFD3DECD) : const Color(0xFF1E2A22))),
         ),
       );
+}
+
+/// 계산기 단추 한 개 — 위는 밝고 아래로 어두운 입체 + 아래 그림자, 누르면 쑥 들어감
+/// kind: 0 숫자 · 1 연산자 · 2 지우기(주황) · 3 = (녹색) · 4 공학(짙은 회색) · 5 켜진 2nd(노랑)
+class _Key extends StatefulWidget {
+  final String t, alt;
+  final VoidCallback onTap;
+  final double w, h;
+  final int kind;
+  const _Key(this.t, this.onTap, {required this.w, required this.h, this.kind = 0, this.alt = ''});
+  @override
+  State<_Key> createState() => _KeyState();
+}
+
+class _KeyState extends State<_Key> {
+  bool down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final (top, bot, edge, fg) = switch (widget.kind) {
+      0 => (const Color(0xFFF7F8F9), const Color(0xFFDDE1E5), const Color(0xFF9EA5AC), const Color(0xFF1C1F22)),
+      1 => (const Color(0xFF6B737B), const Color(0xFF545B62), const Color(0xFF2E3236), Colors.white),
+      2 => (const Color(0xFFF59A52), const Color(0xFFE07B2E), const Color(0xFF8E4A15), Colors.white),
+      3 => (const Color(0xFF2DB86A), kBlue, const Color(0xFF0D5A30), Colors.white),
+      5 => (const Color(0xFFFFD86B), const Color(0xFFF2C140), const Color(0xFF8C6A12), const Color(0xFF2A2210)),
+      _ => (const Color(0xFF4A5057), const Color(0xFF3A3F45), const Color(0xFF15171A), const Color(0xFFF1F3F5)),
+    };
+    final lift = down ? 1.0 : 3.0;
+    final small = widget.kind >= 4;
+    return GestureDetector(
+      onTapDown: (_) => setState(() => down = true),
+      onTapCancel: () => setState(() => down = false),
+      onTapUp: (_) {
+        setState(() => down = false);
+        widget.onTap();
+      },
+      child: SizedBox(
+        width: widget.w,
+        height: widget.h,
+        child: Stack(children: [
+          // 단추 옆면(두께)
+          Positioned(left: 0, right: 0, top: 3, bottom: 0, child: DecoratedBox(decoration: BoxDecoration(color: edge, borderRadius: BorderRadius.circular(8)))),
+          // 단추 윗면
+          AnimatedPositioned(
+            duration: const Duration(milliseconds: 60),
+            left: 0,
+            right: 0,
+            top: 3 - lift + (down ? 2 : 0),
+            bottom: lift - (down ? 0 : 0),
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(8),
+                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: down ? [bot, bot] : [top, bot]),
+              ),
+              alignment: Alignment.center,
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                if (widget.alt.isNotEmpty)
+                  Text(widget.alt, style: const TextStyle(fontSize: 8.5, height: 1, fontWeight: FontWeight.w700, color: Color(0xFFF2C140))),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(widget.t, style: TextStyle(fontSize: small ? 14 : (widget.kind == 0 ? 22 : 20), height: 1.15, fontWeight: widget.kind == 0 ? FontWeight.w600 : FontWeight.w700, color: fg)),
+                ),
+              ]),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
 }
 
 /// 보기 좋은 숫자: 유효숫자 12자리, 천 단위 쉼표, 아주 크거나 작으면 ×10^
