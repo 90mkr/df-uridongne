@@ -179,6 +179,14 @@ const kColorPng = {
 // 기능·도구: 남색 선 + 색 면 (시안 느낌으로 직접 그림)
 const _n = '#1F693E'; // 남색 선
 const Map<String, String> kColorSvg = {
+  // 12-13 편의 도구
+  'timer': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><circle cx="24" cy="27" r="15" fill="#1EE470" stroke="$_n" stroke-width="2"/><circle cx="24" cy="27" r="11" fill="#fff"/><path d="M24 20v7l5 3" fill="none" stroke="$_n" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><rect x="20" y="5" width="8" height="5" rx="1.5" fill="#FFE27A" stroke="$_n" stroke-width="2"/><path d="M24 10v2M36 15l2.5-2.5" stroke="$_n" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  // 12-13 편의 도구
+  'ruler': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect x="14" y="5" width="16" height="38" rx="3" fill="#1EE470" stroke="$_n" stroke-width="2"/><path d="M14 11h7M14 17h4M14 23h7M14 29h4M14 35h7" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M36 12v24M36 12l-2.5 3M36 12l2.5 3M36 36l-2.5-3M36 36l2.5-3" fill="none" stroke="#FFB547" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  // 12-13 편의 도구
+  'level': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect x="4" y="16" width="40" height="16" rx="4" fill="#1EE470" stroke="$_n" stroke-width="2"/><rect x="15" y="20" width="18" height="8" rx="4" fill="#fff" stroke="$_n" stroke-width="1.6"/><circle cx="24" cy="24" r="2.6" fill="#FFE27A" stroke="$_n" stroke-width="1.4"/><path d="M20 20v8M28 20v8" stroke="$_n" stroke-width="1.4"/><path d="M9 24h2M37 24h2" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  // 12-13 편의 도구
+  'sound': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect x="17" y="5" width="14" height="24" rx="7" fill="#1EE470" stroke="$_n" stroke-width="2"/><path d="M21 13h6M21 18h6" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M11 23a13 13 0 0 0 26 0M24 36v7M18 43h12" fill="none" stroke="$_n" stroke-width="2.2" stroke-linecap="round"/><path d="M6 18v8M41 16v12M45 19v6" stroke="#FFB547" stroke-width="2.4" stroke-linecap="round"/></svg>',
   // 12-13 편의 도구 — 체크리스트: 집게판 + 체크 줄
   'checklist': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect x="9" y="8" width="30" height="35" rx="4" fill="#1EE470" stroke="$_n" stroke-width="2"/><rect x="13" y="13" width="22" height="26" rx="2" fill="#fff"/><rect x="17" y="5" width="14" height="7" rx="2" fill="#FFE27A" stroke="$_n" stroke-width="2"/><path d="M16.5 20.5l2 2 3.5-3.8M16.5 29.5l2 2 3.5-3.8" fill="none" stroke="#17924F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M25 21h6M25 30h6" stroke="#B5C9BD" stroke-width="2.2" stroke-linecap="round"/></svg>',
   // 12-12 편의 도구 — 단위 변환: 비스듬한 자 + 양쪽 화살표

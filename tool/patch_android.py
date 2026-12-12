@@ -18,6 +18,10 @@ for perm in ("ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION"):
 if "android.permission.CAMERA" not in s:
     s = s.replace("<application", '<uses-permission android:name="android.permission.CAMERA"/>\n    <uses-feature android:name="android.hardware.camera" android:required="false"/>\n    <application', 1)
 
+# 편의 도구 소음 측정기: 마이크 (소리 크기만 재고 녹음·저장 안 함, 12-13)
+if "android.permission.RECORD_AUDIO" not in s:
+    s = s.replace("<application", '<uses-permission android:name="android.permission.RECORD_AUDIO"/>\n    <uses-feature android:name="android.hardware.microphone" android:required="false"/>\n    <application', 1)
+
 s = re.sub(r'android:label="[^"]*"', f'android:label="{label}"', s, count=1)
 
 if "android.intent.action.DIAL" not in s:

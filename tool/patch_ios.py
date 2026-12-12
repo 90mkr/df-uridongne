@@ -27,6 +27,8 @@ put("NSLocationAlwaysAndWhenInUseUsageDescription", "내 주변 약국·화장�
 put("NSCameraUsageDescription", "주차 위치 사진을 찍고 바코드·QR을 읽으려고 카메라를 사용해요.")
 put("NSPhotoLibraryUsageDescription", "게시글에 사진을 올리려고 사진 보관함을 사용해요.")
 put("NSPhotoLibraryAddUsageDescription", "찍은 주차 사진을 사진 보관함에 저장해요.")
+put("NSMicrophoneUsageDescription", "소음 측정기에서 주변 소리 크기를 재려고 마이크를 사용해요. 녹음하거나 저장하지 않아요.")
+put("NSMotionUsageDescription", "수평계에서 휴대폰 기울기를 재려고 동작 센서를 사용해요.")
 put("ITSAppUsesNonExemptEncryption", "", "false")
 put("LSApplicationQueriesSchemes", "", "array")  # 아래에서 채움
 s = s.replace("<key>LSApplicationQueriesSchemes</key>\n\t<array/>",

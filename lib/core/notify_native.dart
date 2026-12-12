@@ -80,3 +80,21 @@ Future<bool> setPhoneAlarm(int hour, int minute, String label, List<int> days) a
     return false;
   }
 }
+
+/// 휴대폰 기본 시계 앱 타이머 맞추기 (편의 도구 타이머, 12-13) — 앱을 닫아도 정확히 울림
+Future<bool> setPhoneTimer(int seconds, String label) async {
+  if (!Platform.isAndroid) return false;
+  try {
+    await AndroidIntent(
+      action: 'android.intent.action.SET_TIMER',
+      arguments: <String, dynamic>{
+        'android.intent.extra.alarm.LENGTH': seconds,
+        if (label.isNotEmpty) 'android.intent.extra.alarm.MESSAGE': label,
+        'android.intent.extra.alarm.SKIP_UI': false,
+      },
+    ).launch();
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
