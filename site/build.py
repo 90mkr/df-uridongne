@@ -877,6 +877,12 @@ def build_home(regs):
     doc = open(p, encoding="utf-8").read()
     shutil.rmtree(os.path.dirname(p))
     doc = doc.replace("<main>", hero + "<main>", 1)
+    # 12-12 대표님: 대문(needzkok.com)으로 들어온 사람은 PC도 앱 소개 화면(/app/, 태블릿 틀)으로.
+    #  휴대폰·태블릿·폴드 펼침은 /app/ 에서 바로 앱 화면이 뜬다. 검색 로봇과 ?site=1 은 이 대문 그대로 본다.
+    #  기능별·동네별 페이지는 검색해서 들어온 사람이 찾던 내용을 바로 보도록 넘기지 않는다 (PC 기준).
+    home_redir = """<script>(function(){var q=location.search;if(/bot|crawl|spider|yeti|daum|bing|google/i.test(navigator.userAgent)||/[?&]site=1/.test(q))return;location.replace('/app/'+q)})();</script>"""
+    assert REDIR in doc
+    doc = doc.replace(REDIR, home_redir, 1)
     t = "니즈콕 – 실시간 버스 도착 · 지하철 노선도 · 문 연 약국"
     desc = "실시간 버스 도착 정보, 광고 없는 지하철 노선도, 지금 문 연 약국, 주유소 최저가, 공영주차장까지 니즈콕에서."
     doc = re.sub(r"<title>.*?</title>", f"<title>{E(t)}</title>", doc, count=1)
