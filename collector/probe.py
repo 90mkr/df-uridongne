@@ -1,19 +1,25 @@
-# 12-12 아이 진료(소아과) 자료 점검 — 송도 기준
-import os, json, urllib.request, urllib.parse, re
-K = os.environ.get('DATA_GO_KR_KEY', '')
-k = K if '%' in K else urllib.parse.quote(K, safe='')
-lat, lng = '37.389', '126.640'
-def get(u):
+# 임시 확인: 브이월드 좌표·K-apt 기본정보가 왜 비는지 (11-28)
+import json, os, urllib.parse, urllib.request, urllib.error
+KEY = os.environ.get("DATA_GO_KR_KEY", "").strip()
+VK = os.environ.get("VWORLD_KEY", "").strip()
+print("VWORLD_KEY 길이", len(VK), "DATA 키 길이", len(KEY))
+def get(u, h=None):
     try:
-        with urllib.request.urlopen(u, timeout=20) as r: return r.status, r.read().decode('utf-8', 'replace')
-    except Exception as e: return 0, str(e)
-u1 = f'https://apis.data.go.kr/B551182/hospInfoServicev2/getHospBasisList?serviceKey={k}&pageNo=1&numOfRows=150&dgsbjtCd=11&xPos={lng}&yPos={lat}&radius=5000&_type=json'
-s, b = get(u1); print('HIRA', s, len(b)); print(b[:600])
-try:
-    j = json.loads(b); it = j['response']['body']['items']; it = it['item'] if isinstance(it, dict) else it
-    print('HIRA count', len(it) if isinstance(it, list) else it); print([x.get('yadmNm') for x in (it or [])][:10])
-except Exception as e: print('HIRA parse', e)
-u2 = f'https://apis.data.go.kr/B552657/HsptlAsembySearchService/getHsptlMdcncLcinfoInqire?serviceKey={k}&WGS84_LON={lng}&WGS84_LAT={lat}&pageNo=1&numOfRows=300'
-s, b = get(u2); print('NMC', s, len(b)); print(b[:800])
-items = re.findall(r'<item>(.*?)</item>', b, re.S); print('NMC count', len(items))
-for x in items[:5]: print(re.sub(r'\s+',' ',x)[:300])
+        r = urllib.request.urlopen(urllib.request.Request(u, headers=h or {"User-Agent": "Mozilla/5.0 yogikok"}), timeout=40)
+        return r.status, r.read(600).decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        return e.code, e.read(400).decode("utf-8", "replace")
+    except Exception as e:
+        return "ERR", repr(e)[:300]
+for typ, addr in (("road", "인천광역시 연수구 인천타워대로 323"), ("parcel", "인천광역시 연수구 송도동 30")):
+    for dom in ("", "designfeel.kr"):
+        q = {"service": "address", "request": "getcoord", "version": "2.0", "crs": "epsg:4326", "address": addr, "format": "json", "type": typ, "key": VK}
+        if dom: q["domain"] = dom
+        print("vworld", typ, dom or "-", *get("https://api.vworld.kr/req/address?" + urllib.parse.urlencode(q)))
+# 사이트 이름 붙여서 (브이월드는 등록한 서비스 URL 을 Referer 로 보기도 함)
+q = {"service": "address", "request": "getcoord", "version": "2.0", "crs": "epsg:4326", "address": "인천광역시 연수구 인천타워대로 323", "format": "json", "type": "road", "key": VK}
+print("vworld referer", *get("https://api.vworld.kr/req/address?" + urllib.parse.urlencode(q), {"User-Agent": "Mozilla/5.0", "Referer": "https://designfeel.kr/"}))
+# K-apt 기본정보 (하루 한도?)
+for code in ("A10027875", "A41982101"):
+    u = "https://apis.data.go.kr/1613000/AptBasisInfoServiceV5/getAphusBassInfoV5?" + urllib.parse.urlencode({"serviceKey": KEY, "kaptCode": code, "_type": "json"})
+    print("kapt", code, *get(u))

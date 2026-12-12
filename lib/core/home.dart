@@ -395,12 +395,13 @@ class _IconRow extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 4),
               children: [
                 for (final b in items)
+                  // 12-12 대표님: 행사·축제는 이제 「동네 문화」 안의 소메뉴 → 아이콘 줄엔 동네 문화로
                   _IconTile(
                     w: w,
-                    icon: b.icon,
-                    label: kHomeShort[b.fid] ?? featureById(b.fid)?.name ?? b.name,
+                    icon: b.fid == 'events' && featureById('culture') != null ? featureById('culture')!.icon : b.icon,
+                    label: b.fid == 'events' && featureById('culture') != null ? '동네 문화' : (kHomeShort[b.fid] ?? featureById(b.fid)?.name ?? b.name),
                     onTap: () {
-                      final f = featureById(b.fid);
+                      final f = featureById(b.fid == 'events' && featureById('culture') != null ? 'culture' : b.fid);
                       if (f != null) openFeature(context, f);
                     },
                     onHold: () => onHold(b),

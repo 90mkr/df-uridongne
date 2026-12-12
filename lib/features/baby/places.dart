@@ -23,10 +23,12 @@ Future<List<(Place, double)>> pedsNear(LatLng at) async {
   final out = <(Place, double)>[];
   // 오늘 진료시간: 전화번호 → (시작, 끝), 이름 → (시작, 끝)
   final byTel = <String, (String, String)>{}, byName = <String, (String, String)>{};
+  final nmcPeds = <String>[]; // 12-12: 심평원 목록이 서버 장애로 비면 쓸 국립중앙의료원 쪽 소아과
   try {
     final r = await nmc;
     for (final m in RegExp(r'<item>(.*?)</item>', dotAll: true).allMatches(utf8.decode(r.bodyBytes))) {
       final x = m.group(1)!;
+      if (RegExp(r'소아|어린이|아동|키즈|아이').hasMatch(_tag(x, 'dutyName'))) nmcPeds.add(x);
       final s = _hm(_tag(x, 'startTime')), e = _hm(_tag(x, 'endTime'));
       if (s.isEmpty || e.isEmpty) continue;
       final tel = _digits(_tag(x, 'dutyTel1'));
@@ -66,6 +68,31 @@ Future<List<(Place, double)>> pedsNear(LatLng at) async {
       }
     }
   } catch (_) {}
+  // 12-12 대표님 「아이 진료 안 나옴」: 심평원 목록이 서버 오류(자원 부족)로 비는 날이 있음 → 국립중앙의료원 자료로 대신
+  if (out.isEmpty) {
+    for (final x in nmcPeds) {
+      final y = double.tryParse(_tag(x, 'latitude').isNotEmpty ? _tag(x, 'latitude') : _tag(x, 'wgs84Lat'));
+      final lx = double.tryParse(_tag(x, 'longitude').isNotEmpty ? _tag(x, 'longitude') : _tag(x, 'wgs84Lon'));
+      if (y == null || lx == null) continue;
+      final name = _tag(x, 'dutyName'), tel = _tag(x, 'dutyTel1');
+      final s = _hm(_tag(x, 'startTime')), e = _hm(_tag(x, 'endTime'));
+      final h = s.isEmpty || e.isEmpty ? null : (s, e);
+      final p = Place(
+        id: 'nmc-${_tag(x, 'hpid').isNotEmpty ? _tag(x, 'hpid') : name}',
+        name: name,
+        sub: _tag(x, 'dutyDivName'),
+        addr: _tag(x, 'dutyAddr'),
+        tel: tel,
+        url: '',
+        pos: LatLng(y, lx),
+        tags: [if (h != null && h.$2.compareTo('20:00') >= 0) '야간 진료', if (h != null && DateTime.now().weekday >= 6) '오늘 휴일 진료'],
+        hours: h == null ? const [] : [h.$1, h.$2, h.$1, h.$2, h.$1, h.$2],
+        rows: const [],
+      );
+      final d = meters(at, p.pos);
+      if (d <= 5000) out.add((p, d));
+    }
+  }
   out.sort((a, b) {
     // 지금 진료 중인 곳 먼저, 그다음 가까운 순
     final now = DateTime.now();

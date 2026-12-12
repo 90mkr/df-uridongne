@@ -304,19 +304,8 @@ class _PlacesPageState extends State<PlacesPage> {
       actions: [
         if ((all ?? const []).isNotEmpty)
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            child: FilledButton.icon( // 12-09 대표님: 지도 보기 버튼이 잘 보이게
-              onPressed: () => setState(() => map = !map),
-              icon: Icon(map ? Icons.view_list_outlined : Icons.map_outlined, size: 17),
-              label: Text(map ? '목록 보기' : '지도 보기', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-              style: FilledButton.styleFrom(
-                backgroundColor: kBlue,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                minimumSize: const Size(0, 34),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(2)),
-              ),
-            ),
+            padding: const EdgeInsets.fromLTRB(0, 10, 12, 10),
+            child: MapToggleBtn(onMap: map, onTap: () => setState(() => map = !map)), // 12-12 대표님: 다른 화면과 같은 지도 단추
           ),
       ],
       body: Column(children: [

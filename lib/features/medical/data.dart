@@ -104,10 +104,12 @@ Future<List<(cp.Place, double)>> hospsNear(LatLng at) async {
   final hira = dgGet('https://apis.data.go.kr/B551182/hospInfoServicev2/getHospBasisList?pageNo=1&numOfRows=200&xPos=$lng&yPos=$lat&radius=3000&_type=json', cache: 3600);
   final nmc = dgGet('https://apis.data.go.kr/B552657/HsptlAsembySearchService/getHsptlMdcncLcinfoInqire?WGS84_LON=$lng&WGS84_LAT=$lat&pageNo=1&numOfRows=400', cache: 1800);
   final byTel = <String, (String, String)>{}, byName = <String, (String, String)>{};
+  final nmcAll = <String>[]; // 12-12: 심평원 목록이 서버 오류로 비는 날 대신 쓸 자료
   try {
     final r = await nmc;
     for (final m in RegExp(r'<item>(.*?)</item>', dotAll: true).allMatches(utf8.decode(r.bodyBytes))) {
       final x = m.group(1)!;
+      nmcAll.add(x);
       final s = _hm(_tag(x, 'startTime')), e = _hm(_tag(x, 'endTime'));
       if (s.isEmpty || e.isEmpty) continue;
       final tel = _digits(_tag(x, 'dutyTel1'));
@@ -146,6 +148,30 @@ Future<List<(cp.Place, double)>> hospsNear(LatLng at) async {
       }
     }
   } catch (_) {}
+  // 12-12 대표님 「병의원 안 나옴」: 심평원 목록이 비면 국립중앙의료원 자료로 (3km)
+  if (out.isEmpty) {
+    for (final x in nmcAll) {
+      final y = double.tryParse(_tag(x, 'latitude')), lx = double.tryParse(_tag(x, 'longitude'));
+      if (y == null || lx == null) continue;
+      final kind = _tag(x, 'dutyDivName');
+      if (kind.contains('약국')) continue;
+      final s = _hm(_tag(x, 'startTime')), e = _hm(_tag(x, 'endTime'));
+      final h = s.isEmpty || e.isEmpty ? null : (s, e);
+      final p = cp.Place(
+        id: 'nmc-${_tag(x, 'hpid')}',
+        name: _tag(x, 'dutyName'),
+        sub: kind,
+        addr: _tag(x, 'dutyAddr'),
+        tel: _tag(x, 'dutyTel1'),
+        url: '',
+        pos: LatLng(y, lx),
+        tags: [if (h != null && h.$2.compareTo('20:00') >= 0) '야간 진료'],
+        hours: h == null ? const [] : [h.$1, h.$2, h.$1, h.$2, h.$1, h.$2],
+      );
+      final d = meters(at, p.pos);
+      if (d <= 3000) out.add((p, d));
+    }
+  }
   final now = DateTime.now();
   out.sort((a, b) {
     final oa = a.$1.openAt(now) == true ? 0 : 1, ob = b.$1.openAt(now) == true ? 0 : 1;
