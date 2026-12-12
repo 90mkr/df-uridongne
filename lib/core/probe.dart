@@ -72,7 +72,7 @@ Future<void> runProbe() async {
   final xs = await Future.wait([
     _one('bus', () async {
     final l = await bus.stopsNear(c);
-    return {'stops': l.length, if (l.isNotEmpty) 'first': l.first.name};
+    return {'stops': l.length, if (l.isNotEmpty) 'first': l.first.name, if (l.isEmpty && bus.lastErr != bus.BusErr.none) 'srv': bus.lastErr.name};
   }),
     _one('subway', () async {
     final l = await subway.nearStations(c);

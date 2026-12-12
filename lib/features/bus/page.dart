@@ -28,6 +28,7 @@ class BusPage extends StatefulWidget {
 
 class _BusPageState extends State<BusPage> {
   List<Stop> stops = [];
+  var _govTry = 0;
   Set<String> pins = {};
   var sel = 0;
   var loading = true;
@@ -95,6 +96,12 @@ class _BusPageState extends State<BusPage> {
     favs = {for (final m in await favRoutes()) '${m['c']}/${m['r']}'};
     loading = false;
     if (mounted) setState(() {});
+    // 정부 서버 문제로 정류장을 못 받았으면 30초 뒤 다시 (12-12)
+    if (list.isEmpty && lastErr == BusErr.gov && _govTry++ < 10) {
+      Future.delayed(const Duration(seconds: 30), () {
+        if (mounted && stops.isEmpty) _load();
+      });
+    }
     for (final s in _shown) {
       _fetchOne(s);
     }
@@ -251,7 +258,11 @@ class _BusPageState extends State<BusPage> {
         child: Padding(
           padding: const EdgeInsets.all(30),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(lastErr == BusErr.none ? '$_round 둘레 2km 안에 정류장이 없어요' : '정류장 자료를 모으고 있어요', textAlign: TextAlign.center, style: T.h2),
+            Text(lastErr == BusErr.none ? '$_round 둘레 2km 안에 정류장이 없어요' : lastErr == BusErr.gov ? errText(lastErr) : '정류장 자료를 모으고 있어요', textAlign: TextAlign.center, style: T.h2),
+            if (lastErr == BusErr.gov) ...[
+              const SizedBox(height: 6),
+              const Text(kGovNote, textAlign: TextAlign.center, style: T.small),
+            ],
             // 서울 안내는 서울에 있을 때만
             if ((c.area?.sido ?? '').contains('서울')) ...[
               const SizedBox(height: 6),
@@ -409,7 +420,7 @@ class _BusPageState extends State<BusPage> {
       if (fetching || at == null && lastErr == BusErr.none) {
         return const Padding(padding: EdgeInsets.all(26), child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))));
       }
-      return _note(errText(lastErr), '잠시 뒤 새로고침해 주세요.');
+      return _note(errText(lastErr), lastErr == BusErr.gov ? kGovNote : '잠시 뒤 새로고침해 주세요.');
     }
     if (a.isEmpty) return _note('지금 오는 버스가 없어요', '첫차 전이거나 막차가 끊겼을 수 있어요.');
     final rows = byRoute(a);

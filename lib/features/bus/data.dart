@@ -78,7 +78,8 @@ class BusOnRoute {
 
 // ---------------- 부르기 ----------------
 // 결과: 성공이면 item 목록(없으면 빈 목록), 실패면 null
-enum BusErr { none, noKey, blocked, fail }
+// gov: 우리 문제가 아니라 나라 버스 정보 서버(국토교통부 TAGO)가 거부·무응답 — 이용자에게 이유를 알려 줌 (대표님 12-12)
+enum BusErr { none, noKey, blocked, fail, gov }
 
 BusErr lastErr = BusErr.none;
 
@@ -97,7 +98,7 @@ Future<List<Map>?> _call(String path, Map<String, String> q, {Duration keep = co
   try {
     final r = await dgGet(url, cache: keep.inSeconds > 3600 ? 43200 : 30);
     if (r.statusCode != 200) {
-      lastErr = BusErr.fail;
+      lastErr = r.statusCode >= 500 ? BusErr.gov : BusErr.fail;
       return null;
     }
     final body = utf8.decode(r.bodyBytes).trim();
@@ -115,7 +116,8 @@ Future<List<Map>?> _call(String path, Map<String, String> q, {Duration keep = co
       return await _call(path, q, keep: keep, retry: retry - 1);
     }
     if (code.isNotEmpty && code != '00' && code != '0') {
-      lastErr = BusErr.fail;
+      // 99 「가용한 세션이 존재하지 않습니다」 등 — 서버 쪽 사정 (12-12 보령·서산: 몇 시간째 거부)
+      lastErr = code == '99' || code == '22' || code == '1' ? BusErr.gov : BusErr.fail;
       return null;
     }
     final bodyMap = resp is Map ? resp['body'] : null;
@@ -398,9 +400,13 @@ Future<List<Stop>> stopsFor(Complex c) async {
   return [...pins, ...near.where((s) => !pins.any((p) => p.id == s.id))];
 }
 
+/// 정부 서버 문제일 때 덧붙이는 설명 (니즈콕 고장이 아님을 이해시키기 — 대표님 12-12)
+const kGovNote = '이 지역 버스 정보를 주는 정부 서버(국토교통부)에 접속이 몰려 잠시 답을 안 해요. 니즈콕이 잠시 뒤 저절로 다시 불러와요.';
+
 String errText(BusErr e) => switch (e) {
       BusErr.noKey => '실시간 열쇠를 준비하고 있어요',
       BusErr.blocked => '도착 정보를 불러오지 못했어요',
+      BusErr.gov => '국토교통부 버스 정보 서버가 지금 응답하지 않아요',
       _ => '도착 정보를 불러오지 못했어요',
     };
 

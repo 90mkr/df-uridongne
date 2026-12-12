@@ -96,6 +96,8 @@ def judge(name, kind, r):
     b = x.get("bus", {})
     if "err" in b:
         cells["버스"] = ("red", f"오류: {b['err'][:60]}")
+    elif b.get("stops", 0) == 0 and b.get("srv") == "gov":  # 12-12 정부 서버(TAGO) 거부 — 앱은 안내 문구를 띄움
+        cells["버스"] = ("red", "정부 버스 서버 응답 거부 (공공데이터 서버)")
     elif b.get("stops", 0) == 0:
         cells["버스"] = ("yellow" if kind == "rural" else "red", "근처 정류장 0 (자료 없는 지역?)")
     else:

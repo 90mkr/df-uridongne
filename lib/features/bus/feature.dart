@@ -152,7 +152,15 @@ class _HomeCardState extends State<_HomeCard> {
     if (!mounted) return;
     stop = list.isEmpty ? null : list.first;
     await _refresh();
+    if (list.isEmpty && lastErr == BusErr.gov && _govTry < 10) {
+      _govTry++;
+      Future.delayed(const Duration(seconds: 30), () {
+        if (mounted && stop == null) _load();
+      });
+    }
   }
+
+  var _govTry = 0;
 
   Future<void> _refresh() async {
     final s = stop;
@@ -221,9 +229,13 @@ class _HomeCardState extends State<_HomeCard> {
       ]);
     } else if (s == null) {
       // 12-02 대표님 화면(속초): 정류장이 없으면 머리줄(「2km 안에 정류장 없음」)만 — 큰 빈 칸을 남기지 않음
-      body = lastErr == BusErr.none ? const SizedBox.shrink() : const _Wait('정류장 자료를 모으고 있어요');
+      body = lastErr == BusErr.none
+          ? const SizedBox.shrink()
+          : lastErr == BusErr.gov
+              ? _gov()
+              : const _Wait('정류장 자료를 모으고 있어요');
     } else if (arr == null) {
-      body = lastErr == BusErr.noKey ? _msg(errText(lastErr)) : _retry < 12 ? const _Wait('버스 도착 정보를 불러오고 있어요') : _msg('지금은 도착 정보가 늦어요 · 잠시 뒤 다시 볼게요');
+      body = lastErr == BusErr.noKey ? _msg(errText(lastErr)) : lastErr == BusErr.gov && _retry >= 2 ? _gov() : _retry < 12 ? const _Wait('버스 도착 정보를 불러오고 있어요') : _msg('지금은 도착 정보가 늦어요 · 잠시 뒤 다시 볼게요');
     } else if (arr!.isEmpty) {
       body = _msg('지금 오는 버스가 없어요');
     } else {
@@ -240,7 +252,7 @@ class _HomeCardState extends State<_HomeCard> {
     final sub = favRows.isNotEmpty
         ? '즐겨찾기 버스 ${favRows.length}개'
         : s == null
-            ? (loading ? '정류장을 찾고 있어요' : lastErr == BusErr.none ? '이 지역은 버스 실시간 정보가 아직 없어요' : '정류장 자료를 모으고 있어요')
+            ? (loading ? '정류장을 찾고 있어요' : lastErr == BusErr.none ? '이 지역은 버스 실시간 정보가 아직 없어요' : lastErr == BusErr.gov ? '정부 버스 정보 서버 응답 지연' : '정류장 자료를 모으고 있어요')
             : '${c.isHere ? '지금 위치 · ' : ''}${s.name} · ${distText(meters(c.pos, s.pos))}';
     return TransitCard(
       icon: 'bus',
@@ -257,6 +269,16 @@ class _HomeCardState extends State<_HomeCard> {
   }
 
   Widget _msg(String t) => SizedBox(height: 72, child: Center(child: Text(t, style: T.small)));
+
+  // 정부 서버 문제 안내 (12-12 대표님: 그냥 안 나오면 앱 불만만 생김 — 우리 문제가 아니라고 이해시키기)
+  Widget _gov() => Padding(
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(errText(BusErr.gov), textAlign: TextAlign.center, style: T.body.copyWith(fontWeight: FontWeight.w600)),
+          const SizedBox(height: 4),
+          const Text(kGovNote, textAlign: TextAlign.center, style: T.small),
+        ]),
+      );
 }
 
 
