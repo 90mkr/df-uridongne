@@ -1,0 +1,32 @@
+{
+ "updated": "2026-12-12 17:23",
+ "files": 5064,
+ "last": {
+  "23": {
+   "done": 0,
+   "skip": 363,
+   "fail": 0,
+   "later": 0,
+   "routes": 363
+  },
+  "1100": {
+   "done": 0,
+   "skip": 1349,
+   "fail": 5,
+   "later": 0,
+   "routes": 1354
+  },
+  "31010": {
+   "done": 0,
+   "skip": 103,
+   "fail": 1,
+   "later": 0,
+   "routes": 104
+  }
+ },
+ "calls": {
+  "tago": 1,
+  "km": 1,
+  "seoul": 5
+ }
+}
