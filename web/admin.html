@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>니즈콕 관리센터</title>
+<link rel="icon" href="/app/favicon.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+/* 니즈콕 PC 관리센터 (대표님 12-12) — 디자인필 관리센터처럼 한 곳에서: 상황판·전국 점검·이용 집계·가게 신청·동네 이야기·소식·행사·의견·배너·열쇠·업데이트 */
+:root{--g:#17924F;--g2:#E9F6EE;--ink:#17181C;--sub:#5F6470;--mute:#9A9EA8;--line:#E1E6EE;--bg:#F6F8FA;--red:#D64545;--yel:#E0A21B}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scrollbar-width:thin;scrollbar-color:#d9dde3 transparent}
+::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-thumb{background:#dcdfe4;border-radius:3px}
+body{font-family:Pretendard,sans-serif;color:var(--ink);background:#fff;font-size:13px;letter-spacing:-.01em}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:inherit}
+[hidden]{display:none!important}
+/* 로그인 */
+.login{max-width:340px;margin:14vh auto;text-align:center;padding:0 20px}
+.login h1{font-size:13px;font-weight:500;color:var(--sub)}
+.login h1 b{display:block;font-size:26px;font-weight:800;color:var(--ink);letter-spacing:-.03em;margin-top:2px}
+.login p{color:var(--sub);font-size:13px;margin:10px 0 18px;line-height:1.45}
+.login input{width:100%;height:42px;border:1px solid var(--line);border-radius:6px;padding:0 12px;margin-bottom:8px}
+.btn{height:44px;width:100%;border:0;border-radius:6px;background:var(--g);color:#fff;font-weight:700;cursor:pointer}
+.btn.w{background:#fff;color:var(--ink);border:1px solid var(--line);margin-top:8px}
+.err{color:var(--red);font-size:12.5px;margin-top:10px;min-height:16px}
+/* 틀 */
+.shell{display:grid;grid-template-columns:200px 1fr;min-height:100vh}
+nav{background:var(--bg);border-right:1px solid var(--line);padding:18px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{display:flex;align-items:center;gap:8px;padding:2px 8px 16px}
+.brand i{width:26px;height:26px;border-radius:7px;background:var(--g);display:grid;place-items:center;color:#fff;font-style:normal;font-weight:900;font-size:14px}
+.brand b{font-size:15px;font-weight:800;letter-spacing:-.03em}
+.brand b small{display:block;font-size:11px;font-weight:400;color:var(--sub);letter-spacing:0}
+nav a{display:flex;align-items:center;justify-content:space-between;height:34px;padding:0 10px;border-radius:6px;text-decoration:none;color:var(--sub);font-size:13.5px;margin-bottom:1px}
+nav a:hover{background:#eef1f4;color:var(--ink)}
+nav a.on{background:#fff;color:var(--ink);font-weight:700;box-shadow:0 1px 4px rgba(20,30,40,.06);border:1px solid var(--line)}
+nav a em{font-style:normal;font-size:11px;font-weight:700;min-width:18px;height:18px;padding:0 6px;border-radius:9px;background:var(--red);color:#fff;display:grid;place-items:center}
+nav a em.z{display:none}
+nav .sep{height:1px;background:var(--line);margin:10px 6px}
+nav .me{font-size:11.5px;color:var(--mute);padding:12px 10px 0;line-height:1.5;word-break:break-all}
+nav .me button{background:none;border:0;color:var(--sub);text-decoration:underline;cursor:pointer;font-size:11.5px;margin-top:4px}
+main{padding:24px 28px 60px;min-width:0}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:16px}
+.top h2{font-size:22px;font-weight:300;letter-spacing:-.04em}
+.top h2 b{font-weight:800}
+.top p{font-size:12px;color:var(--sub);margin-top:3px}
+.top .act{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sb{height:30px;padding:0 12px;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer;font-size:12.5px;white-space:nowrap}
+.sb:hover{border-color:#c9cfd8}
+.sb.g{background:var(--g);border-color:var(--g);color:#fff;font-weight:700}
+.sb.r{color:var(--red)}
+.sb.sm{height:24px;padding:0 8px;font-size:11.5px}
+.sb:disabled{opacity:.45;cursor:default}
+/* 카드·표 */
+.card{background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 1px 8px rgba(20,30,40,.04)}
+.pad{padding:14px 16px}
+.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.n{padding:13px 14px 12px;cursor:pointer}
+.n span{font-size:12px;color:var(--sub)}
+.n strong{display:block;font-size:26px;font-weight:800;letter-spacing:-.03em;margin-top:3px;line-height:1.15}
+.n strong small{font-size:12px;font-weight:500;color:var(--mute);margin-left:3px}
+.n.alert strong{color:var(--red)}
+.n.main{background:var(--g);border-color:var(--g);color:#fff}
+.n.main span{color:rgba(255,255,255,.82)}
+.grid2{display:grid;grid-template-columns:1.25fr 1fr;gap:10px}
+h3{font-size:14px;font-weight:800;letter-spacing:-.02em;margin-bottom:8px;display:flex;justify-content:space-between;align-items:baseline}
+h3 small{font-size:11.5px;font-weight:400;color:var(--mute)}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:6px 8px;border-bottom:1px solid #edf0f4;text-align:left;vertical-align:top}
+th{font-weight:500;color:var(--mute);font-size:11.5px;white-space:nowrap;background:#fff;position:sticky;top:0;z-index:1}
+td.t{color:var(--sub);white-space:nowrap}
+td.nw{white-space:nowrap}
+td.c,th.c{text-align:center}
+td.r,th.r{text-align:right}
+tr:hover td{background:#FAFBFC}
+tr.done td{color:var(--mute)}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:9px;background:#f0f2f5;color:var(--sub);white-space:nowrap}
+.tag.g{background:var(--g2);color:var(--g)}
+.tag.r{background:#FDECEC;color:var(--red)}
+.tag.y{background:#FDF5E2;color:#A9760B}
+.empty{color:var(--mute);font-size:12.5px;padding:14px 4px}
+.todo p{display:flex;justify-content:space-between;align-items:center;padding:8px 2px;border-bottom:1px solid #edf0f4;font-size:13px}
+.todo p:last-child{border:0}
+.todo p a{color:var(--g);text-decoration:none;font-weight:600;font-size:12.5px}
+.todo p b{font-weight:800}
+.hb{display:flex;flex-direction:column;gap:6px}
+.hb p{display:grid;grid-template-columns:110px 1fr 34px;align-items:center;gap:8px;font-size:12.5px}
+.hb p i{display:block;height:12px;border-radius:2px;background:#F3C9C9}
+.hb p i.top{background:var(--red)}
+.hb p b{text-align:right}
+.sub-tabs{display:flex;gap:0;margin-bottom:10px}
+.sub-tabs button{height:32px;padding:0 14px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:12.5px;color:var(--sub);margin-left:-1px}
+.sub-tabs button:first-child{border-radius:6px 0 0 6px;margin-left:0}
+.sub-tabs button:last-child{border-radius:0 6px 6px 0}
+.sub-tabs button.on{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:700;position:relative;z-index:1}
+input.f,select.f,textarea.f{height:30px;border:1px solid var(--line);border-radius:6px;padding:0 10px;background:#fff;font-size:12.5px}
+textarea.f{height:auto;padding:8px 10px;line-height:1.55;resize:vertical;width:100%}
+.note{font-size:11.5px;color:var(--mute);line-height:1.55;margin-top:10px}
+/* 점검판 */
+.mx{overflow:auto;max-height:calc(100vh - 210px)}
+.mx table{font-size:11.5px}
+.mx th{writing-mode:vertical-rl;transform:rotate(180deg);height:92px;text-align:left;padding:6px 3px;font-size:11px;color:var(--sub)}
+.mx th.nm{writing-mode:horizontal-tb;transform:none;height:auto;position:sticky;left:0;z-index:3;vertical-align:bottom}
+.mx td{padding:3px;text-align:center;border-bottom:1px solid #f1f3f6}
+.mx td.nm{text-align:left;white-space:nowrap;position:sticky;left:0;background:#fff;z-index:2;font-size:12px;padding:3px 8px;cursor:pointer}
+.mx td.nm:hover{color:var(--g)}
+.dot{display:inline-block;width:11px;height:11px;border-radius:3px;background:#DCEFE4}
+.dot.red{background:var(--red)}
+.dot.yellow{background:#F2C14E}
+.dot.gray{background:#e6e8ec}
+/* 글 본문 펼침 */
+tr.body td{background:#F7F9FA!important;color:var(--sub);white-space:pre-wrap;line-height:1.55}
+.ti{font-weight:600;cursor:pointer}
+/* 소식 쓰기 */
+.form{display:grid;gap:8px}
+.form label{font-size:12px;color:var(--sub)}
+.form input.f{width:100%;height:36px}
+/* 마크다운 */
+.md{font-size:13px;line-height:1.65}
+.md h1,.md h2{font-size:16px;font-weight:800;margin:18px 0 6px}
+.md h3,.md h4{font-size:14px;font-weight:700;margin:14px 0 4px;display:block}
+.md p,.md li{margin:3px 0}
+.md ul{padding-left:18px}
+.md table{margin:8px 0;font-size:12px}
+.md td,.md th{border:1px solid #edf0f4}
+.md blockquote{border-left:2px solid var(--line);padding-left:10px;color:var(--sub);margin:6px 0}
+.md code{background:#f2f4f6;padding:0 4px;border-radius:3px;font-size:12px}
+/* 팝업 (제자리 — 다른 창으로 안 나감) */
+.pop{position:fixed;inset:0;background:rgba(255,255,255,.55);backdrop-filter:blur(2px);z-index:100;display:grid;place-items:center;padding:24px}
+.pop .card{width:min(920px,100%);max-height:88vh;overflow:auto;padding:18px 20px;position:relative}
+.pop .x{position:absolute;right:12px;top:10px;border:0;background:none;font-size:22px;cursor:pointer;color:var(--sub)}
+.shots{display:flex;gap:8px;overflow-x:auto;margin-top:10px}
+.shots img{height:420px;border-radius:6px;border:1px solid var(--line)}
+.cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:4px 14px;margin-top:8px}
+.cells p{font-size:12px;display:flex;gap:6px;align-items:flex-start;line-height:1.4}
+.cells p .dot{flex:none;margin-top:2px}
+.banners img{max-width:100%;border-radius:5px;border:1px solid var(--line);display:block}
+iframe.stats{width:100%;height:calc(100vh - 120px);border:1px solid var(--line);border-radius:8px}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 16px;border-radius:20px;font-size:12.5px;z-index:200}
+@media(max-width:900px){
+  .shell{grid-template-columns:1fr}
+  nav{position:sticky;top:0;height:auto;display:flex;gap:4px;overflow-x:auto;padding:8px 12px;z-index:20;border-right:0;border-bottom:1px solid var(--line)}
+  .brand,nav .sep,nav .me{display:none}
+  nav a{flex:none;margin:0;height:30px;font-size:12.5px}
+  main{padding:18px 20px 50px}
+  .nums{grid-template-columns:1fr 1fr}
+  .grid2{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div id="login" class="login" hidden>
+  <h1>니즈콕<b>관리센터</b></h1>
+  <p>관리자 계정으로 로그인하세요.<br>PC에서 니즈콕을 한곳에서 관리합니다.</p>
+  <input id="em" type="email" placeholder="이메일" autocomplete="username">
+  <input id="pw" type="password" placeholder="비밀번호" autocomplete="current-password">
+  <button class="btn" id="go">로그인</button>
+  <button class="btn w" id="gg">구글 계정으로 로그인</button>
+  <div class="err" id="err"></div>
+</div>
+
+<div id="app" class="shell" hidden>
+  <nav id="nav">
+    <div class="brand"><i>콕</i><b>니즈콕 관리센터<small>needzkok.com</small></b></div>
+    <a href="#home" data-t="home">상황판</a>
+    <a href="#check" data-t="check">전국 점검판 <em id="bCheck" class="z"></em></a>
+    <a href="#stats" data-t="stats">이용 집계</a>
+    <div class="sep"></div>
+    <a href="#reqs" data-t="reqs">받은 가게 신청 <em id="bReqs" class="z"></em></a>
+    <a href="#board" data-t="board">동네 이야기 <em id="bRep" class="z"></em></a>
+    <a href="#news" data-t="news">니즈콕 소식</a>
+    <a href="#events" data-t="events">행사 승인 <em id="bEv" class="z"></em></a>
+    <a href="#feedback" data-t="feedback">오류·제안 <em id="bFb" class="z"></em></a>
+    <div class="sep"></div>
+    <a href="#banners" data-t="banners">배너·공지</a>
+    <a href="#keys" data-t="keys">공공데이터 열쇠</a>
+    <a href="#updates" data-t="updates">업데이트 기록</a>
+    <div class="me" id="me"></div>
+  </nav>
+  <main id="main"></main>
+</div>
+<div id="denied" class="login" hidden>
+  <h1>니즈콕<b>관리자 계정이 아닙니다</b></h1>
+  <p id="deniedMsg"></p>
+  <button class="btn w" id="out2">다른 계정으로 로그인</button>
+</div>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getFirestore, collection, query, where, getDocs, getDoc, doc, setDoc, updateDoc, deleteDoc, addDoc, orderBy, limit, getCountFromServer, serverTimestamp, Timestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+const app = initializeApp({
+  apiKey: 'AIzaSyCtAYeMr_86li7WmmkXUL6Nx0ae8xmG5ME',
+  authDomain: 'kokple.firebaseapp.com',
+  projectId: 'kokple',
+  appId: '1:233879188710:web:543f8fd620c76f0685f727',
+});
+const auth = getAuth(app), db = getFirestore(app);
+const ADMINS = ['dfmail@naver.com', 'dfmail2580@gmail.com']; // 앱 lib/core/fb.dart kAdminEmails 와 같게
+const RAW = 'https://raw.githubusercontent.com/90mkr/df-uridongne/main/';
+const AD_REPORT = 'https://claude.ai/artifact/SHQWku6Rutb1h7eBZHC9Aj';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = (n) => String(n).padStart(2, '0');
+const dayKey = (d) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
+const tsd = (t) => (t && t.toDate) ? t.toDate() : null;
+const when = (t) => { const d = tsd(t); if (!d) return ''; const now = new Date(); return d.toDateString() === now.toDateString() ? `${pad(d.getHours())}:${pad(d.getMinutes())}` : `${d.getMonth() + 1}.${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const FN = { alarm:'알람', anniv:'기념일', baby:'육아', benefit:'지원금·혜택', board:'동네 이야기', bus:'단지 앞 버스', charger:'충전소', culture:'우리동네 문화', deals:'최근 거래', events:'주변 행사', fun:'재미', gas:'주유소', lotto:'복권', medical:'의료·안전', mycar:'내 차', parking:'주차', pet:'반려동물', pharmacy:'문 연 약국', phonebook:'동네 가게', postcode:'택배·우편', roulette:'오늘 뭐 먹지', schedule:'일정', school:'학교 생활', subway:'지하철', toilet:'공중화장실', traffic:'실시간 교통', trash:'쓰레기·분리수거', weather:'날씨', '버스':'버스 (서버)', '지하철':'지하철 (서버)', '날씨':'날씨 (서버)', '배출':'배출 (서버)' };
+// 중요한 기능을 앞에 (점검판 칸 순서)
+const ORDER = ['bus', '버스', 'subway', '지하철', 'pharmacy', 'gas', 'toilet', 'parking', 'charger', 'trash', '배출', 'weather', '날씨', 'phonebook', 'medical', 'school', 'baby', 'culture', 'events', 'pet', 'postcode', 'traffic', 'deals', 'benefit', 'board', 'lotto', 'roulette', 'fun', 'schedule', 'anniv', 'alarm', 'mycar'];
+const CATS = { hosp:'병원', pharm:'약국', food:'음식점', cvs:'편의점', laundry:'세탁소', hair:'미용실', acad:'학원', hardware:'철물·설비', ricecake:'반찬·떡집', gym:'헬스·운동', repair:'수선·열쇠', kids:'어린이집', flower:'꽃집', cafe:'카페', mart:'마트·슈퍼', daiso:'다이소', olive:'올리브영', stationery:'문구점', bank:'은행', car:'자동차', pet:'반려동물', public:'공공기관', realty:'부동산' };
+const BCAT = { news:'소식', share:'나눔', free:'자유', rec:'추천', lost:'분실', promo:'홍보', dong:'동네' };
+
+function toast(m) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2200); }
+function badge(id, n) { const e = $(id); if (!e) return; e.textContent = n > 99 ? '99+' : n; e.classList.toggle('z', !n); }
+async function cnt(q) { try { return (await getCountFromServer(q)).data().count; } catch (e) { console.warn(e); return null; } }
+async function getJ(url) { const r = await fetch(url, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); return r.json(); }
+async function getT(url) { const r = await fetch(url, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); return r.text(); }
+function popup(html) {
+  const p = document.createElement('div'); p.className = 'pop';
+  p.innerHTML = `<div class="card"><button class="x" aria-label="닫기">×</button>${html}</div>`;
+  p.onclick = (e) => { if (e.target === p || e.target.classList.contains('x')) p.remove(); };
+  document.addEventListener('keydown', function k(e) { if (e.key === 'Escape') { p.remove(); document.removeEventListener('keydown', k); } });
+  document.body.appendChild(p); return p;
+}
+function head(title, light, desc, act = '') {
+  return `<div class="top"><div><h2><b>${title}</b> ${light}</h2>${desc ? `<p>${desc}</p>` : ''}</div><div class="act">${act}</div></div>`;
+}
+const M = () => $('main');
+
+// ---------------- 전국 점검 자료 ----------------
+let CHECK = null;
+async function loadCheck(fresh) {
+  if (CHECK && !fresh) return CHECK;
+  try { CHECK = await getJ('/checkup/nation/result.json?t=' + Date.now()); } catch (_) { CHECK = { at: '', rows: [] }; }
+  return CHECK;
+}
+function checkStat(c) {
+  let red = 0, yel = 0; const byF = {};
+  for (const r of c.rows || []) for (const [f, v] of Object.entries(r.cells || {})) {
+    if (v[0] === 'red') { red++; byF[f] = (byF[f] || 0) + 1; } else if (v[0] === 'yellow') yel++;
+  }
+  return { red, yel, byF };
+}
+
+// ---------------- 1. 상황판 ----------------
+async function home() {
+  M().innerHTML = head('오늘', '상황판', '들어온 일과 앱 상태를 한눈에 봅니다. 숫자를 누르면 그 화면으로 갑니다.', `<button class="sb" id="rf">새로고침</button>`)
+    + `<div class="nums">
+      <div class="card n main" data-go="stats"><span>오늘 새 설치</span><strong id="h1">-</strong></div>
+      <div class="card n" data-go="stats"><span>오늘 앱 연 사람</span><strong id="h2">-</strong></div>
+      <div class="card n" data-go="board"><span>오늘 새 글</span><strong id="h3">-</strong></div>
+      <div class="card n" data-go="check"><span>전국 점검 빨강</span><strong id="h4">-</strong></div>
+    </div>
+    <div class="grid2">
+      <div class="card pad"><h3>처리할 일 <small>새로 들어온 것</small></h3><div class="todo" id="todo"><div class="empty">불러오는 중</div></div></div>
+      <div class="card pad"><h3>빨강이 많은 기능 <small id="ckAt"></small></h3><div class="hb" id="hbF"><div class="empty">불러오는 중</div></div></div>
+    </div>
+    <div class="grid2" style="margin-top:10px">
+      <div class="card pad"><h3>광고 <small>구글 앱 설치 광고 · 하루 15,000원</small></h3>
+        <div class="todo">
+          <p><span>광고 진행 결과 보고서</span><a href="${AD_REPORT}" target="_blank" rel="noopener">보고서 열기</a></p>
+          <p><span>구글 광고 화면</span><a href="https://ads.google.com/aw/campaigns" target="_blank" rel="noopener">구글 광고 열기</a></p>
+        </div>
+        <p class="note">설치 1건 비용 기준: 500원 이하면 예산을 올리고, 700원을 넘으면 내립니다. 앱 자체 설치 집계는 「이용 집계」에서 실시간으로 봅니다.</p>
+      </div>
+      <div class="card pad"><h3>최근 니즈콕 소식</h3><div class="todo" id="hNews"><div class="empty">불러오는 중</div></div></div>
+    </div>`;
+  $('rf').onclick = () => home();
+  M().querySelectorAll('[data-go]').forEach((e) => e.onclick = () => location.hash = e.dataset.go);
+  const today = dayKey(new Date()); const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+  getDocs(query(collection(db, 'dn_installs'), where('day', '==', today))).then((s) => $('h1').textContent = s.docs.filter((d) => !d.data().up).length).catch(() => $('h1').textContent = '권한 없음');
+  getDocs(query(collection(db, 'dn_opens'), where('day', '==', today))).then((s) => $('h2').textContent = s.size).catch(() => {});
+  getDocs(query(collection(db, 'dn_posts'), where('at', '>=', Timestamp.fromDate(t0)))).then((s) => $('h3').textContent = s.docs.filter((d) => d.data().cid !== 'nk_news').length).catch(() => $('h3').textContent = '-');
+  loadCheck(true).then((c) => {
+    const st = checkStat(c); $('h4').textContent = st.red; $('h4').parentElement.classList.toggle('alert', st.red > 0);
+    $('ckAt').textContent = c.at ? `${c.at.slice(5, 10).replace('-', '.')} ${c.at.slice(11, 16)} 점검` : '';
+    const ent = Object.entries(st.byF).sort((a, b) => b[1] - a[1]).slice(0, 8);
+    const mx = Math.max(1, ...ent.map((e) => e[1]));
+    $('hbF').innerHTML = ent.length ? ent.map(([f, v], i) => `<p><span>${esc(FN[f] || f)}</span><i class="${i < 3 ? 'top' : ''}" style="width:${Math.max(3, v / mx * 100)}%"></i><b>${v}</b></p>`).join('') : '<div class="empty">빨강이 없습니다</div>';
+  });
+  const [rq, ev, rp, fb] = await Promise.all([
+    cnt(query(collection(db, 'dn_reqs'), where('st', '==', 'new'))),
+    cnt(query(collection(db, 'dn_events'), where('st', '==', 'new'))),
+    cnt(collection(db, 'dn_post_reports')),
+    cnt(collection(db, 'dn_feedback')),
+  ]);
+  const items = [['받은 가게 신청', rq, 'reqs'], ['행사 승인 대기', ev, 'events'], ['게시글 신고', rp, 'board'], ['오류·제안', fb, 'feedback']];
+  $('todo').innerHTML = items.map(([n, v, h]) => `<p><span>${n}</span><span><b>${v ?? '-'}</b>건 &nbsp;<a href="#${h}">처리하기</a></span></p>`).join('');
+  try {
+    const s = await getDocs(query(collection(db, 'dn_posts'), where('cid', '==', 'nk_news'), limit(50)));
+    const l = s.docs.map((d) => d.data()).sort((a, b) => (tsd(b.at) || 0) - (tsd(a.at) || 0)).slice(0, 4);
+    $('hNews').innerHTML = l.length ? l.map((p) => `<p><span>${esc(p.t)}</span><span class="t" style="color:var(--mute);font-size:12px">${when(p.at)}</span></p>`).join('') : '<div class="empty">아직 소식이 없습니다</div>';
+  } catch (_) { $('hNews').innerHTML = '<div class="empty">불러오지 못했습니다</div>'; }
+}
+
+// ---------------- 2. 전국 점검판 ----------------
+let ckOnly = 'all', ckFeat = '';
+async function check() {
+  M().innerHTML = head('전국', '점검판', '매일 새벽 전국 249곳을 앱과 같은 방식으로 열어 본 결과입니다. 지역 이름을 누르면 화면 사진과 이유가 나옵니다.',
+    `<select class="f" id="ckF"><option value="">모든 기능</option></select>
+     <div class="sub-tabs" style="margin:0"><button data-o="all">전체</button><button data-o="red">빨강 있는 곳</button><button data-o="yel">노랑·빨강</button></div>
+     <button class="sb" id="ckR">새로고침</button>`)
+    + `<div class="card pad" style="padding:10px 12px"><div style="font-size:12px;color:var(--sub);margin-bottom:8px" id="ckSum"></div><div class="mx" id="mx"></div></div>
+       <p class="note">초록 정상 · 노랑 자료가 적거나 일부 없음 · 빨강 0건·오류. 시골 군은 점검 위치가 산이나 논밭이라 0건이 정상일 수 있습니다. 매일 아침 김부장이 빨강 원인을 찾아 고칠 수 있는 것은 고칩니다.</p>`;
+  const c = await loadCheck();
+  const feats = [...new Set((c.rows || []).flatMap((r) => Object.keys(r.cells || {})))].sort((a, b) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99));
+  $('ckF').innerHTML += feats.map((f) => `<option value="${esc(f)}">${esc(FN[f] || f)}</option>`).join('');
+  $('ckF').value = ckFeat;
+  $('ckF').onchange = () => { ckFeat = $('ckF').value; draw(); };
+  M().querySelectorAll('[data-o]').forEach((b) => b.onclick = () => { ckOnly = b.dataset.o; draw(); });
+  $('ckR').onclick = async () => { await loadCheck(true); check(); };
+  const st = checkStat(c);
+  $('ckSum').innerHTML = c.at ? `${esc(c.at.slice(0, 10))} ${esc(c.at.slice(11, 16))} 점검 · ${c.rows.length}곳 · 빨강 <b style="color:var(--red)">${st.red}</b> · 노랑 <b style="color:#A9760B">${st.yel}</b>` : '아직 점검 결과가 없습니다';
+  function draw() {
+    M().querySelectorAll('[data-o]').forEach((b) => b.classList.toggle('on', b.dataset.o === ckOnly));
+    const cols = ckFeat ? [ckFeat] : feats;
+    const rows = (c.rows || []).map((r, i) => ({ ...r, i })).filter((r) => {
+      const v = cols.map((f) => (r.cells[f] || [])[0]);
+      if (ckOnly === 'red') return v.includes('red');
+      if (ckOnly === 'yel') return v.includes('red') || v.includes('yellow');
+      return true;
+    });
+    if (ckFeat) {
+      $('mx').innerHTML = `<table><thead><tr><th class="nm" style="writing-mode:horizontal-tb;transform:none;height:auto">지역</th><th style="writing-mode:horizontal-tb;transform:none;height:auto">상태</th><th style="writing-mode:horizontal-tb;transform:none;height:auto">내용</th></tr></thead><tbody>`
+        + rows.map((r) => { const v = r.cells[ckFeat] || ['gray', '없음']; return `<tr><td class="nm" data-i="${r.i}">${esc(r.name)}</td><td><span class="dot ${esc(v[0])}"></span></td><td style="text-align:left">${esc(v[1])}</td></tr>`; }).join('') + '</tbody></table>';
+    } else {
+      $('mx').innerHTML = `<table><thead><tr><th class="nm">지역 (${rows.length})</th>${cols.map((f) => `<th>${esc(FN[f] || f)}</th>`).join('')}</tr></thead><tbody>`
+        + rows.map((r) => `<tr><td class="nm" data-i="${r.i}">${esc(r.name)}</td>${cols.map((f) => { const v = r.cells[f] || ['gray', '점검 안 함']; return `<td title="${esc((FN[f] || f) + ' · ' + v[1])}"><span class="dot ${esc(v[0])}"></span></td>`; }).join('')}</tr>`).join('') + '</tbody></table>';
+    }
+    if (!rows.length) $('mx').innerHTML = '<div class="empty">해당하는 지역이 없습니다</div>';
+    $('mx').querySelectorAll('td.nm').forEach((td) => td.onclick = () => showRow(c.rows[+td.dataset.i], feats));
+  }
+  draw();
+}
+function showRow(r, feats) {
+  const order = feats.filter((f) => r.cells[f]);
+  const bad = order.filter((f) => r.cells[f][0] !== 'green'), good = order.filter((f) => r.cells[f][0] === 'green');
+  popup(`<h3>${esc(r.name)} <small>${r.secs ? r.secs + '초 걸림' : ''}</small></h3>
+    <div class="cells">${[...bad, ...good].map((f) => `<p><span class="dot ${esc(r.cells[f][0])}"></span><span><b>${esc(FN[f] || f)}</b> · ${esc(r.cells[f][1])}</span></p>`).join('')}</div>
+    <div class="shots">${(r.shots || []).map((s) => `<img loading="lazy" src="/checkup/nation/${esc(s)}" alt="${esc(r.name)} 화면">`).join('')}</div>`);
+}
+
+// ---------------- 3. 이용 집계 (실시간 설치 현황 화면을 그대로) ----------------
+function stats() {
+  M().innerHTML = head('이용', '집계', '설치·재방문·기능별 사용·지역별 이용자·동네 이야기 활동입니다. 실시간으로 바뀝니다.')
+    + `<iframe class="stats" src="/stats.html" title="이용 집계"></iframe>`;
+}
+
+// ---------------- 4. 받은 가게 신청 ----------------
+let reqDone = false;
+const reqKind = (d) => { const sid = `${d.sid || ''}`; if (d.kind === 'owner') return sid ? '사장님 정보' : '사장님 새 등록'; if (d.cat === 'parking') return '주차장'; if (sid.startsWith('new')) return '없는 가게'; return '정보 수정'; };
+const reqCanAdd = (d) => { const sid = `${d.sid || ''}`; return d.cat !== 'parking' && ((d.kind === 'owner' && !sid) || (d.kind === 'fix' && sid.startsWith('new'))); };
+async function reqs() {
+  M().innerHTML = head('받은', '가게 신청', '이웃이 알려 준 없는 가게, 사장님 등록, 정보 수정 신고입니다. 「올리기」를 누르면 동네 가게에 바로 나옵니다.',
+    `<div class="sub-tabs" style="margin:0"><button data-d="0">새 신청</button><button data-d="1">처리한 것</button></div><button class="sb" id="rr">새로고침</button>`)
+    + `<div class="card tw"><table><thead><tr><th>시각</th><th>종류</th><th>가게</th><th>지역</th><th>분야</th><th>전화 · 주소 · 영업시간</th><th>내용</th><th>연락처</th><th class="r">처리</th></tr></thead><tbody id="rq"></tbody></table><div class="empty" id="rqE" hidden></div></div>`;
+  M().querySelectorAll('[data-d]').forEach((b) => { b.classList.toggle('on', (b.dataset.d === '1') === reqDone); b.onclick = () => { reqDone = b.dataset.d === '1'; reqs(); }; });
+  $('rr').onclick = reqs;
+  let all = [];
+  try { all = (await getDocs(query(collection(db, 'dn_reqs'), orderBy('at', 'desc'), limit(300)))).docs; } catch (e) { $('rqE').hidden = false; $('rqE').textContent = '불러오지 못했습니다'; return; }
+  const l = all.filter((d) => (d.data().st === 'new') !== reqDone);
+  badge('bReqs', all.filter((d) => d.data().st === 'new').length);
+  $('rqE').hidden = l.length > 0; $('rqE').textContent = reqDone ? '처리한 신청이 없습니다' : '새 신청이 없습니다';
+  $('rq').innerHTML = l.map((s) => {
+    const d = s.data(), isNew = d.st === 'new';
+    const info = [d.tel, d.addr, d.hours, d.owner ? '대표 ' + d.owner : ''].filter(Boolean).map(esc).join('<br>');
+    const items = Array.isArray(d.items) ? d.items.join(', ') : '';
+    const catSel = reqCanAdd(d) && !d.cat ? `<select class="f" data-cat="${s.id}" style="height:24px;font-size:11.5px"><option value="">분야 고르기</option>${Object.entries(CATS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>` : esc(CATS[d.cat] || d.cat || '');
+    return `<tr class="${isNew ? '' : 'done'}"><td class="t">${when(d.at)}</td><td class="nw"><span class="tag ${isNew ? 'g' : ''}">${reqKind(d)}</span></td><td class="nw"><b>${esc(d.sname)}</b></td><td class="nw">${esc(d.area)}</td><td class="nw">${catSel}</td><td>${info}</td><td style="max-width:260px">${esc([items, d.text].filter(Boolean).join(' · '))}</td><td class="nw">${esc(d.contact)}</td>
+      <td class="r nw">${isNew ? `${reqCanAdd(d) ? `<button class="sb sm g" data-add="${s.id}">올리기</button> ` : ''}${d.kind === 'owner' && d.sid ? `<button class="sb sm g" data-own="${s.id}">사장님 표시</button> ` : ''}<button class="sb sm" data-ok="${s.id}">처리 완료</button> <button class="sb sm r" data-no="${s.id}">반려</button>` : `<span class="tag">${d.st === 'no' ? '반려' : '처리함'}</span> <button class="sb sm" data-back="${s.id}">되돌리기</button>`}</td></tr>`;
+  }).join('');
+  const byId = Object.fromEntries(all.map((s) => [s.id, s]));
+  const setSt = async (id, st, msg) => { try { await updateDoc(doc(db, 'dn_reqs', id), { st }); toast(msg); reqs(); } catch (_) { toast('바꾸지 못했습니다'); } };
+  $('rq').querySelectorAll('[data-ok]').forEach((b) => b.onclick = () => setSt(b.dataset.ok, 'done', '처리 완료로 옮겼습니다'));
+  $('rq').querySelectorAll('[data-no]').forEach((b) => b.onclick = () => setSt(b.dataset.no, 'no', '반려했습니다'));
+  $('rq').querySelectorAll('[data-back]').forEach((b) => b.onclick = () => setSt(b.dataset.back, 'new', '새 신청으로 되돌렸습니다'));
+  $('rq').querySelectorAll('[data-add]').forEach((b) => b.onclick = async () => {
+    const s = byId[b.dataset.add], d = s.data();
+    const cat = d.cat || $('rq').querySelector(`[data-cat="${s.id}"]`)?.value || '';
+    if (!cat) { toast('분야를 먼저 골라 주세요'); return; }
+    const sid = `${d.sid || ''}`, kid = sid.startsWith('new_') ? sid.slice(4) : '';
+    b.disabled = true;
+    try {
+      // 앱 「받은 가게 신청」과 같은 모양 (lib/features/phonebook/req_admin.dart)
+      await setDoc(doc(db, 'dn_owned', 'n_' + s.id), { add: true, area: `${d.area || ''}`, n: `${d.sname || ''}`, cat, a: `${d.addr || ''}`, t: `${d.tel || ''}`, kid, h: `${d.hours || ''}`, x: d.kind === 'owner' ? `${d.text || ''}` : '', owner: d.kind === 'owner', req: s.id, at: serverTimestamp() });
+      await updateDoc(s.ref, { st: 'done' });
+      toast('동네 가게에 올렸습니다'); reqs();
+    } catch (_) { b.disabled = false; toast('올리지 못했습니다'); }
+  });
+  $('rq').querySelectorAll('[data-own]').forEach((b) => b.onclick = async () => {
+    const s = byId[b.dataset.own], d = s.data();
+    try { await setDoc(doc(db, 'dn_owned', `${d.sid}`), { area: `${d.area || ''}`, at: serverTimestamp() }, { merge: true }); await updateDoc(s.ref, { st: 'done' }); toast('사장님 직접 관리로 표시했습니다'); reqs(); } catch (_) { toast('표시하지 못했습니다'); }
+  });
+}
+
+// ---------------- 5. 동네 이야기 (신고 · 전체 글) ----------------
+let bTab = 'rep', bFilter = '';
+async function board() {
+  M().innerHTML = head('동네', '이야기', '신고된 글을 먼저 처리하고, 전국 모든 글을 최신순으로 봅니다. 제목을 누르면 본문이 펼쳐집니다.',
+    `<div class="sub-tabs" style="margin:0"><button data-b="rep">신고된 글</button><button data-b="all">전체 글</button></div><input class="f" id="bq" placeholder="제목·내용·글쓴이 찾기" value="${esc(bFilter)}"><button class="sb" id="br">새로고침</button>`)
+    + `<div class="card tw" id="bw"><div class="empty">불러오는 중</div></div>`;
+  M().querySelectorAll('[data-b]').forEach((b) => { b.classList.toggle('on', b.dataset.b === bTab); b.onclick = () => { bTab = b.dataset.b; board(); }; });
+  $('br').onclick = board;
+  $('bq').oninput = () => { bFilter = $('bq').value; render(); };
+  let reps = [], posts = [];
+  try { reps = (await getDocs(query(collection(db, 'dn_post_reports'), limit(200)))).docs; } catch (_) {}
+  badge('bRep', reps.length);
+  try { posts = (await getDocs(query(collection(db, 'dn_posts'), orderBy('at', 'desc'), limit(300)))).docs; } catch (_) {}
+  const pById = Object.fromEntries(posts.map((p) => [p.id, p]));
+  // 신고된 글이 최신 300개 밖이면 따로 받음
+  for (const r of reps) { const pid = r.data().pid; if (pid && !pById[pid]) { try { const g = await getDoc(doc(db, 'dn_posts', pid)); if (g.exists()) pById[pid] = g; } catch (_) {} } }
+  const where_ = (d) => d.cid === 'nk_news' ? '니즈콕 소식' : (d.area || d.cn || d.cid || '');
+  const hit = (d) => !bFilter || [d.t, d.b, d.name].some((x) => `${x || ''}`.includes(bFilter));
+  function render() {
+    if (bTab === 'rep') {
+      const l = reps.map((r) => ({ r, p: pById[r.data().pid] })).filter(({ p }) => !p || hit(p.data()));
+      $('bw').innerHTML = l.length ? `<table><thead><tr><th>신고 시각</th><th>이유</th><th>어디</th><th>제목</th><th>글쓴이</th><th class="r">처리</th></tr></thead><tbody>${l.map(({ r, p }) => {
+        const d = p ? p.data() : null;
+        return `<tr><td class="t">${when(r.data().at)}</td><td>${esc(r.data().why)}</td><td class="nw">${d ? esc(where_(d)) : ''}</td><td class="ti" data-pid="${p ? p.id : ''}">${d ? esc(d.t) : '<span style="color:var(--mute)">이미 지워진 글</span>'}</td><td class="nw">${d ? esc(d.name) : ''}</td>
+          <td class="r nw">${p ? `<button class="sb sm r" data-delp="${p.id}" data-rep="${r.id}">글 지우기</button> ` : ''}<button class="sb sm" data-dism="${r.id}">문제없음</button></td></tr><tr class="body" data-body="${p ? p.id : ''}" hidden><td colspan="6">${d ? esc(d.b) : ''}</td></tr>`;
+      }).join('')}</tbody></table>` : '<div class="empty">신고된 글이 없습니다</div>';
+    } else {
+      const l = posts.filter((p) => hit(p.data()));
+      $('bw').innerHTML = l.length ? `<table><thead><tr><th>시각</th><th>어디</th><th>게시판</th><th>제목</th><th>글쓴이</th><th class="c">조회</th><th class="c">댓글</th><th class="r">처리</th></tr></thead><tbody>${l.map((p) => {
+        const d = p.data();
+        return `<tr><td class="t">${when(d.at)}</td><td class="nw">${esc(where_(d))}</td><td class="nw"><span class="tag">${esc(BCAT[d.cat] || d.cat)}</span></td><td class="ti" data-pid="${p.id}">${esc(d.t)}</td><td class="nw">${esc(d.name)}</td><td class="c">${d.v || 0}</td><td class="c">${d.n || 0}</td><td class="r"><button class="sb sm r" data-delp="${p.id}">지우기</button></td></tr><tr class="body" data-body="${p.id}" hidden><td colspan="8">${esc(d.b)}</td></tr>`;
+      }).join('')}</tbody></table>` : '<div class="empty">글이 없습니다</div>';
+    }
+    $('bw').querySelectorAll('.ti[data-pid]').forEach((t) => t.onclick = () => { const b = $('bw').querySelector(`[data-body="${t.dataset.pid}"]`); if (b) b.hidden = !b.hidden; });
+    $('bw').querySelectorAll('[data-delp]').forEach((b) => b.onclick = async () => {
+      const p = pById[b.dataset.delp]; if (!p) return;
+      if (!window.confirm(`「${p.data().t}」 글을 지울까요? 되돌릴 수 없습니다.`)) return;
+      try { await deleteDoc(p.ref); if (b.dataset.rep) await deleteDoc(doc(db, 'dn_post_reports', b.dataset.rep)); toast('글을 지웠습니다'); board(); } catch (_) { toast('지우지 못했습니다'); }
+    });
+    $('bw').querySelectorAll('[data-dism]').forEach((b) => b.onclick = async () => { try { await deleteDoc(doc(db, 'dn_post_reports', b.dataset.dism)); toast('신고를 닫았습니다'); board(); } catch (_) { toast('처리하지 못했습니다'); } });
+  }
+  render();
+}
+
+// ---------------- 6. 니즈콕 소식 ----------------
+let photoB64 = '';
+async function news() {
+  M().innerHTML = head('니즈콕', '소식', '업데이트·새 기능 공지입니다. 「운영자」(니즈콕) 이름으로 올라가고, 동네 이야기 모든 탭 맨 위에 같이 나옵니다.')
+    + `<div class="grid2"><div class="card pad"><h3 id="nwH">새 소식 쓰기</h3>
+      <div class="form">
+        <input class="f" id="nt" maxlength="60" placeholder="제목 (60자까지)">
+        <textarea class="f" id="nb" rows="14" maxlength="1000" placeholder="무엇이 새로 생기고 무엇을 고쳤는지 적어 주세요. 줄 맨 앞에 **굵게** 쓰면 앱에서 소제목으로 보입니다. (1,000자까지)"></textarea>
+        <label>사진 한 장 (선택) <input type="file" id="nf" accept="image/*"></label>
+        <div style="display:flex;gap:8px"><button class="sb g" id="ns">올리기</button><button class="sb" id="nc" hidden>고치기 그만</button><span id="nn" style="font-size:12px;color:var(--mute);align-self:center"></span></div>
+      </div></div>
+      <div class="card pad"><h3>올린 소식</h3><div class="tw"><table><tbody id="nl"><tr><td class="empty">불러오는 중</td></tr></tbody></table></div></div></div>`;
+  let editId = null; photoB64 = '';
+  $('nb').oninput = () => $('nn').textContent = `${$('nb').value.length} / 1000자`;
+  $('nf').onchange = async () => { const f = $('nf').files[0]; photoB64 = f ? await shrink(f) : ''; };
+  $('nc').onclick = () => news();
+  let l = [];
+  try { l = (await getDocs(query(collection(db, 'dn_posts'), where('cid', '==', 'nk_news'), limit(100)))).docs.sort((a, b) => (tsd(b.data().at) || 0) - (tsd(a.data().at) || 0)); } catch (_) {}
+  $('nl').innerHTML = l.length ? l.map((p) => `<tr><td class="t">${when(p.data().at)}</td><td class="ti" data-e="${p.id}">${esc(p.data().t)}</td><td class="c" style="color:var(--mute)">조회 ${p.data().v || 0}</td><td class="r nw"><button class="sb sm" data-e="${p.id}">고치기</button> <button class="sb sm r" data-d="${p.id}">지우기</button></td></tr>`).join('') : '<tr><td class="empty">아직 소식이 없습니다</td></tr>';
+  const byId = Object.fromEntries(l.map((p) => [p.id, p]));
+  $('nl').querySelectorAll('[data-e]').forEach((b) => b.onclick = () => {
+    const d = byId[b.dataset.e].data(); editId = b.dataset.e;
+    $('nt').value = d.t || ''; $('nb').value = d.b || ''; $('nwH').textContent = '소식 고치기'; $('ns').textContent = '고친 내용 저장'; $('nc').hidden = false; $('nb').oninput();
+  });
+  $('nl').querySelectorAll('[data-d]').forEach((b) => b.onclick = async () => {
+    if (!window.confirm('이 소식을 지울까요? 되돌릴 수 없습니다.')) return;
+    try { await deleteDoc(doc(db, 'dn_posts', b.dataset.d)); toast('지웠습니다'); news(); } catch (_) { toast('지우지 못했습니다'); }
+  });
+  $('ns').onclick = async () => {
+    const t = $('nt').value.trim(), body = $('nb').value.trim();
+    if (t.length < 2) return toast('제목을 2자 이상 적어 주세요');
+    if (body.length > 1000) return toast('내용은 1,000자까지입니다');
+    $('ns').disabled = true;
+    try {
+      if (editId) {
+        const up = { t, b: body, ea: serverTimestamp() }; if (photoB64) { up.ph = [photoB64]; up.th = []; }
+        await updateDoc(doc(db, 'dn_posts', editId), up);
+        toast('고쳤습니다');
+      } else {
+        // 앱 소식 쓰기와 같은 모양 (lib/features/board/news.dart)
+        await addDoc(collection(db, 'dn_posts'), { cid: 'nk_news', area: '', cat: 'news', t, b: body, uid: auth.currentUser.uid, name: '니즈콕', at: serverTimestamp(), n: 0, done: false, ph: photoB64 ? [photoB64] : [], th: [], av: -1, dong: '', v: 0 });
+        toast('소식을 올렸습니다');
+      }
+      news();
+    } catch (e) { console.warn(e); $('ns').disabled = false; toast('올리지 못했습니다'); }
+  };
+}
+// 사진은 긴 변 900px · JPEG 로 줄여 글 안에 넣음 (앱과 같이 base64)
+function shrink(file) {
+  return new Promise((res) => {
+    const img = new Image(); img.onload = () => {
+      const k = Math.min(1, 900 / Math.max(img.width, img.height)); const c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      res(c.toDataURL('image/jpeg', 0.72).split(',')[1]); URL.revokeObjectURL(img.src);
+    }; img.onerror = () => res(''); img.src = URL.createObjectURL(file);
+  });
+}
+
+// ---------------- 7. 행사 승인 ----------------
+async function events() {
+  M().innerHTML = head('동네', '행사 승인', '주민이 알린 행사입니다. 승인하면 앱 「주변 행사」에 나옵니다.', `<button class="sb" id="er">새로고침</button>`)
+    + `<div class="card tw"><table><thead><tr><th>신청</th><th>행사</th><th>기간 · 시간</th><th>장소</th><th>범위</th><th>내용</th><th>올린 사람</th><th class="r">처리</th></tr></thead><tbody id="el"></tbody></table><div class="empty" id="eE" hidden>승인 기다리는 행사가 없습니다</div></div>`;
+  $('er').onclick = events;
+  let l = [];
+  try { l = (await getDocs(query(collection(db, 'dn_events'), where('st', '==', 'new'), limit(100)))).docs; } catch (_) {}
+  badge('bEv', l.length); $('eE').hidden = l.length > 0;
+  $('el').innerHTML = l.map((s) => { const d = s.data(); return `<tr><td class="t">${when(d.at)}</td><td><b>${esc(d.t)}</b>${(d.th || []).length ? ` <span class="tag">사진 ${(d.th || []).length}</span>` : ''}</td><td class="nw">${esc([d.s, d.e].filter(Boolean).join(' ~ '))}${d.time ? '<br>' + esc(d.time) : ''}</td><td>${esc(d.place)}</td><td class="nw">${d.scope === 'apt' ? '우리 단지' : '우리 동네'}${d.area ? '<br>' + esc(d.area) : ''}</td><td style="max-width:280px">${esc(d.desc)}${d.fee ? '<br>참가비 ' + esc(d.fee) : ''}</td><td class="nw">${esc(d.name)}</td>
+    <td class="r nw"><button class="sb sm g" data-ok="${s.id}">승인</button> <button class="sb sm" data-no="${s.id}">반려</button> <button class="sb sm r" data-del="${s.id}">지우기</button></td></tr>`; }).join('');
+  const st = async (id, v, m) => { try { await updateDoc(doc(db, 'dn_events', id), { st: v }); toast(m); events(); } catch (_) { toast('바꾸지 못했습니다'); } };
+  $('el').querySelectorAll('[data-ok]').forEach((b) => b.onclick = () => st(b.dataset.ok, 'ok', '승인했습니다'));
+  $('el').querySelectorAll('[data-no]').forEach((b) => b.onclick = () => st(b.dataset.no, 'no', '반려했습니다'));
+  $('el').querySelectorAll('[data-del]').forEach((b) => b.onclick = async () => { if (!window.confirm('이 행사 신청을 지울까요?')) return; try { await deleteDoc(doc(db, 'dn_events', b.dataset.del)); toast('지웠습니다'); events(); } catch (_) { toast('지우지 못했습니다'); } });
+}
+
+// ---------------- 8. 오류·제안 ----------------
+async function feedback() {
+  M().innerHTML = head('오류 신고', '· 개선 제안', '앱 「내 정보 → 오류 신고·제안」으로 들어온 글입니다. 처리하면 목록에서 지웁니다.', `<button class="sb" id="fr">새로고침</button>`)
+    + `<div class="card tw"><table><thead><tr><th>시각</th><th>종류</th><th>내용</th><th>지역</th><th>판 · 기기</th><th>보낸 사람 · 연락처</th><th class="r">처리</th></tr></thead><tbody id="fl"></tbody></table><div class="empty" id="fE" hidden>들어온 글이 없습니다</div></div>`;
+  $('fr').onclick = feedback;
+  let l = [];
+  try { l = (await getDocs(query(collection(db, 'dn_feedback'), limit(200)))).docs.sort((a, b) => (tsd(b.data().at) || 0) - (tsd(a.data().at) || 0)); } catch (_) {}
+  badge('bFb', l.length); $('fE').hidden = l.length > 0;
+  $('fl').innerHTML = l.map((s) => { const d = s.data(); return `<tr><td class="t">${when(d.at)}</td><td class="nw"><span class="tag ${d.kind === 'bug' ? 'r' : 'g'}">${d.kind === 'bug' ? '오류' : '제안'}</span></td><td style="white-space:pre-wrap;max-width:420px">${esc(d.text)}</td><td class="nw">${esc(d.area)}</td><td class="nw">${esc(d.ver)}<br>${esc(d.os)}</td><td class="nw">${esc(d.name)}${d.contact ? '<br>' + esc(d.contact) : ''}</td><td class="r"><button class="sb sm" data-d="${s.id}">처리 완료</button></td></tr>`; }).join('');
+  $('fl').querySelectorAll('[data-d]').forEach((b) => b.onclick = async () => { try { await deleteDoc(doc(db, 'dn_feedback', b.dataset.d)); toast('처리 완료 (목록에서 지움)'); feedback(); } catch (_) { toast('처리하지 못했습니다'); } });
+}
+
+// ---------------- 9. 배너·공지 ----------------
+async function banners() {
+  M().innerHTML = head('배너', '· 공지', '앱 홈 맨 아래에 돌아가는 배너입니다. 앱 업데이트 없이 서버에서 바로 바뀝니다.')
+    + `<div class="card pad banners" id="bn"><div class="empty">불러오는 중</div></div>
+       <p class="note">배너 그림이나 연결 주소를 바꾸려면 김부장에게 「배너 바꿔」라고 말씀해 주세요. 그림 크기는 1600×356입니다. 바꾸면 앱에는 1분 안에 반영됩니다.</p>`;
+  try {
+    const j = await getJ('/data/banners.json?t=' + Date.now());
+    const l = j.b || [];
+    $('bn').innerHTML = l.length ? `<div class="tw"><table><thead><tr><th>순서</th><th>그림</th><th>설명</th><th>누르면 가는 곳</th></tr></thead><tbody>${l.map((b, i) => `<tr><td class="c">${i + 1}</td><td style="width:46%"><img src="${b.img && /^https?:/.test(b.img) ? esc(b.img) : '/data/' + esc(b.img)}" alt="${esc(b.alt)}"></td><td>${esc(b.alt)}</td><td style="word-break:break-all">${/^https?:\/\//.test(b.url || '') ? `<a href="${esc(b.url)}" target="_blank" rel="noopener">${esc(b.url)}</a>` : esc(b.url)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">배너가 없습니다</div>';
+  } catch (_) { $('bn').innerHTML = '<div class="empty">배너 목록을 불러오지 못했습니다</div>'; }
+}
+
+// ---------------- 10. 공공데이터 열쇠 ----------------
+async function keys() {
+  M().innerHTML = head('공공데이터', '열쇠', '앱이 쓰는 API 열쇠와 만료일입니다. 만료되면 그날부터 그 기능이 빈칸이 됩니다.')
+    + `<div class="card pad md" id="ky"><div class="empty">불러오는 중</div></div>
+       <p class="note">만료일이 빈 칸은 아직 확인 전입니다. 공공데이터포털 「마이페이지 → 데이터 활용 → Open API → 활용신청 현황」에서 날짜를 보시고 김부장에게 불러 주시면 채워 두고, 30일·7일 전에 알려 드립니다.</p>`;
+  try {
+    const t = await getT(RAW + encodeURI('requests/keys-1206-열쇠-만료-지킴이.md'));
+    const part = t.slice(t.indexOf('## 열쇠·API 목록'));
+    $('ky').innerHTML = md(part.replace(/^## .*\n/, ''));
+    $('ky').querySelectorAll('td:last-child').forEach((td) => { if (!td.textContent.trim()) td.innerHTML = '<span class="tag y">확인 전</span>'; });
+  } catch (_) { $('ky').innerHTML = '<div class="empty">열쇠 목록을 불러오지 못했습니다</div>'; }
+}
+
+// ---------------- 11. 업데이트 기록 ----------------
+async function updates() {
+  M().innerHTML = head('업데이트', '기록', '스토어에 나간 판 뒤에 바뀐 것과 다음 출시에 들어갈 것입니다.', `<a class="sb" style="display:inline-flex;align-items:center;text-decoration:none" href="https://play.google.com/console/u/0/developers/6796507520670307594/app/4975405737339824901/tracks/production" target="_blank" rel="noopener">플레이 콘솔</a>`)
+    + `<div class="card pad md" id="up"><div class="empty">불러오는 중</div></div>`;
+  try { $('up').innerHTML = md(await getT(RAW + encodeURI('plans/다음-업데이트.md'))); } catch (_) { $('up').innerHTML = '<div class="empty">불러오지 못했습니다</div>'; }
+}
+
+// 아주 작은 마크다운 → HTML (제목·표·목록·인용·굵게·코드)
+function md(src) {
+  const inl = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>');
+  const out = []; const L = src.split('\n'); let i = 0;
+  while (i < L.length) {
+    const l = L[i];
+    if (/^\s*\|/.test(l)) {
+      const rows = []; while (i < L.length && /^\s*\|/.test(L[i])) { rows.push(L[i]); i++; }
+      const cells = (r) => r.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+      const body = rows.filter((r) => !/^\s*\|[\s:|-]+\|\s*$/.test(r));
+      out.push(`<div class="tw"><table><thead><tr>${cells(body[0]).map((c) => `<th>${inl(c)}</th>`).join('')}</tr></thead><tbody>${body.slice(1).map((r) => `<tr>${cells(r).map((c) => `<td>${inl(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
+      continue;
+    }
+    let m;
+    if ((m = l.match(/^(#{1,4})\s+(.*)/))) out.push(`<h${m[1].length}>${inl(m[2])}</h${m[1].length}>`);
+    else if (/^\s*[-*]\s+/.test(l)) { const items = []; while (i < L.length && /^\s*[-*]\s+/.test(L[i])) { items.push(`<li>${inl(L[i].replace(/^\s*[-*]\s+/, ''))}</li>`); i++; } out.push(`<ul>${items.join('')}</ul>`); continue; }
+    else if (/^>\s?/.test(l)) out.push(`<blockquote>${inl(l.replace(/^>\s?/, ''))}</blockquote>`);
+    else if (l.trim()) out.push(`<p>${inl(l)}</p>`);
+    i++;
+  }
+  return out.join('');
+}
+
+// ---------------- 길잡이 ----------------
+const PAGES = { home, check, stats, reqs, board, news, events, feedback, banners, keys, updates };
+function route() {
+  const t = (location.hash || '#home').slice(1); const f = PAGES[t] || home;
+  document.querySelectorAll('nav a').forEach((a) => a.classList.toggle('on', a.dataset.t === (PAGES[t] ? t : 'home')));
+  window.scrollTo(0, 0); f();
+}
+window.addEventListener('hashchange', () => { if (auth.currentUser) route(); });
+// 메뉴 빨간 숫자 (처리할 것) — 5분마다
+async function badges() {
+  const [rq, ev, rp, fb] = await Promise.all([
+    cnt(query(collection(db, 'dn_reqs'), where('st', '==', 'new'))),
+    cnt(query(collection(db, 'dn_events'), where('st', '==', 'new'))),
+    cnt(collection(db, 'dn_post_reports')),
+    cnt(collection(db, 'dn_feedback')),
+  ]);
+  badge('bReqs', rq || 0); badge('bEv', ev || 0); badge('bRep', rp || 0); badge('bFb', fb || 0);
+  loadCheck(true).then((c) => badge('bCheck', checkStat(c).red));
+}
+setInterval(() => { if (auth.currentUser) badges(); }, 300000);
+
+const isAdmin = (u) => u && ADMINS.includes((u.email || '').toLowerCase()) && u.emailVerified;
+onAuthStateChanged(auth, (u) => {
+  $('login').hidden = !!u; $('app').hidden = !isAdmin(u); $('denied').hidden = !u || isAdmin(u);
+  if (u && !isAdmin(u)) $('deniedMsg').textContent = `${u.email || '이 계정'}은(는) 니즈콕 관리자로 등록되지 않았습니다.`;
+  if (isAdmin(u)) { $('me').innerHTML = `${esc(u.email)}<br><button id="out">로그아웃</button>`; $('out').onclick = () => signOut(auth); route(); badges(); }
+});
+const fail = (e) => { $('err').textContent = e?.code === 'auth/unauthorized-domain' ? '이 주소가 로그인 허용 목록에 없습니다. (' + e.code + ')' : '로그인하지 못했습니다. 관리자 계정인지 확인해 주세요. (' + (e?.code || '') + ')'; };
+getRedirectResult(auth).catch(fail);
+$('go').onclick = () => signInWithEmailAndPassword(auth, $('em').value.trim(), $('pw').value).catch(fail);
+$('pw').onkeydown = (e) => { if (e.key === 'Enter') $('go').click(); };
+$('gg').onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch((e) => {
+  if (e?.code === 'auth/popup-blocked' || e?.code === 'auth/operation-not-supported-in-this-environment') return signInWithRedirect(auth, new GoogleAuthProvider()).catch(fail);
+  fail(e);
+});
+$('out2').onclick = () => signOut(auth);
+</script>
+</body>
+</html>

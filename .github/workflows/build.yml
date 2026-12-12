@@ -149,7 +149,7 @@ jobs:
           cp -r build/web build/out/app
           mkdir -p build/out/data build/out/policy
           cp -r web/data/. build/out/data/
-          cp web/postcode.html web/board.html web/stats.html build/out/
+          cp web/postcode.html web/board.html web/stats.html web/admin.html build/out/
           cp web/postcode.html build/out/app/
           cp web/policy/*.html build/out/policy/
           # PC 사이트가 아직 없으면 예전처럼 앱으로
