@@ -54,14 +54,13 @@ if ('serviceWorker' in navigator) {
     var ph = document.getElementById('nk-phone');
     if (!ph) return;
     var txt = document.querySelector('#nk .txt');
-    var h = Math.max(560, window.innerHeight - 64);
+    var h = Math.max(520, window.innerHeight - 64 - 46); // 46 = 위 「실제 작동」 안내 줄
     var room = Math.min(window.innerWidth, 1560) - 96 - (txt ? txt.offsetWidth : 400) - 48;
     var w = Math.max(640, Math.min(760, room)); // 12-12 대표님: PC는 보완용이라 폭을 줄임 (940 → 760)
     ph.style.width = w + 'px';
     ph.style.height = h + 'px';
     var wrap = document.getElementById('nk-phone-wrap');
     wrap.style.width = w + 'px';
-    wrap.style.height = h + 'px';
   }
 
   function landing() {
@@ -80,6 +79,8 @@ if ('serviceWorker' in navigator) {
       return '<li><img src="' + A + f[0] + '" alt=""><span>' + f[1] + '</span></li>';
     }).join('');
     var src = location.pathname + (q ? q + '&' : '?') + 'in=1' + location.hash;
+    var full = location.pathname + (q ? q + '&' : '?') + 'full=1' + location.hash;
+    var expand = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>';
 
     var css = '' +
       '@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css");' +
@@ -116,8 +117,17 @@ if ('serviceWorker' in navigator) {
       '#nk .foot{margin-top:56px;font-size:12px;color:#A3A7B0;}' +
       '#nk .foot a{color:#A3A7B0;text-decoration:none;margin-left:12px;}' +
       '#nk .foot a:hover{color:#17181C;}' +
-      '#nk-phone-wrap{flex:none;position:relative;}' +
-      '#nk-phone{position:absolute;left:0;top:0;width:900px;height:800px;box-sizing:border-box;' +
+      '#nk-phone-wrap{flex:none;position:relative;display:flex;flex-direction:column;gap:12px;}' +
+      '#nk .live{display:flex;align-items:center;justify-content:space-between;height:34px;}' +
+      '#nk .live p{margin:0;display:flex;align-items:center;gap:8px;font-size:13.5px;color:#4A4E57;letter-spacing:-.3px;}' +
+      '#nk .live p b{color:#17924F;font-weight:700;}' +
+      '#nk .live i{width:8px;height:8px;border-radius:50%;background:#17924F;box-shadow:0 0 0 0 rgba(23,146,79,.5);animation:nkPulse 1.8s infinite;}' +
+      '#nk .live a{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border:1px solid #CFE6D9;border-radius:9px;' +
+      'background:#fff;color:#17924F;font-size:13px;font-weight:700;text-decoration:none;letter-spacing:-.2px;transition:background .2s,color .2s;}' +
+      '#nk .live a:hover{background:#17924F;color:#fff;border-color:#17924F;}' +
+      '#nk .live a svg{width:15px;height:15px;}' +
+      '@keyframes nkPulse{0%{box-shadow:0 0 0 0 rgba(23,146,79,.45)}70%{box-shadow:0 0 0 8px rgba(23,146,79,0)}100%{box-shadow:0 0 0 0 rgba(23,146,79,0)}}' +
+      '#nk-phone{position:relative;width:760px;height:760px;box-sizing:border-box;' +
       'background:#111214;border-radius:36px;padding:16px;' +
       'box-shadow:0 0 0 2px #2A2C31,0 30px 80px rgba(20,41,29,.16),0 8px 24px rgba(0,0,0,.08);}' +
       '#nk-phone iframe{display:block;width:100%;height:100%;border:0;border-radius:22px;background:#fff;}' +
@@ -146,7 +156,12 @@ if ('serviceWorker' in navigator) {
         '</div>' +
         '<p class="foot">© 디자인필<a href="policy/privacy.html" target="_blank">개인정보처리방침</a><a href="policy/terms.html" target="_blank">이용약관</a></p>' +
       '</div>' +
-      '<div id="nk-phone-wrap"><div id="nk-phone"><iframe src="' + src + '" title="니즈콕 앱 화면" allow="geolocation; clipboard-write"></iframe></div>' + '</div>' +
+      // 12-12 대표님: 견본처럼 보이지 않게 「실제로 쓸 수 있다」고 알리고, 틀을 풀어 전체 화면으로도 쓰게
+      '<div id="nk-phone-wrap">' +
+        '<div class="live"><p><i></i><b>실제로 작동하는 니즈콕</b>이에요 · 화면을 눌러 바로 써 보세요</p>' +
+        '<a href="' + full + '">' + expand + '전체 화면으로 쓰기</a></div>' +
+        '<div id="nk-phone"><iframe src="' + src + '" title="니즈콕 앱 화면" allow="geolocation; clipboard-write"></iframe></div>' +
+      '</div>' +
     '</div>';
 
     var st = document.createElement('style');
