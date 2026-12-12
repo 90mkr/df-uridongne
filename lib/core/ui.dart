@@ -307,6 +307,42 @@ class ChoiceChipBox extends StatelessWidget {
       );
 }
 
+// 아래 창 손잡이 — 끌어 내려도 닫히고, 한 번 누르면 바로 닫힘 (12-12 대표님: 누르면 한 방에 내려가는 게 편함)
+class SheetGrip extends StatelessWidget {
+  const SheetGrip({super.key});
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => Navigator.of(context).maybePop(),
+        child: SizedBox(
+          height: 24,
+          width: double.infinity,
+          child: Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: const Color(0xFFC5CDD9), borderRadius: BorderRadius.circular(2)))),
+        ),
+      );
+}
+
+// 아래 창(직접 만든 것)도 같은 손잡이 — 끌어도 닫히고 누르면 바로 닫힘
+Future<T?> showGripSheet<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  bool isScrollControlled = false,
+  bool useSafeArea = false,
+  Color? backgroundColor,
+  ShapeBorder? shape,
+}) =>
+    showModalBottomSheet<T>(
+      context: context,
+      isScrollControlled: isScrollControlled,
+      useSafeArea: useSafeArea,
+      backgroundColor: backgroundColor,
+      shape: shape,
+      builder: (ctx) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const SheetGrip(),
+        Flexible(child: builder(ctx)),
+      ]),
+    );
+
 // 아래에서 올라오는 창의 공통 틀
 Future<T?> showSheet<T>(BuildContext context, Widget Function(BuildContext) builder) => showModalBottomSheet<T>(
       context: context,
@@ -319,8 +355,7 @@ Future<T?> showSheet<T>(BuildContext context, Widget Function(BuildContext) buil
         child: SafeArea(
           top: false,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const SizedBox(height: 10),
-            Container(width: 36, height: 4, decoration: BoxDecoration(color: kLine, borderRadius: BorderRadius.circular(2))),
+            const SheetGrip(),
             Flexible(child: builder(ctx)),
           ]),
         ),

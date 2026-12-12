@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'theme.dart';
+import 'ui.dart';
 
 const kFontSteps = [(1.0, '기본'), (1.08, '크게'), (1.16, '더 크게')];
 const kFontMax = 1.25; // 휴대폰 설정과 합쳐도 이 이상은 키우지 않음 (배치 유지)
@@ -26,7 +27,7 @@ double appTextScale(double phone) => (phone.clamp(0.9, 1.15) * kFontSteps[fontSt
 String fontStepName() => kFontSteps[fontStep.value].$2;
 
 /// 고르는 창 — 누르면 바로 바뀌어 화면에서 크기를 보며 고름
-Future<void> pickFontStep(BuildContext context) => showModalBottomSheet<void>(
+Future<void> pickFontStep(BuildContext context) => showGripSheet<void>(
       context: context,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),

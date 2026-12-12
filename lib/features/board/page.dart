@@ -437,7 +437,7 @@ class _MyAvatar extends StatelessWidget {
 Future<void> pickAvatar(BuildContext context) async {
   final cur = avatarOf(await myAvatar(), me?.uid ?? '');
   if (!context.mounted) return;
-  await showModalBottomSheet<void>(
+  await showGripSheet<void>(
     context: context,
     backgroundColor: Colors.white,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
@@ -614,7 +614,7 @@ class _ReadPageState extends State<PostReadPage> {
   }
 
   Future<void> _menu() async {
-    final r = await showModalBottomSheet<String>(
+    final r = await showGripSheet<String>(
       context: context,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(9))),
@@ -830,7 +830,7 @@ class _WritePageState extends State<_WritePage> {
   // 게시판 고르기: 아래에서 올라오는 창 (12-02 아파트톡처럼)
   Future<void> _pickCat() async {
     final cats = kOneBoard ? [for (final b in kBoards) if (b.$1 == 'free') b] : [for (final b in kBoards) if (!(widget.nation && (b.$1 == 'dong' || b.$1 == 'news')) && !(b.$1 == 'dong' && (widget.town || widget.c!.isHome))) b];
-    final r = await showModalBottomSheet<String>(
+    final r = await showGripSheet<String>(
       context: context,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),

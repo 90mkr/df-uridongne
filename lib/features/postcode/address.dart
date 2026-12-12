@@ -234,7 +234,7 @@ mixin _ClipCatch<W extends StatefulWidget> on State<W>, WidgetsBindingObserver {
     // 같은 주소를 두 번 묻지 않게, 클립보드는 한글 전체 주소로 바꿔 둔다 (그대로 붙여 넣기에도 쓸 수 있게)
     await Clipboard.setData(ClipboardData(text: a.fullKo));
     if (!mounted) return;
-    final name = await showModalBottomSheet<String>(
+    final name = await showGripSheet<String>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,

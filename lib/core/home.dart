@@ -206,7 +206,7 @@ class _HomeTabState extends State<HomeTab> {
     final f = featureById(b.fid);
     final name = big ? b.name : (kHomeShort[b.fid] ?? f?.name ?? b.name);
     final up = !big && canBeBig(b.id);
-    await showModalBottomSheet<void>(
+    await showGripSheet<void>(
       context: context,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(10))),

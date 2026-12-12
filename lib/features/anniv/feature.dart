@@ -121,7 +121,7 @@ class _AnnivPageState extends State<AnnivPage> {
   }
 
   Future<void> _edit([Anniv? a]) async {
-    final r = await showModalBottomSheet<Object>(
+    final r = await showGripSheet<Object>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,

@@ -69,7 +69,7 @@ class _ShopCardState extends State<ShopCard> {
     picked
       ..clear()
       ..addAll(r?.myStickers ?? const []);
-    await showModalBottomSheet(
+    await showGripSheet(
       context: context,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(10))),

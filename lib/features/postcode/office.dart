@@ -185,7 +185,7 @@ class _OfficePageState extends State<OfficePage> {
 
 void showPlace(BuildContext context, PostPlace p, Complex c) {
   final open = p.openAt(DateTime.now());
-  showModalBottomSheet(
+  showGripSheet(
     context: context,
     backgroundColor: Colors.white,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(8))),

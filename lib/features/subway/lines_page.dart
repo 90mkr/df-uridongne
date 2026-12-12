@@ -435,7 +435,7 @@ class _LinesPageState extends State<LinesPage> {
   }
 
   Future<void> _pickRegion() async {
-    final r = await showModalBottomSheet<String>(
+    final r = await showGripSheet<String>(
       context: context,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(10))),
@@ -1593,7 +1593,7 @@ class _RoutePanel extends StatelessWidget {
   const _RoutePanel({required this.from, required this.to, required this.route, required this.names, required this.onPick, required this.onSwap, required this.onClear, this.nearby = const [], this.showClear = false});
 
   Future<void> _search(BuildContext context, bool isFrom) async {
-    final n = await showModalBottomSheet<String>(
+    final n = await showGripSheet<String>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
@@ -1779,7 +1779,7 @@ class _LastTrainBoxState extends State<_LastTrainBox> {
   }
 
   Future<void> _pickWalk() async {
-    final v = await showModalBottomSheet<int>(
+    final v = await showGripSheet<int>(
       context: context,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(10))),

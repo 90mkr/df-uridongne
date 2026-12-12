@@ -72,7 +72,7 @@ class _PostHomeState extends State<PostHome> {
       openUrl(have.c.trackUrl(have.no), inApp: true);
       return;
     }
-    final r = await showModalBottomSheet<(String, String)>(
+    final r = await showGripSheet<(String, String)>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,

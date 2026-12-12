@@ -100,7 +100,7 @@ Future<void> unblockAll() async {
 }
 
 // ---------------- 오류·개선 의견 ----------------
-Future<void> openFeedback(BuildContext context, {String area = ''}) => showModalBottomSheet(
+Future<void> openFeedback(BuildContext context, {String area = ''}) => showGripSheet(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,

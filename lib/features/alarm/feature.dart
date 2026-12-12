@@ -76,7 +76,7 @@ class _AlarmPageState extends State<AlarmPage> {
   Future<void> _save() => prefSet('alarm.list', jsonEncode([for (final a in list) a.toJson()]));
 
   Future<void> _add([_Alarm? preset]) async {
-    final r = await showModalBottomSheet<_Alarm>(
+    final r = await showGripSheet<_Alarm>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
