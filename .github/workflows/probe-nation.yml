@@ -2,7 +2,8 @@ name: 전국 249곳 점검
 # 본부 방만 고침 (대표님 12-11 「데이터 0이면 그게 진짜 불타는 것 — 전국을 시스템으로 돌려라, 문제 있으면 나한테 날아오게」).
 # 전국 시군구 249곳을 16대가 나눠 크롬 미리보기(?probe=1)로 열어 기능마다 자료가 나오는지 본다.
 # 합친 점검표는 checkup-nation 갈래 → needzkok.com/checkup/nation/ (앱 제작 때 실림).
-# 지난번보다 새로 빨강이 생기면 관리자 휴대폰(dn_admin)에 푸시. 요약(summary.md)은 아침 김부장 점검이 읽고 고친다.
+# 빨강은 바로 고장으로 치지 않고 「확인 중」 — 끝나면 probe-recheck.yml 이 빨강 지역만 다시 열어 일시적인지 가린다 (12-12).
+# 계속 안 나오는 칸만 todo.md(고칠 목록)에 올라 김부장 점검이 원인을 찾아 고친다.
 # 낮에 돈다: 「지금 문 연 약국」·「다음 열차」는 밤에 돌리면 0이 정상이라 거짓 빨강이 난다.
 on:
   workflow_dispatch:
@@ -47,9 +48,12 @@ jobs:
         with: { python-version: '3.12' }
       - uses: actions/download-artifact@v4
         with: { path: parts, pattern: part-* }
+      - name: 지난 기록 받기 (다시 해 보기 기록 이어 가기)
+        run: git clone -q --depth 1 -b checkup-nation "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" prev || mkdir -p prev
       - name: 합치기 · 새 고장 알림
         env:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          PREV_DIR: prev
         run: |
           pip install -q google-auth requests
           python .github/probe/merge.py parts out

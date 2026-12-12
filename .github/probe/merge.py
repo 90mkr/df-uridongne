@@ -15,6 +15,8 @@ import urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 os.environ.setdefault("NATION", "0")  # html() 만 빌려 씀 — 동네 목록은 안 받음
 import run as probe  # noqa: E402
+import track as tk  # noqa: E402
+from track import push  # noqa: E402
 
 PARTS, OUT = sys.argv[1], sys.argv[2]
 os.makedirs(f"{OUT}/img", exist_ok=True)
@@ -59,18 +61,6 @@ def fname(rows):
     return m
 
 
-def push(title, body):
-    sa = os.environ.get("FIREBASE_SA", "").strip()
-    if not sa:
-        print("FIREBASE_SA 없음 — 푸시 건너뜀")
-        return
-    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "collector"))
-    import push_send as ps
-    j = json.loads(sa)
-    ok = ps.send(j["project_id"], ps.token(j), "dn_admin", title, body, {"open": "checkup"})
-    print("관리자 푸시", "보냄" if ok else "실패")
-
-
 def main():
     rows = load_rows()
     if not rows:
@@ -79,6 +69,13 @@ def main():
         return 1
     names = fname(rows)
     prev, prev_at = prev_cells()
+    # 12-12 다시 해 보기 기록: 지난번 track.json 을 이어 받아 오늘 아침 결과를 쌓는다
+    _, track = tk.load_prev(os.environ.get("PREV_DIR") or None)
+    tk.update(rows, track, probe.NOW)
+    with open(f"{OUT}/track.json", "w", encoding="utf-8") as fp:
+        json.dump(track, fp, ensure_ascii=False, indent=0)
+    with open(f"{OUT}/todo.md", "w", encoding="utf-8") as fp:
+        fp.write(tk.todo_md(track, names, probe.NOW))
     red = [(r["name"], k, v[1]) for r in rows for k, v in r["cells"].items() if v[0] == "red"]
     yel = [(r["name"], k, v[1]) for r in rows for k, v in r["cells"].items() if v[0] == "yellow"]
     new = [x for x in red if prev is not None and prev.get((x[0], x[1])) != "red"]
@@ -108,13 +105,14 @@ def main():
         fp.write("\n".join(lines) + "\n")
     print("\n".join(lines[:40]))
 
-    if prev is None:
-        if red:
-            top = ", ".join(f"{f} {len(ns)}곳" for f, ns in sorted(by_feat.items(), key=lambda x: -len(x[1]))[:3])
-            push("[니즈콕 전국 점검] 첫 점검 결과", f"249곳 중 빨강 {len(red)}칸 — {top}")
-    elif new:
-        top = " · ".join(f"{n} {names.get(k, k)}" for n, k, _ in new[:3])
-        push(f"[니즈콕 전국 점검] 새 고장 {len(new)}칸", f"{top}{' 외' if len(new) > 3 else ''} — 김부장이 확인 중")
+    # 12-12: 빨강 하나하나로는 알리지 않는다 (재점검에서 지나가는 게 많음 — 계속 안 나오면 recheck.py 가 알림).
+    # 한 기능이 오늘 한꺼번에 여러 곳에서 새로 빨강이 됐을 때만 바로 알림 (기능 전체가 무너진 것).
+    burst = {}
+    for n, k, _ in new:
+        burst.setdefault(names.get(k, k), []).append(n)
+    big = [(f, ns) for f, ns in burst.items() if len(ns) >= 15]
+    if big:
+        push("[니즈콕 전국 점검] 한 기능이 여러 곳에서 안 나옴", " · ".join(f"{f} {len(ns)}곳" for f, ns in big[:3]) + " — 김부장이 확인 중")
     return 0
 
 

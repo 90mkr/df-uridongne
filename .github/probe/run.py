@@ -13,8 +13,10 @@ import time
 from datetime import datetime, timedelta, timezone
 
 
-URL, OUT = sys.argv[1].rstrip("/") + "/", sys.argv[2]
-os.makedirs(f"{OUT}/img", exist_ok=True)
+# 다른 파일(merge·recheck)이 html()·NOW 만 빌려 쓸 때는 주소·폴더가 없음
+URL, OUT = (sys.argv[1].rstrip("/") + "/", sys.argv[2]) if __name__ == "__main__" else ("", "")
+if OUT:
+    os.makedirs(f"{OUT}/img", exist_ok=True)
 KST = timezone(timedelta(hours=9))
 NOW = datetime.now(KST)
 
@@ -58,6 +60,10 @@ def nation_places():
             nm = a["name"]
             kind = "rural" if nm.endswith("군") else ("big" if sd["name"] in METRO + ("울산",) else "mid")
             out.append((f'{sd["name"]} {nm}', kind, a["lat"], a["lng"], "", False))
+    only = os.environ.get("ONLY", "")  # 재점검: 빨강이 있던 지역만 (이름 목록 json 파일, 12-12)
+    if only:
+        want = set(json.load(open(only, encoding="utf-8")))
+        out = [p for p in out if p[0] in want]
     k, n = int(os.environ.get("SHARD", "0")), int(os.environ.get("SHARDS", "1"))
     return out[k::n]
 
@@ -151,7 +157,7 @@ def run():
                 time.sleep(3)
                 shots = []
                 for k in range(1 if NATION else 3):  # 홈 위·가운데·아래 (전국은 맨 위 한 장)
-                    fn = f"img/{os.environ.get('SHARD', '0')}_{i:02d}_{k}.jpg" if NATION else f"img/{i:02d}_{k}.jpg"
+                    fn = f"img/{os.environ.get('IMG', '')}{os.environ.get('SHARD', '0')}_{i:02d}_{k}.jpg" if NATION else f"img/{i:02d}_{k}.jpg"
                     pg.screenshot(path=f"{OUT}/{fn}", type="jpeg", quality=55)
                     shots.append(fn)
                     pg.mouse.move(195, 500)

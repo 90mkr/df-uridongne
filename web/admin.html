@@ -109,6 +109,7 @@ textarea.f{height:auto;padding:8px 10px;line-height:1.55;resize:vertical;width:1
 .mx td.nm:hover{color:var(--g)}
 .dot{display:inline-block;width:11px;height:11px;border-radius:3px;background:#DCEFE4}
 .dot.red{background:var(--red)}
+.dot.red.watch{background:#fff;box-shadow:inset 0 0 0 1px var(--red)}
 .dot.yellow{background:#F2C14E}
 .dot.gray{background:#e6e8ec}
 /* 글 본문 펼침 */
@@ -234,17 +235,23 @@ const M = () => $('main');
 
 // ---------------- 전국 점검 자료 ----------------
 let CHECK = null;
+const CK_RAW = 'https://raw.githubusercontent.com/90mkr/df-uridongne/checkup-nation/';
 async function loadCheck(fresh) {
   if (CHECK && !fresh) return CHECK;
-  try { CHECK = await getJ('/checkup/nation/result.json?t=' + Date.now()); } catch (_) { CHECK = { at: '', rows: [] }; }
+  // 12-12 다시 해 보기가 낮에도 결과를 고치므로, 앱 제작을 기다리지 않고 깃허브 갈래에서 바로 읽음 (안 되면 사이트 사본)
+  try { CHECK = await getJ(CK_RAW + 'result.json?t=' + Date.now()); CHECK.base = CK_RAW; }
+  catch (_) { try { CHECK = await getJ('/checkup/nation/result.json?t=' + Date.now()); CHECK.base = '/checkup/nation/'; } catch (__) { CHECK = { at: '', rows: [] }; } }
   return CHECK;
 }
 function checkStat(c) {
-  let red = 0, yel = 0; const byF = {};
+  // 빨강 = 지속(다시 해 봐도 안 나옴) + 확인 중(다시 해 보기 기다림). 재점검에서 나온 칸은 ok
+  let red = 0, yel = 0, stuck = 0, watch = 0, ok = 0; const byF = {};
   for (const r of c.rows || []) for (const [f, v] of Object.entries(r.cells || {})) {
-    if (v[0] === 'red') { red++; byF[f] = (byF[f] || 0) + 1; } else if (v[0] === 'yellow') yel++;
+    if (v[0] === 'red') { red++; if (v[2] === 'watch') watch++; else { stuck++; byF[f] = (byF[f] || 0) + 1; } }
+    else if (v[0] === 'yellow') yel++;
+    if (v[2] === 'ok') ok++;
   }
-  return { red, yel, byF };
+  return { red, yel, stuck, watch, ok, byF };
 }
 
 // ---------------- 1. 상황판 ----------------
@@ -254,11 +261,11 @@ async function home() {
       <div class="card n main" data-go="stats"><span>오늘 새 설치</span><strong id="h1">-</strong></div>
       <div class="card n" data-go="stats"><span>오늘 앱 연 사람</span><strong id="h2">-</strong></div>
       <div class="card n" data-go="board"><span>오늘 새 글</span><strong id="h3">-</strong></div>
-      <div class="card n" data-go="check"><span>전국 점검 빨강</span><strong id="h4">-</strong></div>
+      <div class="card n" data-go="check"><span>전국 점검 · 계속 안 나옴</span><strong id="h4">-</strong></div>
     </div>
     <div class="grid2">
       <div class="card pad"><h3>처리할 일 <small>새로 들어온 것</small></h3><div class="todo" id="todo"><div class="empty">불러오는 중</div></div></div>
-      <div class="card pad"><h3>빨강이 많은 기능 <small id="ckAt"></small></h3><div class="hb" id="hbF"><div class="empty">불러오는 중</div></div></div>
+      <div class="card pad"><h3>계속 안 나오는 기능 <small id="ckAt"></small></h3><div class="hb" id="hbF"><div class="empty">불러오는 중</div></div></div>
     </div>
     <div class="grid2" style="margin-top:10px">
       <div class="card pad"><h3>광고 <small>구글 앱 설치 광고 · 하루 15,000원</small></h3>
@@ -277,11 +284,11 @@ async function home() {
   getDocs(query(collection(db, 'dn_opens'), where('day', '==', today))).then((s) => $('h2').textContent = s.size).catch(() => {});
   getDocs(query(collection(db, 'dn_posts'), where('at', '>=', Timestamp.fromDate(t0)))).then((s) => $('h3').textContent = s.docs.filter((d) => d.data().cid !== 'nk_news').length).catch(() => $('h3').textContent = '-');
   loadCheck(true).then((c) => {
-    const st = checkStat(c); $('h4').textContent = st.red; $('h4').parentElement.classList.toggle('alert', st.red > 0);
+    const st = checkStat(c); $('h4').textContent = st.stuck; $('h4').parentElement.classList.toggle('alert', st.stuck > 0);
     $('ckAt').textContent = c.at ? `${c.at.slice(5, 10).replace('-', '.')} ${c.at.slice(11, 16)} 점검` : '';
     const ent = Object.entries(st.byF).sort((a, b) => b[1] - a[1]).slice(0, 8);
     const mx = Math.max(1, ...ent.map((e) => e[1]));
-    $('hbF').innerHTML = ent.length ? ent.map(([f, v], i) => `<p><span>${esc(FN[f] || f)}</span><i class="${i < 3 ? 'top' : ''}" style="width:${Math.max(3, v / mx * 100)}%"></i><b>${v}</b></p>`).join('') : '<div class="empty">빨강이 없습니다</div>';
+    $('hbF').innerHTML = ent.length ? ent.map(([f, v], i) => `<p><span>${esc(FN[f] || f)}</span><i class="${i < 3 ? 'top' : ''}" style="width:${Math.max(3, v / mx * 100)}%"></i><b>${v}</b></p>`).join('') : '<div class="empty">계속 안 나오는 곳이 없습니다</div>';
   });
   const [rq, ev, rp, fb] = await Promise.all([
     cnt(query(collection(db, 'dn_reqs'), where('st', '==', 'new'))),
@@ -303,10 +310,10 @@ let ckOnly = 'all', ckFeat = '';
 async function check() {
   M().innerHTML = head('전국', '점검판', '매일 새벽 전국 249곳을 앱과 같은 방식으로 열어 본 결과입니다. 지역 이름을 누르면 화면 사진과 이유가 나옵니다.',
     `<select class="f" id="ckF"><option value="">모든 기능</option></select>
-     <div class="sub-tabs" style="margin:0"><button data-o="all">전체</button><button data-o="red">빨강 있는 곳</button><button data-o="yel">노랑·빨강</button></div>
+     <div class="sub-tabs" style="margin:0"><button data-o="all">전체</button><button data-o="stuck">계속 안 나옴</button><button data-o="red">빨강 있는 곳</button><button data-o="yel">노랑·빨강</button></div>
      <button class="sb" id="ckR">새로고침</button>`)
     + `<div class="card pad" style="padding:10px 12px"><div style="font-size:12px;color:var(--sub);margin-bottom:8px" id="ckSum"></div><div class="mx" id="mx"></div></div>
-       <p class="note">초록 정상 · 노랑 자료가 적거나 일부 없음 · 빨강 0건·오류. 시골 군은 점검 위치가 산이나 논밭이라 0건이 정상일 수 있습니다. 매일 아침 김부장이 빨강 원인을 찾아 고칠 수 있는 것은 고칩니다.</p>`;
+       <p class="note">초록 정상 · 노랑 자료가 적거나 느림 · <span class="dot red watch"></span> 빨강 테두리 = 한 번 안 나옴(확인 중) · <span class="dot red"></span> 꽉 찬 빨강 = 다시 해 봐도 계속 안 나옴. 빨강이 나온 지역은 점검이 끝나면 바로, 오후 1시 40분·4시 40분에 다시 열어 봅니다. 다시 해서 나오면 일시적으로 보고 초록으로 돌리고, 30분 넘게 떨어져 두 번 연속 안 나오면 「고칠 목록」에 올려 휴대폰으로 알리고 김부장이 원인을 찾아 고칩니다.</p>`;
   const c = await loadCheck();
   const feats = [...new Set((c.rows || []).flatMap((r) => Object.keys(r.cells || {})))].sort((a, b) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99));
   $('ckF').innerHTML += feats.map((f) => `<option value="${esc(f)}">${esc(FN[f] || f)}</option>`).join('');
@@ -315,22 +322,30 @@ async function check() {
   M().querySelectorAll('[data-o]').forEach((b) => b.onclick = () => { ckOnly = b.dataset.o; draw(); });
   $('ckR').onclick = async () => { await loadCheck(true); check(); };
   const st = checkStat(c);
-  $('ckSum').innerHTML = c.at ? `${esc(c.at.slice(0, 10))} ${esc(c.at.slice(11, 16))} 점검 · ${c.rows.length}곳 · 빨강 <b style="color:var(--red)">${st.red}</b> · 노랑 <b style="color:#A9760B">${st.yel}</b>` : '아직 점검 결과가 없습니다';
+  const again = c.rechecked ? ` · 다시 해 보기 ${esc(c.rechecked.slice(11, 16))}` : '';
+  $('ckSum').innerHTML = c.at ? `${esc(c.at.slice(0, 10))} ${esc(c.at.slice(11, 16))} 점검${again} · ${c.rows.length}곳 · 계속 안 나옴 <b style="color:var(--red)">${st.stuck}</b> · 확인 중 <b style="color:var(--red);font-weight:500">${st.watch}</b> · 다시 해 보니 나옴 <b style="color:#2B8A57">${st.ok}</b> · 노랑 <b style="color:#A9760B">${st.yel}</b> · <a href="#" id="ckTodo">고칠 목록 보기</a>` : '아직 점검 결과가 없습니다';
+  if ($('ckTodo')) $('ckTodo').onclick = async (e) => {
+    e.preventDefault();
+    let t = '';
+    try { const r = await fetch(CK_RAW + 'todo.md?t=' + Date.now(), { cache: 'no-store' }); t = r.ok ? await r.text() : ''; } catch (_) {}
+    popup(`<h3>고칠 목록 <small>다시 해 봐도 계속 안 나오는 칸</small></h3><pre style="white-space:pre-wrap;font:13px/1.6 Pretendard,sans-serif;margin:0">${esc(t || '아직 고칠 목록이 없습니다 (다시 해 보기가 한 번 돈 뒤 생깁니다)')}</pre>`);
+  };
   function draw() {
     M().querySelectorAll('[data-o]').forEach((b) => b.classList.toggle('on', b.dataset.o === ckOnly));
     const cols = ckFeat ? [ckFeat] : feats;
     const rows = (c.rows || []).map((r, i) => ({ ...r, i })).filter((r) => {
       const v = cols.map((f) => (r.cells[f] || [])[0]);
+      if (ckOnly === 'stuck') return cols.some((f) => (r.cells[f] || [])[0] === 'red' && (r.cells[f] || [])[2] !== 'watch');
       if (ckOnly === 'red') return v.includes('red');
       if (ckOnly === 'yel') return v.includes('red') || v.includes('yellow');
       return true;
     });
     if (ckFeat) {
       $('mx').innerHTML = `<table><thead><tr><th class="nm" style="writing-mode:horizontal-tb;height:auto">지역</th><th style="writing-mode:horizontal-tb;height:auto">상태</th><th style="writing-mode:horizontal-tb;height:auto">내용</th></tr></thead><tbody>`
-        + rows.map((r) => { const v = r.cells[ckFeat] || ['gray', '없음']; return `<tr><td class="nm" data-i="${r.i}">${esc(r.name)}</td><td><span class="dot ${esc(v[0])}"></span></td><td style="text-align:left">${esc(v[1])}</td></tr>`; }).join('') + '</tbody></table>';
+        + rows.map((r) => { const v = r.cells[ckFeat] || ['gray', '없음']; return `<tr><td class="nm" data-i="${r.i}">${esc(r.name)}</td><td><span class="dot ${esc(v[0])} ${esc(v[2] || '')}"></span></td><td style="text-align:left">${esc(v[1])}</td></tr>`; }).join('') + '</tbody></table>';
     } else {
       $('mx').innerHTML = `<table><thead><tr><th class="nm">지역 (${rows.length})</th>${cols.map((f) => `<th>${esc(FN[f] || f)}</th>`).join('')}</tr></thead><tbody>`
-        + rows.map((r) => `<tr><td class="nm" data-i="${r.i}">${esc(r.name)}</td>${cols.map((f) => { const v = r.cells[f] || ['gray', '점검 안 함']; return `<td title="${esc((FN[f] || f) + ' · ' + v[1])}"><span class="dot ${esc(v[0])}"></span></td>`; }).join('')}</tr>`).join('') + '</tbody></table>';
+        + rows.map((r) => `<tr><td class="nm" data-i="${r.i}">${esc(r.name)}</td>${cols.map((f) => { const v = r.cells[f] || ['gray', '점검 안 함']; return `<td title="${esc((FN[f] || f) + ' · ' + v[1])}"><span class="dot ${esc(v[0])} ${esc(v[2] || '')}"></span></td>`; }).join('')}</tr>`).join('') + '</tbody></table>';
     }
     if (!rows.length) $('mx').innerHTML = '<div class="empty">해당하는 지역이 없습니다</div>';
     $('mx').querySelectorAll('td.nm').forEach((td) => td.onclick = () => showRow(c.rows[+td.dataset.i], feats));
@@ -341,8 +356,8 @@ function showRow(r, feats) {
   const order = feats.filter((f) => r.cells[f]);
   const bad = order.filter((f) => r.cells[f][0] !== 'green'), good = order.filter((f) => r.cells[f][0] === 'green');
   popup(`<h3>${esc(r.name)} <small>${r.secs ? r.secs + '초 걸림' : ''}</small></h3>
-    <div class="cells">${[...bad, ...good].map((f) => `<p><span class="dot ${esc(r.cells[f][0])}"></span><span><b>${esc(FN[f] || f)}</b> · ${esc(r.cells[f][1])}</span></p>`).join('')}</div>
-    <div class="shots">${(r.shots || []).map((s) => `<img loading="lazy" src="/checkup/nation/${esc(s)}" alt="${esc(r.name)} 화면">`).join('')}</div>`);
+    <div class="cells">${[...bad, ...good].map((f) => `<p><span class="dot ${esc(r.cells[f][0])} ${esc(r.cells[f][2] || '')}"></span><span><b>${esc(FN[f] || f)}</b> · ${esc(r.cells[f][1])}</span></p>`).join('')}</div>
+    <div class="shots">${(r.shots || []).map((s) => `<img loading="lazy" src="${esc((CHECK && CHECK.base) || '/checkup/nation/')}${esc(s)}" alt="${esc(r.name)} 화면">`).join('')}</div>`);
 }
 
 // ---------------- 3. 이용 집계 (실시간 설치 현황 화면을 그대로) ----------------
