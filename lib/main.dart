@@ -58,7 +58,7 @@ class DongneApp extends StatelessWidget {
           return ValueListenableBuilder<int>(
             valueListenable: fontStep,
             builder: (_, __, ___) {
-          final s = appTextScale(mq.textScaler.scale(1)); // 휴대폰 설정 × 앱 글자 크기 (최대 1.25배)
+          final s = appTextScale(mq.textScaler.scale(1)); // 휴대폰 설정 × 앱 글자 크기 (최대 1.34배)
           return ColoredBox(
             color: Colors.white,
             child: Padding(

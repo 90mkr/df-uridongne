@@ -6,8 +6,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'theme.dart';
 import 'ui.dart';
 
-const kFontSteps = [(1.0, '기본'), (1.08, '크게'), (1.16, '더 크게')];
-const kFontMax = 1.25; // 휴대폰 설정과 합쳐도 이 이상은 키우지 않음 (배치 유지)
+// 12-12 대표님: 박스를 빼서 글자 자리가 생김 → 예전 「크게」(1.08)를 기본(가장 작은 단계)으로, 한 단계 더 큰 것 추가
+const kFontSteps = [(1.08, '기본'), (1.16, '크게'), (1.24, '더 크게')];
+const kFontMax = 1.34; // 휴대폰 설정과 합쳐도 이 이상은 키우지 않음 (배치 유지)
 
 final fontStep = ValueNotifier<int>(0);
 
@@ -22,7 +23,7 @@ Future<void> setFontStep(int i) async {
 }
 
 /// 휴대폰 설정(0.9~1.15만 따라감) × 앱 설정 → 최대 1.25
-double appTextScale(double phone) => (phone.clamp(0.9, 1.15) * kFontSteps[fontStep.value].$1).clamp(0.9, kFontMax);
+double appTextScale(double phone) => (phone.clamp(0.9, 1.15) * kFontSteps[fontStep.value].$1).clamp(0.95, kFontMax);
 
 String fontStepName() => kFontSteps[fontStep.value].$2;
 
