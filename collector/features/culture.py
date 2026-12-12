@@ -7,6 +7,7 @@
   show     한국문화정보원 한눈에보는문화정보 — 오늘부터 두 달 안 공연·전시 (하루마다)
   class    전국평생학습강좌표준데이터 — 좌표가 없어 시군구별 파일 web/data/culture/class/s/<시도>_<시군구>.json (7일마다)
 """
+import html
 import json
 import os
 import re
@@ -155,23 +156,90 @@ def movie():
     pt.save("culture/movie", out, "행정안전부 영화상영관 인허가 정보", minimum=150, sample=rows[0] if rows else None)
 
 
+DETAIL = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "web", "data", "culture", "show", "detail.json")
+DETAIL_MAX = 300  # 한 번 돌 때 새로 받는 상세 수 (하루 세 번 → 900, 공공데이터 하루 한도 안)
+
+
+def _txt(v, n=0):
+    """&lt; &middot; 같은 표시·HTML 태그를 걷어 낸 보통 글자 (12-12 대표님: 제목에 &lt;가 그대로 보임)"""
+    t = str(v or "")
+    t = re.sub(r"<br\s*/?>|</p>", "\n", t, flags=re.I)
+    t = re.sub(r"</?[a-zA-Z][^<>]*>", "", t)  # 진짜 HTML 태그만 (풀기 전에 — 〈살아있는 척〉 같은 제목 꺾쇠는 남김)
+    t = html.unescape(html.unescape(t))
+    t = re.sub(r"[ \t\u00a0]+", " ", t)
+    t = re.sub(r"\n\s*\n+", "\n", t).strip()
+    if n and len(t) > n:
+        t = t[:n].rsplit(" ", 1)[0] + "…"
+    return t
+
+
+def _https(u):
+    return re.sub(r"^http://", "https://", u or "")
+
+
+def _detail(seq):
+    """한눈에보는문화정보 상세 — 관람료·소개·전화·누리집·주소·포스터"""
+    try:
+        items, _ = pt.call(A + "B553457/cultureinfo/detail2", {"seq": seq})
+    except Exception as e:  # noqa: BLE001
+        print("  상세 실패", seq, str(e)[:80])
+        return None
+    x = items[0] if items else {}
+    return {
+        "price": _txt(pt.pick(x, "price"), 120),
+        "intro": _txt(pt.pick(x, "contents1"), 400),
+        "tel": _txt(pt.pick(x, "phone"), 40),
+        "u": pt.pick(x, "url", "placeUrl"),
+        "addr": _txt(pt.pick(x, "placeAddr"), 80),
+        "img": _https(pt.pick(x, "imgUrl")),
+    }
+
+
 def show():
     now = datetime.now(pt.KST)
     q = {"from": now.strftime("%Y%m%d"), "to": (now + timedelta(days=60)).strftime("%Y%m%d")}
     rows, total = pt.call_all(A + "B553457/cultureinfo/period2", q, rows=500, page_key="PageNo", rows_key="numOfrows", limit=60)
     print(f"공연·전시: {total}건")
+    # 12-12 대표님 「누르면 내용이 없어 소개 의미가 없다」 → 상세(관람료·소개·전화·누리집·주소)를 붙임.
+    # 상세는 잘 안 바뀌어 detail.json 에 모아 두고 새 공연·전시만 받는다.
+    try:
+        cache = json.load(open(DETAIL, encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        cache = {}
+    fresh = 0
     out = []
     for x in rows:
         ll = pt.latlng(x.get("gpsY"), x.get("gpsX"))
-        n = pt.pick(x, "title")
+        n = _txt(pt.pick(x, "title"))
         if not ll or not n:
             continue
+        seq = pt.pick(x, "seq")
+        if seq and seq not in cache and fresh < DETAIL_MAX:
+            d = _detail(seq)
+            if d is not None:
+                cache[seq] = d
+                fresh += 1
+        d = cache.get(seq) or {}
         s, e = re.sub(r"\D", "", pt.pick(x, "startDate")), re.sub(r"\D", "", pt.pick(x, "endDate"))
+        place = _txt(pt.pick(x, "place"))
+        price = d.get("price", "")
         out.append({
-            "id": pt.pick(x, "seq") or n, "n": n, "s": pt.pick(x, "realmName") or "공연",
-            "a": pt.pick(x, "place"), "y": ll[0], "x": ll[1],
-            "d": [s[:8], e[:8]], "img": pt.pick(x, "thumbnail"),
+            "id": seq or n, "n": n, "s": pt.pick(x, "realmName") or "공연",
+            "a": d.get("addr") or place, "y": ll[0], "x": ll[1],
+            "d": [s[:8], e[:8]], "img": d.get("img") or _https(pt.pick(x, "thumbnail")),
+            "tel": d.get("tel", ""), "u": d.get("u", ""),
+            "g": ["무료"] if re.search(r"무료", price) and not re.search(r"\d{3,}", price) else [],
+            "r": [r for r in [
+                ["장소", place] if place and d.get("addr") else None,
+                ["관람료", price] if price else None,
+                ["소개", d["intro"]] if d.get("intro") else None,
+            ] if r],
         })
+    live = {pt.pick(x, "seq") for x in rows}
+    cache = {k: v for k, v in cache.items() if k in live}
+    os.makedirs(os.path.dirname(DETAIL), exist_ok=True)
+    json.dump(cache, open(DETAIL, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    print(f"  상세: 새로 {fresh}건 · 모아 둔 것 {len(cache)}건")
     pt.save("culture/show", out, "한국문화정보원 한눈에보는문화정보", minimum=30, sample=rows[0] if rows else None)
 
 

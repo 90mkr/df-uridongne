@@ -157,6 +157,21 @@ Future<void> showPlace(BuildContext context, Place p, double m, {String icon = '
         Text(distText(m), style: T.small),
       ]),
       const SizedBox(height: 12),
+      // 12-12 대표님: 공연·전시는 누르면 포스터가 보여야 소개 의미가 있음 — 그림이 있는 장소만, 못 받으면 자리 없이
+      if (p.img.startsWith('http'))
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(5),
+            child: Container(
+              color: const Color(0xFFF4F6F5),
+              height: 220,
+              alignment: Alignment.center,
+              child: Image.network(p.img.replaceFirst('http://', 'https://'),
+                  fit: BoxFit.contain, webHtmlElementStrategy: WebHtmlElementStrategy.prefer, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+            ),
+          ),
+        ),
       if (extra != null) ...[extra, const SizedBox(height: 10)],
       for (final (k, v) in [
         if (p.period.isNotEmpty) ('기간', p.period),
