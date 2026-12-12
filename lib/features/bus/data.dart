@@ -172,7 +172,11 @@ Future<List<Stop>> stopsNear(Complex c) async {
   if (pre is List && pre.isNotEmpty) {
     return _sorted([for (final x in pre) Stop.fromJson(x)].whereType<Stop>().toList(), c.pos);
   }
-  // 2) 바로 부르기
+  // 2) 전국 정류장 한 벌 (store bus/grid, 한 달에 한 번 새로 — 대표님 12-12 「정류장이 이동하는 것도 아닌데」)
+  //    나라 서버에 묻지 않으니 한도를 안 쓰고, 나라 서버가 거부해도(보령·서산) 정류장은 나온다. 서울은 TAGO 에 없어 비어 있음.
+  final grid = await _gridNear(c.pos);
+  if (grid.isNotEmpty) return grid;
+  // 3) 바로 부르기
   final have = _nearLive[c.id];
   if (have != null) return have;
   // 서울은 TAGO 에 없어 서울시 버스정보시스템으로 (대표님 11-29)
@@ -211,6 +215,28 @@ Future<List<Stop>> stopsNear(Complex c) async {
   final list = _sorted(out, c.pos).where((s) => meters(c.pos, s.pos) <= kStopRange).take(20).toList();
   _nearLive[c.id] = list;
   return list;
+}
+
+final Map<String, List<Stop>?> _gridCells = {};
+String _cellKey(double v) => ((v / 0.1).floor() * 0.1).toStringAsFixed(1);
+Future<List<Stop>> _gridNear(LatLng p) async {
+  // 2km 둘레가 걸치는 0.1도 칸(최대 4칸)만 받는다
+  final keys = <String>{};
+  for (final dy in const [-0.02, 0.02]) {
+    for (final dx in const [-0.025, 0.025]) {
+      keys.add('${_cellKey(p.latitude + dy)}_${_cellKey(p.longitude + dx)}');
+    }
+  }
+  final out = <Stop>[];
+  for (final k in keys) {
+    if (!_gridCells.containsKey(k)) {
+      final j = await getJson('${storeBase}bus/grid/$k.json');
+      final l = j is Map ? j['stops'] : null;
+      _gridCells[k] = l is List ? [for (final x in l) Stop.fromJson(x)].whereType<Stop>().toList() : null;
+    }
+    out.addAll(_gridCells[k] ?? const []);
+  }
+  return _sorted(out.where((s) => meters(p, s.pos) <= kStopRange).toList(), p).take(20).toList();
 }
 
 List<Stop> _sorted(List<Stop> l, LatLng p) => l..sort((a, b) => meters(p, a.pos).compareTo(meters(p, b.pos)));
