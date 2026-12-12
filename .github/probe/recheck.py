@@ -12,6 +12,7 @@ import json
 import os
 import shutil
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -47,7 +48,7 @@ def bus_diag(lat, lng):
     """버스 칸이 빨강이면 공공데이터(TAGO)에 직접 물어 무슨 답이 오는지 적어 둔다"""
     q = urllib.parse.urlencode({"_type": "json", "gpsLati": f"{lat:.6f}", "gpsLong": f"{lng:.6f}", "numOfRows": "5", "pageNo": "1", "_c": "30"})
     try:
-        req = urllib.request.Request(f"{BRIDGE}?{q}", headers={"X-App": "dongne"})
+        req = urllib.request.Request(f"{BRIDGE}?{q}", headers={"X-App": "dongne", "User-Agent": "Mozilla/5.0 (needzkok checkup)"})
         t0 = datetime.now()
         with urllib.request.urlopen(req, timeout=40) as r:
             body = r.read().decode("utf-8", "replace")
@@ -61,6 +62,11 @@ def bus_diag(lat, lng):
             n = body.count('"nodeid"')
             return f"공공데이터는 지금 정상 ({n}곳, {ms / 1000:.1f}초) — 앱 쪽 문제 의심" if n else "공공데이터도 0곳 — 이 위치 둘레에 정류장 자료 없음"
         return f"공공데이터 서버 응답 거부: {msg} (코드 {code})"
+    except urllib.error.HTTPError as e:
+        # 12-12 밤: 다리(클라우드플레어)가 막히면 버스뿐 아니라 카카오·충전소까지 한꺼번에 안 나옴 — 하루 무료 사용량(10만 건) 초과 의심
+        if e.code in (403, 429, 503):
+            return f"중간 다리 서버가 막힘 (HTTP {e.code}) — 다리 하루 사용량 초과 의심, 정부 서버 문제 아님"
+        return f"공공데이터 서버 응답 없음 (HTTP {e.code})"
     except Exception as e:  # noqa: BLE001
         return f"공공데이터 서버 응답 없음 ({str(e)[:50]})"
 
@@ -103,6 +109,8 @@ def merge(prev, parts):
                 t["diag"] = bus_diag(*pos[r["name"]])
                 if t["diag"].startswith("공공데이터 서버"):
                     t["cause"] = "공공데이터 서버"
+                elif t["diag"].startswith("중간 다리"):
+                    t["cause"] = "중간 다리 서버"
                 break
     with open(f"{prev}/result.json", "w", encoding="utf-8") as fp:
         json.dump({"at": res["at"], "rechecked": NOW.isoformat(), "rows": rows}, fp, ensure_ascii=False)
