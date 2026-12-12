@@ -405,7 +405,14 @@ Future<List<Stop>> pinnedStops() async {
   }
 }
 
-Future<void> setPinned(List<Stop> l) => prefSet('bus.pinned', jsonEncode([for (final s in l) s.toJson()]));
+/// 자주 타는 정류장·즐겨찾기 버스가 바뀔 때마다 1씩 오름 — 홈 카드가 듣고 바로 다시 고름
+/// (12-13 대표님: 정문을 고정했는데 홈 카드는 계속 후문 — 홈 카드가 앱을 열 때 한 번만 골라 두고 있었음)
+final busPrefsVer = ValueNotifier<int>(0);
+
+Future<void> setPinned(List<Stop> l) async {
+  await prefSet('bus.pinned', jsonEncode([for (final s in l) s.toJson()]));
+  busPrefsVer.value++;
+}
 
 Future<bool> togglePin(Stop s) async {
   final l = await pinnedStops();
@@ -471,6 +478,7 @@ Future<bool> toggleFavRoute(int city, String routeId, String no, {Stop? stop, St
     l.insert(0, {'c': city, 'r': routeId, 'no': no, 't': type, if (stop != null) 's': stop.toJson()});
   }
   await prefSet('bus.favRoutes', jsonEncode(l.take(20).toList()));
+  busPrefsVer.value++;
   return i < 0;
 }
 

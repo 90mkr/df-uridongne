@@ -108,6 +108,14 @@ class _HomeCardState extends State<_HomeCard> {
     return h;
   }
 
+  // 정류장 고정·즐겨찾기 버스가 바뀌면 바로 다시 고름 (12-13)
+  void _onPrefs() {
+    if (!mounted) return;
+    arr = null;
+    setState(() => loading = true);
+    _load();
+  }
+
   void _onPos() {
     if (_base().id != _c.id) {
       stop = null;
@@ -122,6 +130,7 @@ class _HomeCardState extends State<_HomeCard> {
     super.initState();
     myPos.addListener(_onPos);
     hereChoice.addListener(_onPos);
+    busPrefsVer.addListener(_onPrefs);
     _load();
     myLocation(ask: false);
     _t = Timer.periodic(const Duration(seconds: 30), (_) => _refresh());
@@ -143,6 +152,7 @@ class _HomeCardState extends State<_HomeCard> {
     _t?.cancel();
     myPos.removeListener(_onPos);
     hereChoice.removeListener(_onPos);
+    busPrefsVer.removeListener(_onPrefs);
     super.dispose();
   }
 
