@@ -87,7 +87,7 @@ tr.done td{color:var(--mute)}
 .todo p a{color:var(--g);text-decoration:none;font-weight:600;font-size:12.5px}
 .todo p b{font-weight:800}
 .hb{display:flex;flex-direction:column;gap:6px}
-.hb p{display:grid;grid-template-columns:110px 1fr 34px;align-items:center;gap:8px;font-size:12.5px}
+.hb p{display:grid;grid-template-columns:110px 1fr 34px;align-items:center;gap:8px;font-size:12.5px;height:20px;line-height:20px}
 .hb p i{display:block;height:12px;border-radius:2px;background:#F3C9C9}
 .hb p i.top{background:var(--red)}
 .hb p b{text-align:right}
@@ -102,8 +102,8 @@ textarea.f{height:auto;padding:8px 10px;line-height:1.55;resize:vertical;width:1
 /* 점검판 */
 .mx{overflow:auto;max-height:calc(100vh - 210px)}
 .mx table{font-size:11.5px}
-.mx th{writing-mode:vertical-rl;transform:rotate(180deg);height:92px;text-align:left;padding:6px 3px;font-size:11px;color:var(--sub)}
-.mx th.nm{writing-mode:horizontal-tb;transform:none;height:auto;position:sticky;left:0;z-index:3;vertical-align:bottom}
+.mx th{writing-mode:vertical-rl;height:96px;text-align:left;vertical-align:bottom;padding:6px 2px;font-size:11px;color:var(--sub);letter-spacing:0}
+.mx th.nm{writing-mode:horizontal-tb;height:auto;position:sticky;left:0;z-index:3;vertical-align:bottom}
 .mx td{padding:3px;text-align:center;border-bottom:1px solid #f1f3f6}
 .mx td.nm{text-align:left;white-space:nowrap;position:sticky;left:0;background:#fff;z-index:2;font-size:12px;padding:3px 8px;cursor:pointer}
 .mx td.nm:hover{color:var(--g)}
@@ -326,7 +326,7 @@ async function check() {
       return true;
     });
     if (ckFeat) {
-      $('mx').innerHTML = `<table><thead><tr><th class="nm" style="writing-mode:horizontal-tb;transform:none;height:auto">지역</th><th style="writing-mode:horizontal-tb;transform:none;height:auto">상태</th><th style="writing-mode:horizontal-tb;transform:none;height:auto">내용</th></tr></thead><tbody>`
+      $('mx').innerHTML = `<table><thead><tr><th class="nm" style="writing-mode:horizontal-tb;height:auto">지역</th><th style="writing-mode:horizontal-tb;height:auto">상태</th><th style="writing-mode:horizontal-tb;height:auto">내용</th></tr></thead><tbody>`
         + rows.map((r) => { const v = r.cells[ckFeat] || ['gray', '없음']; return `<tr><td class="nm" data-i="${r.i}">${esc(r.name)}</td><td><span class="dot ${esc(v[0])}"></span></td><td style="text-align:left">${esc(v[1])}</td></tr>`; }).join('') + '</tbody></table>';
     } else {
       $('mx').innerHTML = `<table><thead><tr><th class="nm">지역 (${rows.length})</th>${cols.map((f) => `<th>${esc(FN[f] || f)}</th>`).join('')}</tr></thead><tbody>`
