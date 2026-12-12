@@ -173,7 +173,7 @@ class _CalcPageState extends State<CalcPage> {
   @override
   Widget build(BuildContext context) {
     final pre = done ? null : _eval();
-    final shownExpr = expr.isEmpty ? '0' : expr;
+    final shownExpr = expr.isEmpty ? ' ' : expr;
 
     // 액정 (12-13 대표님: 계산기 모양처럼) — 옅은 회녹색 액정 + 안쪽 그림자, 글자는 짙은 먹색
     const lcdInk = Color(0xFF1E2A22);
@@ -266,27 +266,29 @@ class _CalcPageState extends State<CalcPage> {
       ('EXP', () => _tap('×10^('), 1), ('0', () => _tap('0'), 0), ('.', () => _tap('.'), 0), ('=', _equal, 3),
     ];
 
-    return LayoutBuilder(builder: (context, box) {
-      const gap = 7.0, inner = 12.0;
-      final w = box.maxWidth - kPad * 2 - inner * 2;
-      final sw = (w - gap * 4) / 5 - 0.1;
-      final nw = (w - gap * 3) / 4 - 0.1;
-      // 세로 공간에 맞춰 단추 높이 (작은 폰에서도 한 화면)
-      final avail = box.maxHeight - 14 - inner * 2 - 26 - 128 - 14 - 12;
-      final sh = ((avail - gap * 7) * 0.34 / 3).clamp(32.0, 46.0);
-      final nh = ((avail - gap * 7 - sh * 3) / 5).clamp(40.0, 62.0);
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(kPad, 2, kPad, 12),
-        child: Container(
-          // 몸체: 짙은 먹색 플라스틱 + 둥근 모서리 + 테두리 빛
-          padding: const EdgeInsets.fromLTRB(inner, 10, inner, inner),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3A3F45), Color(0xFF24282C)]),
-            border: Border.all(color: const Color(0xFF50565D), width: 1),
-            boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 16)],
-          ),
-          child: Column(children: [
+    // 12-13 대표님 화면: 몸체 테두리(1점씩)만큼 자리가 모자라 단추가 한 줄씩 밀리고 아래가 잘림
+    // → 몸체 안쪽에서 실제 남은 너비·높이를 재서 단추 크기를 정함
+    const gap = 7.0, inner = 12.0;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(kPad, 2, kPad, 12),
+      child: Container(
+        // 몸체: 짙은 먹색 플라스틱 + 둥근 모서리 + 테두리 빛
+        padding: const EdgeInsets.fromLTRB(inner, 10, inner, inner),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3A3F45), Color(0xFF24282C)]),
+          border: Border.all(color: const Color(0xFF50565D), width: 1),
+          boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 16)],
+        ),
+        child: LayoutBuilder(builder: (context, box) {
+          final w = box.maxWidth;
+          final sw = ((w - gap * 4) / 5).floorToDouble();
+          final nw = ((w - gap * 3) / 4).floorToDouble();
+          // 이름표 26 + 6 + 액정 약 120 + 위아래 여백 → 남은 높이로 단추 높이
+          final avail = box.maxHeight - 26 - 6 - 124 - 12 - 10;
+          final sh = ((avail - gap * 7) * 0.36 / 3).clamp(30.0, 46.0).floorToDouble();
+          final nh = ((avail - gap * 7 - sh * 3) / 5).clamp(34.0, 62.0).floorToDouble();
+          return Column(children: [
             // 이름표 + 태양 전지판
             SizedBox(
               height: 26,
@@ -319,10 +321,10 @@ class _CalcPageState extends State<CalcPage> {
             Wrap(spacing: gap, runSpacing: gap, children: [
               for (final b in pad) _Key(b.$1, b.$2, w: nw, h: nh, kind: b.$3),
             ]),
-          ]),
-        ),
-      );
-    });
+          ]);
+        }),
+      ),
+    );
   }
 
   Widget _tag(String t, VoidCallback f, {bool on = false}) => GestureDetector(
