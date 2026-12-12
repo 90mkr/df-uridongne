@@ -216,6 +216,14 @@ def fetch(area, fuel, now):
         return False
     path = os.path.join(AREA_DIR, f"{area['c']}.json")
     d = load(path) or {}
+    # 12-12 김부장: 오피넷이 한도 초과·오류 때 빈 목록을 주면 그 기름 가격을 다 지워 버려
+    # 서울 등 74곳이 휘발유 0곳(전국 점검 빨강)이 됐다 → 빈 응답이면 지우지 않고 「시도한 시각」만 적어 다음에 다시
+    if not rows:
+        d.setdefault('tried', {})[fuel] = now.strftime('%Y-%m-%d %H:%M')
+        if d.get('c'):
+            save(path, d)
+        print(f"  ! {area['n']} {fuel}: 빈 응답 — 기존 가격 유지")
+        return False
     st = {x['id']: x for x in d.get('st', []) if isinstance(x, dict) and x.get('id')}
     # 이 기름의 지난 값은 지움 (20곳 밖으로 밀린 곳은 지금 값을 모르므로)
     for x in st.values():
@@ -287,7 +295,7 @@ def main():
         d = load(os.path.join(AREA_DIR, f"{a['c']}.json")) or {}
         for f in fuels:
             h = age_h(d.get('up', {}).get(f, ''), now)
-            if h < 18:
+            if h < 18 or age_h(d.get('tried', {}).get(f, ''), now) < 6:
                 continue
             jobs.append((h + (8 if f == 'B027' else 0) + (30 if f == 'K015' else 0), a, f))
     jobs.sort(key=lambda j: -j[0])

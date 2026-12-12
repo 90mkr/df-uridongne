@@ -192,7 +192,7 @@ def check_live(sample, zcode):
 
 SGG = os.path.join(OUT, "sgg")
 NAT_FRESH_DAYS = 3
-NAT_BUDGET = 35 * 60  # 초 — 넘으면 다음 번에 이어서
+NAT_BUDGET = 20 * 60  # 초 — 넘으면 다음 번에 이어서 (앱 제작이 스크립트 하나를 30분에 끊으므로 그 안에서 멈춤, 12-12)
 
 
 def national(now):
@@ -238,6 +238,14 @@ def national(now):
             json.dump(mark, f, ensure_ascii=False, indent=1)
 
 
+def _fresh(path, days):
+    try:
+        u = json.load(open(path, encoding="utf-8")).get("updated", "")
+        return (datetime.now(KST) - datetime.strptime(u, "%Y-%m-%d %H:%M").replace(tzinfo=KST)).days < days
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def main():
     if not KEY:
         print("충전소 열쇠(EV_KEY·DATA_GO_KR_KEY)가 없어 이번에는 건너뜁니다.")
@@ -245,10 +253,16 @@ def main():
     reg = json.load(open(os.path.join(DATA, "regions.json"), encoding="utf-8"))
     os.makedirs(OUT, exist_ok=True)
     now = datetime.now(KST).strftime("%Y-%m-%d %H:%M")
+    # 12-12 김부장: 전국 시군구 파일을 매일 이어 받으려고 하루 3번 실행에 넣음 →
+    # 미리 모은 동네 파일(인천)은 지금처럼 일주일에 한 번만 (매번 다시 올리면 저장소가 금방 커짐)
+    force = os.environ.get("CHARGER_AREAS") == "1" or not os.environ.get("FEATURES")
     for s in reg.get("sido", []):
         zcode = SIDO.get(str(s.get("name", ""))[:2])
         areas = [a for a in s.get("areas", []) if a.get("bbox")]
         if not zcode or not areas:
+            continue
+        if not force and all(_fresh(os.path.join(OUT, f"{a['id']}.json"), 6) for a in areas):
+            print(f"[{s['name']}] 동네 파일이 6일 안 것이라 건너뜀")
             continue
         print(f"[{s['name']}] 충전기 받는 중")
         st = stations_from(fetch_sido(zcode))

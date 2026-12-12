@@ -100,7 +100,7 @@ def judge(name, kind, r):
         cells["지하철"] = ("red", f"오류: {s['err'][:60]}")
     elif s.get("stations", 0) == 0:
         cells["지하철"] = ("red" if want else "gray", "근처 역 없음" if want else "지하철 없는 곳")
-    elif 7 <= hour <= 22 and s.get("next", 0) == 0:
+    elif 7 <= hour < 22 and s.get("next", 0) == 0:  # 밤 10시 넘으면 막차 무렵이라 0 이 정상일 수 있음 (12-12)
         cells["지하철"] = ("red", f"{s.get('first', '')} · 낮인데 다음 열차 없음{' (실시간)' if s.get('live') else ' (시간표 없음?)' if not s.get('table') else ''}")
     else:
         cells["지하철"] = ("green", f"{s.get('first', '')} · 다음 열차 {s.get('next')}대")
