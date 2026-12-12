@@ -189,7 +189,7 @@ def _detail(seq):
         "price": _txt(pt.pick(x, "price"), 120),
         "intro": _txt(pt.pick(x, "contents1"), 400),
         "tel": _txt(pt.pick(x, "phone"), 40),
-        "u": pt.pick(x, "url", "placeUrl"),
+        "u": html.unescape(pt.pick(x, "url", "placeUrl")),
         "addr": _txt(pt.pick(x, "placeAddr"), 80),
         "img": _https(pt.pick(x, "imgUrl")),
     }
@@ -227,7 +227,7 @@ def show():
             "id": seq or n, "n": n, "s": pt.pick(x, "realmName") or "공연",
             "a": d.get("addr") or place, "y": ll[0], "x": ll[1],
             "d": [s[:8], e[:8]], "img": d.get("img") or _https(pt.pick(x, "thumbnail")),
-            "tel": d.get("tel", ""), "u": d.get("u", ""),
+            "tel": d.get("tel", ""), "u": html.unescape(d.get("u", "")),
             "g": ["무료"] if re.search(r"무료", price) and not re.search(r"\d{3,}", price) else [],
             "r": [r for r in [
                 ["장소", place] if place and d.get("addr") else None,
