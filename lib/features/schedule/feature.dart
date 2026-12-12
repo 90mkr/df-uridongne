@@ -99,8 +99,8 @@ class _SchedulePageState extends State<SchedulePage> {
             const PillHead('일정 관리', inset: kPad),
           ]),
           const Padding(
-            padding: EdgeInsets.fromLTRB(8, 2, 0, 0),
-            child: Text('등록한 일정은 달력에 찍히고, 다가오면 첫 화면 맨 위에 알려 드려요.', style: TextStyle(fontSize: 12.5, color: kSub)),
+            padding: EdgeInsets.fromLTRB(0, 14, 0, 0), // 12-12: 알약에 붙어 있던 설명 — 띄우고 아래 내용과 왼쪽 줄 맞춤
+            child: Text('등록한 일정은 달력에 찍히고, 다가오면 첫 화면 맨 위에 알려 드려요.', style: TextStyle(fontSize: 12.5, color: kSub, height: 1.4)),
           ),
           const SizedBox(height: 18),
           if (groups.isEmpty)

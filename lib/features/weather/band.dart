@@ -164,7 +164,7 @@ class _WeatherBandState extends State<WeatherBand> with SingleTickerProviderStat
           Positioned(
             left: 20,
             right: 20,
-            top: 48, // 12-12 대표님: 머리 줄과 하늘이 이어져 위가 답답 → 내용 전체를 단추 반 높이(12)만큼 다시 아래로 (12-11엔 칩이 아파트에 닿아 위로 올렸었음)
+            top: 40, // 12-12 대표님: 위가 답답해 내렸던 것(48)이 칩과 겹쳐 → 40, 칩 줄은 내용 밑에 따라붙음 (12-11엔 칩이 아파트에 닿아 위로 올렸었음)
             child: DefaultTextStyle(
               style: TextStyle(color: ink, shadows: shadow, fontFamily: DefaultTextStyle.of(context).style.fontFamily),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -186,29 +186,28 @@ class _WeatherBandState extends State<WeatherBand> with SingleTickerProviderStat
                   decoration: BoxDecoration(color: const Color(0x8C1E2A40), borderRadius: BorderRadius.circular(6)),
                   child: Text.rich(_tip(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: Colors.white, height: 1.3, letterSpacing: -0.3, shadows: [])),
                 ),
-              ]),
-            ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 136,
-            height: 24,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Row(children: [
-                for (final (k, v) in _chips())
-                  Container(
-                    margin: const EdgeInsets.only(right: 6),
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(color: chipBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: chipLine)),
-                    child: Text.rich(
-                      TextSpan(children: [TextSpan(text: '$k '), TextSpan(text: v, style: const TextStyle(fontWeight: FontWeight.w700))]),
-                      style: TextStyle(fontSize: 11, color: ink, height: 1.2),
-                    ),
+                // 12-12 대표님(폴드7 겹침): 칩 줄을 고정 자리 말고 한마디 바로 밑에 붙임 — 어느 폰·글자 크기에서도 겹치지 않게
+                const SizedBox(height: 8),
+                SizedBox(
+                  height: 24,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    clipBehavior: Clip.none,
+                    child: Row(children: [
+                      for (final (k, v) in _chips())
+                        Container(
+                          margin: const EdgeInsets.only(right: 6),
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(color: chipBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: chipLine)),
+                          child: Text.rich(
+                            TextSpan(children: [TextSpan(text: '$k '), TextSpan(text: v, style: const TextStyle(fontWeight: FontWeight.w700))]),
+                            style: TextStyle(fontSize: 11, color: ink, height: 1.2, shadows: const []),
+                          ),
+                        ),
+                    ]),
                   ),
+                ),
               ]),
             ),
           ),
