@@ -36,6 +36,7 @@ const _groups = <(String, String, List<String>)>[
   ('동네', '생활', ['phonebook', 'trash', 'toilet', 'postcode', 'benefit', 'deals', 'board']), // 12-11 대표님: 공중화장실은 의료·긴급 → 동네 생활로
   ('자동차', '생활', ['gas', 'charger', 'parking', 'mycar']),
   ('가족', '생활', ['baby', 'school', 'pet']),
+  ('편의', '도구', ['unit']), // 12-12 대표님: 작은 편의 도구를 하나씩 한 페이지로 (1번 단위 변환)
   ('문화', '여가', ['culture', 'roulette', 'lotto', 'fun']), // 행사·공연 + 재미
 ];
 
