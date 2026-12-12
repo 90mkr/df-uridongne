@@ -1,7 +1,7 @@
 name: dongne
 description: 우리동네 – 동네 생활정보 (디자인필)
 publish_to: 'none'
-version: 0.2.5+1
+version: 0.2.6+1
 
 environment:
   sdk: ^3.6.0
