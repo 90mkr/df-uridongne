@@ -151,12 +151,22 @@ def run():
                     errs.append(t[:200])
 
             pg.on("console", on_console)
+            busy = {}  # 「요청이 너무 많다」(429)를 돌려준 곳 — 정부 서버인지 우리 중계인지 가리기 (12-12)
+
+            def on_resp(rs):
+                if rs.status == 429:
+                    h = rs.url.split("/")[2] if "//" in rs.url else rs.url[:40]
+                    busy[h] = busy.get(h, 0) + 1
+
+            pg.on("response", on_resp)
             t0 = time.time()
             try:
                 pg.goto(URL + "?probe=1", wait_until="load", timeout=120000)
+                # time.sleep 은 콘솔 소식을 못 받아 결과가 와도 끝까지 기다렸다 (지역마다 240초 꽉 채움).
+                # wait_for_timeout 은 기다리는 동안 소식을 받는다 → 결과 오면 바로 다음 지역 (12-12)
                 while got[0] is None and time.time() - t0 < 240:  # 두 번 묻기(40초×2) 감안 (12-12)
-                    time.sleep(2)
-                time.sleep(3)
+                    pg.wait_for_timeout(1000)
+                pg.wait_for_timeout(3000)
                 shots = []
                 for k in range(1 if NATION else 3):  # 홈 위·가운데·아래 (전국은 맨 위 한 장)
                     fn = f"img/{os.environ.get('IMG', '')}{os.environ.get('SHARD', '0')}_{i:02d}_{k}.jpg" if NATION else f"img/{i:02d}_{k}.jpg"
@@ -164,11 +174,11 @@ def run():
                     shots.append(fn)
                     pg.mouse.move(195, 500)
                     pg.mouse.wheel(0, 700)
-                    time.sleep(2.5)
+                    pg.wait_for_timeout(2500)
             except Exception as e:
                 errs.append(f"열기 실패 {e}")
                 shots = []
-            rows.append({"name": name, "kind": kind, "r": got[0], "cells": judge(name, kind, got[0]), "shots": shots, "errs": errs[:8], "secs": round(time.time() - t0)})
+            rows.append({"name": name, "kind": kind, "r": got[0], "cells": judge(name, kind, got[0]), "shots": shots, "errs": errs[:8], "busy": busy, "secs": round(time.time() - t0)})
             print(name, "완료" if got[0] else "결과 없음", round(time.time() - t0), "초", flush=True)
             ctx.close()
         b.close()

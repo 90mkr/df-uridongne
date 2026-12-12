@@ -19,19 +19,47 @@ bool get probeMode => kIsWeb && Uri.base.queryParameters['probe'] == '1';
 // 12-12 대표님: 시간 초과 한 번으로 빨강을 찍으면 가짜 빨강이 많다 (계양구 버스 — 앱 사진엔 정상).
 // 40초 기다리고, 넘으면 한 번 더 묻는다. 두 번째에 나오면 'retry' 표시(점검표에서 노랑 「느림」),
 // 두 번 다 안 나올 때만 오류(빨강).
+// 한 번에 묻는 기능 수를 6개로 묶는다 — 33개를 한꺼번에 물으면 16대 × 33 이 몰려 「요청이 너무 많다」(429)로
+// 빈 결과(0곳)가 나왔다 (12-12 재점검: 249곳 중 203곳). 비어 온 것도 3초 뒤 한 번 더 묻는다.
+int _busy = 0;
+final _waiters = <Completer<void>>[];
+Future<T> _slot<T>(Future<T> Function() job) async {
+  while (_busy >= 6) {
+    final c = Completer<void>();
+    _waiters.add(c);
+    await c.future;
+  }
+  _busy++;
+  try {
+    return await job();
+  } finally {
+    _busy--;
+    if (_waiters.isNotEmpty) _waiters.removeAt(0).complete();
+  }
+}
+
+bool _empty(Map<String, dynamic> r) =>
+    (r['pts'] == 0 && r['brief'] == null) || r['stops'] == 0 || r['stations'] == 0 || r['ok'] == false;
+
 Future<Map<String, dynamic>> _one(String name, Future<Map<String, dynamic>> Function() job, {int secs = 40}) async {
   final sw = Stopwatch()..start();
+  Map<String, dynamic>? last;
   for (var k = 0; k < 2; k++) {
     try {
-      final r = await job().timeout(Duration(seconds: secs));
-      return {...r, 'ms': sw.elapsedMilliseconds, if (k > 0) 'retry': true};
+      final r = await _slot(() => job().timeout(Duration(seconds: secs)));
+      last = {...r, 'ms': sw.elapsedMilliseconds, if (k > 0) 'retry': true};
+      if (k == 0 && _empty(r)) {
+        await Future<void>.delayed(const Duration(seconds: 3));
+        continue;
+      }
+      return last;
     } on TimeoutException {
-      if (k == 1) return {'err': '시간 초과 (${secs}초씩 두 번)', 'ms': sw.elapsedMilliseconds};
+      if (k == 1) return last ?? {'err': '시간 초과 (${secs}초씩 두 번)', 'ms': sw.elapsedMilliseconds};
     } catch (e) {
-      return {'err': '$e'.split('\n').first, 'ms': sw.elapsedMilliseconds};
+      if (k == 1) return last ?? {'err': '$e'.split('\n').first, 'ms': sw.elapsedMilliseconds};
     }
   }
-  return {'err': '알 수 없음', 'ms': sw.elapsedMilliseconds};
+  return last ?? {'err': '알 수 없음', 'ms': sw.elapsedMilliseconds};
 }
 
 Future<void> runProbe() async {
