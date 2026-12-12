@@ -143,7 +143,8 @@ class BaseSwitch extends StatefulWidget {
   final bool compact; // 홈 머리 단지 이름 옆 (날씨 자리, 대표님 11-28)
   final bool solid; // 12-06 대표님 그림: 녹색 알약 바탕 · 고른 쪽만 흰색 (글자 녹색), 나머지는 흰 글자
   final bool dark; // 12-12 대표님: 밤하늘 머리 줄 위 — 반투명 흰 알약 · 흰 글씨
-  const BaseSwitch({super.key, required this.home, this.compact = false, this.solid = false, this.dark = false});
+  final bool bar; // 12-12 대표님: 위치 기반 화면 맨 아래 고정 띠 — 폭 가득, 글자 길게(「우리 단지 기준」·「지금 내 위치 기준」)
+  const BaseSwitch({super.key, required this.home, this.compact = false, this.solid = false, this.dark = false, this.bar = false});
   @override
   State<BaseSwitch> createState() => _BaseSwitchState();
 }
@@ -156,7 +157,8 @@ class _BaseSwitchState extends State<BaseSwitch> {
         builder: (context, _, __) {
           final here = useHereFor(widget.home);
           final homeName = widget.home.isHome ? '우리 집' : '우리 단지';
-          final cp = widget.compact;
+          final cp = widget.compact && !widget.bar;
+          final br = widget.bar;
           final sd = widget.solid;
           final dk = widget.dark && !sd;
           Widget seg(bool on, IconData ic, String t, VoidCallback tap) => Expanded(
@@ -165,7 +167,7 @@ class _BaseSwitchState extends State<BaseSwitch> {
                   onTap: on || busy ? null : tap,
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 180),
-                    height: sd ? 26 : cp ? 22 : 34,
+                    height: br ? 32 : sd ? 26 : cp ? 22 : 34,
                     // 12-05 대표님: 「어느 게 선택인지 헷갈린다」 → 고른 쪽만 초록으로 칠함 (바탕은 옅은 회색)
                     decoration: BoxDecoration(
                       color: sd ? (on ? Colors.white : Colors.transparent) : on ? (dk ? Colors.white.withValues(alpha: 0.28) : kBlue) : Colors.transparent,
@@ -173,14 +175,14 @@ class _BaseSwitchState extends State<BaseSwitch> {
                     ),
                     padding: EdgeInsets.symmetric(horizontal: cp ? 3 : 8),
                     child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Icon(ic, size: sd ? 13 : cp ? 10 : 15, color: sd ? (on ? kBlue : Colors.white) : on ? Colors.white : (dk ? Colors.white70 : kSub)),
+                      Icon(ic, size: br ? 15 : sd ? 13 : cp ? 10 : 15, color: sd ? (on ? kBlue : Colors.white) : on ? Colors.white : (dk ? Colors.white70 : kSub)),
                       SizedBox(width: cp ? 2 : 5),
                       Flexible(
                         child: Text(t,
                             maxLines: 1,
                             softWrap: false,
                             overflow: cp ? TextOverflow.visible : TextOverflow.ellipsis, // 머리 단추는 「…」 없이 고정 (대표님 11-28)
-                            style: TextStyle(fontSize: sd ? 12.5 : cp ? 10 : 12.5, fontWeight: on ? FontWeight.w800 : FontWeight.w600, color: sd ? (on ? kBlue : Colors.white) : on ? Colors.white : (dk ? Colors.white70 : kSub), letterSpacing: -0.3)),
+                            style: TextStyle(fontSize: br ? 13 : sd ? 12.5 : cp ? 10 : 12.5, fontWeight: on ? FontWeight.w800 : FontWeight.w600, color: sd ? (on ? kBlue : Colors.white) : on ? Colors.white : (dk ? Colors.white70 : kSub), letterSpacing: -0.3)),
                       ),
                     ]),
                   ),
@@ -188,7 +190,7 @@ class _BaseSwitchState extends State<BaseSwitch> {
               );
           final row = Row(children: [
               seg(!here, Icons.home_rounded, cp ? '집' : '$homeName 기준', () => setHereChoice(false)),
-              seg(here, busy ? Icons.more_horiz_rounded : Icons.my_location_rounded, cp ? '현위치' : '현위치 기준', () async {
+              seg(here, busy ? Icons.more_horiz_rounded : Icons.my_location_rounded, cp ? '현위치' : br ? '지금 내 위치 기준' : '현위치 기준', () async {
                 setState(() => busy = true);
                 final ok = await switchToHere();
                 if (!mounted) return;
@@ -200,7 +202,7 @@ class _BaseSwitchState extends State<BaseSwitch> {
           return Material(
             type: MaterialType.transparency,
             child: Container(
-            width: sd ? 132 : cp ? 112 : 260,
+            width: br ? double.infinity : sd ? 132 : cp ? 112 : 260,
             padding: EdgeInsets.all(sd ? 2 : cp ? 2 : 3),
             decoration: sd
                 ? BoxDecoration(color: kBlue, borderRadius: BorderRadius.circular(15))
@@ -231,23 +233,22 @@ class _HereFrameState extends State<HereFrame> {
         valueListenable: baseTick,
         builder: (context, _, __) {
           final c = baseFor(widget.home, widget.featureId);
-          return Stack(children: [
-            // 알약이 목록 맨 아래를 가리지 않게 아래 여백을 더 준다
-            MediaQuery(
-              data: MediaQuery.of(context).copyWith(padding: MediaQuery.of(context).padding.copyWith(bottom: MediaQuery.of(context).padding.bottom + 44)),
-              child: KeyedSubtree(key: ValueKey(c.id), child: widget.builder(context, c)),
+          // 12-12 대표님: 아래에 떠 있던 작은 「집|현위치」 땅콩은 작아서 안 보이고 내용을 가려 거슬림
+          // → 위치를 쓰는 화면은 맨 아래에 고정 띠(하단 메뉴보다 낮게)로 늘 두고, 글자도 길게 써서 헷갈리지 않게
+          final bottom = MediaQuery.of(context).padding.bottom;
+          return Column(children: [
+            Expanded(
+              child: MediaQuery(
+                data: MediaQuery.of(context).copyWith(padding: MediaQuery.of(context).padding.copyWith(bottom: 0)),
+                child: KeyedSubtree(key: ValueKey(c.id), child: widget.builder(context, c)),
+              ),
             ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 14),
-                  // 12-02 대표님: 아래 단추가 너무 큼 → 홈 머리 단추처럼 작게 (떠 있으니 옅은 그림자만)
-                  child: Center(child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), boxShadow: kShadow), child: BaseSwitch(home: widget.home, compact: true))),
-                ),
+            Material(
+              color: Colors.white,
+              child: Container(
+                decoration: const BoxDecoration(border: Border(top: BorderSide(color: kLine))),
+                padding: EdgeInsets.fromLTRB(kPad, 5, kPad, 5 + bottom),
+                child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 460), child: BaseSwitch(home: widget.home, bar: true))),
               ),
             ),
           ]);
