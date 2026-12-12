@@ -56,7 +56,7 @@ if ('serviceWorker' in navigator) {
     var txt = document.querySelector('#nk .txt');
     var h = Math.max(560, window.innerHeight - 64);
     var room = Math.min(window.innerWidth, 1560) - 96 - (txt ? txt.offsetWidth : 400) - 48;
-    var w = Math.max(640, Math.min(940, room));
+    var w = Math.max(640, Math.min(760, room)); // 12-12 대표님: PC는 보완용이라 폭을 줄임 (940 → 760)
     ph.style.width = w + 'px';
     ph.style.height = h + 'px';
     var wrap = document.getElementById('nk-phone-wrap');
@@ -89,7 +89,7 @@ if ('serviceWorker' in navigator) {
       '#nk:before{content:"";position:fixed;right:-12vw;top:50%;width:62vw;height:62vw;transform:translateY(-50%);border-radius:50%;' +
       'background:radial-gradient(closest-side,rgba(23,146,79,.13),rgba(23,146,79,.05) 55%,rgba(255,255,255,0));pointer-events:none;}' +
       '#nk .in{position:relative;box-sizing:border-box;min-height:100%;max-width:1560px;margin:0 auto;padding:32px 48px;' +
-      'display:flex;align-items:center;justify-content:space-between;gap:48px;}' +
+      'display:flex;align-items:center;justify-content:center;gap:80px;}' +
       '#nk .txt{flex:none;width:400px;}' +
       '#nk .brand{display:flex;align-items:center;gap:10px;margin-bottom:56px;}' +
       '#nk .brand img{width:40px;height:40px;border-radius:11px;}' +
@@ -122,7 +122,7 @@ if ('serviceWorker' in navigator) {
       'box-shadow:0 0 0 2px #2A2C31,0 30px 80px rgba(20,41,29,.16),0 8px 24px rgba(0,0,0,.08);}' +
       '#nk-phone iframe{display:block;width:100%;height:100%;border:0;border-radius:22px;background:#fff;}' +
       '#nk .hint{position:absolute;left:0;right:0;bottom:-34px;text-align:center;font-size:12px;color:#A3A7B0;white-space:nowrap;}' +
-      '@media (max-width:1440px){#nk .txt{width:340px}#nk h1 .l{font-size:34px}#nk h1 .b{font-size:48px}#nk ul{max-width:340px}#nk .in{padding:28px 32px;gap:36px}#nk .brand{margin-bottom:40px}#nk ul,#nk .store{margin-top:32px}}' +
+      '@media (max-width:1440px){#nk .txt{width:340px}#nk h1 .l{font-size:34px}#nk h1 .b{font-size:48px}#nk ul{max-width:340px}#nk .in{padding:28px 32px;gap:64px}#nk .brand{margin-bottom:40px}#nk ul,#nk .store{margin-top:32px}}' +
       '@keyframes nkUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}' +
       '#nk .txt>*{animation:nkUp .7s both}#nk .txt>*:nth-child(2){animation-delay:.06s}#nk .txt>*:nth-child(3){animation-delay:.12s}' +
       '#nk .txt>*:nth-child(4){animation-delay:.18s}#nk .txt>*:nth-child(5){animation-delay:.24s}#nk .txt>*:nth-child(6){animation-delay:.3s}';
