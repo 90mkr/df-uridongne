@@ -505,10 +505,7 @@ class _PageState extends State<_Page> {
               top: top + 6,
               child: Row(children: [
                 const PillHead('가까운 역 지하철'),
-                const Spacer(),
-                // 12-01 대표님: 「노선도 보기」는 제목 줄 오른쪽 위로 (「길찾기」 단추와 같은 모양)
-                mapBtn(),
-                const SizedBox(width: kPad),
+                // 12-12 대표님 「위 노선 2개 겹침」: 「노선도 보기」는 늘 떠 있는 위 제목 줄(slimBar)에만 둠 — 그림 머리에도 있으면 두 개가 어긋나 겹쳐 보임
               ]),
             ),
             // 아래 줄: 안내 글 + 「노선도」 단추 (대표님 11-28: 위 오른쪽은 그림과 겹쳐 안 보임 → 그림 아래쪽, 살짝 색 넣어 또렷하게)

@@ -445,7 +445,7 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
       body: ArtScrollPage(
         // 12-11 대표님: 노선 화면은 위 정류장 그림 없이 (지도가 바로 보이게)
         fullH: top + 64,
-        header: BusHeader(title: '${a.routeNo}번 노선', art: false, actions: [...acts, const SizedBox(width: 4)]),
+        header: BusHeader(title: '${a.routeNo}번 노선', art: false), // 12-12: 단추는 늘 떠 있는 위 제목 줄에만 (두 벌 겹침 방지)
         slimBar: SlimBar(icon: const LineIcon('bus', size: 26), title: '${a.routeNo}번 노선', actions: acts),
         map: _mapView(),
         children: [
