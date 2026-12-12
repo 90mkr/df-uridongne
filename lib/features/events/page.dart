@@ -116,14 +116,9 @@ class _EventsPageState extends State<EventsPage> {
               },
               child: Text('승인 대기 $pending', style: const TextStyle(color: Color(0xFFE5484D), fontWeight: FontWeight.w800)),
             ),
-          TextButton.icon(
-            onPressed: () async {
-              final ok = await openPost(context, widget.c);
-              if (ok == true && mounted) toast(context, '보냈어요. 확인 뒤 공개돼요');
-            },
-            icon: const Icon(Icons.campaign_outlined, size: 19, color: kBlue),
-            label: const Text('행사 알리기', style: TextStyle(color: kBlue, fontWeight: FontWeight.w800)),
-          ),
+          // 12-12 대표님: 다른 화면처럼 위에는 「지도로 보기」, 「행사 알리기」는 아래로
+          Center(child: MapToggleBtn(onMap: !listView, listText: '목록 ${l.length}곳', onTap: () => setState(() => listView = !listView))),
+          const SizedBox(width: kPad - 8),
         ],
       ),
       body: Column(children: [
@@ -144,13 +139,16 @@ class _EventsPageState extends State<EventsPage> {
                       style: T.small, textAlign: TextAlign.center),
                 ),
               ),
-            // 지도 ↔ 목록 — 12-01: 아래 「우리 단지/현위치」 단추와 겹치지 않게 그 위로
+            // 12-12: 아래에는 「행사 알리기」 (지도 ↔ 목록은 위 머리 줄로) — 「우리 단지/현위치」 띠 위
             Positioned(
               bottom: MediaQuery.of(context).padding.bottom + 10,
               left: 0,
               right: 0,
               child: Center(
-                child: MapToggleBtn(onMap: !listView, listText: '목록 ${l.length}곳', onTap: () => setState(() => listView = !listView)),
+                child: HeadBtn('행사 알리기', icon: Icons.campaign_outlined, onTap: () async {
+                  final ok = await openPost(context, widget.c);
+                  if (ok == true && context.mounted) toast(context, '보냈어요. 확인 뒤 공개돼요');
+                }),
               ),
             ),
           ]),
