@@ -460,7 +460,7 @@ async function news() {
   $('nc').onclick = () => news();
   let l = [];
   try { l = (await getDocs(query(collection(db, 'dn_posts'), where('cid', '==', 'nk_news'), limit(100)))).docs.sort((a, b) => (tsd(b.data().at) || 0) - (tsd(a.data().at) || 0)); } catch (_) {}
-  $('nl').innerHTML = l.length ? l.map((p) => `<tr><td class="t">${when(p.data().at)}</td><td class="ti" data-e="${p.id}">${esc(p.data().t)}</td><td class="c" style="color:var(--mute)">조회 ${p.data().v || 0}</td><td class="r nw"><button class="sb sm" data-e="${p.id}">고치기</button> <button class="sb sm r" data-d="${p.id}">지우기</button></td></tr>`).join('') : '<tr><td class="empty">아직 소식이 없습니다</td></tr>';
+  $('nl').innerHTML = l.length ? l.map((p) => `<tr><td class="t">${when(p.data().at)}</td><td class="ti" data-e="${p.id}">${esc(p.data().t)}</td><td class="c nw" style="color:var(--mute)">조회 ${p.data().v || 0}</td><td class="r nw"><button class="sb sm" data-e="${p.id}">고치기</button> <button class="sb sm r" data-d="${p.id}">지우기</button></td></tr>`).join('') : '<tr><td class="empty">아직 소식이 없습니다</td></tr>';
   const byId = Object.fromEntries(l.map((p) => [p.id, p]));
   $('nl').querySelectorAll('[data-e]').forEach((b) => b.onclick = () => {
     const d = byId[b.dataset.e].data(); editId = b.dataset.e;
