@@ -88,7 +88,7 @@ class _ReqAdminPageState extends State<ReqAdminPage> {
         'at': fs.FieldValue.serverTimestamp(),
       });
       await _setDone(doc.reference);
-      if (mounted) toast(context, '전화번호부에 올렸어요');
+      if (mounted) toast(context, '동네 가게에 올렸어요');
     } catch (_) {
       if (mounted) toast(context, '올리지 못했어요. 관리자로 로그인했는지 확인해 주세요');
     }

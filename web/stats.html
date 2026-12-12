@@ -234,7 +234,7 @@ const vnum = (v) => (v || '0').split('.').map((x) => +x || 0).reduce((a, x) => a
 const OLD = vnum('0.2.5');
 const kind = (r) => r.src === 'google-ads' ? 'ad' : ((!r.src || r.src === '(not set)') && vnum(r.v) < OLD ? 'old' : 'non');
 const label = (r) => { const k = kind(r); if (k === 'ad') return '구글 광고'; if (k === 'old') return '구분 불가 (옛 판)'; return (r.src && r.src !== '(not set)' && SRC[r.src] !== '알 수 없음') ? `광고 외 · ${SRC[r.src] ?? r.src}` : '광고 외'; };
-const FN = { alarm:'알람', anniv:'기념일', baby:'육아', benefit:'지원금·혜택', board:'동네 이야기', bus:'단지 앞 버스', charger:'충전소', culture:'우리동네 문화', deals:'최근 거래', events:'주변 행사', fun:'재미', gas:'주유소', lotto:'복권', medical:'의료·안전', parking:'주차', pet:'반려동물', pharmacy:'문 연 약국', phonebook:'전화번호부', postcode:'택배·우편', roulette:'오늘 뭐 먹지', schedule:'일정', school:'학교 생활', subway:'지하철', toilet:'공중화장실', traffic:'실시간 교통', trash:'쓰레기·분리수거', weather:'날씨' };
+const FN = { alarm:'알람', anniv:'기념일', baby:'육아', benefit:'지원금·혜택', board:'동네 이야기', bus:'단지 앞 버스', charger:'충전소', culture:'우리동네 문화', deals:'최근 거래', events:'주변 행사', fun:'재미', gas:'주유소', lotto:'복권', medical:'의료·안전', parking:'주차', pet:'반려동물', pharmacy:'문 연 약국', phonebook:'동네 가게', postcode:'택배·우편', roulette:'오늘 뭐 먹지', schedule:'일정', school:'학교 생활', subway:'지하철', toilet:'공중화장실', traffic:'실시간 교통', trash:'쓰레기·분리수거', weather:'날씨' };
 const pad = (n) => String(n).padStart(2, '0');
 const dayKey = (d) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
 let moreT = setInterval(() => { if (auth.currentUser) { more(); posts(); } }, 120000);

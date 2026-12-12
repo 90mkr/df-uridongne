@@ -212,7 +212,7 @@ class _ShellState extends State<Shell> {
   // 하단 메뉴 (대표님 11-24): 둥근 띄움 없이 화면 끝까지 평평하게 · 새 아이콘 · 아이콘은 늘 원래 색, 고른 칸은 옅은 파랑 바탕·파랑 글자·위 파랑 줄
   Widget _nav() {
     // 12-07 대표님: 생활 도구 ↔ 동네 이야기 자리 바꿈 (세 번째 값 = 실제 화면 번호, 화면 번호는 그대로)
-    const items = [('home', '홈', 0), ('list', '전화번호부', 1), ('grid', '생활 도구', 3), ('talk', '동네 이야기', 2), ('me', '내 정보', 4)];
+    const items = [('home', '홈', 0), ('list', '동네 가게', 1), ('grid', '생활 도구', 3), ('talk', '동네 이야기', 2), ('me', '내 정보', 4)];
     return Container(
       decoration: const BoxDecoration(
         color: Colors.white,
