@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../core/box_tabs.dart';
 import '../../core/data.dart';
 import '../../core/feature.dart';
 import '../../core/fb.dart';
@@ -122,17 +123,24 @@ class _ParkingPageState extends State<ParkingPage> {
             })),
           ],
  child: MediaQuery.removePadding(context: context, removeTop: true, child: ListView(padding: EdgeInsets.only(bottom: 30 + MediaQuery.of(context).padding.bottom), children: [
-            SizedBox(
-              height: (MediaQuery.of(context).size.width.clamp(0.0, 720.0) * 752 / 1344 * 0.72).clamp(120.0, 380.0) + floatHeadH(context),
-              child: const _WaveHead(),
-            ),
+            // 12-12 대표님: 「내 차 어디 댔지」가 너무 내려와 있음 → 그림 아래(흐려지는 곳) 위로 40 올림
+            Builder(builder: (context) {
+              final hh = (MediaQuery.of(context).size.width.clamp(0.0, 720.0) * 752 / 1344 * 0.72).clamp(120.0, 380.0) + floatHeadH(context);
+              return SizedBox(
+                height: hh - 40,
+                child: OverflowBox(maxHeight: hh, minHeight: hh, alignment: Alignment.topCenter, child: const _WaveHead()),
+              );
+            }),
             ColoredBox(color: _page, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             inner(Padding(padding: const EdgeInsets.fromLTRB(kPad, 6, kPad, 0), child: CarBar(lots: all ?? const []))),
-            inner(SizedBox(
-              height: 58,
-              child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.fromLTRB(kPad, 14, kPad, 4), children: [
-                for (final k in const ['전체', '지금 무료', '공영', '24시간']) _chip(k, filter == k, () => setState(() => filter = k)),
-              ]),
+            // 12-12 대표님: 알약 → 상자 탭
+            inner(Padding(
+              padding: const EdgeInsets.fromLTRB(kPad, 18, kPad, 0),
+              child: BoxTabs(
+                labels: const ['전체', '지금 무료', '공영', '24시간'],
+                on: const ['전체', '지금 무료', '공영', '24시간'].indexOf(filter).clamp(0, 3),
+                onTap: (i) => setState(() => filter = const ['전체', '지금 무료', '공영', '24시간'][i]),
+              ),
             )),
             inner(Padding(
               padding: const EdgeInsets.fromLTRB(kPad, 10, kPad, 0),
@@ -206,6 +214,7 @@ class _ParkingPageState extends State<ParkingPage> {
         ]),
       );
 
+  // ignore: unused_element
   Widget _chip(String t, bool on, VoidCallback f) => Padding(
         padding: const EdgeInsets.only(right: 8),
         child: Material(
