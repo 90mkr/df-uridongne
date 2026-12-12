@@ -1,0 +1,8 @@
+#DaumWebMasterTool:73e22e10ce1167620a566c6bff2298491c315b5fe0b2ef89d625cd192df9b625:4uCzzLUqxujtcV2gmf/uxw==
+User-agent: *
+Allow: /
+Disallow: /app/
+Disallow: /board.html
+Disallow: /stats.html
+Disallow: /checkup/
+Sitemap: https://needzkok.com/sitemap.xml
