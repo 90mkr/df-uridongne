@@ -1,11 +1,9 @@
 name: 전국 점검
+# 12-12: 정기 실행 끔 — 「전국 249곳 점검」(probe-nation.yml)과 겹쳐 다리·나라 서버 한도만 씀. 필요할 때 손으로만.
 # 본부 방만 고침 (대표님 12-03). 대표 동네 20곳을 크롬 미리보기로 열어 기능마다 자료가 나오는지 보고
 # 점검표를 checkup 갈래에 올린다 → 앱 제작(build.yml) 때 크롬 미리보기 /checkup/ 에 함께 실린다.
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '20 21 * * *'   # 매일 아침 6시 20분(한국) — 7시 40분 미리보기 게시 때 실림
-    - cron: '50 2 * * *'    # 매일 낮 11시 50분(한국) — 12시 40분 게시 때 실림
 concurrency: { group: probe-check, cancel-in-progress: true }
 permissions: { contents: write }
 jobs:

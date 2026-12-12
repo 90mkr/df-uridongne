@@ -1,0 +1,37 @@
+name: 전국 버스 정류장 (한 달에 한 번)
+# 본부 방만 고침 (대표님 12-12 「정류장이 이동하는 것도 아닌데 매일 받아야 되나 — 수집 기간을 유도리 있게」).
+# 전국 정류장을 store 가지 bus/grid/ 에 0.1도 칸으로 둔다 → 앱은 정류장 찾기에 나라 서버 한도를 안 씀.
+# 「전국 자료」와 같은 store 가지를 덮어쓰므로 같은 줄(concurrency: national)에 서서 차례로 돈다.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '47 18 1 * *'   # 매달 2일 새벽 3시 47분(한국)
+concurrency: { group: national, cancel-in-progress: false }
+permissions: { contents: write }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      R2_KEY: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      R2_ACCOUNT: ${{ secrets.R2_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: 지난 자료 가져오기
+        run: git clone -q --depth 1 -b store "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" /tmp/store
+      - name: 전국 정류장 받기
+        run: python3 -u collector/bus_stops.py
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          OUT: /tmp/store
+      - name: store 가지에 올리기 (기록 없이 한 장)
+        run: |
+          cd /tmp/store
+          rm -rf .git && git init -q && git checkout -q -b store
+          git add -A
+          git -c user.name=df-uridongne -c user.email=dfmail@naver.com commit -q -m "전국 정류장 $(date -u +%F)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" store
+      - name: R2에 올리기 (비밀이 있으면)
+        if: env.R2_KEY != ''
+        run: python3 collector/r2.py /tmp/store/bus bus/

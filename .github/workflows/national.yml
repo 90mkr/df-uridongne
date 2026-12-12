@@ -25,7 +25,7 @@ on:
         required: false
         default: ''
   schedule:
-    - cron: '17 18 * * 0'   # 매주 월요일 새벽 3시 17분(한국) 전국 다시
+    - cron: '17 18 * * 0'   # 매주 월요일 새벽 3시 17분(한국) 전국 가게 다시 (아파트는 그달 첫 월요일만 — 대표님 12-12 「아파트를 일주일 만에 짓는 건 아니잖아」)
     - cron: '47 19 * * *'   # 12-09 대표님 허락: 매일 새벽 4시 47분 화장실 위치만 이어서 찾기 (브이월드 하루 한도를 나눠 씀)
 concurrency: { group: national, cancel-in-progress: false }
 permissions: { contents: write }
@@ -47,6 +47,8 @@ jobs:
           else
             git init -q /tmp/store
           fi
+      - name: 아파트는 한 달에 한 번만 (그달 첫 월요일)
+        run: echo "APTS_AUTO=$([ $(TZ=Asia/Seoul date +%d) -le 7 ] && echo 1 || echo 0)" >> $GITHUB_ENV
       - name: 만들기
         run: python3 -u collector/national.py
         env:
@@ -55,7 +57,7 @@ jobs:
           KAKAO_REST_KEY: ${{ secrets.KAKAO_REST_KEY }}   # 12-10: 브이월드로 못 찾은 화장실 위치
           SIDO: ${{ github.event.inputs.sido }}
           REUSE: ${{ github.event.inputs.reuse || (github.event.schedule == '47 19 * * *' && '1') || '' }}
-          APTS: ${{ github.event.inputs.apts || (github.event.schedule == '47 19 * * *' && '0') || '1' }}
+          APTS: ${{ github.event.inputs.apts || (github.event.schedule == '47 19 * * *' && '0') || (github.event.schedule == '17 18 * * 0' && env.APTS_AUTO) || '1' }}
           TOILETS: ${{ github.event.inputs.toilets || '1' }}
           VW_HOURS: ${{ github.event.inputs.vw_hours }}
           DF_GEO_RELAY: https://designfeel.kr/wp-json/df-geo/v1/batch   # 디자인필 서버(한국)의 「DF 위치 중계」 (브이월드가 해외 접속을 끊어서, 12-09)
