@@ -109,6 +109,9 @@ textarea.f{height:auto;padding:8px 10px;line-height:1.55;resize:vertical;width:1
 .mx td.nm:hover{color:var(--g)}
 .dot{display:inline-block;width:11px;height:11px;border-radius:3px;background:#DCEFE4}
 .dot.red{background:var(--red)}
+.watchbar{position:sticky;top:0;z-index:20;margin:14px 28px 0;padding:9px 14px;border-radius:6px;background:#FDECEC;border:1px solid #F3B9B9;color:#B42318;font-size:13px;line-height:1.5}
+.watchbar b{font-weight:700} .watchbar small{color:#9A3B33;margin-left:6px}
+.watchbar.ok{background:#EEF8F2;border-color:#CBE8D6;color:#1E7A48}
 .dot.red.watch{background:#fff;box-shadow:inset 0 0 0 1px var(--red)}
 .dot.yellow{background:#F2C14E}
 .dot.gray{background:#e6e8ec}
@@ -181,7 +184,7 @@ iframe.stats{width:100%;height:calc(100vh - 120px);border:1px solid var(--line);
     <a href="#updates" data-t="updates">업데이트 기록</a>
     <div class="me" id="me"></div>
   </nav>
-  <main id="main"></main>
+  <div style="min-width:0"><div id="watchBar" hidden></div><main id="main"></main></div>
 </div>
 <div id="denied" class="login" hidden>
   <h1>니즈콕<b>관리자 계정이 아닙니다</b></h1>
@@ -626,12 +629,33 @@ async function badges() {
   loadCheck(true).then((c) => badge('bCheck', checkStat(c).red));
 }
 setInterval(() => { if (auth.currentUser) badges(); }, 300000);
+// ---------------- 니즈콕 관제 띠 (12-12 대표님 「안 되면 불이 들어와야지」) — watch 갈래 status.json, 2분마다 ----------------
+async function watchBar() {
+  const el = $('watchBar'); if (!el) return;
+  let j = null;
+  try { j = await getJ('https://raw.githubusercontent.com/90mkr/df-uridongne/watch/status.json?t=' + Date.now()); } catch (_) { return; }
+  const items = Object.entries((j && j.items) || {});
+  const down = items.filter(([, v]) => v.state === 'down');
+  const age = j && j.at ? (Date.now() - new Date(j.at).getTime()) / 60000 : 999;
+  const hm = (s) => (s || '').slice(11, 16);
+  if (age > 45) {
+    el.className = 'watchbar'; el.hidden = false;
+    el.innerHTML = `<b>관제가 ${Math.round(age)}분째 소식이 없습니다</b><small>15분마다 돌아야 하는 「니즈콕 관제」가 멈춘 것 같습니다 · 김부장이 확인합니다</small>`;
+  } else if (down.length) {
+    el.className = 'watchbar'; el.hidden = false;
+    el.innerHTML = `<b>지금 안 나옴 ${down.length}건</b> · ` + down.map(([n, v]) => `${esc(n)} <small>${esc(hm(v.since))}부터 · ${esc(v.msg)}</small>`).join(' · ');
+  } else {
+    el.className = 'watchbar ok'; el.hidden = false;
+    el.innerHTML = `<b>니즈콕 정상</b><small>${items.length}가지 확인 · ${esc(hm(j.at))} 관제 (15분마다)</small>`;
+  }
+}
+setInterval(() => { if (auth.currentUser) watchBar(); }, 120000);
 
 const isAdmin = (u) => u && ADMINS.includes((u.email || '').toLowerCase()) && u.emailVerified;
 onAuthStateChanged(auth, (u) => {
   $('login').hidden = !!u; $('app').hidden = !isAdmin(u); $('denied').hidden = !u || isAdmin(u);
   if (u && !isAdmin(u)) $('deniedMsg').textContent = `${u.email || '이 계정'}은(는) 니즈콕 관리자로 등록되지 않았습니다.`;
-  if (isAdmin(u)) { $('me').innerHTML = `${esc(u.email)}<br><button id="out">로그아웃</button>`; $('out').onclick = () => signOut(auth); route(); badges(); }
+  if (isAdmin(u)) { $('me').innerHTML = `${esc(u.email)}<br><button id="out">로그아웃</button>`; $('out').onclick = () => signOut(auth); route(); badges(); watchBar(); }
 });
 const fail = (e) => { $('err').textContent = e?.code === 'auth/unauthorized-domain' ? '이 주소가 로그인 허용 목록에 없습니다. (' + e.code + ')' : '로그인하지 못했습니다. 관리자 계정인지 확인해 주세요. (' + (e?.code || '') + ')'; };
 getRedirectResult(auth).catch(fail);

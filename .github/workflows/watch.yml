@@ -1,0 +1,35 @@
+name: 니즈콕 관제 (15분마다)
+# 본부 방만 고침 (대표님 12-12 「버스 시간 안 뜨면 신뢰가 확 무너진다 — 관제처럼 안 되면 불이 들어와야지」).
+# 다리 서버·버스·날씨·충전소·카카오·앱 자료를 15분마다 짧게 확인 → 두 번 연속 안 되면 관리자 휴대폰에 알림, 다시 되면 「다시 나옴」.
+# 결과는 watch 갈래 status.json → 관리센터 맨 위 빨간 띠. (전국 249곳 점검과 달리 한 번에 열 건 남짓이라 한도 부담 없음)
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '*/15 * * * *'
+concurrency: { group: watch, cancel-in-progress: false }
+permissions: { contents: write }
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            .github/probe
+            collector
+      - name: 지난 상태
+        run: git clone -q --depth 1 -b watch "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" w || (mkdir -p w && cd w && git init -q -b watch)
+      - name: 확인
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+        run: |
+          pip install -q google-auth requests
+          python3 .github/probe/watch.py w
+      - name: 올리기
+        run: |
+          cd w
+          rm -rf .git && git init -q -b watch   # 기록 없이 한 장 (15분마다 쌓이지 않게)
+          git add -A
+          git -c user.name="니즈콕 관제" -c user.email="probe@users.noreply.github.com" commit -qm "관제 $(date -u +%FT%H:%M)" || exit 0
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:watch
