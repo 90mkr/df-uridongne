@@ -20,6 +20,10 @@
   .nums{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:10px;margin-bottom:12px}
   .n{border:1px solid var(--line);border-radius:8px;padding:16px 16px 14px;box-shadow:0 2px 10px rgba(20,30,40,.04)}
   .n span{font-size:12px;color:var(--sub)}
+  .n .off{font-size:10px;color:#1a8f4f;border:1px solid #bfe3cc;border-radius:2px;padding:0 4px;margin-left:3px}
+  .n .fit{display:block;margin-top:6px;font:inherit;font-size:11px;color:var(--sub);background:none;border:1px solid #ddd;border-radius:2px;padding:2px 8px;cursor:pointer}
+  .n .fit:hover{color:#1a8f4f;border-color:#1a8f4f}
+  .n .fitd{display:block;font-style:normal;font-size:10.5px;color:var(--sub);margin-top:3px}
   .n strong{display:block;font-size:30px;font-weight:800;line-height:1.15;margin-top:4px;letter-spacing:-.03em}
   .n.main{background:var(--g);border-color:var(--g);color:#fff}
   .n.main span{color:rgba(255,255,255,.8)}
@@ -137,7 +141,7 @@
     <div class="n main"><span>오늘 새 설치</span><strong id="nToday">-</strong></div>
     <div class="n"><span>최근 1시간</span><strong id="nHour">-</strong></div>
     <div class="n"><span>오늘 앱 연 사람</span><strong id="nOpen">-</strong></div>
-    <div class="n"><span>누적 새 설치</span><strong id="nAll">-</strong></div>
+    <div class="n"><span>누적 새 설치 <small class="off">공식</small></span><strong id="nAll">-</strong><button class="fit" id="fit" type="button">공식 숫자 맞추기</button><em class="fitd" id="fitd"></em></div>
   </div>
   <div class="row">
     <div class="box">
@@ -218,7 +222,7 @@
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, collection, query, where, onSnapshot, getCountFromServer, getDocs, Timestamp, orderBy, limit } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getFirestore, collection, query, where, onSnapshot, getCountFromServer, getDocs, Timestamp, orderBy, limit, doc, getDoc, setDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const app = initializeApp({
   apiKey: 'AIzaSyCtAYeMr_86li7WmmkXUL6Nx0ae8xmG5ME',
@@ -245,17 +249,39 @@ function setNum(el, v) {
 }
 function tick() { const d = new Date(); $('clock').textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; }
 
-async function refreshAll() {
-  try { const c = await getCountFromServer(query(collection(db, 'dn_installs'), where('up', '==', false))); setNum($('nAll'), c.data().count.toLocaleString()); } catch (_) {}
+// 12-12 공식 숫자 맞추기: 자체 집계는 앱을 연 사람만 세고(플레이는 깔기만 해도 셈), 집계 전 설치도 없음
+// → 관리자가 플레이 콘솔의 「어제까지」 공식 숫자를 넣으면 그 차이를 바닥값(base)으로 더함
+let ownAll = null, ownToday = 0, base = { n: 130, day: '20261211' };
+const fmtDay = (k) => `${+k.slice(4, 6)}월 ${+k.slice(6, 8)}일`;
+function showAll() {
+  if (ownAll == null) return;
+  setNum($('nAll'), (ownAll + (base.n || 0)).toLocaleString());
+  $('fitd').textContent = `공식 기준 ${fmtDay(base.day)} · 이후는 자체 집계`;
 }
+async function loadBase() {
+  try { const d = await getDoc(doc(db, 'dn_admin', 'install_base')); if (d.exists()) base = d.data(); } catch (_) {}
+  showAll();
+}
+async function refreshAll() {
+  try { const c = await getCountFromServer(query(collection(db, 'dn_installs'), where('up', '==', false))); ownAll = c.data().count; showAll(); } catch (_) {}
+}
+$('fit').onclick = async () => {
+  const y = new Date(); y.setDate(y.getDate() - 1);
+  const v = prompt(`플레이 콘솔 「기기 획득 수」(${fmtDay(dayKey(y))}까지 공식 숫자)를 넣어 주세요`, '');
+  const n = parseInt(`${v || ''}`.replace(/[^0-9]/g, ''), 10);
+  if (!n || ownAll == null) return;
+  const nb = { n: n - (ownAll - ownToday), day: dayKey(y), at: new Date() };
+  try { await setDoc(doc(db, 'dn_admin', 'install_base'), nb); base = nb; showAll(); alert('맞췄습니다'); } catch (_) { alert('저장하지 못했습니다 (규칙 확인)'); }
+};
 
 function start() {
+  loadBase();
   unsub.forEach((f) => f()); unsub = [];
   const today = dayKey(new Date()); lastToday = today; firstLoad = true; seen = new Set();
   unsub.push(onSnapshot(query(collection(db, 'dn_installs'), where('day', '==', today)), (s) => {
     const rows = s.docs.map((d) => ({ id: d.id, ...d.data() })).filter((r) => !r.up && r.at)
       .map((r) => ({ ...r, t: r.at.toDate() })).sort((a, b) => b.t - a.t);
-    setNum($('nToday'), rows.length);
+    setNum($('nToday'), rows.length); ownToday = rows.length;
     const hourAgo = Date.now() - 3600e3;
     setNum($('nHour'), rows.filter((r) => r.t.getTime() >= hourAgo).length);
     const hrs = Array(24).fill(0); rows.forEach((r) => hrs[r.t.getHours()]++);

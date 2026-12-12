@@ -159,6 +159,10 @@
       allow read, delete: if isAdmin();
     }
 
+    // 12-12 관리자 설정(공식 설치 수 맞추기 등): 관리자만
+    match /dn_admin/{id} {
+      allow read, write: if isAdmin();
+    }
     // 설치·이용 집계 (12-06): 앱이 만들기만 · 보기는 관리자
     match /dn_installs/{id} {
       allow create: if id.size() <= 24
