@@ -452,7 +452,7 @@ def build_apts(regions, bld):
                 reg_of_ldong[ld] = (r["id"], n)
     with ThreadPoolExecutor(6) as ex:  # 기본정보 미리 (지난번 받아 둔 건 건너뜀)
         list(ex.map(lambda it: kapt_basis(it.get("kaptCode")), [it for it in lst if it.get("kaptCode") not in KAPT_CACHE]))
-    todo = sorted({(KAPT_CACHE.get(it.get("kaptCode")) or {}).get("doroJuso", "").strip() for it in lst} - set(GEO) - {""})
+    todo = sorted({((KAPT_CACHE.get(it.get("kaptCode")) or {}).get("doroJuso") or "").strip() for it in lst} - set(GEO) - {""})
     if VKEY:
         with ThreadPoolExecutor(6) as ex:
             list(ex.map(vworld, todo))
@@ -968,7 +968,13 @@ def main():
         print(f"  동네 {len(regions)}곳 · 가게 {len(shops):,}곳")
         del raw, shops
     if all_regions and os.environ.get("APTS", "1") == "1":
-        apts = build_apts(all_regions, bld)
+        # 12-12 김부장: 12-10 전남광주 실행이 여기서 멈춰(도로명주소가 비어 있는 단지) 동네 목록까지 못 올라가
+        # 광주·전남 27곳이 전국 목록에서 통째로 빠졌다 → 아파트에서 실패해도 동네·가게·화장실은 저장되게
+        try:
+            apts = build_apts(all_regions, bld)
+        except Exception as e:  # noqa: BLE001
+            print(f"  !! 아파트 만들기 실패 — 기존 아파트 파일 그대로 둠: {e}")
+            apts = None
         if apts is not None:
             for r in all_regions:
                 al = sorted(apts.get(r["id"], []), key=lambda z: z["n"])
@@ -976,7 +982,11 @@ def main():
                     continue  # 이번에 0곳인데 예전 자료가 있으면 덮지 않음
                 dump(f"apt_{r['id']}.json", {"area_id": r["id"], "updated": NOW, "src": "공동주택관리정보시스템(K-apt)", "apts": al})
     if all_regions and os.environ.get("TOILETS", "1") == "1":
-        tl = build_toilets(all_regions, bld)
+        try:
+            tl = build_toilets(all_regions, bld)
+        except Exception as e:  # noqa: BLE001  (12-12: 실패해도 동네 목록은 저장되게)
+            print(f"  !! 화장실 만들기 실패 — 기존 파일 그대로 둠: {e}")
+            tl = None
         if tl is not None:
             for r in all_regions:
                 dump(f"toilet_{r['id']}.json", {"area_id": r["id"], "updated": NOW, "src": "행정안전부 공중화장실정보", "toilets": sorted(tl.get(r["id"], []), key=lambda z: z["n"])})
