@@ -125,10 +125,38 @@ if(/bot|crawl|spider|yeti|daum|bing|google/i.test(navigator.userAgent)||/[?&]sit
 try{var w=Math.min(innerWidth||9999,document.documentElement.clientWidth||9999),t=matchMedia('(pointer: coarse)').matches||(matchMedia('(hover: none)').matches&&navigator.maxTouchPoints>0);if(t||w<=1200)location.replace('/app/'+q)}catch(e){}})();</script>"""
 
 
+# 12-12 네이버 서치어드바이저 기준: 제목 40자·설명 80자 이내 (넘으면 뒤에서부터 덜어 냄)
+def fit_title(t, n=40):
+    if len(t) <= n:
+        return t
+    for cut in (" | 니즈콕",):
+        if t.endswith(cut) and len(t) - len(cut) <= n:
+            return t[: -len(cut)]
+    t = t.replace(" | 니즈콕", "")
+    while len(t) > n and " – " in t:
+        t = t.rsplit(" – ", 1)[0]
+    while len(t) > n and "·" in t:
+        t = t.rsplit("·", 1)[0]
+    return t[:n]
+
+
+def fit_desc(d, n=80):
+    if len(d) <= n:
+        return d
+    cut = d[:n]
+    for sep, lo in ((". ", 0.4), (", ", 0.6), ("·", 0.6), (" ", 0.6)):
+        i = cut.rfind(sep)
+        if i > n * lo:
+            return cut[:i].rstrip(" ,·") + "."
+    return cut
+
+
 def page(path, title, desc, body, feat="", code="", cat="", crumbs=None, head_title=None, lab="", h1=None, sub="", script="", ld=None, thin=False):
     """path 예: '/dongne/28185/' — 그 폴더의 index.html 로 쓴다. thin=True 면 검색 제외(내용이 적은 페이지)"""
     if not thin:
         URLS.append(path)
+    head_title = fit_title(head_title or title)
+    desc = fit_desc(desc)
     canon = SITE + path
     nav = "".join(
         f'<a href="/{k}/" data-mylink="/{k}/{{c}}/"{" class=on" if feat == k or (k == "dongne" and feat in ("hub", "cat", "list")) else ""}>{E(n)}</a>'
@@ -270,7 +298,7 @@ Promise.all({srcs}.map(function(u){{return NK.json(u).catch(function(){{return{{
 js.forEach(function(j){{(j.shops||[]).forEach(function(s){{if((s.c||[]).indexOf(cat)>=0&&!(cat==='car'&&fr.test((s.s||'')+' '+s.n)))a.push(s)}})}});
 a.sort(function(x,y){{return x.n<y.n?-1:1}});var E=NK.esc,h=a.map(function(s){{return '<tr><td><a href="#" class="mp">'+E(s.n)+'</a><td>'+E(s.s)+'<td>'+E(s.a)+'<td>'+(s.t?'<a href="tel:'+E(s.t)+'">'+E(s.t)+'</a>':'<button class="fp" data-x="'+(s.x||'')+'" data-y="'+(s.y||'')+'">번호 찾기</button>')}}).join('');
 document.querySelector('#tb tbody').innerHTML=h;b.parentNode.remove();var c=document.querySelector('.cnt');if(c)c.innerHTML='모두 <b>'+a.length.toLocaleString()+'</b>곳';}})}}}})();</script>"""
-    page(path, f"{gu} {cname}", f"{g['name']} {cname}({cdesc}) {n:,}곳의 상호·주소·전화번호를 한눈에. 니즈콕 동네 가게에서 우리 동네 {cname}을(를) 찾아보세요.",
+    page(path, f"{gu} {cname}", f"{g['name']} {cname} {n:,}곳의 상호·주소·전화번호와 위치를 지도에서 한눈에 — 니즈콕 동네 가게.",
          body, feat="cat", code=code, cat=cat,
          head_title=f"{gu} {cname} 전화번호·위치 {n:,}곳 – {g['sido']} {gu} | 니즈콕",
          crumbs=[("동네 가게", "/dongne/"), (g["name"], f"/dongne/{code}/"), (cname, path)],
@@ -693,7 +721,7 @@ def build_feat_index(regs, feat, ok, extra=""):
             f'<div style="flex:1;min-width:200px"><b style="font-size:15px">내 동네로 바로 가기</b><br><span class="muted">한 번 고르면 다음에도 기억해 둡니다.</span></div>'
             f'<a class="btn g" href="#" data-pick>동네 고르기</a></div>{extra}'
             f'<div class="sec">{sh("전국", "동네 목록")}{sido_list(regs, feat, ok)}</div><div class="txt"><p>{E(t2)}</p></div>')
-    page(f"/{feat}/", n, t2, body, feat=feat, head_title=f"{n} – 전국 동네별 {d} | 니즈콕", crumbs=[(n, f"/{feat}/")],
+    page(f"/{feat}/", n, t2, body, feat=feat, head_title=f"{n} – 전국 동네별 | 니즈콕", crumbs=[(n, f"/{feat}/")],
          lab=n, h1=f"<b>{E(t1.split(',')[0])}</b>{',' + E(t1.split(',', 1)[1]) if ',' in t1 else ''}", sub=E(d))
 
 
@@ -714,7 +742,7 @@ SERVICES = [
      ["가장 가까운 정류장의 버스 도착 시간을 실시간으로", "노선을 누르면 지금 버스가 어디쯤 오는지 한눈에", "자주 타는 정류장·노선을 홈 첫 화면에 고정", "휴대폰 바탕화면 위젯으로 앱을 켜지 않고 확인"],
      [("전국 어디서나 되나요?", "서울·경기·인천·부산 등 공공 버스 정보가 제공되는 전국 시내버스를 보여 드립니다."),
       ("정류장을 직접 찾아야 하나요?", "집이나 지금 위치를 기준으로 가까운 정류장을 자동으로 찾아 드립니다.")]),
-    ("subway", "지하철 도착·노선도", "subway", "지하철 노선도·실시간 도착 시간·환승 경로 – 광고 없는 노선도 | 니즈콕",
+    ("subway", "지하철 도착·노선도", "subway", "지하철 노선도·실시간 도착 시간·환승 경로 | 니즈콕",
      "가까운 역 지하철이 몇 분 뒤 오는지, 어디서 갈아타는지까지. 수도권·부산 등 광고 없는 깔끔한 노선도와 출발→도착 경로를 니즈콕에서.",
      "지하철", ", 몇 분 뒤·어디서 환승",
      ["가까운 역 다음 열차를 분 단위로(놓치지 않게 내림 표시)", "출발역→도착역, 몇 호선·어디서 갈아타는지 경로 안내", "광고 없는 깔끔한 도식 노선도", "옆 역을 눌러 그 역 도착 정보도 바로"],
@@ -810,7 +838,7 @@ def build_services():
     tiles += f'<a class="ft" href="/postcode.html">{ico("post")}<b>우편번호 찾기</b><span>도로명·지번 주소로 우편번호</span></a>'
     d = "실시간 버스 도착, 지하철 노선도, 문 연 약국, 응급실 병상, 주유소 최저가, 공중화장실, 공영주차장, 학교 급식 식단표까지 — 니즈콕 기능 전체."
     page("/features/", "니즈콕 전체 기능", d, f'<div class="feat">{tiles}</div>', feat="features",
-         head_title="니즈콕 기능 – 실시간 버스 도착·지하철 노선도·문 연 약국·주유소 최저가 | 니즈콕", crumbs=[("전체 기능", "/features/")],
+         head_title="니즈콕 기능 – 실시간 버스 도착·지하철 노선도·문 연 약국", crumbs=[("전체 기능", "/features/")],
          lab="니즈콕", h1="<b>필요한 것만</b> 골라 콕", sub=E(d))
 
 
@@ -849,8 +877,8 @@ def build_home(regs):
     doc = open(p, encoding="utf-8").read()
     shutil.rmtree(os.path.dirname(p))
     doc = doc.replace("<main>", hero + "<main>", 1)
-    t = "니즈콕 – 실시간 버스 도착 · 지하철 노선도 · 문 연 약국 · 주유소 최저가"
-    desc = "실시간 버스 도착 정보, 지하철 도착 시간과 광고 없는 노선도, 지금 문 연 약국, 응급실 병상, 주유소 최저가, 공영주차장, 날씨·미세먼지까지. 필요한 것만 골라 콕 — 니즈콕."
+    t = "니즈콕 – 실시간 버스 도착 · 지하철 노선도 · 문 연 약국"
+    desc = "실시간 버스 도착 정보, 광고 없는 지하철 노선도, 지금 문 연 약국, 주유소 최저가, 공영주차장까지 니즈콕에서."
     doc = re.sub(r"<title>.*?</title>", f"<title>{E(t)}</title>", doc, count=1)
     doc = re.sub(r'(<meta name="description" content=")[^"]*', r"\g<1>" + E(desc), doc, count=1)
     doc = re.sub(r'(<meta property="og:title" content=")[^"]*', r"\g<1>" + E(t), doc, count=1)
