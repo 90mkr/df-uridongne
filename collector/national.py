@@ -239,6 +239,13 @@ def short_dong(nm):
     return nm
 
 
+def center_of(shops):
+    """동네 가운데 = 가게들의 가운데값 (12-12 김부장: 네모 칸 한가운데로 잡으니 제주시 연동·통영처럼
+    바다나 산 위가 되어 「동네만 고른」 사람에게 화장실·주유소가 0곳으로 보였다)"""
+    ys, xs = sorted(s["y"] for s in shops), sorted(s["x"] for s in shops)
+    return round(ys[len(ys) // 2], 5), round(xs[len(xs) // 2], 5)
+
+
 def build_regions(sido_name, shops):
     by_g = defaultdict(list)
     for s in shops:
@@ -273,7 +280,7 @@ def build_regions(sido_name, shops):
             bb = bbox_of(ps)
             regions.append({
                 "id": rid, "name": name, "gu": gn,
-                "lat": round((bb[1] + bb[3]) / 2, 5), "lng": round((bb[0] + bb[2]) / 2, 5),
+                "lat": center_of(ps)[0], "lng": center_of(ps)[1],
                 "bbox": bb, "zoom": 13, "ready": True, "collect": True, "updated": NOW, "count": len(ps),
                 "_g": g, "_dongs": sorted({s["_d"] for s in ps}), "_ldongs": Counter(s["_l"] for s in ps), "_shops": ps,
             })
@@ -929,10 +936,13 @@ def main():
         for sd in reg.get("sido", []):
             for r in sd.get("areas", []):
                 try:
-                    for sh in json.load(open(os.path.join(OUT, f"{r['id']}.json"), encoding="utf-8")).get("shops", []):
+                    shs = json.load(open(os.path.join(OUT, f"{r['id']}.json"), encoding="utf-8")).get("shops", [])
+                    for sh in shs:
                         k = road_key(sh.get("a", ""))
                         if k and k not in bld:
                             bld[k] = (sh["y"], sh["x"])
+                    if shs:
+                        r["lat"], r["lng"] = center_of(shs)
                 except Exception:
                     pass
                 all_regions.append({**r, "_ldongs": Counter()})
