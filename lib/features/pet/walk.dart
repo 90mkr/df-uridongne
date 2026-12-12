@@ -7,10 +7,12 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 
 import '../../core/data.dart';
 import '../../core/dg.dart';
+import '../../core/keys.dart';
 import '../../core/icons.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
@@ -108,13 +110,25 @@ String _2(int v) => v.toString().padLeft(2, '0');
 String _ymd(DateTime t) => '${t.year}${_2(t.month)}${_2(t.day)}';
 DateTime get _kst => DateTime.now().toUtc().add(const Duration(hours: 9));
 
+dynamic _parse(http.Response r) {
+  if (r.statusCode != 200) return null;
+  final b = utf8.decode(r.bodyBytes);
+  if (!b.trimLeft().startsWith('{')) return null;
+  return jsonDecode(b);
+}
+
+/// 12-12 대표님: 「오늘의 산책」이 「날씨 자료를 받지 못했어요」만 뜸 — 중간 다리가 10초 안에 큰 예보를 못 주거나 막히면
+/// 날씨 화면처럼 앱 열쇠로 기상청에 바로 한 번 더 묻는다
 Future<dynamic> _json(String url, {int cache = 1800}) async {
   try {
-    final r = await dgGet(url, cache: cache);
-    if (r.statusCode != 200) return null;
-    final b = utf8.decode(r.bodyBytes);
-    if (!b.trimLeft().startsWith('{')) return null;
-    return jsonDecode(b);
+    final j = _parse(await dgGet(url, cache: cache, secs: 20));
+    if (j != null && _items(j).isNotEmpty) return j;
+  } catch (_) {}
+  if (kDataGoKrKey.isEmpty || kDataProxy.isEmpty) return null;
+  try {
+    final k = kDataGoKrKey.contains('%') ? kDataGoKrKey : Uri.encodeQueryComponent(kDataGoKrKey);
+    final i = url.indexOf('?');
+    return _parse(await http.get(Uri.parse('${url.substring(0, i)}?serviceKey=$k&${url.substring(i + 1)}')).timeout(const Duration(seconds: 15)));
   } catch (_) {
     return null;
   }
