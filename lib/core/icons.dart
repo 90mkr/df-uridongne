@@ -179,6 +179,8 @@ const kColorPng = {
 // 기능·도구: 남색 선 + 색 면 (시안 느낌으로 직접 그림)
 const _n = '#1F693E'; // 남색 선
 const Map<String, String> kColorSvg = {
+  // 12-13 편의 도구 — 체크리스트: 집게판 + 체크 줄
+  'checklist': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect x="9" y="8" width="30" height="35" rx="4" fill="#1EE470" stroke="$_n" stroke-width="2"/><rect x="13" y="13" width="22" height="26" rx="2" fill="#fff"/><rect x="17" y="5" width="14" height="7" rx="2" fill="#FFE27A" stroke="$_n" stroke-width="2"/><path d="M16.5 20.5l2 2 3.5-3.8M16.5 29.5l2 2 3.5-3.8" fill="none" stroke="#17924F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M25 21h6M25 30h6" stroke="#B5C9BD" stroke-width="2.2" stroke-linecap="round"/></svg>',
   // 12-12 편의 도구 — 단위 변환: 비스듬한 자 + 양쪽 화살표
   'unit': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect x="5" y="17" width="38" height="14" rx="3" transform="rotate(-30 24 24)" fill="#1EE470" stroke="$_n" stroke-width="2"/><path d="M13.5 26.5l-2-3.5M18.7 23.5l-1.2-2M23.9 20.5l-2-3.5M29.1 17.5l-1.2-2M34.3 14.5l-2-3.5" stroke="#fff" stroke-width="2" stroke-linecap="round" transform="translate(1.5 2.6)"/><path d="M9 40h12M9 40l3-3M9 40l3 3M39 8H27M39 8l-3-3M39 8l-3 3" fill="none" stroke="#FFB547" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   // 12-09 우리동네 문화 테마 (문화·공연·전시·도서관·강좌·영화관·공공시설·문화누리카드)
