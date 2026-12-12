@@ -256,7 +256,7 @@ const fmtDay = (k) => `${+k.slice(4, 6)}월 ${+k.slice(6, 8)}일`;
 function showAll() {
   if (ownAll == null) return;
   setNum($('nAll'), (ownAll + (base.n || 0)).toLocaleString());
-  $('fitd').textContent = `공식 기준 ${fmtDay(base.day)} · 이후는 자체 집계`;
+  $('fitd').textContent = `구글 공식 ${(ownAll - ownToday + (base.n || 0)).toLocaleString()} (${fmtDay(base.day)}까지) + 오늘 ${ownToday}`;
 }
 async function loadBase() {
   try { const d = await getDoc(doc(db, 'dn_admin', 'install_base')); if (d.exists()) base = d.data(); } catch (_) {}
@@ -281,7 +281,7 @@ function start() {
   unsub.push(onSnapshot(query(collection(db, 'dn_installs'), where('day', '==', today)), (s) => {
     const rows = s.docs.map((d) => ({ id: d.id, ...d.data() })).filter((r) => !r.up && r.at)
       .map((r) => ({ ...r, t: r.at.toDate() })).sort((a, b) => b.t - a.t);
-    setNum($('nToday'), rows.length); ownToday = rows.length;
+    setNum($('nToday'), rows.length); ownToday = rows.length; showAll();
     const hourAgo = Date.now() - 3600e3;
     setNum($('nHour'), rows.filter((r) => r.t.getTime() >= hourAgo).length);
     const hrs = Array(24).fill(0); rows.forEach((r) => hrs[r.t.getHours()]++);
