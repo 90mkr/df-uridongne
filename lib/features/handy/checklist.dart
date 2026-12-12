@@ -2,6 +2,7 @@
 // 목록 여러 개 → 목록 안에 할 일. 휴대폰에 저장(prefSet 'handy.check' — 로그인하면 설정 백업에 같이 실림).
 // 참고 앱보다 낫게: 진행 막대, 자주 쓰는 목록 견본(장보기·여행 짐·이사·캠핑), 끝낸 항목은 아래로,
 // 밀어서 지우기 + 되돌리기, 길게 눌러 고치기, 「모두 해제」(여행 짐처럼 다시 쓰는 목록), 「끝낸 항목 지우기」.
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -237,10 +238,21 @@ class _ListPageState extends State<_ListPage> {
   int tab = 0; // 전체 · 남은 것 · 끝낸 것
   final ctl = TextEditingController();
   final focus = FocusNode();
+  ScaffoldMessengerState? _msg;
+  Timer? _undoT;
   CList get l => widget.l;
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _msg = ScaffoldMessenger.maybeOf(context);
+  }
+
+  @override
   void dispose() {
+    // 12-13 대표님: 「되돌리기」 알림이 화면을 나가도 안 사라짐 — 되돌리기 단추가 있는 알림은 저절로 안 닫히는 경우가 있어 직접 닫는다
+    _undoT?.cancel();
+    _msg?.hideCurrentSnackBar();
     ctl.dispose();
     focus.dispose();
     super.dispose();
@@ -286,6 +298,8 @@ class _ListPageState extends State<_ListPage> {
           _save();
         }),
       ));
+    _undoT?.cancel();
+    _undoT = Timer(const Duration(seconds: 4), () => _msg?.hideCurrentSnackBar());
   }
 
   Future<void> _edit(CItem e) async {
