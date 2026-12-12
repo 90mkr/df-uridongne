@@ -9,6 +9,7 @@ import '../../core/ui.dart';
 import '../anniv/data.dart' show dday, ddayText, annivs, annivsOn, annivArt, loadAnnivs, Anniv;
 import 'data.dart';
 import '../../core/back_nav.dart';
+import '../../core/calendar_page.dart' show CalendarPage;
 
 const _wd = ['월', '화', '수', '목', '금', '토', '일'];
 
@@ -16,7 +17,7 @@ class ScheduleFeature extends Feature {
   @override
   String get id => 'schedule';
   @override
-  String get name => '일정 관리';
+  String get name => '달력'; // 12-12 대표님: 「일정 관리」와 달력을 하나로 — 이름은 달력
   @override
   String get icon => 'schedule';
   @override
@@ -29,7 +30,8 @@ class ScheduleFeature extends Feature {
   bool get ready => true;
 
   @override
-  Widget page(BuildContext context, Complex c) => const SchedulePage();
+  // 12-12 대표님: 들어가면 달력이 바로 — 날짜 누르고 등록 (예전 목록 화면 SchedulePage 는 안 씀)
+  Widget page(BuildContext context, Complex c) => CalendarPage(c: c);
 
   // 홈 「달력·일정」 칸 (대표님 12-05): 왼쪽 반은 작은 달력(일정 있는 날 점), 오른쪽은 고른 날 일정 — 일정 없어도 달력으로 씀
   @override
@@ -55,6 +57,7 @@ class ScheduleFeature extends Feature {
   }
 }
 
+// ignore: unused_element
 class SchedulePage extends StatefulWidget {
   const SchedulePage({super.key});
   @override
@@ -150,12 +153,16 @@ class _SchedulePageState extends State<SchedulePage> {
 
 /// 일정 등록·고치기 창 (달력에서도 씀 — 고른 날짜로 새로 등록)
 Future<void> editSched(BuildContext context, {Sched? s, DateTime? date}) async {
-  final r = await showModalBottomSheet<Object>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.white,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(10))),
-    builder: (_) => _SchedForm(s: s, date: date),
+  // 12-12 대표님: 아래에서 올라오는 흰 창 말고 등록 화면으로
+  final r = await Navigator.push<Object>(
+    context,
+    MaterialPageRoute(
+      builder: (_) => Scaffold(
+        backgroundColor: Colors.white,
+        appBar: AppBar(automaticallyImplyLeading: false, titleSpacing: 0, title: PillHead(s == null ? '일정 등록' : '일정 고치기')),
+        body: SafeArea(top: false, child: _SchedForm(s: s, date: date)),
+      ),
+    ),
   );
   if (r == null) return;
   final l = [...schedules.value];
@@ -220,8 +227,7 @@ class _SchedFormState extends State<_SchedForm> {
       padding: EdgeInsets.fromLTRB(kPad, 18, kPad, 18 + MediaQuery.of(context).viewInsets.bottom),
       child: SingleChildScrollView(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-          MixTitle('일정', widget.s == null ? '등록' : '고치기', size: 17),
-          const SizedBox(height: 14),
+          const SizedBox(height: 4),
           Field('무엇을 하나요', title, hint: '예: 병원 예약, 모임', max: 30),
           const SizedBox(height: 12),
           Row(children: [

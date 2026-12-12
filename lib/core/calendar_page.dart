@@ -144,6 +144,7 @@ class _CalendarPageState extends State<CalendarPage> {
     return DetailPage(
       title: '달력',
       icon: null,
+      // 12-12 대표님: 달력 = 일정 관리 하나로 — 아래 등록 단추
       body: ListView(padding: const EdgeInsets.fromLTRB(kPad, 14, kPad, 40), children: [
         // ── 머리 (12-04 대표님: 오른쪽이 비어 보임 → 입체 그림 묶음, 넘김 단추는 달 옆으로)
         SizedBox(
@@ -312,10 +313,17 @@ class _CalendarPageState extends State<CalendarPage> {
                 ? kBlue
                 : (wd == 0 ? _sunColor : (wd == 6 ? _satColor : kInk));
     return GestureDetector(
-      onTap: () => setState(() {
-        if (!inMonth) month = DateTime(d.year, d.month);
-        sel = d;
-      }),
+      // 12-12 대표님: 고른 날을 한 번 더 누르면 바로 그 날 일정 등록
+      onTap: () {
+        if (_same(sel, d)) {
+          editSched(context, date: d);
+          return;
+        }
+        setState(() {
+          if (!inMonth) month = DateTime(d.year, d.month);
+          sel = d;
+        });
+      },
       behavior: HitTestBehavior.opaque,
       child: SizedBox(
         height: 62,
