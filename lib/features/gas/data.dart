@@ -138,6 +138,16 @@ Future<GasData?> loadGas(LatLng pos) async {
     if (pos.longitude >= b[0] - m && pos.longitude <= b[2] + m && pos.latitude >= b[1] - m && pos.latitude <= b[3] + m) hit.add(a);
   }
   if (hit.isEmpty) return null;
+  // 12-12 전국 점검: 안양 동안구처럼 서울과 붙은 곳은 걸치는 파일이 20개가 넘는데, 목록 순서대로 12개만 받아
+  // 서울 구 파일만 받고 정작 안양시 파일은 빠져 「근처 주유소 0곳」이 됐다 → 단지와 가까운 파일부터 받는다
+  double gap(Map a) {
+    final b = (a['b'] as List).map((v) => (v as num).toDouble()).toList();
+    final dx = pos.longitude < b[0] ? b[0] - pos.longitude : (pos.longitude > b[2] ? pos.longitude - b[2] : 0.0);
+    final dy = pos.latitude < b[1] ? b[1] - pos.latitude : (pos.latitude > b[3] ? pos.latitude - b[3] : 0.0);
+    return dx + dy + (a['lv'] == 'sgg' ? 0 : 0.05); // 같은 거리면 시군구 파일 먼저
+  }
+
+  hit.sort((x, y) => gap(x).compareTo(gap(y)));
   final files = await Future.wait([for (final a in hit.take(12)) _file('${a['c']}')]);
   final byId = <String, GasStation>{};
   final up = <String, String>{};
