@@ -10,7 +10,7 @@ if ('serviceWorker' in navigator) {
 }
 
 // ── PC 소개 화면 (12-06 대표님) ──────────────────────────────
-// 넓은 화면(PC)에서는 왼쪽에 니즈콕 소개, 오른쪽에 휴대폰 틀 안에 실제 앱을 띄운다.
+// 넓은 화면(PC)에서는 왼쪽에 니즈콕 소개, 오른쪽에 태블릿 틀 안에 실제 앱을 띄운다 (12-12 휴대폰 틀 → 태블릿 틀).
 // 휴대폰 틀 안은 같은 주소를 ?in=1 로 다시 연 것이라 앱이 그대로 돈다.
 // 휴대폰·좁은 창, 또는 ?full=1 이면 예전처럼 앱만 바로 연다.
 (function () {
@@ -48,14 +48,20 @@ if ('serviceWorker' in navigator) {
     });
   }
 
+  // 12-12 대표님: 오른쪽 틀을 휴대폰 말고 태블릿으로 — PC에서도 넓게 실제로 쓰게.
+  // 줄여 보이기(확대·축소) 없이 틀 크기 자체를 화면에 맞춰, 안의 앱이 태블릿 폭으로 제 크기 글자로 돈다.
   function fit() {
     var ph = document.getElementById('nk-phone');
     if (!ph) return;
-    var h = Math.min(860, window.innerHeight - 72);
-    var s = Math.max(0.6, h / 860);
-    ph.style.transform = 'scale(' + s + ')';
-    document.getElementById('nk-phone-wrap').style.width = Math.round(412 * s) + 'px';
-    document.getElementById('nk-phone-wrap').style.height = Math.round(860 * s) + 'px';
+    var txt = document.querySelector('#nk .txt');
+    var h = Math.max(560, window.innerHeight - 64);
+    var room = Math.min(window.innerWidth, 1560) - 96 - (txt ? txt.offsetWidth : 400) - 48;
+    var w = Math.max(640, Math.min(940, room));
+    ph.style.width = w + 'px';
+    ph.style.height = h + 'px';
+    var wrap = document.getElementById('nk-phone-wrap');
+    wrap.style.width = w + 'px';
+    wrap.style.height = h + 'px';
   }
 
   function landing() {
@@ -82,25 +88,25 @@ if ('serviceWorker' in navigator) {
       'background:#fff;-webkit-font-smoothing:antialiased;}' +
       '#nk:before{content:"";position:fixed;right:-12vw;top:50%;width:62vw;height:62vw;transform:translateY(-50%);border-radius:50%;' +
       'background:radial-gradient(closest-side,rgba(23,146,79,.13),rgba(23,146,79,.05) 55%,rgba(255,255,255,0));pointer-events:none;}' +
-      '#nk .in{position:relative;box-sizing:border-box;min-height:100%;max-width:1240px;margin:0 auto;padding:32px 64px;' +
-      'display:flex;align-items:center;justify-content:space-between;gap:56px;}' +
-      '#nk .txt{flex:1;max-width:560px;}' +
+      '#nk .in{position:relative;box-sizing:border-box;min-height:100%;max-width:1560px;margin:0 auto;padding:32px 48px;' +
+      'display:flex;align-items:center;justify-content:space-between;gap:48px;}' +
+      '#nk .txt{flex:none;width:400px;}' +
       '#nk .brand{display:flex;align-items:center;gap:10px;margin-bottom:56px;}' +
       '#nk .brand img{width:40px;height:40px;border-radius:11px;}' +
       '#nk .brand b{font-size:20px;font-weight:800;letter-spacing:-.4px;}' +
       '#nk .kick{font-size:15px;font-weight:600;color:#17924F;letter-spacing:-.2px;margin:0 0 14px;}' +
       '#nk h1{margin:0;letter-spacing:-2.2px;line-height:1.08;}' +
-      '#nk h1 .l{display:block;font-size:52px;font-weight:300;color:#3A3D45;}' +
-      '#nk h1 .b{display:block;font-size:74px;font-weight:800;}' +
+      '#nk h1 .l{display:block;font-size:40px;font-weight:300;color:#3A3D45;}' +
+      '#nk h1 .b{display:block;font-size:58px;font-weight:800;}' +
       '#nk h1 .b i{font-style:normal;color:#17924F;}' +
-      '#nk .sub{margin:22px 0 0;font-size:17px;line-height:1.55;color:#5E626C;letter-spacing:-.3px;}' +
-      '#nk ul{list-style:none;padding:0;margin:44px 0 0;display:grid;grid-template-columns:repeat(4,1fr);gap:22px 10px;max-width:470px;}' +
+      '#nk .sub{margin:20px 0 0;font-size:15.5px;line-height:1.55;color:#5E626C;letter-spacing:-.3px;}' +
+      '#nk ul{list-style:none;padding:0;margin:44px 0 0;display:grid;grid-template-columns:repeat(4,1fr);gap:20px 8px;max-width:400px;}' +
       '#nk li{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px;color:#4A4E57;letter-spacing:-.3px;transition:transform .25s;}' +
       '#nk li:hover{transform:translateY(-4px);}' +
-      '#nk li img{width:52px;height:52px;object-fit:contain;}' +
+      '#nk li img{width:46px;height:46px;object-fit:contain;}' +
       '#nk .more{margin:18px 0 0;font-size:13px;color:#9A9EA8;}' +
       '#nk .store{display:flex;gap:10px;margin-top:44px;}' +
-      '#nk .store a,#nk .store span{display:inline-flex;align-items:center;gap:10px;height:54px;padding:0 24px;border-radius:12px;' +
+      '#nk .store a,#nk .store span{display:inline-flex;align-items:center;gap:10px;height:52px;padding:0 18px;border-radius:12px;' +
       'text-decoration:none;font-size:15px;font-weight:700;letter-spacing:-.3px;box-sizing:border-box;}' +
       '#nk .store a{background:#17181C;color:#fff;transition:background .2s;}' +
       '#nk .store a:hover{background:#17924F;}' +
@@ -111,12 +117,12 @@ if ('serviceWorker' in navigator) {
       '#nk .foot a{color:#A3A7B0;text-decoration:none;margin-left:12px;}' +
       '#nk .foot a:hover{color:#17181C;}' +
       '#nk-phone-wrap{flex:none;position:relative;}' +
-      '#nk-phone{position:absolute;left:0;top:0;width:412px;height:860px;transform-origin:0 0;box-sizing:border-box;' +
-      'background:#111214;border-radius:62px;padding:13px;' +
-      'box-shadow:0 0 0 2px #2A2C31,0 30px 80px rgba(20,41,29,.18),0 8px 24px rgba(0,0,0,.10);}' +
-      '#nk-phone iframe{display:block;width:100%;height:100%;border:0;border-radius:50px;background:#fff;}' +
+      '#nk-phone{position:absolute;left:0;top:0;width:900px;height:800px;box-sizing:border-box;' +
+      'background:#111214;border-radius:36px;padding:16px;' +
+      'box-shadow:0 0 0 2px #2A2C31,0 30px 80px rgba(20,41,29,.16),0 8px 24px rgba(0,0,0,.08);}' +
+      '#nk-phone iframe{display:block;width:100%;height:100%;border:0;border-radius:22px;background:#fff;}' +
       '#nk .hint{position:absolute;left:0;right:0;bottom:-34px;text-align:center;font-size:12px;color:#A3A7B0;white-space:nowrap;}' +
-      '@media (max-width:1120px){#nk h1 .l{font-size:42px}#nk h1 .b{font-size:58px}#nk .in{padding:32px 40px;gap:36px}}' +
+      '@media (max-width:1440px){#nk .txt{width:340px}#nk h1 .l{font-size:34px}#nk h1 .b{font-size:48px}#nk ul{max-width:340px}#nk .in{padding:28px 32px;gap:36px}#nk .brand{margin-bottom:40px}#nk ul,#nk .store{margin-top:32px}}' +
       '@keyframes nkUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}' +
       '#nk .txt>*{animation:nkUp .7s both}#nk .txt>*:nth-child(2){animation-delay:.06s}#nk .txt>*:nth-child(3){animation-delay:.12s}' +
       '#nk .txt>*:nth-child(4){animation-delay:.18s}#nk .txt>*:nth-child(5){animation-delay:.24s}#nk .txt>*:nth-child(6){animation-delay:.3s}';
