@@ -37,7 +37,7 @@ class _ParkingPageState extends State<ParkingPage> {
   int km = 1;
   String filter = '전체'; // 전체 · 지금 무료 · 공영 · 24시간
   bool cheap = false; // 싼 순
-  bool mapBig = false;
+  final bool mapBig = false; // 12-12 「지도 크게」 단추 뺌 — 지도는 아래 손잡이로 키움
   double? mapPx; // 손잡이로 끌어 바꾼 지도 높이 (12-11 대표님: 지도 크기 조절)
 
   LatLng get from => widget.at ?? widget.complex.pos;
@@ -116,19 +116,18 @@ class _ParkingPageState extends State<ParkingPage> {
       child: Scaffold(
         backgroundColor: _page,
         // 12-11 화면 규칙: 흰 머리 줄 고정 + 그림은 아래 첫 칸 (내용과 같이 올라감)
-        body: FloatHeadPage(title: widget.atName == null ? '주차장' : '${widget.atName} 근처', actions: [
-            HeadBtn(mapBig ? '지도 작게' : '지도 크게', icon: mapBig ? Icons.unfold_less_rounded : Icons.unfold_more_rounded, onTap: () => setState(() {
-              mapBig = !mapBig;
-              mapPx = null;
-            })),
-          ],
+        // 12-12 대표님: 오른쪽 「지도 크게」 단추 뺌 (다른 화면엔 없는데 여기만 있어서)
+        body: FloatHeadPage(title: widget.atName == null ? '주차장' : '${widget.atName} 근처', actions: const [],
  child: MediaQuery.removePadding(context: context, removeTop: true, child: ListView(padding: EdgeInsets.only(bottom: 30 + MediaQuery.of(context).padding.bottom), children: [
-            // 12-12 대표님: 「내 차 어디 댔지」가 너무 내려와 있음 → 그림 아래(흐려지는 곳) 위로 40 올림
+            // 12-12 대표님: 「내 차 어디 댔지」가 너무 내려와 있음 → 그림을 위로 올려 내용을 70 위로
             Builder(builder: (context) {
               final hh = (MediaQuery.of(context).size.width.clamp(0.0, 720.0) * 752 / 1344 * 0.72).clamp(120.0, 380.0) + floatHeadH(context);
-              return SizedBox(
-                height: hh - 40,
-                child: OverflowBox(maxHeight: hh, minHeight: hh, alignment: Alignment.topCenter, child: const _WaveHead()),
+              // 12-12 대표님 다시: 그림 아래(사람·차)는 자르지 말고 위(하늘)를 머리 줄 밑으로 잘라 올림 → 내용이 위로
+              return ClipRect(
+                child: SizedBox(
+                  height: hh - 70,
+                  child: OverflowBox(maxHeight: hh, minHeight: hh, alignment: Alignment.bottomCenter, child: const _WaveHead()),
+                ),
               );
             }),
             ColoredBox(color: _page, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
