@@ -7,7 +7,11 @@
     DATA_GO_KR_KEY   공공데이터포털 인증키 (두 서비스 모두 활용신청 필요)
 
 저장: web/data/events/ev_<동네>.json  {"updated", "ev": [{t, s, e, p, y, x, img, src, id, tel}]}
+      web/data/events/d/<contentid>.json  관광공사 행사 자세한 내용 (소개·시간·요금·장소·주최·프로그램·홈페이지·사진)
+      — 대표님 12-12: 「자세히 보기」로 밖에 나가던 내용을 앱 안에서. 한 번 받은 것은 다시 안 받음(하루 한도 아끼기)
 """
+import html
+import re
 import json
 import math
 import os
@@ -139,7 +143,70 @@ def main():
             print(f"[{s['name']} {a['name']}] 30km 안 진행·예정 행사 {len(ev)}건")
             with open(os.path.join(OUT, f"ev_{a['id']}.json"), "w", encoding="utf-8") as f:
                 json.dump({"area_id": a["id"], "updated": stamp, "ev": ev}, f, ensure_ascii=False, separators=(",", ":"))
+    details(key, tour, today)
     return 0
+
+
+def clean(t):
+    t = re.sub(r"<br\s*/?>", "\n", t or "", flags=re.I)
+    t = re.sub(r"<[^>]+>", "", t)
+    t = html.unescape(t).replace("\r", "")
+    t = re.sub(r"[ \t]+", " ", t)
+    return re.sub(r"\n{3,}", "\n\n", t).strip()
+
+
+def first_url(t):
+    m = re.search(r'href=["\']?([^"\' >]+)', t or "") or re.search(r"(https?://[^\s<\"']+)", t or "")
+    return m.group(1).strip() if m else ""
+
+
+def details(key, tour, today):
+    """진행·예정 행사의 자세한 내용 — 새로 생긴 행사만, 한 번에 최대 120곳 (호출 2번씩)"""
+    dd = os.path.join(OUT, "d")
+    os.makedirs(dd, exist_ok=True)
+    live = {}
+    for it in tour:
+        cid = str(it.get("contentid") or "")
+        if cid and (ymd(it.get("eventenddate")) or "") >= today:
+            live[cid] = it
+    # 끝난 행사 파일 정리
+    for fn in os.listdir(dd):
+        if fn.endswith(".json") and fn[:-5] not in live:
+            try:
+                os.remove(os.path.join(dd, fn))
+            except OSError:
+                pass
+    todo = [c for c in live if not os.path.exists(os.path.join(dd, f"{c}.json"))][:120]
+    print(f"행사 자세한 내용: 진행·예정 {len(live)}곳 중 새로 받을 곳 {len(todo)}")
+    got = 0
+    for cid in todo:
+        q = urllib.parse.urlencode({"MobileOS": "AND", "MobileApp": "uridongne", "_type": "json", "contentId": cid})
+        com = items_of(get_json(f"https://apis.data.go.kr/B551011/KorService2/detailCommon2?serviceKey={key}&{q}"))
+        intro = items_of(get_json(f"https://apis.data.go.kr/B551011/KorService2/detailIntro2?serviceKey={key}&{q}&contentTypeId=15"))
+        if not com and not intro:
+            print("  받지 못함 — 오늘 한도일 수 있어 멈춤")
+            break
+        c = com[0] if com else {}
+        i = intro[0] if intro else {}
+        d = {
+            "ov": clean(c.get("overview"))[:2000],
+            "home": first_url(c.get("homepage")) or first_url(i.get("eventhomepage")),
+            "time": clean(i.get("playtime"))[:200],
+            "fee": clean(i.get("usetimefestival"))[:200],
+            "place": clean(i.get("eventplace"))[:120],
+            "host": clean(i.get("sponsor1"))[:80],
+            "htel": clean(i.get("sponsor1tel"))[:40],
+            "age": clean(i.get("agelimit"))[:60],
+            "spend": clean(i.get("spendtimefestival"))[:60],
+            "prog": clean(i.get("program"))[:800],
+            "sub": clean(i.get("subevent"))[:600],
+        }
+        d = {k: v for k, v in d.items() if v}
+        with open(os.path.join(dd, f"{cid}.json"), "w", encoding="utf-8") as f:
+            json.dump(d, f, ensure_ascii=False, separators=(",", ":"))
+        got += 1
+        time.sleep(0.15)
+    print(f"  자세한 내용 {got}곳 저장")
 
 
 if __name__ == "__main__":

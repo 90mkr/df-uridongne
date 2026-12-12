@@ -469,10 +469,18 @@ class _EvSheet extends StatefulWidget {
 class _EvSheetState extends State<_EvSheet> {
   List<pb.Shop> food = [];
   int photo = 0;
+  Map<String, dynamic> more = const {}; // 관광공사 자세한 내용 (12-12 대표님: 밖으로 나가지 않고 앱 안에서)
+  bool open = false; // 소개 글 펼침
 
   @override
   void initState() {
     super.initState();
+    final cid = widget.e.id.length > 1 ? widget.e.id.substring(1) : '';
+    if (RegExp(r'^\d+$').hasMatch(cid)) {
+      getJson('${dataBase}events/d/$cid.json').then((j) {
+        if (j is Map && mounted) setState(() => more = Map<String, dynamic>.from(j));
+      }).catchError((_) {});
+    }
     pb.shopsOf(widget.c.areaId, at: widget.c).then((all) {
       final e = widget.e;
       final l = all.where((s) => s.kok != null && meters(e.pos, s.pos) <= 2000).toList()
@@ -480,6 +488,8 @@ class _EvSheetState extends State<_EvSheet> {
       if (mounted) setState(() => food = l.take(3).toList());
     });
   }
+
+  String _m(String k) => '${more[k] ?? ''}'.trim();
 
   String _cal(DateTime d) => '${d.year}${d.month.toString().padLeft(2, '0')}${d.day.toString().padLeft(2, '0')}';
 
@@ -527,10 +537,54 @@ class _EvSheetState extends State<_EvSheet> {
           Text(e.title, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, letterSpacing: -0.6, height: 1.3)),
           const SizedBox(height: 14),
           _Info(Icons.event_rounded, e.period + (e.time.isNotEmpty ? '  ·  ${e.time}' : '')),
-          _Info(Icons.place_outlined, '${e.place}  ·  ${distText(meters(widget.c.pos, e.pos))}'),
-          if (e.fee.isNotEmpty || e.local) _Info(Icons.confirmation_number_outlined, e.fee.isEmpty ? '무료' : e.fee),
+          if (_m('time').isNotEmpty) _Info(Icons.schedule_rounded, _m('time')),
+          _Info(Icons.place_outlined, '${_m('place').isNotEmpty ? '${_m('place')}  ·  ' : ''}${e.place}  ·  ${distText(meters(widget.c.pos, e.pos))}'),
+          if (e.fee.isNotEmpty || e.local) _Info(Icons.confirmation_number_outlined, e.fee.isEmpty ? '무료' : e.fee)
+          else if (_m('fee').isNotEmpty) _Info(Icons.confirmation_number_outlined, _m('fee')),
+          if (_m('age').isNotEmpty) _Info(Icons.people_outline_rounded, _m('age')),
           if (e.tel.isNotEmpty) _Info(Icons.call_outlined, e.tel.replaceAll(RegExp('<[^>]*>'), ' ')),
+          if (_m('host').isNotEmpty) _Info(Icons.apartment_rounded, '주최 ${_m('host')}${_m('htel').isNotEmpty && _m('htel') != e.tel ? '  ·  ${_m('htel')}' : ''}'),
           if (e.desc.isNotEmpty) ...[const SizedBox(height: 10), Text(e.desc, style: const TextStyle(fontSize: 14, height: 1.55, color: Color(0xFF3A3F4B)))],
+          // 12-12 대표님: 「자세히 보기」로 밖에 나가던 내용 — 소개·프로그램·부대 행사·홈페이지를 여기서
+          if (_m('ov').isNotEmpty) ...[
+            const SizedBox(height: 22),
+            const Text('행사 소개', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, letterSpacing: -0.4, color: kInk)),
+            const SizedBox(height: 8),
+            Text(_m('ov'), maxLines: open ? null : 6, overflow: open ? null : TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, height: 1.6, color: Color(0xFF3A3F4B))),
+            if (!open && _m('ov').length > 140)
+              InkWell(
+                onTap: () => setState(() => open = true),
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 8),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Text('더 보기', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: kBlue)),
+                    Icon(Icons.expand_more_rounded, size: 18, color: kBlue),
+                  ]),
+                ),
+              ),
+          ],
+          for (final (k, label) in const [('prog', '프로그램'), ('sub', '부대 행사')])
+            if (_m(k).isNotEmpty) ...[
+              const SizedBox(height: 18),
+              Text(label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, letterSpacing: -0.4, color: kInk)),
+              const SizedBox(height: 6),
+              Text(_m(k), style: const TextStyle(fontSize: 13.5, height: 1.55, color: Color(0xFF3A3F4B))),
+            ],
+          if (_m('home').startsWith('http')) ...[
+            const SizedBox(height: 14),
+            InkWell(
+              onTap: () => openUrl(_m('home'), inApp: true),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(children: [
+                  const Icon(Icons.language_rounded, size: 18, color: kBlue),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text('행사 홈페이지  ${Uri.tryParse(_m('home'))?.host ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: kBlue))),
+                  const Icon(Icons.chevron_right_rounded, size: 18, color: kBlue),
+                ]),
+              ),
+            ),
+          ],
           if (!e.local)
             Container(
               margin: const EdgeInsets.only(top: 12),
