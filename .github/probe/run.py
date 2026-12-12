@@ -83,8 +83,8 @@ def judge(name, kind, r):
             cells[fid] = ("yellow", "근처 문 연 약국 0곳 (영업시간 밖이라 정상일 수 있음)")
         elif fid in NEED_PTS and v.get("pts", 0) == 0:
             cells[fid] = ("yellow" if kind == "rural" else "red", f"근처 {NEED_PTS[fid]} 0곳")
-        elif v.get("ms", 0) > 15000:
-            cells[fid] = ("yellow", f"느림 {v['ms'] // 1000}초")
+        elif v.get("retry") or v.get("ms", 0) > 15000:
+            cells[fid] = ("yellow", f"느림 {v['ms'] // 1000}초" + (" · 두 번째에 나옴" if v.get("retry") else ""))
         else:
             cells[fid] = ("green", (v.get("brief") or (f"지도 {v['pts']}곳" if v.get("pts") else "정상"))[:70])
     b = x.get("bus", {})
@@ -108,6 +108,11 @@ def judge(name, kind, r):
     cells["날씨"] = ("red", f"오류: {w['err'][:60]}") if "err" in w else (("green", f"{w.get('temp')}° · {w.get('src')}{'' if w.get('dust') else ' · 미세먼지 없음'}") if w.get("ok") else ("red", "날씨 못 받음"))
     t = x.get("trash", {})
     cells["배출"] = ("red", f"오류: {t['err'][:60]}") if "err" in t else (("green", f"구역 {t.get('zones')}개") if t.get("gov") else ("yellow", "이 시군구 배출 자료 없음"))
+    # 두 번째에 겨우 나온 것은 초록 대신 노랑 「느림」 (12-12)
+    for k, key in (("버스", "bus"), ("지하철", "subway"), ("날씨", "weather"), ("배출", "trash")):
+        v = x.get(key, {})
+        if v.get("retry") and cells.get(k, ("",))[0] == "green":
+            cells[k] = ("yellow", f"느림 {v.get('ms', 0) // 1000}초 · 두 번째에 나옴 · {cells[k][1]}"[:70])
     return cells
 
 
@@ -141,7 +146,7 @@ def run():
             t0 = time.time()
             try:
                 pg.goto(URL + "?probe=1", wait_until="load", timeout=120000)
-                while got[0] is None and time.time() - t0 < 150:
+                while got[0] is None and time.time() - t0 < 240:  # 두 번 묻기(40초×2) 감안 (12-12)
                     time.sleep(2)
                 time.sleep(3)
                 shots = []

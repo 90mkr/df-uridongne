@@ -16,16 +16,22 @@ import 'data.dart';
 
 bool get probeMode => kIsWeb && Uri.base.queryParameters['probe'] == '1';
 
-Future<Map<String, dynamic>> _one(String name, Future<Map<String, dynamic>> Function() job, {int secs = 25}) async {
+// 12-12 대표님: 시간 초과 한 번으로 빨강을 찍으면 가짜 빨강이 많다 (계양구 버스 — 앱 사진엔 정상).
+// 40초 기다리고, 넘으면 한 번 더 묻는다. 두 번째에 나오면 'retry' 표시(점검표에서 노랑 「느림」),
+// 두 번 다 안 나올 때만 오류(빨강).
+Future<Map<String, dynamic>> _one(String name, Future<Map<String, dynamic>> Function() job, {int secs = 40}) async {
   final sw = Stopwatch()..start();
-  try {
-    final r = await job().timeout(Duration(seconds: secs));
-    return {...r, 'ms': sw.elapsedMilliseconds};
-  } on TimeoutException {
-    return {'err': '시간 초과 ${secs}초', 'ms': sw.elapsedMilliseconds};
-  } catch (e) {
-    return {'err': '$e'.split('\n').first, 'ms': sw.elapsedMilliseconds};
+  for (var k = 0; k < 2; k++) {
+    try {
+      final r = await job().timeout(Duration(seconds: secs));
+      return {...r, 'ms': sw.elapsedMilliseconds, if (k > 0) 'retry': true};
+    } on TimeoutException {
+      if (k == 1) return {'err': '시간 초과 (${secs}초씩 두 번)', 'ms': sw.elapsedMilliseconds};
+    } catch (e) {
+      return {'err': '$e'.split('\n').first, 'ms': sw.elapsedMilliseconds};
+    }
   }
+  return {'err': '알 수 없음', 'ms': sw.elapsedMilliseconds};
 }
 
 Future<void> runProbe() async {
@@ -63,25 +69,31 @@ Future<void> runProbe() async {
   out['f'] = feats;
   // 자세히 볼 것들
   final x = <String, dynamic>{};
-  x['bus'] = await _one('bus', () async {
+  final xs = await Future.wait([
+    _one('bus', () async {
     final l = await bus.stopsNear(c);
     return {'stops': l.length, if (l.isNotEmpty) 'first': l.first.name};
-  });
-  x['subway'] = await _one('subway', () async {
+  }),
+    _one('subway', () async {
     final l = await subway.nearStations(c);
     final s = l.isEmpty ? null : l.first;
     final dirs = s == null ? const <String>[] : s.dirs;
     final next = s == null ? 0 : dirs.fold<int>(0, (a, d) => a + s.next(d, DateTime.now(), n: 2).length);
     return {'stations': l.length, if (s != null) 'first': '${s.name} ${s.line}', 'table': s?.hasTable ?? false, 'next': next, 'live': s?.id == 'sw'};
-  }, secs: 30);
-  x['weather'] = await _one('weather', () async {
+  }),
+    _one('weather', () async {
     final w = await weather.weatherFor(c, force: true);
     return {'ok': w != null && w.temp != null, 'temp': w?.temp, 'src': w?.source ?? '', 'dust': w?.dust != null};
-  });
-  x['trash'] = await _one('trash', () async {
+  }),
+    _one('trash', () async {
     final t = await trash.trashOf(c);
     return {'gov': t.gov != null, 'zone': t.zone != null, 'zones': t.gov?.zones.length ?? 0, 'apt': t.apt != null};
-  });
+  }),
+  ]);
+  x['bus'] = xs[0];
+  x['subway'] = xs[1];
+  x['weather'] = xs[2];
+  x['trash'] = xs[3];
   out['x'] = x;
   debugPrint('PROBE:${jsonEncode(out)}');
 }
