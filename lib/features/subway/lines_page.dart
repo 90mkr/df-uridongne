@@ -992,9 +992,9 @@ class _World {
   }
 }
 
-// 도식 노선도 자료 (수도권·부산) — web/data/subway/schem_<권역>.json (tools/subway_schem 으로 계산)
+// 도식 노선도 자료 (수도권·부산·대구·광주·대전) — web/data/subway/schem_<권역>.json (tools/subway_schem 으로 계산)
 Future<_World> _worldOf(String region, List<double> bbox, List<SubLine> lines) async {
-  if (region != 'capital' && region != 'busan') return _World(bbox); // 12-12 부산도 도식 노선도
+  // 12-12 대표님 「다 해야지」: 수도권·부산·대구·광주·대전 모두 도식 노선도 (자료가 없으면 지도식)
   try {
     final j = await getJson('${dataBase}subway/schem_$region.json');
     if (j is! Map) return _World(bbox);
@@ -1025,7 +1025,7 @@ Future<_World> _worldOf(String region, List<double> bbox, List<SubLine> lines) a
         ref.add((s.$2, o));
       }
     }
-    if (sk.length < 50) return _World(bbox);
+    if (sk.length < 15) return _World(bbox); // 광주·대전은 한 노선 20여 역
     final bends = <String, List<Offset>>{};
     (j['bend'] as Map? ?? const {}).forEach((k, v) {
       final ab = '$k'.split('|');
