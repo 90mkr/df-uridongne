@@ -506,13 +506,13 @@ class _NavGlyph extends CustomPainter {
       case 'talk':
         shape(Path()
           ..moveTo(12, 4)
-          ..cubicBezierTo(17, 4, 20.5, 7, 20.5, 11)
-          ..cubicBezierTo(20.5, 15, 17, 18, 12, 18)
-          ..cubicBezierTo(11, 18, 10, 17.9, 9.2, 17.6)
+          ..cubicTo(17, 4, 20.5, 7, 20.5, 11)
+          ..cubicTo(20.5, 15, 17, 18, 12, 18)
+          ..cubicTo(11, 18, 10, 17.9, 9.2, 17.6)
           ..lineTo(5, 20)
           ..lineTo(5.8, 15.6)
-          ..cubicBezierTo(4.3, 14.3, 3.5, 12.7, 3.5, 11)
-          ..cubicBezierTo(3.5, 7, 7, 4, 12, 4)
+          ..cubicTo(4.3, 14.3, 3.5, 12.7, 3.5, 11)
+          ..cubicTo(3.5, 7, 7, 4, 12, 4)
           ..close());
         final dot = Paint()..color = on ? Colors.white : off;
         for (final x in const [8.5, 12.0, 15.5]) {
@@ -522,8 +522,8 @@ class _NavGlyph extends CustomPainter {
         shape(Path()..addOval(Rect.fromCircle(center: const Offset(12, 8.2), radius: 4)));
         shape(Path()
           ..moveTo(4.5, 20.5)
-          ..cubicBezierTo(4.5, 16.2, 7.8, 13.8, 12, 13.8)
-          ..cubicBezierTo(16.2, 13.8, 19.5, 16.2, 19.5, 20.5)
+          ..cubicTo(4.5, 16.2, 7.8, 13.8, 12, 13.8)
+          ..cubicTo(16.2, 13.8, 19.5, 16.2, 19.5, 20.5)
           ..close());
     }
   }
