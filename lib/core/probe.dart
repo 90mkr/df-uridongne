@@ -42,24 +42,35 @@ bool _empty(Map<String, dynamic> r) =>
     (r['pts'] == 0 && r['brief'] == null) || r['stops'] == 0 || r['stations'] == 0 || r['ok'] == false;
 
 Future<Map<String, dynamic>> _one(String name, Future<Map<String, dynamic>> Function() job, {int secs = 40}) async {
-  final sw = Stopwatch()..start();
+  // ms 는 차례 기다린 시간 빼고 실제로 물은 시간만 (12-12 — 줄 선 시간까지 「느림」으로 찍혔다)
+  var ms = 0;
+  var slow = false; // 첫 번째가 시간 초과 → 두 번째에 나오면 노랑 「느림」
   Map<String, dynamic>? last;
   for (var k = 0; k < 2; k++) {
+    final sw = Stopwatch();
     try {
-      final r = await _slot(() => job().timeout(Duration(seconds: secs)));
-      last = {...r, 'ms': sw.elapsedMilliseconds, if (k > 0) 'retry': true};
+      final r = await _slot(() {
+        sw.start();
+        return job().timeout(Duration(seconds: secs));
+      });
+      ms += sw.elapsedMilliseconds;
+      last = {...r, 'ms': ms, if (slow) 'retry': true};
       if (k == 0 && _empty(r)) {
+        // 비어 왔으면 3초 뒤 한 번 더 (몰려서 빈 답을 받은 것일 수 있음) — 다시 나와도 표시 없이 초록
         await Future<void>.delayed(const Duration(seconds: 3));
         continue;
       }
       return last;
     } on TimeoutException {
-      if (k == 1) return last ?? {'err': '시간 초과 (${secs}초씩 두 번)', 'ms': sw.elapsedMilliseconds};
+      ms += sw.elapsedMilliseconds;
+      slow = true;
+      if (k == 1) return last ?? {'err': '시간 초과 (${secs}초씩 두 번)', 'ms': ms};
     } catch (e) {
-      if (k == 1) return last ?? {'err': '$e'.split('\n').first, 'ms': sw.elapsedMilliseconds};
+      ms += sw.elapsedMilliseconds;
+      if (k == 1) return last ?? {'err': '$e'.split('\n').first, 'ms': ms};
     }
   }
-  return last ?? {'err': '알 수 없음', 'ms': sw.elapsedMilliseconds};
+  return last ?? {'err': '알 수 없음', 'ms': ms};
 }
 
 Future<void> runProbe() async {
