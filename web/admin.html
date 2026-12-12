@@ -313,7 +313,7 @@ async function check() {
      <div class="sub-tabs" style="margin:0"><button data-o="all">전체</button><button data-o="stuck">계속 안 나옴</button><button data-o="red">빨강 있는 곳</button><button data-o="yel">노랑·빨강</button></div>
      <button class="sb" id="ckR">새로고침</button>`)
     + `<div class="card pad" style="padding:10px 12px"><div style="font-size:12px;color:var(--sub);margin-bottom:8px" id="ckSum"></div><div class="mx" id="mx"></div></div>
-       <p class="note">초록 정상 · 노랑 자료가 적거나 느림 · <span class="dot red watch"></span> 빨강 테두리 = 한 번 안 나옴(확인 중) · <span class="dot red"></span> 꽉 찬 빨강 = 다시 해 봐도 계속 안 나옴. 빨강이 나온 지역은 점검이 끝나면 바로, 오후 1시 40분·4시 40분에 다시 열어 봅니다. 다시 해서 나오면 일시적으로 보고 초록으로 돌리고, 30분 넘게 떨어져 두 번 연속 안 나오면 「고칠 목록」에 올려 휴대폰으로 알리고 김부장이 원인을 찾아 고칩니다.</p>`;
+       <p class="note">이 화면을 띄워 두면 5분마다 새 결과를 확인해 저절로 바뀝니다. 초록 정상 · 노랑 자료가 적거나 느림 · <span class="dot red watch"></span> 빨강 테두리 = 한 번 안 나옴(확인 중) · <span class="dot red"></span> 꽉 찬 빨강 = 다시 해 봐도 계속 안 나옴. 빨강이 나온 지역은 점검이 끝나면 바로, 오후 1시 40분·4시 40분에 다시 열어 봅니다. 다시 해서 나오면 일시적으로 보고 초록으로 돌리고, 30분 넘게 떨어져 두 번 연속 안 나오면 「고칠 목록」에 올려 휴대폰으로 알리고 김부장이 원인을 찾아 고칩니다.</p>`;
   const c = await loadCheck();
   const feats = [...new Set((c.rows || []).flatMap((r) => Object.keys(r.cells || {})))].sort((a, b) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99));
   $('ckF').innerHTML += feats.map((f) => `<option value="${esc(f)}">${esc(FN[f] || f)}</option>`).join('');
@@ -321,6 +321,14 @@ async function check() {
   $('ckF').onchange = () => { ckFeat = $('ckF').value; draw(); };
   M().querySelectorAll('[data-o]').forEach((b) => b.onclick = () => { ckOnly = b.dataset.o; draw(); });
   $('ckR').onclick = async () => { await loadCheck(true); check(); };
+  // 12-12 대표님: 보고 있으면 저절로 바뀌게 — 점검판을 띄워 두면 5분마다 새 결과를 확인해 바뀌었을 때만 다시 그림
+  clearInterval(window.__ckTimer);
+  window.__ckTimer = setInterval(async () => {
+    if (location.hash.replace('#', '') !== 'check' || document.hidden) return;
+    const before = (CHECK && (CHECK.rechecked || CHECK.at)) || '';
+    await loadCheck(true);
+    if (((CHECK && (CHECK.rechecked || CHECK.at)) || '') !== before) check();
+  }, 300000);
   const st = checkStat(c);
   const again = c.rechecked ? ` · 다시 해 보기 ${esc(c.rechecked.slice(11, 16))}` : '';
   $('ckSum').innerHTML = c.at ? `${esc(c.at.slice(0, 10))} ${esc(c.at.slice(11, 16))} 점검${again} · ${c.rows.length}곳 · 계속 안 나옴 <b style="color:var(--red)">${st.stuck}</b> · 확인 중 <b style="color:var(--red);font-weight:500">${st.watch}</b> · 다시 해 보니 나옴 <b style="color:#2B8A57">${st.ok}</b> · 노랑 <b style="color:#A9760B">${st.yel}</b> · <a href="#" id="ckTodo">고칠 목록 보기</a>` : '아직 점검 결과가 없습니다';
