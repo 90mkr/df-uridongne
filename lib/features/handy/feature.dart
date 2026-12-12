@@ -1,11 +1,12 @@
 // 편의 도구 (12-12 대표님: 생활 도구에 「편의 도구」 묶음 — 작은 도구를 하나씩 한 페이지로)
 // 도구 하나 = Feature 하나. 생활 도구 탭의 「편의 도구」 묶음에 나란히 나온다 (묶음 목록: lib/core/tools_tab.dart).
-// 1번 단위 변환 (12-12) · 2번 체크리스트 · 3번 화면 자 · 4번 수평계 · 5번 소음 측정기 · 6번 타이머·스톱워치 (12-13)
+// 1번 단위 변환 (12-12) · 2번 체크리스트 · 3번 화면 자 · 4번 수평계 · 5번 소음 측정기 · 6번 타이머·스톱워치 · 7번 공학 계산기 (12-13)
 import 'package:flutter/material.dart';
 
 import '../../core/data.dart';
 import '../../core/feature.dart';
 import '../../core/ui.dart';
+import 'calc.dart';
 import 'checklist.dart';
 import 'level.dart';
 import 'ruler.dart';
@@ -131,4 +132,24 @@ class TimerFeature extends Feature {
 
   @override
   Widget page(BuildContext context, Complex c) => const DetailPage(title: '타이머·스톱워치', body: TimerPage());
+}
+
+class CalcFeature extends Feature {
+  @override
+  String get id => 'calc';
+  @override
+  String get name => '공학 계산기';
+  @override
+  String get icon => 'calc';
+  @override
+  Slot get slot => Slot.tool;
+  @override
+  int get order => 86;
+  @override
+  String get version => '0.1.0';
+  @override
+  bool get ready => true;
+
+  @override
+  Widget page(BuildContext context, Complex c) => const DetailPage(title: '공학 계산기', body: CalcPage());
 }

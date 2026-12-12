@@ -69,6 +69,7 @@ final List<Feature> allFeatures = [
   LevelFeature(), // 편의 도구 4번: 수평계 (12-13)
   SoundFeature(), // 편의 도구 5번: 소음 측정기 (12-13)
   TimerFeature(), // 편의 도구 6번: 타이머·스톱워치 (12-13)
+  CalcFeature(), // 편의 도구 7번: 공학 계산기 (12-13)
   UnitFeature(), // 생활 도구 「편의 도구」 1번: 단위 변환 (12-12)
   FunFeature(), // 생활 도구: 재미 (게임 모음 8개, 12-03 대표님 요청 · 홈 편집에서 끌 수 있음)
 ];

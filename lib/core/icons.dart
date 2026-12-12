@@ -179,6 +179,8 @@ const kColorPng = {
 // 기능·도구: 남색 선 + 색 면 (시안 느낌으로 직접 그림)
 const _n = '#1F693E'; // 남색 선
 const Map<String, String> kColorSvg = {
+  // 12-13 편의 도구 — 공학 계산기
+  'calc': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect x="9" y="5" width="30" height="38" rx="5" fill="#1EE470" stroke="$_n" stroke-width="2"/><rect x="13" y="9" width="22" height="9" rx="2" fill="#fff"/><path d="M24 13.5h7" stroke="$_n" stroke-width="1.8" stroke-linecap="round"/><circle cx="16.5" cy="25" r="2.4" fill="#fff"/><circle cx="24" cy="25" r="2.4" fill="#fff"/><circle cx="31.5" cy="25" r="2.4" fill="#FFE27A" stroke="$_n" stroke-width="1.2"/><circle cx="16.5" cy="32" r="2.4" fill="#fff"/><circle cx="24" cy="32" r="2.4" fill="#fff"/><circle cx="31.5" cy="32" r="2.4" fill="#FFE27A" stroke="$_n" stroke-width="1.2"/><path d="M14.5 38.5h5M22 38.5h11.5" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>',
   // 12-13 편의 도구
   'timer': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><circle cx="24" cy="27" r="15" fill="#1EE470" stroke="$_n" stroke-width="2"/><circle cx="24" cy="27" r="11" fill="#fff"/><path d="M24 20v7l5 3" fill="none" stroke="$_n" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><rect x="20" y="5" width="8" height="5" rx="1.5" fill="#FFE27A" stroke="$_n" stroke-width="2"/><path d="M24 10v2M36 15l2.5-2.5" stroke="$_n" stroke-width="2.2" stroke-linecap="round"/></svg>',
   // 12-13 편의 도구
