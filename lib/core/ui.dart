@@ -625,6 +625,26 @@ class SectionBand extends StatelessWidget {
 /// 머리 줄 높이 (상태 표시줄 + 알약 줄)
 double floatHeadH(BuildContext c) => MediaQuery.paddingOf(c).top + 56;
 
+/// 12-12 대표님: 지도 손잡이를 눌러 「크게」 해도 손잡이와 그 밑 정보 한 줄은 화면 안에 남아야 함
+/// (손잡이가 화면 밖으로 내려가면 스크롤해서 다시 찾아야 함 — 지도는 그 안에서 움직이니 화면을 벗어날 필요 없음)
+/// 크게 높이 = 화면 - 머리 줄 - 지도 위 여백 - 손잡이 - 아래 정보 두께(76)
+double mapBigH(BuildContext c, {double handle = 26}) =>
+    (MediaQuery.sizeOf(c).height - floatHeadH(c) - MediaQuery.paddingOf(c).bottom - 8 - handle - 76).clamp(240.0, 2000.0);
+
+/// 크게 한 뒤 지도 윗줄을 머리 줄 바로 밑으로 올림 → 지도·손잡이·아래 한 줄이 한 화면에
+void bringMapUp(GlobalKey mapKey, {double gap = 8}) {
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    final ctx = mapKey.currentContext;
+    if (ctx == null || !ctx.mounted) return;
+    final pos = Scrollable.maybeOf(ctx)?.position;
+    final box = ctx.findRenderObject();
+    if (pos == null || box is! RenderBox || !box.attached) return;
+    final y = box.localToGlobal(Offset.zero).dy;
+    final to = (pos.pixels + y - floatHeadH(ctx) - gap).clamp(pos.minScrollExtent, pos.maxScrollExtent);
+    pos.animateTo(to, duration: const Duration(milliseconds: 260), curve: Curves.easeOut);
+  });
+}
+
 /// 12-12 대표님 「해더 때문에 가려서 보기 싫은데 — 처음엔 투명이다가 스크롤하면 흰색 배경」
 /// 머리 줄이 화면 위에 떠 있고, 맨 위에선 투명(그림이 뒤로 보임) → 내리면 흰 바탕이 깔림.
 /// 안쪽 화면에는 MediaQuery 위 여백 = 머리 줄 높이로 알려 줌 (그림 칸이 그만큼 위로 늘어나 머리 뒤까지 채움)

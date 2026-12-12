@@ -30,6 +30,7 @@ class LottoPage extends StatefulWidget {
 
 class _LottoPageState extends State<LottoPage> {
   double winMapH = 190; // 1등 나온 집 지도 높이 — 아래 손잡이로 끌어 늘림 (12-09)
+  final _winMapKey = GlobalKey();
   Draws? draws;
   AreaLotto? area;
   List<MyTicket> mine = [];
@@ -437,6 +438,7 @@ class _LottoPageState extends State<LottoPage> {
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(6),
                 child: SizedBox(
+                  key: _winMapKey,
                   height: winMapH,
                   child: Stack(children: [
                     IgnorePointer(
@@ -462,8 +464,12 @@ class _LottoPageState extends State<LottoPage> {
             // 지도 크기 손잡이 — 아래로 끌면 지도가 커지고 위로 끌면 줄어듦, 누르면 크게/작게
             GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onVerticalDragUpdate: (d) => setState(() => winMapH = (winMapH + d.delta.dy).clamp(190.0, MediaQuery.of(context).size.height * 0.7)),
-              onTap: () => setState(() => winMapH = winMapH > 200 ? 190 : MediaQuery.of(context).size.height * 0.6),
+              onVerticalDragUpdate: (d) => setState(() => winMapH = (winMapH + d.delta.dy).clamp(190.0, mapBigH(context, handle: 22))),
+              onTap: () {
+                final big = winMapH <= 200;
+                setState(() => winMapH = big ? mapBigH(context, handle: 22) : 190);
+                if (big) bringMapUp(_winMapKey); // 12-12: 크게 해도 손잡이·아래 탭은 화면 안
+              },
               child: SizedBox(
                 height: 22,
                 child: Center(

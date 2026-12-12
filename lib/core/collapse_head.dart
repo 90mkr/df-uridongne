@@ -60,10 +60,12 @@ class ArtScrollPage extends StatefulWidget {
 class _ArtScrollPageState extends State<ArtScrollPage> {
   double? mh; // 지도 높이 (손잡이로 바꾼 값)
   final _a = ValueNotifier<double>(0); // 머리 줄 흰 바탕 진하기 (스크롤)
+  final _sc = ScrollController();
 
   @override
   void dispose() {
     _a.dispose();
+    _sc.dispose();
     super.dispose();
   }
 
@@ -77,9 +79,15 @@ class _ArtScrollPageState extends State<ArtScrollPage> {
       // 넓은 화면에서도 가운데 maxWidth 안에 (글자는 왼쪽 정렬 그대로)
       Widget inner(Widget w, double pad) => Center(child: SizedBox(width: math.min(box.maxWidth - pad, widget.maxWidth), child: w));
       final base = ((vh - widget.fullH) * widget.mapFrac).clamp(220.0, 900.0);
-      final hiMax = (vh - slimH - 70).clamp(240.0, 2000.0);
+      // 12-12 대표님: 「크게」 해도 손잡이와 그 밑 정보 한 줄은 화면 안에 남아 있어야 함
+      // (손잡이가 화면 밖으로 내려가면 스크롤해서 찾아야 함 — 지도는 그 안에서 움직이니 화면을 벗어날 필요 없음)
+      // 지도 위 여백 10 + 손잡이 24 + 아래 정보가 보이는 두께 76
+      const keep = 10.0 + 24.0 + 76.0;
+      final hiMax = (vh - slimH - keep).clamp(240.0, 2000.0);
+      final mapTop = widget.fullH + 10; // 스크롤 맨 위에서 지도 칸이 시작하는 자리
       final h = (mh ?? base).clamp(160.0, hiMax);
       Widget view = CustomScrollView(
+        controller: _sc,
         physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
         slivers: [
           // 12-12 대표님: 머리 줄은 위에 떠 있고 처음엔 투명 → 그림이 맨 위까지 보임. 내리면 흰 바탕
@@ -97,7 +105,17 @@ class _ArtScrollPageState extends State<ArtScrollPage> {
                 GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onVerticalDragUpdate: (d) => setState(() => mh = (h + d.delta.dy).clamp(160.0, hiMax)),
-                  onTap: () => setState(() => mh = (h - hiMax).abs() < 2 ? base : hiMax),
+                  onTap: () {
+                    final big = (h - hiMax).abs() >= 2;
+                    setState(() => mh = big ? hiMax : base);
+                    // 크게 할 때는 지도 윗줄을 제목 줄 바로 밑으로 올려 → 지도·손잡이·아래 정보 한 줄이 한 화면에
+                    if (big && _sc.hasClients) {
+                      final to = (mapTop - slimH).clamp(0.0, _sc.position.maxScrollExtent + hiMax);
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (_sc.hasClients) _sc.animateTo(to.clamp(0.0, _sc.position.maxScrollExtent), duration: const Duration(milliseconds: 260), curve: Curves.easeOut);
+                      });
+                    }
+                  },
                   child: SizedBox(
                     height: 24,
                     width: double.infinity,

@@ -32,6 +32,7 @@ class ParkingPage extends StatefulWidget {
 }
 
 class _ParkingPageState extends State<ParkingPage> {
+  final _mapKey = GlobalKey(); // 12-12: 지도 크게 → 지도 윗줄을 머리 밑으로
   List<Lot>? all;
   String updated = '';
   int km = 1;
@@ -109,7 +110,7 @@ class _ParkingPageState extends State<ParkingPage> {
     final now = DateTime.now();
     Widget inner(Widget w) => Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: w));
     final mapBase = (full.height * 0.25).clamp(180.0, 620.0);
-    final mapMax = (full.height * 0.72).clamp(240.0, 900.0);
+    final mapMax = mapBigH(context); // 12-12: 크게 해도 손잡이·아래 한 줄은 화면 안
     final mapH = (mapPx ?? (mapBig ? (full.height * 0.55).clamp(180.0, 620.0) : mapBase)).clamp(160.0, mapMax);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark, // 12-02: 흰 머리 위 — 진한 아이콘
@@ -144,6 +145,7 @@ class _ParkingPageState extends State<ParkingPage> {
             inner(Padding(
               padding: const EdgeInsets.fromLTRB(kPad, 10, kPad, 0),
               child: SizedBox(
+                key: _mapKey,
                 height: mapH,
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(8),
@@ -166,7 +168,11 @@ class _ParkingPageState extends State<ParkingPage> {
             inner(GestureDetector(
               behavior: HitTestBehavior.opaque,
               onVerticalDragUpdate: (d) => setState(() => mapPx = (mapH + d.delta.dy).clamp(160.0, mapMax)),
-              onTap: () => setState(() => mapPx = (mapH - mapMax).abs() < 2 ? mapBase : mapMax),
+              onTap: () {
+                final big = (mapH - mapMax).abs() >= 2;
+                setState(() => mapPx = big ? mapMax : mapBase);
+                if (big) bringMapUp(_mapKey);
+              },
               child: SizedBox(
                 height: 26,
                 width: double.infinity,
