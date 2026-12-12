@@ -68,7 +68,7 @@ class MyCarFeature extends Feature {
   @override
   bool get ready => true;
   @override
-  Widget page(BuildContext context, Complex c) => MyCarPage(c: c);
+  Widget page(BuildContext context, Complex c) => MyCarScreen(c: c); // 12-12 대표님: 저장 칸·세운 내용 바로 + 위젯 소개
   @override
   Widget? mainCard(BuildContext context, Complex c) => CarMainCard(c: c);
   @override

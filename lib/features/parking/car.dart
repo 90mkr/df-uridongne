@@ -116,6 +116,16 @@ Future<void> _reloadCar() async {
   } catch (_) {}
 }
 
+// 바탕화면에 「내 차 주차」 위젯 바로 놓기 (안드로이드 8 이상, 휴대폰이 허락할 때만) — 12-12
+Future<bool> pinCarWidget() async {
+  if (kIsWeb) return false;
+  try {
+    return await const MethodChannel('dongne/widget').invokeMethod<bool>('pinCar') ?? false;
+  } catch (_) {
+    return false;
+  }
+}
+
 // 바탕화면 위젯 「내 차 주차」 다시 그리기 (안드로이드만)
 void _widgetRefresh() {
   if (kIsWeb) return;
@@ -535,12 +545,19 @@ Future<void> parkHere(BuildContext context, List<Lot> lots) async {
 Future<void> openCar(BuildContext context) => showSheet(context, (ctx) {
       final c = myCar.value;
       if (c == null) return const SizedBox(height: 40);
-      final now = DateTime.now();
-      final end = c.freeEnds();
-      final m = c.minutes(now);
       return ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(kPad, 14, kPad, 16), children: [
         const MixTitle('내 차', '어디 댔지', size: 16.5),
         const SizedBox(height: 12),
+        ...carDetail(context, ctx, c, close: () => Navigator.pop(ctx)),
+      ]);
+    });
+
+// 세운 차 자세히 (아래 창 · 「내 차 어디 댔지」 화면 공통, 12-12)
+List<Widget> carDetail(BuildContext context, BuildContext ctx, MyCar c, {VoidCallback? close}) {
+      final now = DateTime.now();
+      final end = c.freeEnds();
+      final m = c.minutes(now);
+      return [
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Text(elapsedText(m), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.6)),
           const SizedBox(width: 8),
@@ -604,14 +621,14 @@ Future<void> openCar(BuildContext context) => showSheet(context, (ctx) {
         Row(children: [
           Expanded(child: Btn('출차 완료', onTap: () {
             saveCar(null);
-            Navigator.pop(ctx);
+            close?.call();
             toast(context, '출차 완료. 저장한 위치를 지웠어요');
           })),
           const SizedBox(width: 10),
           Expanded(child: Btn('찾아가기', icon: 'route', primary: true, onTap: () => startNav(ctx, name: '내 차', lat: c.lat, lng: c.lng, walk: true))),
         ]),
-      ]);
-    });
+      ];
+}
 
 Widget _kv(String k, String v) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
@@ -619,4 +636,270 @@ Widget _kv(String k, String v) => Padding(
         SizedBox(width: 70, child: Text(k, style: T.small)),
         Expanded(child: Text(v, style: const TextStyle(fontSize: 12.5, height: 1.35))),
       ]),
+    );
+
+
+// ---------------- 「내 차 어디 댔지」 화면 (12-12 대표님) ----------------
+// 차는 한 대만: 안 세웠으면 바로 저장 칸, 세웠으면 세운 내용이 바로. 아래에 바탕화면 위젯 소개(가장 편한 방법).
+class MyCarScreen extends StatefulWidget {
+  final Complex c;
+  const MyCarScreen({super.key, required this.c});
+  @override
+  State<MyCarScreen> createState() => _MyCarScreenState();
+}
+
+class _MyCarScreenState extends State<MyCarScreen> {
+  final memo = TextEditingController();
+  var free = 0;
+  Uint8List? shot;
+  bool busy = false;
+  Timer? tick;
+
+  @override
+  void initState() {
+    super.initState();
+    loadCar().then((_) {
+      if (mounted) setState(() {});
+    });
+    tick = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    tick?.cancel();
+    memo.dispose();
+    super.dispose();
+  }
+
+  // 한 번 누르면 끝: 지금 위치 + 150m 안 주차장 자동 + (적었으면) 층·사진·무료 시간
+  Future<void> _save() async {
+    if (busy) return;
+    setState(() => busy = true);
+    final p = await myLocation();
+    if (!mounted) return;
+    if (p == null) {
+      setState(() => busy = false);
+      toast(context, '위치를 알 수 없어요. 휴대폰 위치 켜기를 확인해 주세요');
+      return;
+    }
+    final lots = await lotsNear(p, km: 1);
+    final near = [...lots]..sort((a, b) => meters(p, a.pos).compareTo(meters(p, b.pos)));
+    final lot = near.isNotEmpty && meters(p, near.first.pos) <= 150 ? near.first : null;
+    await saveCarPhoto(shot);
+    await saveCar(MyCar(lat: p.latitude, lng: p.longitude, at: DateTime.now(), memo: memo.text.trim(), freeMin: free, lot: lot));
+    if (!mounted) return;
+    setState(() {
+      busy = false;
+      shot = null;
+      free = 0;
+      memo.clear();
+    });
+    toast(context, lot == null ? '저장했어요' : '저장했어요 · ${lot.name}');
+  }
+
+  @override
+  Widget build(BuildContext context) => DetailPage(
+        title: '내 차 어디 댔지',
+        icon: 'car',
+        body: ValueListenableBuilder<MyCar?>(
+          valueListenable: myCar,
+          builder: (_, car, __) => ListView(padding: EdgeInsets.fromLTRB(kPad, 18, kPad, 40 + MediaQuery.paddingOf(context).bottom), children: [
+            if (car == null) ..._form() else ...carDetail(context, context, car),
+            const SizedBox(height: 34),
+            const _WidgetIntro(),
+          ]),
+        ),
+      );
+
+  List<Widget> _form() => [
+        Row(children: [
+          Image.asset('assets/icons/car.png', width: 46, height: 46),
+          const SizedBox(width: 10),
+          const Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text.rich(TextSpan(children: [
+                TextSpan(text: '지금 ', style: TextStyle(fontWeight: FontWeight.w300)),
+                TextSpan(text: '세운 곳', style: TextStyle(fontWeight: FontWeight.w800)),
+                TextSpan(text: '을 남겨요', style: TextStyle(fontWeight: FontWeight.w300)),
+              ]), style: TextStyle(fontSize: 19, color: kInk, letterSpacing: -0.6, height: 1.2)),
+              SizedBox(height: 3),
+              Text('찾아가는 길과 (주차장이면) 예상 요금을 알려 드려요', style: TextStyle(fontSize: 12, color: kSub, height: 1.35)),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 16),
+        // 원터치 저장
+        Material(
+          color: kBlue,
+          borderRadius: BorderRadius.circular(8),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(8),
+            onTap: _save,
+            child: SizedBox(
+              height: 58,
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                if (busy)
+                  const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                else
+                  const Icon(Icons.my_location_rounded, size: 20, color: Colors.white),
+                const SizedBox(width: 8),
+                Text(busy ? '위치 확인 중…' : '지금 여기 저장', style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.4)),
+              ]),
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        const Text('한 번 누르면 지금 위치가 저장돼요. 아래는 필요할 때만 적으세요.', style: T.tiny),
+        const SizedBox(height: 20),
+        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Expanded(child: Field('층·구역 (선택)', memo, hint: '예: B2 · C-14, 기둥 번호', max: 30)),
+          const SizedBox(width: 8),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(5),
+              onTap: () async {
+                final b = await takeCarPhoto();
+                if (b != null && mounted) setState(() => shot = b);
+              },
+              child: Container(
+                width: 50,
+                height: 50,
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(5), border: Border.all(color: kCardLine), color: Colors.white),
+                child: shot != null ? Image.memory(shot!, fit: BoxFit.cover) : const Icon(Icons.photo_camera_outlined, size: 22, color: kSub),
+              ),
+            ),
+          ),
+        ]),
+        const Text('받은 무료 시간 (마트·병원 등록 등)', style: T.title),
+        const SizedBox(height: 6),
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          for (final m in const [0, 30, 60, 120, 180]) ChoiceChipBox(m == 0 ? '없음' : elapsedText(m), on: free == m, onTap: () => setState(() => free = m)),
+        ]),
+        const SizedBox(height: 10),
+        const Text('위치·사진은 이 휴대폰에만 저장돼요. 서버로 보내지 않아요.', style: T.tiny),
+      ];
+}
+
+// 바탕화면 위젯 소개 — 「앱을 켜지 않고 한 번에」
+class _WidgetIntro extends StatelessWidget {
+  const _WidgetIntro();
+
+  Future<void> _add(BuildContext context) async {
+    final ok = await pinCarWidget();
+    if (ok || !context.mounted) return;
+    _howTo(context);
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Container(height: 1, color: kLine),
+        const SizedBox(height: 26),
+        const Text('가장 편한 방법', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: kBlue)),
+        const SizedBox(height: 4),
+        const Text.rich(TextSpan(children: [
+          TextSpan(text: '바탕화면 위젯', style: TextStyle(fontWeight: FontWeight.w800)),
+          TextSpan(text: '으로 한 번에', style: TextStyle(fontWeight: FontWeight.w300)),
+        ]), style: TextStyle(fontSize: 21, color: kInk, letterSpacing: -0.7, height: 1.2)),
+        const SizedBox(height: 8),
+        const Text('앱을 켤 필요 없이, 바탕화면의 위젯을 누르면 카메라가 바로 열려요. 기둥 번호를 찍는 순간 사진과 위치가 함께 저장돼요.',
+            style: TextStyle(fontSize: 13, color: kSub, height: 1.45)),
+        const SizedBox(height: 18),
+        const Center(child: _WidgetMock()),
+        const SizedBox(height: 18),
+        Row(children: [
+          Expanded(child: Btn('추가하는 방법', onTap: () => _howTo(context))),
+          if (!kIsWeb) ...[
+            const SizedBox(width: 10),
+            Expanded(child: Btn('위젯 바로 추가', primary: true, onTap: () => _add(context))),
+          ],
+        ]),
+        if (kIsWeb) ...[
+          const SizedBox(height: 8),
+          const Text('위젯은 안드로이드 휴대폰에 니즈콕 앱을 설치하면 쓸 수 있어요.', style: T.tiny),
+        ],
+      ]);
+}
+
+// 실제 위젯 모양 그대로 작게 (어두운 바탕 · 차 · 「주차 사진 찍기」 · 「층만」)
+class _WidgetMock extends StatelessWidget {
+  const _WidgetMock();
+  @override
+  Widget build(BuildContext context) => Container(
+        width: 280,
+        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+        decoration: BoxDecoration(
+          color: const Color(0xFF23262D),
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: const [BoxShadow(color: Color(0x2617472B), blurRadius: 16, offset: Offset(0, 4))],
+        ),
+        child: Row(children: [
+          Image.asset('assets/icons/car.png', width: 40, height: 40),
+          const SizedBox(width: 10),
+          const Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('주차 사진 찍기', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.3)),
+              SizedBox(height: 2),
+              Text('카메라로 바로 저장', style: TextStyle(fontSize: 11.5, color: Color(0xFFB5B7BE))),
+            ]),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            decoration: BoxDecoration(color: const Color(0xFF353943), borderRadius: BorderRadius.circular(14)),
+            child: const Text('층만', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white)),
+          ),
+        ]),
+      );
+}
+
+void _howTo(BuildContext context) => showDialog(
+      context: context,
+      barrierColor: const Color(0x33000000),
+      builder: (d) => Dialog(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.white,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(22, 22, 22, 18), children: [
+            const Text.rich(TextSpan(children: [
+              TextSpan(text: '위젯 ', style: TextStyle(fontWeight: FontWeight.w800)),
+              TextSpan(text: '추가하는 방법', style: TextStyle(fontWeight: FontWeight.w300)),
+            ]), style: TextStyle(fontSize: 19, color: kInk, letterSpacing: -0.6)),
+            const SizedBox(height: 4),
+            const Text('갤럭시 기준이에요. 한 번만 해 두면 계속 써요.', style: T.tiny),
+            const SizedBox(height: 18),
+            for (final (i, (t, sub)) in const [
+              ('바탕화면 빈 곳을 길게 누르세요', '아이콘이 없는 빈자리를 1초쯤 꾹'),
+              ('아래에 나온 「위젯」을 누르세요', '배경화면·테마 옆에 있어요'),
+              ('「니즈콕」을 찾아 누르세요', '위쪽 검색 칸에 니즈콕이라고 쳐도 돼요'),
+              ('「내 차 주차」를 골라 「추가」', '원하는 자리로 끌어다 놓아도 돼요'),
+              ('차를 세우면 위젯만 누르세요', '카메라가 열리고, 찍으면 사진·위치가 저장돼요. 사진 없이 위치만은 「층만」'),
+            ].indexed) ...[
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                SizedBox(
+                  width: 26,
+                  child: Text('${i + 1}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: kBlue, height: 1.1)),
+                ),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(t, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: kInk, height: 1.3, letterSpacing: -0.3)),
+                    const SizedBox(height: 2),
+                    Text(sub, style: const TextStyle(fontSize: 12, color: kSub, height: 1.4)),
+                  ]),
+                ),
+              ]),
+              if (i < 4) Padding(padding: const EdgeInsets.fromLTRB(26, 10, 0, 10), child: Container(height: 1, color: kLine)),
+            ],
+            const SizedBox(height: 14),
+            const Text('찾아갈 때는 위젯을 누르면 세운 시각과 사진이 바로 보여요. 「새로 찍기」로 다시 저장할 수 있어요.', style: T.tiny),
+            const SizedBox(height: 16),
+            Btn('알겠어요', primary: true, onTap: () => Navigator.pop(d)),
+          ]),
+        ),
+      ),
     );

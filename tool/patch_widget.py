@@ -168,6 +168,18 @@ class CarWidget : AppWidgetProvider() {
         const val VIEW = "PKG.CAR_VIEW"
         const val FIND = "PKG.CAR_FIND"
 
+        // 앱 안 「위젯 바로 추가」 (12-12): 휴대폰이 허락하면 바탕화면에 놓기 창이 뜸
+        fun pin(ctx: Context): Boolean {
+            return try {
+                val mgr = AppWidgetManager.getInstance(ctx)
+                if (android.os.Build.VERSION.SDK_INT >= 26 && mgr.isRequestPinAppWidgetSupported) {
+                    mgr.requestPinAppWidget(ComponentName(ctx, CarWidget::class.java), null, null)
+                } else false
+            } catch (e: Exception) {
+                false
+            }
+        }
+
         fun refresh(ctx: Context) {
             try {
                 val mgr = AppWidgetManager.getInstance(ctx)
@@ -577,6 +589,7 @@ if "dongne/widget" not in mk:
             it.setMethodCallHandler { call, result ->
                 when (call.method) {
                     "refresh" -> { CarWidget.refresh(applicationContext); result.success(null) }
+                    "pinCar" -> { result.success(CarWidget.pin(applicationContext)) }
                     "paint" -> { CarWidget.refresh(applicationContext); Transit.paintAll(applicationContext); Transit.schedule(applicationContext); result.success(null) }
                     "takeLaunch" -> { val v = widgetOpen; widgetOpen = null; result.success(v) }
                     else -> result.notImplemented()
