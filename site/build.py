@@ -50,7 +50,7 @@ CATD = {c[0]: c for c in CATS}
 FUEL_RE = re.compile(r"주유|충전|S-?OIL|칼텍스|오일뱅크|LPG|에쓰오일|현대오일|알뜰", re.I)
 
 FEATS = [  # (주소, 이름, 아이콘, 짧은 설명)
-    ("dongne", "동네 전화번호부", "search", "병원·세탁소·미용실까지 우리 동네 가게"),
+    ("dongne", "동네 가게", "search", "병원·세탁소·미용실까지 우리 동네 가게"),
     ("pharmacy", "문 연 약국", "pharm", "지금 영업 중인 약국·달빛어린이병원·응급실"),
     ("gas", "주유소 최저가", "gas", "휘발유·경유·LPG 오늘 가격 순서"),
     ("deals", "아파트 실거래가", "deals", "최근 매매·전월세 거래 내역"),
@@ -270,11 +270,11 @@ Promise.all({srcs}.map(function(u){{return NK.json(u).catch(function(){{return{{
 js.forEach(function(j){{(j.shops||[]).forEach(function(s){{if((s.c||[]).indexOf(cat)>=0&&!(cat==='car'&&fr.test((s.s||'')+' '+s.n)))a.push(s)}})}});
 a.sort(function(x,y){{return x.n<y.n?-1:1}});var E=NK.esc,h=a.map(function(s){{return '<tr><td><a href="#" class="mp">'+E(s.n)+'</a><td>'+E(s.s)+'<td>'+E(s.a)+'<td>'+(s.t?'<a href="tel:'+E(s.t)+'">'+E(s.t)+'</a>':'<button class="fp" data-x="'+(s.x||'')+'" data-y="'+(s.y||'')+'">번호 찾기</button>')}}).join('');
 document.querySelector('#tb tbody').innerHTML=h;b.parentNode.remove();var c=document.querySelector('.cnt');if(c)c.innerHTML='모두 <b>'+a.length.toLocaleString()+'</b>곳';}})}}}})();</script>"""
-    page(path, f"{gu} {cname}", f"{g['name']} {cname}({cdesc}) {n:,}곳의 상호·주소·전화번호를 한눈에. 니즈콕 동네 전화번호부에서 우리 동네 {cname}을(를) 찾아보세요.",
+    page(path, f"{gu} {cname}", f"{g['name']} {cname}({cdesc}) {n:,}곳의 상호·주소·전화번호를 한눈에. 니즈콕 동네 가게에서 우리 동네 {cname}을(를) 찾아보세요.",
          body, feat="cat", code=code, cat=cat,
          head_title=f"{gu} {cname} 전화번호·위치 {n:,}곳 – {g['sido']} {gu} | 니즈콕",
-         crumbs=[("동네 전화번호부", "/dongne/"), (g["name"], f"/dongne/{code}/"), (cname, path)],
-         lab=f"{g['name']} · 동네 전화번호부", h1=f"<b>{E(gu)} {E(cname)}</b> 전화번호·위치", thin=n < 5,
+         crumbs=[("동네 가게", "/dongne/"), (g["name"], f"/dongne/{code}/"), (cname, path)],
+         lab=f"{g['name']} · 동네 가게", h1=f"<b>{E(gu)} {E(cname)}</b> 전화번호·위치", thin=n < 5,
          sub=f"{E(cdesc)} {n:,}곳 — 이름이나 주소로 바로 찾고, 전화번호와 지도까지 한 번에.", script=script)
 
 
@@ -603,7 +603,7 @@ def hub_summary(g, counts, ph, st, evs, wins, sales, nben):
     out = []
     if top:
         t3 = ", ".join(f"{CATD[c][1]} {n:,}곳" for n, c in top[:3])
-        out.append(f"{E(sido)} {E(gu)}에는 니즈콕 동네 전화번호부 기준 가게 {sum(counts.values()):,}곳이 있고, {E(t3)} 순서로 많습니다.")
+        out.append(f"{E(sido)} {E(gu)}에는 니즈콕 동네 가게 기준 가게 {sum(counts.values()):,}곳이 있고, {E(t3)} 순서로 많습니다.")
     if ph:
         nk = sum(1 for x in ph if x.get("k") == "k")
         out.append(f"약국{'과 달빛어린이병원' if nk else ''}은 {len(ph)}곳이며, 지금 문 연 곳을 시간 기준으로 바로 확인할 수 있습니다.")
@@ -629,7 +629,7 @@ def build_hub(g, counts, ph, st, evs, wins, sales, nben):
     code, gu = g["code"], g["gu"]
     path = f"/dongne/{code}/"
     cats = "".join(f'<a class="cat" href="/dongne/{code}/{c}/">{ico(c)}<div><b>{E(CATD[c][1])}</b><small>{counts.get(c, 0):,}곳</small></div></a>' for c, _, _ in CATS if counts.get(c))
-    left = f'<div class="sec rv">{sh(gu, "동네 전화번호부")}<div class="cats c4">{cats}</div></div>'
+    left = f'<div class="sec rv">{sh(gu, "동네 가게")}<div class="cats c4">{cats}</div></div>'
     boxes = ""
     if st:
         top = [s for s in st if s.get("p", {}).get("B027")][:5]
@@ -657,9 +657,9 @@ def build_hub(g, counts, ph, st, evs, wins, sales, nben):
     hub += (f'<div class="sec rv"><div class="appb"><img src="/img/logo.png" alt=""><div><h3><b>{E(gu)} 생활정보</b>, 휴대폰에서는 앱으로</h3>'
             f'<p>단지 앞 버스·지하철 도착, 내 차 주차 위치, 가까운 공중화장실까지 — 다니면서 쓰는 기능은 니즈콕 앱에 있습니다.</p></div>'
             f'<a class="btn" href="{PLAY}" rel="noopener">플레이스토어에서 받기</a></div></div>')
-    page(path, f"{g['name']} 생활정보", f"{g['name']} 가게 {total:,}곳 전화번호부, 지금 문 연 약국, 주유소 최저가, 아파트 실거래가, 축제·행사, 지원금까지 한곳에서.",
-         hub, feat="hub", code=code, head_title=f"{g['sido']} {gu} 생활정보 – 전화번호부·문 연 약국·주유소 최저가 | 니즈콕",
-         crumbs=[("동네 전화번호부", "/dongne/"), (g["name"], path)], lab="우리 동네 생활정보",
+    page(path, f"{g['name']} 생활정보", f"{g['name']} 지금 문 연 약국, 주유소 최저가, 동네 가게 {total:,}곳 전화번호·위치, 아파트 실거래가, 축제·행사, 지원금까지 한곳에서.",
+         hub, feat="hub", code=code, head_title=f"{g['sido']} {gu} 생활정보 – 문 연 약국·주유소 최저가·동네 가게 | 니즈콕",
+         crumbs=[("동네 가게", "/dongne/"), (g["name"], path)], lab="우리 동네 생활정보",
          h1=f"<b>{E(g['sido'])} {E(gu)}</b> 생활정보", sub=f"가게 {total:,}곳부터 약국·주유소·실거래가·행사까지, 내게 필요한 것만 골라 보세요.")
 
 
@@ -676,7 +676,7 @@ def sido_list(regs, feat, ok=None):
 
 
 FEAT_TEXT = {
-    "dongne": ("우리 동네 가게, 업종별 전화번호부", "병원·약국·세탁소·미용실·학원·철물점까지 전국 동네 가게를 업종별로 정리했습니다. 동네를 고르면 업종별 가게 목록과 주소, 전화번호, 지도를 바로 볼 수 있습니다."),
+    "dongne": ("우리 동네 가게, 업종별 전화번호·위치", "병원·약국·세탁소·미용실·학원·철물점까지 전국 동네 가게를 업종별로 정리했습니다. 동네를 고르면 업종별 가게 목록과 주소, 전화번호, 지도를 바로 볼 수 있습니다."),
     "pharmacy": ("지금 문 연 약국, 밤·주말·공휴일에도", "지금 시간 기준으로 영업 중인 약국과 달빛어린이병원, 응급실 운영 기관을 동네별로 보여 드립니다. 요일별·공휴일 운영 시간도 함께 확인하세요."),
     "gas": ("오늘 기름값, 싼 주유소부터", "한국석유공사 오피넷 가격을 하루 세 번 받아 휘발유·경유·고급휘발유·LPG 가격을 싼 순서로 보여 드립니다."),
     "deals": ("우리 동네 아파트, 최근 실거래가", "국토교통부 실거래가 공개시스템의 아파트 매매와 전세·월세 거래를 동네별로 최근 순서대로 정리했습니다."),
@@ -707,7 +707,7 @@ def build_lotto_index(regs, ok, draws):
 
 # ---------------- 첫 화면 ----------------
 def build_home(regs):
-    tiles = (f'<a class="ft big" href="/dongne/" data-mylink="/dongne/{{c}}/">{ico("search")}<div><em>전국 {sum(g["count"] for g in regs):,}곳</em><b>동네 전화번호부</b><span>병원·세탁소·미용실·학원·철물점까지 업종별로</span></div></a>'
+    tiles = (f'<a class="ft big" href="/dongne/" data-mylink="/dongne/{{c}}/">{ico("search")}<div><em>전국 {sum(g["count"] for g in regs):,}곳</em><b>동네 가게</b><span>병원·세탁소·미용실·학원 전화번호와 위치</span></div></a>'
              f'<a class="ft big" href="/pharmacy/" data-mylink="/pharmacy/{{c}}/">{ico("pharm")}<div><em>지금 시간 기준</em><b>문 연 약국</b><span>밤·주말·공휴일 약국과 달빛어린이병원·응급실</span></div></a>')
     for k, n, ic, d in FEATS[2:]:
         tiles += f'<a class="ft" href="/{k}/" data-mylink="/{k}/{{c}}/">{ico(ic)}<b>{E(n)}</b><span>{E(d)}</span></a>'
@@ -719,7 +719,7 @@ def build_home(regs):
             f'<div class="sec rv">{sh("전국", "동네 바로가기")}{sido_list(regs, "dongne")}</div>')
     hero = ('<section class="hero"><div class="wrap"><div><span class="k">우리 동네 생활정보 · 니즈콕</span>'
             '<h1><b>우리 동네</b>,<br>필요한 것만 <b>콕</b></h1>'
-            '<p>동네 가게 전화번호부부터 지금 문 연 약국, 주유소 최저가,<br>아파트 실거래가, 축제·행사, 지원금까지.<br>휴대폰 앱 니즈콕을 이제 PC 넓은 화면에서 그대로 쓰세요.</p>'
+            '<p>버스·지하철 실시간 도착부터 지금 문 연 약국, 주유소 최저가,<br>아파트 실거래가, 축제·행사, 지원금까지.<br>내게 필요한 것만 골라 쓰는 생활앱 니즈콕을 PC에서도.</p>'
             f'<div class="acts"><a class="btn g" href="/dongne/" data-mylink="/dongne/{{c}}/">우리 동네 보기</a><a class="btn" href="{PLAY}" rel="noopener">앱 설치하기</a></div></div>'
             '<div class="card pick"><h3><b>동네</b>를 골라 주세요</h3><p>한 번 고르면 다음에 와도 기억해 둡니다.</p>'
             '<select id="selSido" aria-label="시·도"></select><select id="selGu" aria-label="시·군·구"></select>'
@@ -727,7 +727,9 @@ def build_home(regs):
     script = ""  # 넘기기는 모든 페이지 공통 REDIR 로 (12-09)
     ld = [{"@context": "https://schema.org", "@type": "WebSite", "name": "니즈콕", "url": SITE + "/"},
           {"@context": "https://schema.org", "@type": "MobileApplication", "name": "니즈콕", "operatingSystem": "ANDROID", "applicationCategory": "LifestyleApplication",
-           "offers": {"@type": "Offer", "price": "0", "priceCurrency": "KRW"}, "url": PLAY}]
+           "offers": {"@type": "Offer", "price": "0", "priceCurrency": "KRW"}, "url": PLAY,
+           "description": "내게 필요한 것만 골라 쓰는 우리 동네 생활앱 — 버스·지하철 실시간 도착, 문 연 약국, 주유소 최저가, 날씨, 공중화장실, 내 차 주차 위치, 아파트 실거래가",
+           "featureList": ["버스 실시간 도착", "지하철 실시간 도착·노선도", "길찾기", "문 연 약국", "주유소 최저가", "날씨·미세먼지", "공중화장실 찾기", "내 차 주차 위치", "아파트 실거래가", "축제·행사", "지원금·혜택", "학교 생활", "동네 가게"]}]
     # page() 는 제목 띠를 따로 그리므로 hero 를 본문 앞에 직접 넣는다
     URLS.append("/")
     page("/__home_tmp/", "니즈콕", "", body, feat="home")
@@ -736,8 +738,8 @@ def build_home(regs):
     doc = open(p, encoding="utf-8").read()
     shutil.rmtree(os.path.dirname(p))
     doc = doc.replace("<main>", hero + "<main>", 1)
-    t = "니즈콕 – 우리 동네 생활정보 · 전화번호부 · 문 연 약국 · 주유소 최저가"
-    desc = "동네 가게 전화번호부, 지금 문 연 약국, 주유소 최저가, 아파트 실거래가, 축제·행사, 지원금까지. 우리 동네에 필요한 것만 골라 쓰는 생활정보 니즈콕을 PC에서도."
+    t = "니즈콕 – 실시간 버스·지하철 도착 · 문 연 약국 · 주유소 최저가 | 우리 동네 생활앱"
+    desc = "단지 앞 버스·지하철 실시간 도착, 지금 문 연 약국, 주유소 최저가, 날씨, 아파트 실거래가, 축제·지원금까지. 내게 필요한 것만 골라 콕 — 무료 생활앱 니즈콕."
     doc = re.sub(r"<title>.*?</title>", f"<title>{E(t)}</title>", doc, count=1)
     doc = re.sub(r'(<meta name="description" content=")[^"]*', r"\g<1>" + E(desc), doc, count=1)
     doc = re.sub(r'(<meta property="og:title" content=")[^"]*', r"\g<1>" + E(t), doc, count=1)
