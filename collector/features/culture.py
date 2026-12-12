@@ -306,5 +306,5 @@ if __name__ == "__main__":
     pt.run("culture/library", 20, library)
     pt.run("culture/museum", 20, museum)
     pt.run("culture/movie", 20, movie)
-    pt.run("culture/show", 1, show)
+    pt.run("culture/show", 0.25, show)  # 12-12: 하루 세 번 — 상세를 300건씩 나눠 받아 하루 안에 다 채움
     pt.run("culture/class", 7, lecture)
