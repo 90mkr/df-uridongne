@@ -203,10 +203,10 @@ class DetailPage extends StatelessWidget {
           surfaceTintColor: overlay ? Colors.transparent : null,
           shadowColor: overlay ? Colors.transparent : null,
           elevation: overlay ? 0 : null,
-          scrolledUnderElevation: overlay ? 0 : null,
+          scrolledUnderElevation: 0, // 내려도 그림자·선 없이
           automaticallyImplyLeading: false, titleSpacing: 0, title: PillHead(title),
           actions: [...actions, const SizedBox(width: 6)],
-          bottom: overlay ? null : PreferredSize(preferredSize: const Size.fromHeight(1), child: Container(height: 1, color: kLine)),
+          // 12-12 대표님: 머리 줄 아래 선 지움
         ),
         body: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: body)),
       );
@@ -669,7 +669,6 @@ class _FloatHeadPageState extends State<FloatHeadPage> {
           builder: (_, v, child) => DecoratedBox(
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: v),
-              border: Border(bottom: BorderSide(color: const Color(0xFFE9ECEF).withValues(alpha: v))),
             ),
             child: child,
           ),

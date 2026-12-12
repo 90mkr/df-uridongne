@@ -134,8 +134,7 @@ class _ArtScrollPageState extends State<ArtScrollPage> {
             valueListenable: _a,
             builder: (_, v, child) => Container(
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: v),
-                border: Border(bottom: BorderSide(color: const Color(0xFFE9ECEF).withValues(alpha: v))),
+                color: Colors.white.withValues(alpha: v), // 12-12: 아래 선 없이
               ),
               padding: EdgeInsets.only(top: top + 6),
               alignment: Alignment.topLeft,
