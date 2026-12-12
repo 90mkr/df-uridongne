@@ -992,9 +992,9 @@ class _World {
   }
 }
 
-// 도식 노선도 자료 (수도권부터) — web/data/subway/schem_<권역>.json (tools/subway_schem 으로 계산)
+// 도식 노선도 자료 (수도권·부산) — web/data/subway/schem_<권역>.json (tools/subway_schem 으로 계산)
 Future<_World> _worldOf(String region, List<double> bbox, List<SubLine> lines) async {
-  if (region != 'capital') return _World(bbox);
+  if (region != 'capital' && region != 'busan') return _World(bbox); // 12-12 부산도 도식 노선도
   try {
     final j = await getJson('${dataBase}subway/schem_$region.json');
     if (j is! Map) return _World(bbox);
@@ -1013,12 +1013,15 @@ Future<_World> _worldOf(String region, List<double> bbox, List<SubLine> lines) a
     final ref = <(LatLng, Offset)>[];
     for (final l in lines) {
       for (final s in l.stations) {
-        final o = st[_nm(s.$1)];
+        // 이름은 같은데 다른 역(부산 1호선 좌천 ↔ 동해선 좌천)은 「이름@호선」으로 따로 들어 있음 (12-12)
+        final tw = '${_nm(s.$1)}@${l.name}';
+        final nm = st.containsKey(tw) ? tw : _nm(s.$1);
+        final o = st[nm];
         if (o == null) continue;
         final k = _k(s.$2);
         if (sk.containsKey(k)) continue;
         sk[k] = o;
-        (keys[_nm(s.$1)] ??= {}).add(k);
+        (keys[nm] ??= {}).add(k);
         ref.add((s.$2, o));
       }
     }
