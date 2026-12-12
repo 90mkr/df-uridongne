@@ -243,7 +243,7 @@ class _ShellState extends State<Shell> {
                       child: Center(
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 180),
-                          width: tab == items[i].$3 ? 36 : 0,
+                          width: 0,
                           height: 3,
                           decoration: const BoxDecoration(color: kBlue, borderRadius: BorderRadius.vertical(bottom: Radius.circular(2))),
                         ),
@@ -252,19 +252,20 @@ class _ShellState extends State<Shell> {
                     Center(
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
                         AnimatedScale(
-                          scale: tab == items[i].$3 ? 1.06 : 0.94,
+                          scale: tab == items[i].$3 ? 1.04 : 1.0,
                           duration: const Duration(milliseconds: 160),
                           child: AnimatedContainer(
                             duration: const Duration(milliseconds: 180),
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
                             decoration: BoxDecoration(color: tab == items[i].$3 ? const Color(0xFFE7FBEF) : Colors.transparent, borderRadius: BorderRadius.circular(7)),
-                            child: Image.asset('assets/nav/${items[i].$1}.png', width: 27, height: 27),
+                            // 12-12 대표님 A안: 입체 그림 → 가는 선 아이콘 (위 칸 입체 아이콘과 구분), 고른 칸은 녹색으로 채움
+                            child: CustomPaint(size: const Size(26, 26), painter: _NavGlyph(items[i].$1, tab == items[i].$3)),
                           ),
                         ),
                         const SizedBox(height: 4),
                         Text(items[i].$2,
                             maxLines: 1,
-                            style: TextStyle(fontSize: 11, fontWeight: tab == items[i].$3 ? FontWeight.w800 : FontWeight.w500, color: tab == items[i].$3 ? kBlue : const Color(0xFF5B6475), letterSpacing: -0.3)),
+                            style: TextStyle(fontSize: 11, fontWeight: tab == items[i].$3 ? FontWeight.w800 : FontWeight.w500, color: tab == items[i].$3 ? kBlue : const Color(0xFF6B7380), letterSpacing: -0.3)),
                       ]),
                     ),
                   ]),
@@ -426,4 +427,107 @@ class _NoComplex extends StatelessWidget {
   Widget build(BuildContext context) => Center(
         child: TextButton(onPressed: () => pickComplex(context), child: const Text('먼저 우리 단지를 골라 주세요')),
       );
+}
+
+
+// 하단 메뉴 선 아이콘 (12-12 대표님 A안) — 24칸 기준, 선 1.6. 고른 칸은 녹색으로 채우고 속 줄만 흰색.
+class _NavGlyph extends CustomPainter {
+  const _NavGlyph(this.kind, this.on);
+  final String kind;
+  final bool on;
+
+  @override
+  void paint(Canvas c, Size size) {
+    final k = size.width / 24;
+    c.scale(k);
+    const off = Color(0xFF6B7380);
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..color = on ? kBlue : off;
+    final fill = Paint()..color = kBlue;
+    final inner = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..color = on ? Colors.white : off;
+    void shape(Path p) {
+      if (on) c.drawPath(p, fill);
+      c.drawPath(p, line);
+    }
+
+    switch (kind) {
+      case 'home':
+        shape(Path()
+          ..moveTo(3.5, 10.5)
+          ..lineTo(12, 3.8)
+          ..lineTo(20.5, 10.5)
+          ..lineTo(20.5, 19)
+          ..quadraticBezierTo(20.5, 20.5, 19, 20.5)
+          ..lineTo(5, 20.5)
+          ..quadraticBezierTo(3.5, 20.5, 3.5, 19)
+          ..close());
+        c.drawPath(Path()
+          ..moveTo(9.5, 20.5)
+          ..lineTo(9.5, 15)
+          ..lineTo(14.5, 15)
+          ..lineTo(14.5, 20.5), inner);
+      case 'list': // 동네 가게: 차양 달린 가게
+        shape(Path()
+          ..moveTo(4.5, 10.5)
+          ..lineTo(4.5, 20.5)
+          ..lineTo(19.5, 20.5)
+          ..lineTo(19.5, 10.5));
+        shape(Path()
+          ..moveTo(5.2, 3.8)
+          ..lineTo(18.8, 3.8)
+          ..lineTo(21, 9)
+          ..quadraticBezierTo(21, 11, 18.8, 11)
+          ..quadraticBezierTo(16.5, 11, 16.5, 9)
+          ..quadraticBezierTo(16.5, 11, 14.2, 11)
+          ..quadraticBezierTo(12, 11, 12, 9)
+          ..quadraticBezierTo(12, 11, 9.8, 11)
+          ..quadraticBezierTo(7.5, 11, 7.5, 9)
+          ..quadraticBezierTo(7.5, 11, 5.2, 11)
+          ..quadraticBezierTo(3, 11, 3, 9)
+          ..close());
+        c.drawPath(Path()
+          ..moveTo(10, 20.5)
+          ..lineTo(10, 15.5)
+          ..lineTo(14, 15.5)
+          ..lineTo(14, 20.5), inner);
+      case 'grid':
+        for (final o in const [Offset(3.5, 3.5), Offset(13.5, 3.5), Offset(3.5, 13.5), Offset(13.5, 13.5)]) {
+          shape(Path()..addRRect(RRect.fromRectAndRadius(Rect.fromLTWH(o.dx, o.dy, 7, 7), const Radius.circular(2))));
+        }
+      case 'talk':
+        shape(Path()
+          ..moveTo(12, 4)
+          ..cubicBezierTo(17, 4, 20.5, 7, 20.5, 11)
+          ..cubicBezierTo(20.5, 15, 17, 18, 12, 18)
+          ..cubicBezierTo(11, 18, 10, 17.9, 9.2, 17.6)
+          ..lineTo(5, 20)
+          ..lineTo(5.8, 15.6)
+          ..cubicBezierTo(4.3, 14.3, 3.5, 12.7, 3.5, 11)
+          ..cubicBezierTo(3.5, 7, 7, 4, 12, 4)
+          ..close());
+        final dot = Paint()..color = on ? Colors.white : off;
+        for (final x in const [8.5, 12.0, 15.5]) {
+          c.drawCircle(Offset(x, 11), 1.05, dot);
+        }
+      default: // me
+        shape(Path()..addOval(Rect.fromCircle(center: const Offset(12, 8.2), radius: 4)));
+        shape(Path()
+          ..moveTo(4.5, 20.5)
+          ..cubicBezierTo(4.5, 16.2, 7.8, 13.8, 12, 13.8)
+          ..cubicBezierTo(16.2, 13.8, 19.5, 16.2, 19.5, 20.5)
+          ..close());
+    }
+  }
+
+  @override
+  bool shouldRepaint(_NavGlyph o) => o.kind != kind || o.on != on;
 }
