@@ -422,7 +422,7 @@ class _BusPageState extends State<BusPage> {
       }
       return _note(errText(lastErr), lastErr == BusErr.gov ? kGovNote : '잠시 뒤 새로고침해 주세요.');
     }
-    if (a.isEmpty) return _note('지금 오는 버스가 없어요', '첫차 전이거나 막차가 끊겼을 수 있어요.');
+    if (a.isEmpty) return _note(noArrTitle, noArrSub);
     final rows = byRoute(a);
     return Column(children: [
       for (var i = 0; i < rows.length; i++) ...[

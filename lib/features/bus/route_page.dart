@@ -893,7 +893,7 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
     if (buses.isEmpty) {
       return Padding(
         padding: const EdgeInsets.all(26),
-        child: Text(lastErr == BusErr.none ? '지금 운행 중인 버스가 없어요' : errText(lastErr), textAlign: TextAlign.center, style: T.small),
+        child: Text(lastErr == BusErr.none ? (busNight ? '지금 운행 중인 버스가 없어요' : '버스 위치 정보가 아직 안 들어왔어요 · 잠시 뒤 다시 불러와요') : errText(lastErr), textAlign: TextAlign.center, style: T.small),
       );
     }
     final h = _hereOrd;

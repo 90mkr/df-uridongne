@@ -403,6 +403,18 @@ Future<List<Stop>> stopsFor(Complex c) async {
 /// 정부 서버 문제일 때 덧붙이는 설명 (니즈콕 고장이 아님을 이해시키기 — 대표님 12-12)
 const kGovNote = '이 지역 버스 정보를 주는 정부 서버(국토교통부)에 접속이 몰려 잠시 답을 안 해요. 니즈콕이 잠시 뒤 저절로 다시 불러와요.';
 
+/// 도착 목록이 비었을 때 — 「오는 버스가 없다」고 단정하지 않는다 (대표님 12-12: 잘못된 정보).
+/// 정부 버스 정보에 도착 예정이 안 올라온 것일 뿐 버스는 다닐 수 있음. 밤(22~6시)만 첫차·막차 안내.
+bool get busNight {
+  final h = DateTime.now().hour;
+  return h >= 22 || h < 6;
+}
+
+String get noArrTitle => busNight ? '지금은 도착 예정 정보가 없어요' : '도착 예정 정보가 아직 안 들어왔어요';
+String get noArrSub => busNight
+    ? '첫차 전이거나 막차가 끊겼을 수 있어요.'
+    : '버스가 없다는 뜻은 아니에요. 정부 버스 정보 서버에 이 정류장 도착 예정이 아직 올라오지 않았어요. 니즈콕이 잠시 뒤 다시 불러와요.';
+
 String errText(BusErr e) => switch (e) {
       BusErr.noKey => '실시간 열쇠를 준비하고 있어요',
       BusErr.blocked => '도착 정보를 불러오지 못했어요',

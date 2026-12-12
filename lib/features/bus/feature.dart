@@ -237,7 +237,7 @@ class _HomeCardState extends State<_HomeCard> {
     } else if (arr == null) {
       body = lastErr == BusErr.noKey ? _msg(errText(lastErr)) : lastErr == BusErr.gov && _retry >= 2 ? _gov() : _retry < 12 ? const _Wait('버스 도착 정보를 불러오고 있어요') : _msg('지금은 도착 정보가 늦어요 · 잠시 뒤 다시 볼게요');
     } else if (arr!.isEmpty) {
-      body = _msg('지금 오는 버스가 없어요');
+      body = _msg(noArrTitle);
     } else {
       final rows = byRoute(arr!).take(4).toList();
       body = Column(children: [
