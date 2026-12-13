@@ -166,7 +166,9 @@
     // 설치·이용 집계 (12-06): 앱이 만들기만 · 보기는 관리자
     match /dn_installs/{id} {
       allow create: if id.size() <= 24
-        && request.resource.data.keys().hasOnly(['at', 'day', 'p', 'v', 'src', 'up'])
+        // 12-13: 12-11에 앱이 광고 꼬리표(ref)를 더 보내는데 규칙에 없어 새 설치 기록이 전부 막히던 것
+        && request.resource.data.keys().hasOnly(['at', 'day', 'p', 'v', 'src', 'up', 'ref'])
+        && request.resource.data.get('ref', '') is string && request.resource.data.get('ref', '').size() <= 200
         && request.resource.data.at == request.time
         && request.resource.data.day is string && request.resource.data.day.size() == 8
         && request.resource.data.p in ['android', 'ios']
