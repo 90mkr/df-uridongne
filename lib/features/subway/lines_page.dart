@@ -24,7 +24,7 @@ import 'data.dart';
 import 'last_train.dart';
 import 'route.dart';
 import '../bus/go_page.dart' show GoPlace;
-import '../bus/route_find.dart' show findRoute; // 12-13 대표님: 버스·지하철 길찾기를 앱 안 통합 화면 하나로
+import '../bus/route_find.dart' as rf show findRoute; // 12-13 대표님: 버스·지하철 길찾기를 앱 안 통합 화면 하나로
 
 class SubLine {
   final String name;
@@ -1517,7 +1517,7 @@ class _StationCard extends StatelessWidget {
               Expanded(child: _Btn(label: '실시간 도착 (지도 앱)', onTap: () => _openStation(name, line.name, pos))),
               if (!away) ...[
                 const SizedBox(width: 10),
-                Expanded(child: _Btn(label: c.isHere ? '여기서 이 역까지' : '단지에서 이 역까지', onTap: () => findRoute(context, c, GoPlace('$name역', '', pos.latitude, pos.longitude), fromHere: c.isHere))),
+                Expanded(child: _Btn(label: c.isHere ? '여기서 이 역까지' : '단지에서 이 역까지', onTap: () => rf.findRoute(context, c, GoPlace('$name역', '', pos.latitude, pos.longitude), fromHere: c.isHere))),
               ],
             ]),
           ]),
@@ -1718,7 +1718,7 @@ class _RoutePanel extends StatelessWidget {
                 child: _Btn(
                     label: '자세한 길찾기',
                     strong: true,
-                    onTap: () => findRoute(context, c, GoPlace('${r.to}역', '', r.toPos.latitude, r.toPos.longitude), from: GoPlace('${r.from}역', '', r.fromPos.latitude, r.fromPos.longitude)))),
+                    onTap: () => rf.findRoute(context, c, GoPlace('${r.to}역', '', r.toPos.latitude, r.toPos.longitude), from: GoPlace('${r.from}역', '', r.fromPos.latitude, r.fromPos.longitude)))),
           ]),
           const SizedBox(height: 8),
           const Text('소요 시간은 거리로 어림한 값이에요. 막차는 시간표 기준이라 당일 사정으로 달라질 수 있어요.', style: T.tiny),
