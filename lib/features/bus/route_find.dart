@@ -359,119 +359,142 @@ class _RoutePageState extends State<_RoutePage> {
     return _bus;
   }
 
-  // 12-13 대표님: 상자·안쪽 여백 없이(내용 많은 곳은 상자가 자리만 먹음) 경로 사이를 옅은 그림자 띠로 나눔,
-  // 소요 시간은 조금 작게(80%)·「총」 빼고 「소요」, 시간·요금·환승·걷기는 한 줄로 가지런히,
-  // 시간 막대는 얇은 선(6) + 글은 선 위로(짧은 구간 글이 안 보이던 것), 타는 곳 사이엔 세로줄
+  // 12-13 대표님(네이버 지도 화면을 보고 「이 방식으로」): 숫자만 굵게 「1시간 26분」, 아래 한 줄 「오후 11:11 - 오전 12:37 · 2,050원」,
+  // 회색 바탕 막대 안에 걷기는 회색 글 · 탈것은 색 칸 + 앞에 노선 표시, 아래는 왼쪽 세로줄로 이은 타는 곳 목록 → 마지막 내리는 곳, 맨 아래 「경로 안내」
   Widget _card(_Route r) {
     final mins = (r.secs / 60).round();
     final end = at.add(Duration(seconds: r.secs));
     final rides = r.steps.where((s) => s.type != 'WALKING').toList();
-    final walk = r.steps.where((s) => s.type == 'WALKING').fold(0, (a, b) => a + b.secs);
-    final fare = r.fare > 0 ? '${r.fare.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',')}원' : '';
+    final fare = r.fare > 0 ? ' · ${r.fare.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',')}원' : '';
+    void open() => Navigator.push(context, MaterialPageRoute(builder: (_) => _RouteDetail(r: r, at: at, sName: sName, dName: dName, near: _near, c: widget.c, to: widget.to, fromHere: widget.fromHere, reverse: widget.reverse)));
+    const big = TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: kInk, letterSpacing: -0.5, height: 1.1);
+    const unit = TextStyle(fontSize: 19, fontWeight: FontWeight.w400, color: kInk, height: 1.1);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _RouteDetail(r: r, at: at, sName: sName, dName: dName, near: _near, c: widget.c, to: widget.to, fromHere: widget.fromHere, reverse: widget.reverse))),
+      onTap: open,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(kPad, 16, kPad, 14),
+        padding: const EdgeInsets.fromLTRB(kPad, 18, kPad, 16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-            Text(mins >= 60 ? '${mins ~/ 60}시간 ${mins % 60}분' : '$mins분', style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, letterSpacing: -0.6)),
-            const SizedBox(width: 3),
-            const Text('소요', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: kSub)),
-            const Spacer(),
-            if (fare.isNotEmpty) Text(fare, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: kInk)),
-          ]),
-          const SizedBox(height: 3),
-          Text(
-            '${_hm(at)} → ${_hm(end)}  ·  환승 ${r.transfers}회  ·  걷기 ${(walk / 60).round()}분',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12, color: kSub),
-          ),
-          const SizedBox(height: 10),
-          _TimeBar(steps: r.steps, col: _col, label: _barLabel),
+          Text.rich(TextSpan(children: [
+            if (mins >= 60) ...[TextSpan(text: '${mins ~/ 60}', style: big), const TextSpan(text: '시간 ', style: unit)],
+            if (mins < 60 || mins % 60 > 0) ...[TextSpan(text: '${mins % 60}', style: big), const TextSpan(text: '분', style: unit)],
+          ])),
+          const SizedBox(height: 4),
+          Text('${_hm(at)} - ${_hm(end)}$fare', style: const TextStyle(fontSize: 13, color: kSub)),
           const SizedBox(height: 12),
-          // 타는 곳마다 — 왼쪽 그림 사이를 세로줄로 이어 아래로 이어지는 느낌
-          for (final (i, s) in rides.indexed)
-            IntrinsicHeight(
-              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                SizedBox(
-                  width: 22,
-                  child: Column(children: [
-                    Container(
-                      width: 22,
-                      height: 22,
-                      margin: const EdgeInsets.only(top: 1),
-                      decoration: BoxDecoration(color: _col(s), borderRadius: BorderRadius.circular(5)),
-                      child: s.type == 'SUBWAY' ? TrainMark(size: 15, color: Colors.white) : Icon(Icons.directions_bus_rounded, size: 15, color: Colors.white),
-                    ),
-                    if (i < rides.length - 1)
-                      Expanded(child: Container(width: 2, margin: const EdgeInsets.symmetric(vertical: 3), color: const Color(0xFFD5DBD8))),
-                  ]),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.only(bottom: i < rides.length - 1 ? 12 : 0),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(s.stops.isEmpty ? '' : '${_stn(s, s.stops.first)} 승차', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: -0.3)),
-                      // 12-13 대표님: 후문이 길 양쪽에 둘 — 어느 쪽인지 정류장 번호와 다음 정류장(방면)
-                      if (_where(s).isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 2),
-                          child: Text(_where(s), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFFA0670A))),
-                        ),
-                      const SizedBox(height: 3),
-                      for (final v in s.vehicles.take(3))
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 2),
-                          child: Row(children: [
-                            if (v.$1.isNotEmpty && s.type == 'BUS') ...[
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                                decoration: BoxDecoration(border: Border.all(color: _col(s)), borderRadius: BorderRadius.circular(3)),
-                                child: Text(_short(v.$1), style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: _col(s))),
-                              ),
-                              const SizedBox(width: 6),
-                            ],
-                            Text(v.$2, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: s.type == 'SUBWAY' ? _col(s) : kInk)),
-                            const SizedBox(width: 8),
-                            if (s.type == 'BUS')
-                              Flexible(
-                                child: Text(
-                                  _liveText(s, v.$2),
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFFE5483D)),
-                                ),
-                              ),
-                          ]),
-                        ),
-                      if (s.stops.length > 1)
-                        Text('${s.stops.length - 1}${s.type == 'SUBWAY' ? '개 역' : '정거장'} · ${_stn(s, s.stops.last)} 하차', style: const TextStyle(fontSize: 11.5, color: kSub)),
-                    ]),
-                  ),
-                ),
-              ]),
-            ),
-          const SizedBox(height: 8),
-          Align(
-            alignment: Alignment.centerRight,
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Text(r.steps.any((x) => x.type == 'BUS') ? '자세히 · 버스 위치' : '자세히', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: kBlue)),
-              const Icon(Icons.chevron_right_rounded, size: 16, color: kBlue),
+          _Bar(steps: r.steps, col: _col, chip: _chip),
+          const SizedBox(height: 14),
+          // 타는 곳 — 왼쪽 세로줄로 이어서, 끝은 내리는 곳
+          for (final (i, s) in rides.indexed) _rideRow(s),
+          if (rides.isNotEmpty && rides.last.stops.isNotEmpty)
+            Row(children: [
+              SizedBox(width: 24, child: Center(child: Container(width: 6, height: 6, decoration: const BoxDecoration(color: Color(0xFFB5BCB8), shape: BoxShape.circle)))),
+              const SizedBox(width: 10),
+              Text(_stn(rides.last, rides.last.stops.last), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: kInk)),
             ]),
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: open,
+              icon: const Icon(Icons.navigation_rounded, size: 17, color: kInk),
+              label: Text(r.steps.any((x) => x.type == 'BUS') ? '경로 안내 · 버스 위치' : '경로 안내', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: kInk)),
+              style: OutlinedButton.styleFrom(
+                side: const BorderSide(color: Color(0xFFDDE2DF)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                padding: const EdgeInsets.symmetric(vertical: 11),
+              ),
+            ),
           ),
         ]),
       ),
     );
   }
 
-  // 막대 위 글: 걷기는 「걷기 15분」, 탈것은 「인천1호선 57분」「82 8분」
-  String _barLabel(_Step s, bool short) {
-    final m = '${(s.secs / 60).round()}분';
-    if (s.type == 'WALKING') return short ? m : '걷기 $m';
-    final n = s.vehicles.isEmpty ? s.line : (s.type == 'SUBWAY' ? s.vehicles.first.$2 : _no(s.vehicles.first.$2));
-    return short || n.isEmpty ? m : '$n $m';
+  // 노선 표시: 지하철은 동그라미 안 노선 번호(「1」), 버스는 버스 그림 — 막대·목록 같은 모양
+  Widget _chip(_Step s, {double size = 18, bool onColor = false}) {
+    final c = _col(s);
+    final bg = onColor ? Colors.white : Colors.white;
+    if (s.type == 'SUBWAY') {
+      final n = s.vehicles.isEmpty ? s.line : s.vehicles.first.$2;
+      final m = RegExp(r'(\d+)호선').firstMatch(n);
+      final t = m != null ? m.group(1)! : (n.isEmpty ? '' : n.characters.first);
+      return Container(
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: bg, shape: BoxShape.circle, border: Border.all(color: c, width: 1.4)),
+        child: Text(t, style: TextStyle(fontSize: size * 0.58, fontWeight: FontWeight.w800, color: c, height: 1)),
+      );
+    }
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(size * 0.3), border: Border.all(color: c, width: 1.4)),
+      child: Icon(Icons.directions_bus_rounded, size: size * 0.68, color: c),
+    );
+  }
+
+  Widget _rideRow(_Step s) {
+    final sub = s.type == 'SUBWAY';
+    final c = _col(s);
+    final st = sub ? null : _match(s.stops.isEmpty ? '' : s.stops.first, s.from);
+    final lineName = s.vehicles.isEmpty ? s.line : s.vehicles.first.$2;
+    final dir = s.stops.length > 1 ? '${s.stops[1]} 방면' : '';
+    // 지금 오는 버스 (번호마다 첫 차)
+    final live = [
+      if (!sub)
+        for (final v in s.vehicles.take(3))
+          if (_liveText(s, v.$2).isNotEmpty) '${v.$2} ${_liveText(s, v.$2)}'
+    ];
+    final nos = [for (final v in s.vehicles) v.$2];
+    return IntrinsicHeight(
+      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        SizedBox(
+          width: 24,
+          child: Column(children: [
+            const SizedBox(height: 1),
+            _chip(s, size: 22),
+            Expanded(child: Container(width: 1.5, color: const Color(0xFFDDE2DF))),
+          ]),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text.rich(TextSpan(children: [
+                TextSpan(text: s.stops.isEmpty ? '' : _stn(s, s.stops.first), style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: kInk)),
+                TextSpan(text: '  ${sub ? lineName : (st?.no ?? '')}', style: const TextStyle(fontSize: 12.5, color: kSub)),
+              ])),
+              const SizedBox(height: 5),
+              if (!sub && nos.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Row(children: [
+                    if (s.vehicles.first.$1.isNotEmpty) ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                        decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(4)),
+                        child: Text(_short(s.vehicles.first.$1), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white)),
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                    Flexible(child: Text(nos.take(2).join(', '), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: kInk))),
+                    if (nos.length > 2) Text('  외 ${nos.length - 2}대', style: const TextStyle(fontSize: 12.5, color: kSub)),
+                  ]),
+                ),
+              // 어느 쪽에서 타는지(방면) + 지금 오는 시간 (빨강)
+              Text.rich(TextSpan(children: [
+                if (dir.isNotEmpty) TextSpan(text: dir, style: const TextStyle(fontSize: 13, color: kSub)),
+                for (final (k, l) in live.indexed) TextSpan(text: '${k == 0 && dir.isNotEmpty ? '  ' : (k > 0 ? ' · ' : '')}$l', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFFE5332A))),
+              ])),
+            ]),
+          ),
+        ),
+      ]),
+    );
   }
 
   // 경로 사이 — 다른 화면과 같은 종이 그림자 띠(SectionBand, 12-13 대표님: 여기만 가늘고 깊이감이 없었음)
@@ -505,16 +528,16 @@ class _RoutePageState extends State<_RoutePage> {
 
 
 
-// ---- 시간 막대 (12-13 대표님) ----
-// 얇은 선(6)을 시간 비율로 이어 그리고, 글은 선 위에 — 구간 시작에 맞추되 앞 글과 겹치면 뒤로 밀고,
-// 그래도 자리가 없으면 짧게(「3분」), 그것도 안 되면 둘째 줄로. 탈것 글은 늘 보이게, 걷기는 자리 없으면 생략
-class _TimeBar extends StatelessWidget {
+// ---- 시간 막대 (12-13 대표님: 네이버 방식) ----
+// 회색 바탕 띠(높이 24) 위에: 걷기는 칠하지 않고 회색 「14분」, 탈것은 색 칸 + 왼쪽 흰 노선 표시 + 흰 「56분」
+// 탈것 칸은 표시+글이 들어갈 만큼(최소 46)은 늘 확보하고, 남는 폭을 걷기들이 시간 비율로 나눠 가짐
+class _Bar extends StatelessWidget {
   final List<_Step> steps;
   final Color Function(_Step) col;
-  final String Function(_Step, bool short) label;
-  const _TimeBar({required this.steps, required this.col, required this.label});
+  final Widget Function(_Step, {double size, bool onColor}) chip;
+  const _Bar({required this.steps, required this.col, required this.chip});
 
-  static const _gap = 2.0, _h = 6.0;
+  static const _h = 24.0;
 
   @override
   Widget build(BuildContext context) {
@@ -523,66 +546,56 @@ class _TimeBar extends StatelessWidget {
     return LayoutBuilder(builder: (context, box) {
       final w = box.maxWidth;
       final total = ss.fold(0, (a, b) => a + b.secs).toDouble();
-      // 아주 짧은 구간도 6 은 보이게
-      final raw = [for (final s in ss) math.max(_h, (w - _gap * (ss.length - 1)) * s.secs / total)];
-      final k = (w - _gap * (ss.length - 1)) / raw.fold(0.0, (a, b) => a + b);
-      final widths = [for (final x in raw) x * k];
-      final xs = <double>[];
-      var x = 0.0;
-      for (final ww in widths) {
-        xs.add(x);
-        x += ww + _gap;
-      }
-      // 글 자리 정하기
-      TextStyle st(_Step s) => TextStyle(fontSize: 11, fontWeight: s.type == 'WALKING' ? FontWeight.w600 : FontWeight.w800, color: s.type == 'WALKING' ? kSub : col(s), letterSpacing: -0.2);
-      double tw(String t, TextStyle style) {
-        final p = TextPainter(text: TextSpan(text: t, style: style), textDirection: TextDirection.ltr, maxLines: 1)..layout();
-        return p.width;
-      }
-
-      final rowEnd = [-1e9, -1e9];
-      final labels = <(double, int, String, TextStyle)>[]; // x, 줄, 글, 모양
-      for (var i = 0; i < ss.length; i++) {
-        final s = ss[i];
-        final style = st(s);
-        final ride = s.type != 'WALKING';
-        var placed = false;
-        for (final short in [false, true]) {
-          final t = label(s, short);
-          final lw = tw(t, style);
-          for (var row = 0; row < (ride ? 2 : 1); row++) {
-            var lx = math.max(xs[i], rowEnd[row] + 6);
-            if (lx + lw > w) lx = w - lw;
-            if (lx < rowEnd[row] + 6 || lx > xs[i] + widths[i] + 24) continue; // 자기 구간에서 너무 멀면 안 됨
-            labels.add((lx, row, t, style));
-            rowEnd[row] = lx + lw;
-            placed = true;
-            break;
+      var ws = [for (final s in ss) w * s.secs / total];
+      // 탈것 최소 폭 확보 → 모자란 만큼 걷기에서 덜어 냄(걷기도 최소 22)
+      for (var round = 0; round < 3; round++) {
+        var need = 0.0;
+        for (var i = 0; i < ss.length; i++) {
+          final min = ss[i].type == 'WALKING' ? 22.0 : 46.0;
+          if (ws[i] < min) {
+            need += min - ws[i];
+            ws[i] = min;
           }
-          if (placed) break;
         }
+        if (need <= 0) break;
+        final give = [for (var i = 0; i < ss.length; i++) math.max(0.0, ws[i] - (ss[i].type == 'WALKING' ? 22.0 : 46.0))];
+        final pool = give.fold(0.0, (a, b) => a + b);
+        if (pool <= 0) break;
+        ws = [for (var i = 0; i < ss.length; i++) ws[i] - need * give[i] / pool];
       }
-      final rows = labels.any((l) => l.$2 == 1) ? 2 : 1;
-      const lh = 15.0;
-      return SizedBox(
-        height: lh * rows + 4 + _h,
-        child: Stack(clipBehavior: Clip.none, children: [
-          for (final l in labels)
-            Positioned(left: l.$1, top: l.$2 * lh, child: Text(l.$3, maxLines: 1, style: l.$4)),
+      final k = w / ws.fold(0.0, (a, b) => a + b);
+      ws = [for (final x in ws) x * k];
+      return Container(
+        height: _h,
+        decoration: BoxDecoration(color: const Color(0xFFF0F2F1), borderRadius: BorderRadius.circular(_h / 2)),
+        child: Row(children: [
           for (var i = 0; i < ss.length; i++)
-            Positioned(
-              left: xs[i],
-              top: lh * rows + 4,
-              width: widths[i],
+            SizedBox(
+              width: ws[i],
               height: _h,
-              child: Container(decoration: BoxDecoration(color: ss[i].type == 'WALKING' ? const Color(0xFFD9DEDB) : col(ss[i]), borderRadius: BorderRadius.circular(_h / 2))),
+              child: ss[i].type == 'WALKING'
+                  ? Center(child: FittedBox(fit: BoxFit.scaleDown, child: Text('${(ss[i].secs / 60).round()}분', style: const TextStyle(fontSize: 11.5, color: kSub))))
+                  : Container(
+                      decoration: BoxDecoration(color: col(ss[i]), borderRadius: BorderRadius.circular(_h / 2)),
+                      padding: const EdgeInsets.only(left: 3, right: 8),
+                      child: Row(children: [
+                        chip(ss[i], size: 18, onColor: true),
+                        Expanded(
+                          child: Center(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text('${(ss[i].secs / 60).round()}분', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white)),
+                            ),
+                          ),
+                        ),
+                      ]),
+                    ),
             ),
         ]),
       );
     });
   }
 }
-
 
 // 지하철 그림 (12-13 대표님: 버스와 구분이 안 됨 — 지붕 위 집전기(뿔)와 앞으로 길게 나온 레일)
 class TrainMark extends StatelessWidget {
