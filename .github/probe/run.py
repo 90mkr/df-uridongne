@@ -75,7 +75,33 @@ SUBWAY_CITIES = ("서울", "인천", "경기 성남", "경기 화성", "부산",
 NEED_PTS = {"pharmacy": "약국", "gas": "주유소", "toilet": "화장실", "charger": "충전소"}
 
 
-def judge(name, kind, r):
+_TAGO = {}
+
+
+def tago_has(lat, lng):
+    """전국 정류장 한 벌(store bus/grid, 0.1도 칸)에 이 자리 둘레 칸이 하나라도 있나 — 모르면 True(빨강 판정 유지)"""
+    if lat is None or lng is None:
+        return True
+    import math
+    import urllib.request
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1):
+            k = f"{math.floor(lat / 0.1 + dy) * 0.1:.1f}_{math.floor(lng / 0.1 + dx) * 0.1:.1f}"
+            if k not in _TAGO:
+                try:
+                    req = urllib.request.Request(f"https://raw.githubusercontent.com/90mkr/df-uridongne/store/bus/grid/{k}.json", method="HEAD")
+                    with urllib.request.urlopen(req, timeout=20):
+                        _TAGO[k] = True
+                except Exception as e:  # noqa: BLE001
+                    _TAGO[k] = None if "404" not in str(e) else False
+            if _TAGO[k] is None:
+                return True
+            if _TAGO[k]:
+                return True
+    return False
+
+
+def judge(name, kind, r, lat=None, lng=None):
     """칸마다 (색, 글) — green · yellow · red · gray"""
     cells = {}
     if r is None:
@@ -98,6 +124,10 @@ def judge(name, kind, r):
         cells["버스"] = ("red", f"오류: {b['err'][:60]}")
     elif b.get("stops", 0) == 0 and b.get("srv") == "gov":  # 12-12 정부 서버(TAGO) 거부 — 앱은 안내 문구를 띄움
         cells["버스"] = ("red", "정부 버스 서버 응답 거부 (공공데이터 서버)")
+    elif b.get("stops", 0) == 0 and not tago_has(lat, lng):
+        # 12-13: 강릉·동해·삼척·속초처럼 나라 버스 정보(TAGO)에 시 전체가 빠진 곳 — 고칠 수 있는 고장이 아니라 회색.
+        # 앱은 「이 지역은 버스 실시간 정보가 아직 없어요」 + 길찾기로 안내함. (정류장 한 벌에 그 둘레 칸이 생기면 저절로 다시 점검 대상)
+        cells["버스"] = ("gray", "나라 버스 정보(TAGO)에 이 지역 정류장 자료 없음 — 앱은 길찾기로 안내")
     elif b.get("stops", 0) == 0:
         cells["버스"] = ("yellow" if kind == "rural" else "red", "근처 정류장 0 (자료 없는 지역?)")
     else:
@@ -179,7 +209,7 @@ def run():
             except Exception as e:
                 errs.append(f"열기 실패 {e}")
                 shots = []
-            rows.append({"name": name, "kind": kind, "r": got[0], "cells": judge(name, kind, got[0]), "shots": shots, "errs": errs[:8], "busy": busy, "secs": round(time.time() - t0)})
+            rows.append({"name": name, "kind": kind, "r": got[0], "cells": judge(name, kind, got[0], lat, lng), "shots": shots, "errs": errs[:8], "busy": busy, "secs": round(time.time() - t0)})
             print(name, "완료" if got[0] else "결과 없음", round(time.time() - t0), "초", flush=True)
             ctx.close()
         b.close()

@@ -258,7 +258,7 @@ class _BusPageState extends State<BusPage> {
         child: Padding(
           padding: const EdgeInsets.all(30),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(lastErr == BusErr.none ? '$_round 둘레 2km 안에 정류장이 없어요' : lastErr == BusErr.gov ? errText(lastErr) : '정류장 자료를 모으고 있어요', textAlign: TextAlign.center, style: T.h2),
+            Text(lastErr == BusErr.none ? '$_round 둘레 2km 안에 나라 버스 정보로 잡히는 정류장이 없어요' : lastErr == BusErr.gov ? errText(lastErr) : '정류장 자료를 모으고 있어요', textAlign: TextAlign.center, style: T.h2),
             if (lastErr == BusErr.gov) ...[
               const SizedBox(height: 6),
               const Text(kGovNote, textAlign: TextAlign.center, style: T.small),
