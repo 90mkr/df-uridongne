@@ -878,6 +878,39 @@ def build_toilets(regions, bld):
                          "m": 0, "f": 0, "d": False, "b": False, "e": False, "c": False, "o": e.get("o", ""), "t": "",
                          "y": round(yx[0], 6), "x": round(yx[1], 6)})
         print("  더한 화장실:", e["n"], yx)
+    # 12-13 전국 점검(남원 「근처 화장실 0곳」 지속): 남원·부안·봉화·산청·군포·금천처럼 시군구가 나라 자료(행안부)에
+    # 한 곳도 안 올린 곳은 카카오 장소 검색 「공중화장실」로 채운다 (그 시군구 주소인 곳만, 최대 45곳)
+    if KKEY:
+        for r in regions:
+            if "/" in r["name"]:  # 「송도/연수」처럼 나눠 놓은 동네는 이름으로 못 가림 — 건너뜀
+                continue
+            own = [t for t in out.get(r["id"], []) if r["name"].split(" ")[0] in (t.get("a") or "")]
+            if len(own) >= 3:
+                continue
+            gu = r["name"].split(" ")[0]
+            b = r["bbox"]
+            have = {(t["n"], round(t["y"], 4)) for t in out.get(r["id"], [])}
+            added = 0
+            for page in (1, 2, 3):
+                docs = _kakao("keyword.json", {"query": "공중화장실", "rect": f"{b[0]},{b[1]},{b[2]},{b[3]}", "size": 15, "page": page})
+                for d in docs:
+                    addr = d.get("road_address_name") or d.get("address_name") or ""
+                    if gu not in addr:
+                        continue
+                    try:
+                        y, x = float(d["y"]), float(d["x"])
+                    except Exception:  # noqa: BLE001
+                        continue
+                    if (d.get("place_name"), round(y, 4)) in have:
+                        continue
+                    out[r["id"]].append({"id": "kakao:" + str(d.get("id")), "n": d.get("place_name") or "공중화장실", "k": "공중화장실",
+                                         "a": addr, "h": "", "hd": "", "m": 0, "f": 0, "d": False, "b": False, "e": False, "c": False,
+                                         "o": "", "t": d.get("phone") or "", "y": round(y, 6), "x": round(x, 6)})
+                    added += 1
+                if len(docs) < 15:
+                    break
+            if added:
+                print(f"  나라 자료에 없는 {r['name']}: 카카오로 화장실 {added}곳 더함")
     print(f"  화장실 위치 찾음 {sum(len(v) for v in out.values()):,}곳 (못 찾음 {miss:,})")
     return out
 
