@@ -75,6 +75,13 @@ List<_Route> _parse(Map j) {
         steps[i] = _Step('WALKING', o.secs, o.meters, o.stops, o.vehicles, o.from);
       }
     }
+    // 12-13 대표님 화면: 인천1호선이 버스 그림·「일반」으로 나옴 — 카카오가 전철 구간을 버스처럼 줄 때가 있어 이름으로 바로잡음
+    for (var i = 0; i < steps.length; i++) {
+      final o = steps[i];
+      if (o.type == 'BUS' && o.vehicles.isNotEmpty && o.vehicles.every((v) => _subName(v.$2))) {
+        steps[i] = _Step('SUBWAY', o.secs, o.meters, o.stops, o.vehicles, o.from, o.line);
+      }
+    }
     final total = (p['totalTime'] as num?)?.round() ?? 0;
     final sum = steps.fold(0, (a, b) => a + b.secs);
     if (total - sum >= 60) steps.insert(0, _Step('WALKING', total - sum, 0, const [], const [], null));
@@ -88,6 +95,8 @@ List<_Route> _parse(Map j) {
   }
   return out;
 }
+
+bool _subName(String n) => RegExp(r'(\d+호선|선|철도|경전철|GTX.*)$').hasMatch(n.trim()) && !RegExp(r'^[\d-]+$').hasMatch(n.trim());
 
 String _no(String s) => s.replaceAll(RegExp(r'\s'), '').replaceAll('번', '');
 String _norm(String s) => s.replaceAll(RegExp(r'[\s.·]'), '');
@@ -379,11 +388,21 @@ class _RoutePageState extends State<_RoutePage> {
                   margin: const EdgeInsets.only(right: 2),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(color: _col(s), borderRadius: BorderRadius.circular(11)),
+                  // 12-13 대표님: 「22분이 걷는 건지 8분이 뭔지 구분이 안 감」 → 칸마다 그림 + 걷기/번호
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 6),
-                      child: Text('${(s.secs / 60).round()}분', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: s.type == 'WALKING' ? kSub : Colors.white)),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(s.type == 'WALKING' ? Icons.directions_walk_rounded : (s.type == 'SUBWAY' ? Icons.subway_rounded : Icons.directions_bus_rounded), size: 13, color: s.type == 'WALKING' ? kSub : Colors.white),
+                        const SizedBox(width: 2),
+                        Text(
+                          s.type == 'WALKING'
+                              ? '걷기 ${(s.secs / 60).round()}분'
+                              : '${s.vehicles.isEmpty ? '' : '${s.type == 'SUBWAY' ? s.vehicles.first.$2 : _no(s.vehicles.first.$2)} '}${(s.secs / 60).round()}분',
+                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: s.type == 'WALKING' ? kSub : Colors.white),
+                        ),
+                      ]),
                     ),
                   ),
                 ),
