@@ -17,7 +17,8 @@ class Departure {
   final int mins; // 지금부터 몇 분 뒤
   final String hhmm, end; // 출발 시각 「0532」, 종착역
   const Departure(this.mins, this.hhmm, this.end);
-  String get minsText => mins <= 0 ? '곧 출발' : '$mins분';
+  // 12-14 화면: 밤에 「252분」처럼 나옴 — 한 시간 넘게 남으면 분 대신 출발 시각(첫차 05:29)
+  String get minsText => mins <= 0 ? '곧 출발' : (mins >= 60 ? clock : '$mins분');
   String get clock => '${hhmm.substring(0, 2)}:${hhmm.substring(2, 4)}';
 }
 

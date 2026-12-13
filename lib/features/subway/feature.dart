@@ -282,7 +282,7 @@ class StationPeanut extends StatelessWidget {
           child: Container(
             decoration: BoxDecoration(
               color: t.isEmpty ? const Color(0xFFF1F4EF) : col.withValues(alpha: 0.85),
-              borderRadius: BorderRadius.horizontal(left: Radius.circular(left ? 17 : 0), right: Radius.circular(left ? 0 : 17)),
+              borderRadius: BorderRadius.horizontal(left: Radius.circular(left ? 15.5 : 0), right: Radius.circular(left ? 0 : 15.5)),
             ),
           ),
         );
@@ -295,7 +295,7 @@ class StationPeanut extends StatelessWidget {
                 behavior: HitTestBehavior.opaque,
                 onTap: tap,
                 child: SizedBox(
-                  height: 42, // 누르는 칸은 띠 높이 전체
+                  height: 38, // 누르는 칸은 띠 높이 전체 (12-14 대표님: 땅콩 높이 90%)
                   child: Padding(
                     padding: EdgeInsets.only(left: left ? 6 : 4, right: left ? 4 : 6),
                     child: Row(mainAxisAlignment: left ? MainAxisAlignment.start : MainAxisAlignment.end, children: [
@@ -335,16 +335,16 @@ class StationPeanut extends StatelessWidget {
 
     final col2 = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SizedBox(
-        height: 42,
+        height: 38,
         child: Stack(alignment: Alignment.center, children: [
-          SizedBox(height: 34, child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [half(s.prev, true), half(s.next2, false)])),
+          SizedBox(height: 31, child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [half(s.prev, true), half(s.next2, false)])),
           Row(children: [
             label(s.prev, true),
           // 가운데 이 역: 흰 알약 + 호선 색 테두리(1px) + 작은 호선 알약 (넘겨 본 역이면 누르면 가까운 역으로)
           GestureDetector(onTap: onCenter, child: Container(
-            height: 42,
+            height: 38,
             padding: const EdgeInsets.fromLTRB(5, 0, 14, 0),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(21), border: Border.all(color: col), boxShadow: const [BoxShadow(color: Color(0x1A124F2B), blurRadius: 8)]),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(19), border: Border.all(color: col), boxShadow: const [BoxShadow(color: Color(0x1A124F2B), blurRadius: 8)]),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Container(
                 padding: const EdgeInsets.fromLTRB(9, 3, 9, 3),
