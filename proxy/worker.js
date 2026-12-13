@@ -86,6 +86,16 @@ async function kakao(req, url, env, ctx, h) {
   const q = new URLSearchParams(url.search);
   // 카카오 정책: 결과를 저장·묶어 두지 않는다 (실시간 호출만) — 그래서 여기서는 캐시하지 않고 그대로 전달
   q.delete('_c');
+  // 12-13 대표님: 길찾기(유료 구간 있음)는 하루 900번까지만 — 넘으면 429, 앱은 지도 앱으로 넘김(돈 안 나가게)
+  if (path === 'v2/routing/publictraffic') {
+    const day = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+    const ck = new Request(`https://dari.cache/kkroute/${day}`);
+    const c = caches.default;
+    const hit = await c.match(ck);
+    const n = hit ? parseInt(await hit.text(), 10) || 0 : 0;
+    if (n >= (parseInt(env.ROUTE_DAY || '900', 10))) return new Response(JSON.stringify({ msg: 'daily limit' }), { status: 429, headers: { ...h, 'content-type': 'application/json; charset=utf-8' } });
+    ctx.waitUntil(c.put(ck, new Response(String(n + 1), { headers: { 'Cache-Control': 'public, max-age=90000' } })));
+  }
   const up = await fetch(`https://dapi.kakao.com/${path}?${q.toString()}`, { headers: { Authorization: `KakaoAK ${env.KK_KEY}` } });
   const res = new Response(await up.arrayBuffer(), { status: up.status, headers: { 'content-type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
   const out = new Response(res.body, res);

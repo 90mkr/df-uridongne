@@ -133,6 +133,21 @@ Future<void> _launchTransit(String app, Complex c, GoPlace to, {bool fromHere = 
   await openUrl(web);
 }
 
+// 장소 찾기가 안 될 때 지도 앱에서 그 이름으로 찾기 (12-13 대표님)
+Future<void> _mapSearch(String q) async {
+  if (q.isEmpty) return;
+  final enc = Uri.encodeComponent(q);
+  final web = 'https://map.kakao.com/link/search/$enc';
+  if (kIsWeb) return openUrl(web);
+  try {
+    if (await launchUrl(Uri.parse('kakaomap://search?q=$enc'), mode: LaunchMode.externalApplication)) return;
+  } catch (_) {}
+  try {
+    if (await launchUrl(Uri.parse('nmap://search?query=$enc&appname=kr.designfeel.dongne'), mode: LaunchMode.externalApplication)) return;
+  } catch (_) {}
+  await openUrl(web);
+}
+
 // ---------------- 버스 화면 위 「어디로 가세요?」 칸 ----------------
 class GoBar extends StatefulWidget {
   final Complex c;
@@ -524,9 +539,28 @@ class _GoPageState extends State<GoPage> {
   // 찾은 곳
   Widget _results() {
     if (found.isEmpty) {
+      // 12-13 대표님: 오류(서버·한도)면 지도 앱으로 — 「지도 앱에서 찾기」 단추를 바로 보여 줌
+      final err = searched && !busy && kkLastErr.isNotEmpty;
       return Padding(
         padding: const EdgeInsets.fromLTRB(kPad, 30, kPad, 20),
-        child: Text(searched && !busy ? (kkLastErr.isNotEmpty ? '지금 장소 찾기 서버가 응답하지 않아요. 잠시 뒤 다시 해 주세요.\n(오류: $kkLastErr)' : '찾는 곳이 없어요. 이름을 조금 다르게 써 보세요.') : '', textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: kSub, height: 1.5)),
+        child: Column(children: [
+          Text(
+            searched && !busy ? (err ? '지금은 앱 안에서 장소를 찾을 수 없어요.\n지도 앱에서 바로 찾아 드릴게요.' : '찾는 곳이 없어요. 이름을 조금 다르게 써 보세요.') : '',
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 13, color: kSub, height: 1.5),
+          ),
+          if (err) ...[
+            const SizedBox(height: 14),
+            OutlinedButton.icon(
+              onPressed: () => _mapSearch(q.text.trim()),
+              icon: const Icon(Icons.map_outlined, size: 17, color: kInk),
+              label: Text('지도 앱에서 「${q.text.trim()}」 찾기', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: kInk)),
+              style: OutlinedButton.styleFrom(side: const BorderSide(color: kCardLine), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)), padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10)),
+            ),
+            const SizedBox(height: 8),
+            Text('(오류: $kkLastErr)', style: const TextStyle(fontSize: 10.5, color: kMute)),
+          ],
+        ]),
       );
     }
     return ListView(padding: const EdgeInsets.fromLTRB(kPad, 18, kPad, 30), children: [

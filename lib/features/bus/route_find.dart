@@ -227,6 +227,13 @@ class _RoutePageState extends State<_RoutePage> {
       return;
     }
     final st = '${j['status'] ?? ''}';
+    // 12-13 대표님: 「한도 차면 지도 앱, 오류 나면 지도 앱」 — 경로가 정말 없는 경우(같은 곳·경로 없음)만 글로 알리고 나머지는 지도 앱으로
+    if (st != 'OK' && st != 'EQUAL_POINTS' && st != 'NO_RESULTS') {
+      final nav = Navigator.of(context);
+      nav.pop();
+      await openTransit(nav.context, c, to, fromHere: widget.fromHere, reverse: widget.reverse);
+      return;
+    }
     if (st != 'OK') {
       setState(() => fail = switch (st) {
             'EQUAL_POINTS' => '출발과 도착이 같은 곳이에요.',
