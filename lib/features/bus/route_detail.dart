@@ -135,6 +135,8 @@ class _RouteDetailState extends State<_RouteDetail> {
   void initState() {
     super.initState();
     _findStops();
+    Future.delayed(const Duration(milliseconds: 700), _fitAll);
+    Future.delayed(const Duration(milliseconds: 1600), _fitAll);
   }
 
   // 버스 구간마다 타는 정류장 찾기 — 처음 구간은 출발 둘레 목록, 갈아타는 곳은 그 자리 둘레를 새로 받음
@@ -364,6 +366,16 @@ class _ApproachState extends State<_Approach> {
   List<BusOnRoute> _buses = [];
   int _here = -1;
   bool _done = false;
+  // 띠 위 버스까지 남은 정거장 수 (가까운 순) — 도착 정보가 없어도 위치로 알려 줌
+  List<int> get _onStrip {
+    if (_here < 0) return const [];
+    final hereOrd = _rs[_here].ord, fromOrd = _rs[math.max(0, _here - _span)].ord;
+    final ids = {for (var k = math.max(0, _here - _span); k <= _here; k++) _rs[k].id};
+    return [
+      for (final b in _buses)
+        if (b.ord >= fromOrd && b.ord < hereOrd && (!_rsIds.contains(b.nodeId) || ids.contains(b.nodeId))) hereOrd - b.ord
+    ]..sort();
+  }
   Timer? _t;
 
   @override
@@ -405,7 +417,9 @@ class _ApproachState extends State<_Approach> {
     // 위쪽 글: 몇 분 후 · 몇 정거장 전
     final head = !_done
         ? '버스 위치 불러오는 중'
-        : (a == null ? '지금 다가오는 ${widget.routeNo}번 정보가 없어요' : '${widget.routeNo}번 ${a.soon ? '곧 도착' : '${a.mins}분 후'} · ${a.leftText}${_all.length > 1 ? '  (다음 ${_all[1].mins}분 후)' : ''}');
+        : (a == null
+            // 12-13 대표님 화면: 「정보가 없어요」인데 띠에 버스가 있음 — 도착 예정 시각만 없고 위치는 있는 것
+            ? (_onStrip.isNotEmpty ? '${widget.routeNo}번 ${_onStrip.first}정거장 전 (도착 시각 정보는 아직 없음)' : '지금 다가오는 ${widget.routeNo}번 정보가 없어요') : '${widget.routeNo}번 ${a.soon ? '곧 도착' : '${a.mins}분 후'} · ${a.leftText}${_all.length > 1 ? '  (다음 ${_all[1].mins}분 후)' : ''}');
     // 띠에 놓을 정류장: 내 정류장 앞 _span 개 + 내 정류장
     final here = _here;
     final from = here < 0 ? -1 : math.max(0, here - _span);

@@ -113,13 +113,16 @@ Future<void> openTransit(BuildContext context, Complex c, GoPlace to, {bool from
 
 Future<void> _launchTransit(String app, Complex c, GoPlace to, {bool fromHere = false, bool reverse = false}) async {
   // reverse: 그곳 → 우리 단지 (집으로 돌아오기)
-  final sName = reverse ? to.name : c.name, sLat = reverse ? to.lat : c.lat, sLng = reverse ? to.lng : c.lng;
+  // 12-13 대표님 화면: 「지금 내 위치」 출발이면 지도 앱이 자동차 길로 열림 — 내 위치 좌표를 알면 출발로 넣어 늘 대중교통으로
+  final here = fromHere && !reverse ? myPos.value : null;
+  final sName = here != null ? '내 위치' : (reverse ? to.name : c.name);
+  final sLat = here?.latitude ?? (reverse ? to.lat : c.lat), sLng = here?.longitude ?? (reverse ? to.lng : c.lng);
   final dName = reverse ? c.name : to.name, dLat = reverse ? c.lat : to.lat, dLng = reverse ? c.lng : to.lng;
-  final useStart = !fromHere;
+  final useStart = !fromHere || here != null;
   final sn = Uri.encodeComponent(sName), dn = Uri.encodeComponent(dName);
   final web = useStart
       ? 'https://map.kakao.com/link/by/traffic/$sn,$sLat,$sLng/$dn,$dLat,$dLng'
-      : 'https://map.kakao.com/link/to/$dn,$dLat,$dLng';
+      : 'https://map.kakao.com/link/by/traffic/$dn,$dLat,$dLng'; // 출발을 모르면 도착만 — 그래도 대중교통으로
   if (kIsWeb) return openUrl(web);
   final scheme = app == 'naver'
       ? 'nmap://route/public?${useStart ? 'slat=$sLat&slng=$sLng&sname=$sn&' : ''}dlat=$dLat&dlng=$dLng&dname=$dn&appname=kr.designfeel.dongne'
