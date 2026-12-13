@@ -367,8 +367,8 @@ class _RoutePageState extends State<_RoutePage> {
     final rides = r.steps.where((s) => s.type != 'WALKING').toList();
     final fare = r.fare > 0 ? ' · ${r.fare.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',')}원' : '';
     void open() => Navigator.push(context, MaterialPageRoute(builder: (_) => _RouteDetail(r: r, at: at, sName: sName, dName: dName, near: _near, c: widget.c, to: widget.to, fromHere: widget.fromHere, reverse: widget.reverse)));
-    const big = TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: kInk, letterSpacing: -0.5, height: 1.1);
-    const unit = TextStyle(fontSize: 19, fontWeight: FontWeight.w400, color: kInk, height: 1.1);
+    const big = TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: kInk, letterSpacing: -0.5, height: 1.1);
+    const unit = TextStyle(fontSize: 16, fontWeight: FontWeight.w400, color: kInk, height: 1.1);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: open,
@@ -380,7 +380,7 @@ class _RoutePageState extends State<_RoutePage> {
             if (mins < 60 || mins % 60 > 0) ...[TextSpan(text: '${mins % 60}', style: big), const TextSpan(text: '분', style: unit)],
           ])),
           const SizedBox(height: 4),
-          Text('${_hm(at)} - ${_hm(end)}$fare', style: const TextStyle(fontSize: 13, color: kSub)),
+          Text('${_hm(at)} - ${_hm(end)}$fare', style: const TextStyle(fontSize: 12, color: kSub)),
           const SizedBox(height: 12),
           _Bar(steps: r.steps, col: _col, chip: _chip),
           const SizedBox(height: 14),
@@ -390,7 +390,7 @@ class _RoutePageState extends State<_RoutePage> {
             Row(children: [
               SizedBox(width: 24, child: Center(child: Container(width: 6, height: 6, decoration: const BoxDecoration(color: Color(0xFFB5BCB8), shape: BoxShape.circle)))),
               const SizedBox(width: 10),
-              Text(_stn(rides.last, rides.last.stops.last), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: kInk)),
+              Text(_stn(rides.last, rides.last.stops.last), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: kInk)),
             ]),
           const SizedBox(height: 14),
           SizedBox(
@@ -398,7 +398,7 @@ class _RoutePageState extends State<_RoutePage> {
             child: OutlinedButton.icon(
               onPressed: open,
               icon: const Icon(Icons.navigation_rounded, size: 17, color: kInk),
-              label: Text(r.steps.any((x) => x.type == 'BUS') ? '경로 안내 · 버스 위치' : '경로 안내', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: kInk)),
+              label: Text(r.steps.any((x) => x.type == 'BUS') ? '경로 안내 · 버스 위치' : '경로 안내', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: kInk)),
               style: OutlinedButton.styleFrom(
                 side: const BorderSide(color: Color(0xFFDDE2DF)),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -455,7 +455,7 @@ class _RoutePageState extends State<_RoutePage> {
           width: 24,
           child: Column(children: [
             const SizedBox(height: 1),
-            _chip(s, size: 22),
+            _chip(s, size: 20),
             Expanded(child: Container(width: 1.5, color: const Color(0xFFDDE2DF))),
           ]),
         ),
@@ -465,8 +465,8 @@ class _RoutePageState extends State<_RoutePage> {
             padding: const EdgeInsets.only(bottom: 16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text.rich(TextSpan(children: [
-                TextSpan(text: s.stops.isEmpty ? '' : _stn(s, s.stops.first), style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: kInk)),
-                TextSpan(text: '  ${sub ? lineName : (st?.no ?? '')}', style: const TextStyle(fontSize: 12.5, color: kSub)),
+                TextSpan(text: s.stops.isEmpty ? '' : _stn(s, s.stops.first), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: kInk)),
+                TextSpan(text: '  ${sub ? lineName : (st?.no ?? '')}', style: const TextStyle(fontSize: 11, color: kSub)),
               ])),
               const SizedBox(height: 5),
               if (!sub && nos.isNotEmpty)
@@ -477,18 +477,18 @@ class _RoutePageState extends State<_RoutePage> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                         decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(4)),
-                        child: Text(_short(s.vehicles.first.$1), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white)),
+                        child: Text(_short(s.vehicles.first.$1), style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Colors.white)),
                       ),
                       const SizedBox(width: 6),
                     ],
-                    Flexible(child: Text(nos.take(2).join(', '), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: kInk))),
-                    if (nos.length > 2) Text('  외 ${nos.length - 2}대', style: const TextStyle(fontSize: 12.5, color: kSub)),
+                    Flexible(child: Text(nos.take(2).join(', '), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: kInk))),
+                    if (nos.length > 2) Text('  외 ${nos.length - 2}대', style: const TextStyle(fontSize: 11.5, color: kSub)),
                   ]),
                 ),
               // 어느 쪽에서 타는지(방면) + 지금 오는 시간 (빨강)
               Text.rich(TextSpan(children: [
-                if (dir.isNotEmpty) TextSpan(text: dir, style: const TextStyle(fontSize: 13, color: kSub)),
-                for (final (k, l) in live.indexed) TextSpan(text: '${k == 0 && dir.isNotEmpty ? '  ' : (k > 0 ? ' · ' : '')}$l', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFFE5332A))),
+                if (dir.isNotEmpty) TextSpan(text: dir, style: const TextStyle(fontSize: 12, color: kSub)),
+                for (final (k, l) in live.indexed) TextSpan(text: '${k == 0 && dir.isNotEmpty ? '  ' : (k > 0 ? ' · ' : '')}$l', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFFE5332A))),
               ])),
             ]),
           ),
@@ -537,7 +537,7 @@ class _Bar extends StatelessWidget {
   final Widget Function(_Step, {double size, bool onColor}) chip;
   const _Bar({required this.steps, required this.col, required this.chip});
 
-  static const _h = 24.0;
+  static const _h = 22.0;
 
   @override
   Widget build(BuildContext context) {
@@ -574,17 +574,17 @@ class _Bar extends StatelessWidget {
               width: ws[i],
               height: _h,
               child: ss[i].type == 'WALKING'
-                  ? Center(child: FittedBox(fit: BoxFit.scaleDown, child: Text('${(ss[i].secs / 60).round()}분', style: const TextStyle(fontSize: 11.5, color: kSub))))
+                  ? Center(child: FittedBox(fit: BoxFit.scaleDown, child: Text('${(ss[i].secs / 60).round()}분', style: const TextStyle(fontSize: 10, color: kSub))))
                   : Container(
                       decoration: BoxDecoration(color: col(ss[i]), borderRadius: BorderRadius.circular(_h / 2)),
                       padding: const EdgeInsets.only(left: 3, right: 8),
                       child: Row(children: [
-                        chip(ss[i], size: 18, onColor: true),
+                        chip(ss[i], size: 16, onColor: true),
                         Expanded(
                           child: Center(
                             child: FittedBox(
                               fit: BoxFit.scaleDown,
-                              child: Text('${(ss[i].secs / 60).round()}분', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white)),
+                              child: Text('${(ss[i].secs / 60).round()}분', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: Colors.white)),
                             ),
                           ),
                         ),
