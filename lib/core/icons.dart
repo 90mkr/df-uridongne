@@ -182,7 +182,6 @@ const kColorPng = {
   'apt', // 우리 단지: 웃는 집 (대표님 11-24)
   'toilet', // 가까운 화장실 (11-25)
   'board', 'benefit', // 12-01 대표님 녹색 아이콘 묶음 (단지 이야기·지원금)
-  'calc', 'timer', 'unit', 'checklist', 'ruler', 'level', 'sound', 'goroute', // 12-13 편의 도구·길찾기 입체 아이콘 (힉스필드)
 };
 
 // 기능·도구: 남색 선 + 색 면 (시안 느낌으로 직접 그림)
