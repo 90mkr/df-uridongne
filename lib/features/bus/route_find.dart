@@ -315,7 +315,7 @@ class _RoutePageState extends State<_RoutePage> {
           const SizedBox(width: 4),
           Text(liveAt == null ? '버스 도착 시간 불러오는 중' : '버스 도착 ${_hm(liveAt!)}:${liveAt!.second.toString().padLeft(2, '0')} 기준 · 30초마다 새로', style: const TextStyle(fontSize: 11, color: kSub)),
         ]),
-        const SizedBox(height: 12),
+        const SizedBox(height: 4),
         ])),
         if (shown.isEmpty) const Padding(padding: EdgeInsets.all(30), child: Text('이 종류의 경로는 없어요', textAlign: TextAlign.center, style: TextStyle(color: kMute))),
         for (final r in shown.take(6)) ...[_gap(), _card(r)],
@@ -402,7 +402,7 @@ class _RoutePageState extends State<_RoutePage> {
                       height: 22,
                       margin: const EdgeInsets.only(top: 1),
                       decoration: BoxDecoration(color: _col(s), borderRadius: BorderRadius.circular(5)),
-                      child: Icon(s.type == 'SUBWAY' ? Icons.train_rounded : Icons.directions_bus_rounded, size: 15, color: Colors.white),
+                      child: s.type == 'SUBWAY' ? TrainMark(size: 15, color: Colors.white) : Icon(Icons.directions_bus_rounded, size: 15, color: Colors.white),
                     ),
                     if (i < rides.length - 1)
                       Expanded(child: Container(width: 2, margin: const EdgeInsets.symmetric(vertical: 3), color: const Color(0xFFD5DBD8))),
@@ -473,14 +473,8 @@ class _RoutePageState extends State<_RoutePage> {
     return short || n.isEmpty ? m : '$n $m';
   }
 
-  // 경로 사이 옅은 그림자 띠
-  Widget _gap() => Container(
-        height: 9,
-        decoration: const BoxDecoration(
-          color: Color(0xFFF4F6F5),
-          border: Border(top: BorderSide(color: Color(0xFFE6EAE8)), bottom: BorderSide(color: Color(0xFFEDF0EE))),
-        ),
-      );
+  // 경로 사이 — 다른 화면과 같은 종이 그림자 띠(SectionBand, 12-13 대표님: 여기만 가늘고 깊이감이 없었음)
+  Widget _gap() => const Padding(padding: EdgeInsets.symmetric(horizontal: kPad), child: SectionBand(gap: 0));
 
   // 「정류장 38713 · 다음 송도달빛축제공원역 방면」
   String _where(_Step s) {
@@ -586,4 +580,58 @@ class _TimeBar extends StatelessWidget {
       );
     });
   }
+}
+
+
+// 지하철 그림 (12-13 대표님: 버스와 구분이 안 됨 — 지붕 위 집전기(뿔)와 앞으로 길게 나온 레일)
+class TrainMark extends StatelessWidget {
+  final double size;
+  final Color color;
+  const TrainMark({super.key, required this.size, required this.color});
+  @override
+  Widget build(BuildContext context) => CustomPaint(size: Size(size, size), painter: _TrainPainter(color));
+}
+
+class _TrainPainter extends CustomPainter {
+  final Color c;
+  _TrainPainter(this.c);
+  @override
+  void paint(Canvas cv, Size sz) {
+    final u = sz.width / 24; // 24칸 기준
+    final line = Paint()
+      ..color = c
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8 * u
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final fill = Paint()..color = c;
+    // 집전기: 지붕 위 마름모 뿔
+    cv.drawPath(
+        Path()
+          ..moveTo(9 * u, 4.2 * u)
+          ..lineTo(12 * u, 1.2 * u)
+          ..lineTo(15 * u, 4.2 * u),
+        line);
+    // 몸통
+    cv.drawRRect(RRect.fromLTRBR(5 * u, 4.5 * u, 19 * u, 17.5 * u, Radius.circular(3.2 * u)), fill);
+    // 앞 유리 (구멍처럼 비움 — 바탕색 대신 투명으로 빼기)
+    final clear = Paint()..blendMode = BlendMode.clear;
+    cv.saveLayer(Offset.zero & sz, Paint());
+    cv.drawRRect(RRect.fromLTRBR(5 * u, 4.5 * u, 19 * u, 17.5 * u, Radius.circular(3.2 * u)), fill);
+    cv.drawRRect(RRect.fromLTRBR(7.3 * u, 6.8 * u, 16.7 * u, 11 * u, Radius.circular(1.2 * u)), clear);
+    cv.drawCircle(Offset(8.6 * u, 14.4 * u), 1.2 * u, clear);
+    cv.drawCircle(Offset(15.4 * u, 14.4 * u), 1.2 * u, clear);
+    cv.restore();
+    // 레일: 앞으로 벌어지며 길게 + 침목
+    cv.drawLine(Offset(8.5 * u, 18.5 * u), Offset(5 * u, 23 * u), line);
+    cv.drawLine(Offset(15.5 * u, 18.5 * u), Offset(19 * u, 23 * u), line);
+    final thin = Paint()
+      ..color = c
+      ..strokeWidth = 1.3 * u
+      ..strokeCap = StrokeCap.round;
+    cv.drawLine(Offset(7.3 * u, 20.6 * u), Offset(16.7 * u, 20.6 * u), thin);
+  }
+
+  @override
+  bool shouldRepaint(_TrainPainter o) => o.c != c;
 }
