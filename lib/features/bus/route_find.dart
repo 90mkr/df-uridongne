@@ -103,6 +103,9 @@ List<_Route> _parse(Map j) {
 
 bool _subName(String n) => RegExp(r'(\d+호선|선|철도|경전철|GTX.*)$').hasMatch(n.trim()) && !RegExp(r'^[\d-]+$').hasMatch(n.trim());
 
+// 지하철 구간의 역 이름엔 「역」을 붙임 (송도달빛축제공원 → 송도달빛축제공원역)
+String _stn(_Step s, String n) => s.type == 'SUBWAY' && !n.endsWith('역') ? '$n역' : n;
+
 String _no(String s) => s.replaceAll(RegExp(r'\s'), '').replaceAll('번', '');
 String _norm(String s) => s.replaceAll(RegExp(r'[\s.·]'), '');
 
@@ -399,7 +402,7 @@ class _RoutePageState extends State<_RoutePage> {
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 6),
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(s.type == 'WALKING' ? Icons.directions_walk_rounded : (s.type == 'SUBWAY' ? Icons.subway_rounded : Icons.directions_bus_rounded), size: 13, color: s.type == 'WALKING' ? kSub : Colors.white),
+                        Icon(s.type == 'WALKING' ? Icons.directions_walk_rounded : (s.type == 'SUBWAY' ? Icons.train_rounded : Icons.directions_bus_rounded), size: 13, color: s.type == 'WALKING' ? kSub : Colors.white),
                         const SizedBox(width: 2),
                         Text(
                           s.type == 'WALKING'
@@ -423,12 +426,13 @@ class _RoutePageState extends State<_RoutePage> {
               height: 22,
               margin: const EdgeInsets.only(top: 1),
               decoration: BoxDecoration(color: _col(s), borderRadius: BorderRadius.circular(5)),
-              child: Icon(s.type == 'SUBWAY' ? Icons.subway_rounded : Icons.directions_bus_rounded, size: 15, color: Colors.white),
+              // 12-13 대표님 화면: 지하철도 버스처럼 보임 — 지하철은 기차 그림 + 「역」·「개 역」·노선 꼬리표 없이
+              child: Icon(s.type == 'SUBWAY' ? Icons.train_rounded : Icons.directions_bus_rounded, size: 15, color: Colors.white),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(s.stops.isEmpty ? '' : '${s.stops.first} 승차', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: -0.3)),
+                Text(s.stops.isEmpty ? '' : '${_stn(s, s.stops.first)} 승차', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: -0.3)),
                 // 12-13 대표님: 후문이 길 양쪽에 둘 — 어느 쪽인지 정류장 번호와 다음 정류장(방면)으로 알려 줌
                 if (_where(s).isNotEmpty)
                   Container(
@@ -442,7 +446,7 @@ class _RoutePageState extends State<_RoutePage> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 2),
                     child: Row(children: [
-                      if (v.$1.isNotEmpty) ...[
+                      if (v.$1.isNotEmpty && s.type == 'BUS') ...[
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                           decoration: BoxDecoration(border: Border.all(color: _col(s)), borderRadius: BorderRadius.circular(3)),
@@ -450,7 +454,7 @@ class _RoutePageState extends State<_RoutePage> {
                         ),
                         const SizedBox(width: 6),
                       ],
-                      Text(v.$2, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
+                      Text(v.$2, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: s.type == 'SUBWAY' ? _col(s) : kInk)),
                       const SizedBox(width: 8),
                       if (s.type == 'BUS')
                         Flexible(
@@ -463,17 +467,17 @@ class _RoutePageState extends State<_RoutePage> {
                     ]),
                   ),
                 if (s.stops.length > 1)
-                  Text('${s.stops.length - 1}정거장 · ${s.stops.last} 하차', style: const TextStyle(fontSize: 11.5, color: kMute)),
+                  Text('${s.stops.length - 1}${s.type == 'SUBWAY' ? '개 역' : '정거장'} · ${_stn(s, s.stops.last)} 하차', style: const TextStyle(fontSize: 11.5, color: kMute)),
               ]),
             ),
           ]),
         ],
         const SizedBox(height: 10),
-        const Align(
+        Align(
           alignment: Alignment.centerRight,
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Text('자세히 · 버스 위치 보기', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: kBlue)),
-            Icon(Icons.chevron_right_rounded, size: 18, color: kBlue),
+            Text(r.steps.any((x) => x.type == 'BUS') ? '자세히 · 버스 위치 보기' : '자세히 보기', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: kBlue)),
+            const Icon(Icons.chevron_right_rounded, size: 18, color: kBlue),
           ]),
         ),
       ]),

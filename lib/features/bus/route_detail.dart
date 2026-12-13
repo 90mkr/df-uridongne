@@ -105,7 +105,7 @@ class _RouteDetailState extends State<_RouteDetail> {
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
         decoration: BoxDecoration(color: col, borderRadius: BorderRadius.circular(5), boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 3)]),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(sub ? Icons.subway_rounded : Icons.directions_bus_rounded, size: 12, color: Colors.white),
+          Icon(sub ? Icons.train_rounded : Icons.directions_bus_rounded, size: 12, color: Colors.white),
           const SizedBox(width: 3),
           Flexible(child: Text('$t 승차', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.white))),
         ]),
@@ -262,7 +262,7 @@ class _RouteDetailState extends State<_RouteDetail> {
           width: 22,
           height: 22,
           decoration: BoxDecoration(color: col, borderRadius: BorderRadius.circular(5)),
-          child: Icon(sub ? Icons.subway_rounded : Icons.directions_bus_rounded, size: 15, color: Colors.white),
+          child: Icon(sub ? Icons.train_rounded : Icons.directions_bus_rounded, size: 15, color: Colors.white),
         ),
         const SizedBox(width: 8),
         Expanded(child: Text(s.stops.isEmpty ? '' : '${s.stops.first}${sub && !s.stops.first.endsWith('역') ? '역' : ''} 승차', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, letterSpacing: -0.3))),
