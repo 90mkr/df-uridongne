@@ -18,6 +18,118 @@ class _RouteDetail extends StatefulWidget {
 
 class _RouteDetailState extends State<_RouteDetail> {
   final Map<int, Stop?> _stop = {}; // 단계 번호 → 실제 정류장 (못 찾으면 null)
+  final _map = DnMapCtl();
+  bool _big = false; // 지도 크게
+
+  List<LatLng> get _all => [for (final s in widget.r.steps) ...s.pts];
+
+  void _fitAll() {
+    final a = _all;
+    if (a.length >= 2) _map.fit(a, const EdgeInsets.fromLTRB(40, 40, 40, 40));
+  }
+
+  // 단계를 누르면 지도가 그 구간으로
+  void _focus(_Step s) {
+    if (s.pts.length >= 2) {
+      _map.fit(s.pts, const EdgeInsets.all(50), maxZoom: 17);
+    } else if (s.pts.isNotEmpty) {
+      _map.move(s.pts.first, 16);
+    }
+  }
+
+  Widget _routeMap() {
+    final r = widget.r;
+    final all = _all;
+    if (all.length < 2) return const SizedBox.shrink();
+    final lines = <DnLine>[
+      for (final s in r.steps)
+        if (s.pts.length >= 2) DnLine(s.pts, color: s.type == 'WALKING' ? const Color(0xFF9AA5A0) : _col(s), width: s.type == 'WALKING' ? 3 : 6),
+    ];
+    final marks = <DnMark>[
+      DnMark(id: 'rs', pos: all.first, key: 'rs', size: const Size(18, 18), center: true, z: 5, child: _dot(kInk)),
+      DnMark(id: 're', pos: all.last, key: 're', size: const Size(30, 34), z: 6, child: const Icon(Icons.place_rounded, size: 32, color: Color(0xFFE5483D))),
+      for (final (i, s) in r.steps.indexed)
+        if (s.type != 'WALKING' && s.pts.isNotEmpty)
+          DnMark(
+            id: 'b$i',
+            pos: s.pts.first,
+            key: 'b$i',
+            size: const Size(110, 30),
+            z: 4,
+            child: _boardTag(s),
+          ),
+    ];
+    return Container(
+      height: _big ? 420 : 210,
+      margin: const EdgeInsets.only(bottom: 14),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(kRadius), border: Border.all(color: kCardLine)),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(children: [
+        Positioned.fill(
+          child: DnMap(
+            center: all[all.length ~/ 2],
+            zoom: 13,
+            ctl: _map,
+            lines: lines,
+            marks: marks,
+            showComplex: false,
+            onReady: _fitAll,
+          ),
+        ),
+        // 크게·작게 / 전체 경로
+        Positioned(
+          left: 10,
+          top: 10,
+          child: Row(children: [
+            _mapBtn(_big ? '작게' : '크게', _big ? Icons.close_fullscreen_rounded : Icons.open_in_full_rounded, () {
+              setState(() => _big = !_big);
+              Future.delayed(const Duration(milliseconds: 250), _fitAll);
+            }),
+            const SizedBox(width: 6),
+            _mapBtn('전체 경로', Icons.route_rounded, _fitAll),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  Widget _dot(Color c) => Container(decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, border: Border.all(color: c, width: 4)));
+
+  Widget _boardTag(_Step s) {
+    final col = _col(s);
+    final sub = s.type == 'SUBWAY';
+    final t = s.vehicles.isEmpty ? s.line : (sub ? s.vehicles.first.$2 : '${_no(s.vehicles.first.$2)}번');
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+        decoration: BoxDecoration(color: col, borderRadius: BorderRadius.circular(5), boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 3)]),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(sub ? Icons.subway_rounded : Icons.directions_bus_rounded, size: 12, color: Colors.white),
+          const SizedBox(width: 3),
+          Flexible(child: Text('$t 승차', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.white))),
+        ]),
+      ),
+    );
+  }
+
+  Widget _mapBtn(String t, IconData ic, VoidCallback f) => Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(5),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(5),
+          onTap: f,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(5), border: Border.all(color: const Color(0xFFDDE3E0))),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(ic, size: 14, color: kInk),
+              const SizedBox(width: 3),
+              Text(t, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: kInk)),
+            ]),
+          ),
+        ),
+      );
 
   @override
   void initState() {
@@ -75,7 +187,9 @@ class _RouteDetailState extends State<_RouteDetail> {
             ]),
           ]),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
+        // 12-13 대표님: 지도 앱으로 넘기지 말고 앱 안 지도에 경로 선 · 타는 곳 (단계를 누르면 그 구간으로)
+        _routeMap(),
         // 단계
         _node(Icons.trip_origin_rounded, kInk, widget.sName, '출발'),
         for (final (i, s) in steps) _step(i, s),
@@ -85,7 +199,7 @@ class _RouteDetailState extends State<_RouteDetail> {
           child: OutlinedButton.icon(
             onPressed: () => openTransit(context, widget.c, widget.to, fromHere: widget.fromHere, reverse: widget.reverse),
             icon: const Icon(Icons.map_outlined, size: 17, color: kInk),
-            label: const Text('지도 앱에서 보기', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: kInk)),
+            label: const Text('다른 지도 앱으로 보기', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: kSub)),
             style: OutlinedButton.styleFrom(side: const BorderSide(color: kCardLine), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(kRadius)), padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10)),
           ),
         ),
@@ -116,18 +230,20 @@ class _RouteDetailState extends State<_RouteDetail> {
   }
 
   // 왼쪽 세로줄(걷기는 점선, 타는 구간은 색 굵은 선) + 오른쪽 내용
-  Widget _rail(Color col, bool dotted, Widget child) => IntrinsicHeight(
-        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          SizedBox(width: 28, child: Center(child: CustomPaint(size: const Size(4, double.infinity), painter: _RailPainter(col, dotted)))),
-          const SizedBox(width: 8),
-          Expanded(child: Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: child)),
-        ]),
+  // 12-13 대표님 화면: 글이 서로 포개짐 — 높이를 미리 재는 방식(IntrinsicHeight)이 버스 띠와 안 맞아서, 줄은 내용 뒤 배경으로 그림
+  Widget _rail(Color col, bool dotted, Widget child, {VoidCallback? onTap}) => GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onTap: onTap,
+        child: CustomPaint(
+          painter: _RailPainter(col, dotted),
+          child: Padding(padding: const EdgeInsets.fromLTRB(36, 10, 0, 10), child: child),
+        ),
       );
 
   Widget _step(int i, _Step s) {
     if (s.type == 'WALKING') {
       final m = (s.secs / 60).round();
-      return _rail(const Color(0xFFBFC7C3), true, Row(children: [
+      return _rail(const Color(0xFFBFC7C3), true, onTap: () => _focus(s), Row(children: [
         const Icon(Icons.directions_walk_rounded, size: 16, color: kSub),
         const SizedBox(width: 4),
         Text('걷기 ${m < 1 ? 1 : m}분${s.meters > 0 ? ' · ${s.meters}m' : ''}', style: const TextStyle(fontSize: 12.5, color: kSub, fontWeight: FontWeight.w600)),
@@ -137,7 +253,7 @@ class _RouteDetailState extends State<_RouteDetail> {
     final sub = s.type == 'SUBWAY';
     final st = _stop[i];
     final name = s.vehicles.isEmpty ? s.line : s.vehicles.first.$2;
-    return _rail(col, false, Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return _rail(col, false, onTap: () => _focus(s), Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       // 타는 곳
       Row(children: [
         Container(
@@ -214,7 +330,7 @@ class _RailPainter extends CustomPainter {
       ..color = col
       ..strokeWidth = dotted ? 2 : 4
       ..strokeCap = StrokeCap.round;
-    final x = s.width / 2;
+    const x = 14.0; // 왼쪽 28칸 가운데
     if (!dotted) {
       c.drawLine(Offset(x, 2), Offset(x, s.height - 2), p);
       return;
@@ -244,6 +360,7 @@ class _ApproachState extends State<_Approach> {
   Arrival? _a; // 이 번호의 가장 먼저 오는 버스
   List<Arrival> _all = [];
   List<RouteStop> _rs = [];
+  Set<String> get _rsIds => {for (final r in _rs) r.id};
   List<BusOnRoute> _buses = [];
   int _here = -1;
   bool _done = false;
@@ -296,7 +413,12 @@ class _ApproachState extends State<_Approach> {
     final hereOrd = here < 0 ? -1 : _rs[here].ord;
     final fromOrd = here < 0 ? -1 : _rs[from].ord;
     // 띠 위 버스: ord 가 fromOrd..hereOrd 사이 (ord = 지금 지난 정류장)
-    final on = [for (final b in _buses) if (here >= 0 && b.ord >= fromOrd && b.ord <= hereOrd) b];
+    // 12-13 대표님 화면: 「12정거장 전」인데 버스가 「여기서 타요」에 붙어 있음 — 반대 방향(같은 정류장 순번) 버스였음
+    final ids = here < 0 ? <String>{} : {for (var k = from; k <= here; k++) _rs[k].id};
+    final on = [
+      for (final b in _buses)
+        if (here >= 0 && b.ord >= fromOrd && b.ord <= hereOrd && (!_rsIds.contains(b.nodeId) || ids.contains(b.nodeId)) && (b.ord < hereOrd || (a != null && a.left <= 1))) b
+    ];
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: a == null && _a == null ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => BusRoutePage(stop: widget.stop, arrival: (a ?? _a)!))),

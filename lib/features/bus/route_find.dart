@@ -16,6 +16,7 @@ import '../../core/ui.dart';
 import 'data.dart';
 import 'go_page.dart';
 import 'route_page.dart' show BusRoutePage;
+import '../../core/dnmap.dart';
 
 part 'route_detail.dart';
 
@@ -29,7 +30,8 @@ class _Step {
   final List<(String, String)> vehicles; // (종류, 이름·번호)
   final LatLng? from; // 이 구간 시작 좌표 (버스 정류장 찾기용) — 카카오가 정류장 좌표를 주면 그것
   final String line; // 지하철 노선 이름 등
-  _Step(this.type, this.secs, this.meters, this.stops, this.vehicles, this.from, [this.line = '']);
+  final List<LatLng> pts; // 이 구간 길 좌표 (경로 지도용)
+  _Step(this.type, this.secs, this.meters, this.stops, this.vehicles, this.from, [this.line = '', this.pts = const []]);
 }
 
 class _Route {
@@ -64,6 +66,7 @@ List<_Route> _parse(Map j) {
         [for (final v in (sp['vehicles'] as List? ?? const [])) if (v is Map) ('${v['type'] ?? ''}', '${v['name'] ?? ''}')],
         from,
         '${(sp['line'] is Map ? (sp['line'] as Map)['name'] : null) ?? ''}',
+        [for (final q in pts) if (q is List && q.length >= 2 && q[0] is num && q[1] is num) LatLng((q[1] as num).toDouble(), (q[0] as num).toDouble())],
       ));
     }
     // 12-13 대표님 화면: 「걷기 0분」·막대가 버스 한 칸만 — 걷는 구간 이름이 WALKING 이 아닐 수 있어 버스·지하철 말고는 모두 걷기로,
@@ -72,7 +75,7 @@ List<_Route> _parse(Map j) {
       final t = steps[i].type;
       if (t != 'BUS' && t != 'SUBWAY' && t != 'WALKING') {
         final o = steps[i];
-        steps[i] = _Step('WALKING', o.secs, o.meters, o.stops, o.vehicles, o.from);
+        steps[i] = _Step('WALKING', o.secs, o.meters, o.stops, o.vehicles, o.from, o.line, o.pts);
       }
     }
     // 12-13 대표님 화면: 인천1호선이 버스 그림·「일반」으로 나옴 — 카카오가 전철 구간을 버스처럼 줄 때가 있어 이름으로 바로잡음
@@ -81,7 +84,7 @@ List<_Route> _parse(Map j) {
       // 12-13 화면: 수인분당선도 버스 그림 — 노선 이름이 vehicles 가 아니라 line 에만 올 때가 있어 둘 다 봄
       final names = [for (final v in o.vehicles) v.$2, if (o.line.isNotEmpty) o.line];
       if (o.type == 'BUS' && names.isNotEmpty && names.any(_subName) && !names.any((n) => RegExp(r'^[\d-]+$').hasMatch(n.trim()))) {
-        steps[i] = _Step('SUBWAY', o.secs, o.meters, o.stops, o.vehicles, o.from, o.line);
+        steps[i] = _Step('SUBWAY', o.secs, o.meters, o.stops, o.vehicles, o.from, o.line, o.pts);
       }
     }
     final total = (p['totalTime'] as num?)?.round() ?? 0;
