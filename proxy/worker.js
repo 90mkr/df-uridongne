@@ -74,7 +74,8 @@ export default {
   },
 };
 
-const KK_PATHS = /^v2\/local\/(search\/(keyword|category|address)|geo\/coord2(regioncode|address))\.json$/;
+// 12-13: 대중교통 경로 조회(v2/routing/publictraffic) 추가 — 앱 안 길찾기 (하루 1,000건 무료, 넘으면 건당 10원)
+const KK_PATHS = /^(v2\/local\/(search\/(keyword|category|address)|geo\/coord2(regioncode|address))\.json|v2\/routing\/publictraffic)$/;
 
 async function kakao(req, url, env, ctx, h) {
   const origin = req.headers.get('Origin') || '';

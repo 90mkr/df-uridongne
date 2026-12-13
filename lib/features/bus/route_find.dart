@@ -1,0 +1,415 @@
+// 앱 안 대중교통 길찾기 (12-13 대표님: 네이버 지도처럼 「몇 분 · 몇 시 도착 · 요금 · 타는 정류장에 지금 오는 버스」까지)
+// 경로는 카카오맵 「대중교통 경로 조회」(다리 /kk/v2/routing/publictraffic, 하루 1,000건 무료 · 넘으면 건당 10원)
+// + 타는 정류장의 실시간 도착은 우리가 이미 쓰는 국토부 버스 정보(arrivals)로 붙임.
+// 카카오 정책상 결과는 저장하지 않고 그때그때 부름. 한 휴대폰 하루 40번까지 — 넘거나 실패하면 지도 앱으로 바로 넘김.
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart';
+
+import '../../core/data.dart';
+import '../../core/here.dart';
+import '../../core/kk.dart';
+import '../../core/theme.dart';
+import '../../core/ui.dart';
+import 'data.dart';
+import 'go_page.dart';
+
+const _dayKey = 'bus.routeFind.day';
+const _dayMax = 40;
+
+class _Step {
+  final String type; // WALKING · BUS · SUBWAY
+  final int secs, meters;
+  final List<String> stops; // 타는 곳 → … → 내리는 곳
+  final List<(String, String)> vehicles; // (종류, 이름·번호)
+  final LatLng? from; // 이 구간 시작 좌표 (버스 정류장 찾기용)
+  _Step(this.type, this.secs, this.meters, this.stops, this.vehicles, this.from);
+}
+
+class _Route {
+  final int secs, fare, transfers;
+  final List<_Step> steps;
+  _Route(this.secs, this.fare, this.transfers, this.steps);
+}
+
+List<_Route> _parse(Map j) {
+  final out = <_Route>[];
+  for (final r in (j['routes'] as List? ?? const [])) {
+    if (r is! Map) continue;
+    final p = r['properties'] as Map? ?? const {};
+    final steps = <_Step>[];
+    for (final s in (r['steps'] as List? ?? const [])) {
+      if (s is! Map) continue;
+      final sp = s['properties'] as Map? ?? const {};
+      final pts = ((s['path'] as Map?)?['points'] as List?) ?? const [];
+      LatLng? from;
+      if (pts.isNotEmpty && pts.first is List && (pts.first as List).length >= 2) {
+        final f = pts.first as List;
+        from = LatLng((f[1] as num).toDouble(), (f[0] as num).toDouble());
+      }
+      steps.add(_Step(
+        '${sp['type'] ?? ''}',
+        (sp['time'] as num?)?.round() ?? 0,
+        (sp['distance'] as num?)?.round() ?? 0,
+        [for (final x in (sp['stops'] as List? ?? const [])) if (x is Map) '${x['name'] ?? ''}'],
+        [for (final v in (sp['vehicles'] as List? ?? const [])) if (v is Map) ('${v['type'] ?? ''}', '${v['name'] ?? ''}')],
+        from,
+      ));
+    }
+    final fare = p['fare'];
+    out.add(_Route(
+      (p['totalTime'] as num?)?.round() ?? steps.fold(0, (a, b) => a + b.secs),
+      fare is Map ? ((fare['value'] as num?)?.round() ?? 0) : ((fare as num?)?.round() ?? 0),
+      (p['transfers'] as num?)?.round() ?? 0,
+      steps,
+    ));
+  }
+  return out;
+}
+
+/// 오늘 이 휴대폰에서 몇 번 불렀나 — 넘으면 지도 앱으로
+Future<bool> _takeOne() async {
+  final today = DateTime.now().toIso8601String().substring(0, 10);
+  final p = (await prefGet(_dayKey) ?? '').split('|');
+  final n = p.length == 2 && p[0] == today ? int.tryParse(p[1]) ?? 0 : 0;
+  if (n >= _dayMax) return false;
+  await prefSet(_dayKey, '$today|${n + 1}');
+  return true;
+}
+
+/// 길찾기 칸에서 장소를 누르면 여기로 — 앱 안에서 경로를 보여 줌 (안 되면 지도 앱)
+Future<void> findRoute(BuildContext context, Complex c, GoPlace to, {bool fromHere = false, bool reverse = false}) async {
+  if (!await _takeOne()) {
+    if (context.mounted) await openTransit(context, c, to, fromHere: fromHere, reverse: reverse);
+    return;
+  }
+  if (!context.mounted) return;
+  await Navigator.push(context, MaterialPageRoute(builder: (_) => _RoutePage(c: c, to: to, fromHere: fromHere, reverse: reverse)));
+}
+
+class _RoutePage extends StatefulWidget {
+  final Complex c;
+  final GoPlace to;
+  final bool fromHere, reverse;
+  const _RoutePage({required this.c, required this.to, required this.fromHere, required this.reverse});
+  @override
+  State<_RoutePage> createState() => _RoutePageState();
+}
+
+class _RoutePageState extends State<_RoutePage> {
+  List<_Route>? routes;
+  String? fail;
+  int tab = 0; // 0 전체 1 버스 2 지하철
+  late String sName, dName;
+  DateTime at = DateTime.now();
+  final live = <String, String>{}; // '정류장이름|버스번호' → '12분 후' 같은 실시간 글
+  List<Stop> _near = [];
+  Timer? _t;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+    _t = Timer.periodic(const Duration(seconds: 30), (_) => _live());
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final c = widget.c, to = widget.to;
+    LatLng s;
+    if (widget.reverse) {
+      s = LatLng(to.lat, to.lng);
+    } else if (widget.fromHere) {
+      final p = myPos.value ?? await myLocation();
+      if (p == null) {
+        setState(() => fail = '지금 위치를 알 수 없어요. 위치 사용을 허용해 주세요.');
+        return;
+      }
+      s = p;
+    } else {
+      s = c.pos;
+    }
+    final d = widget.reverse ? c.pos : LatLng(to.lat, to.lng);
+    sName = widget.reverse ? to.name : (widget.fromHere ? '지금 내 위치' : c.name);
+    dName = widget.reverse ? c.name : to.name;
+    final j = await kkGet('v2/routing/publictraffic', {
+      'start_x': '${s.longitude}',
+      'start_y': '${s.latitude}',
+      's_name': sName,
+      'end_x': '${d.longitude}',
+      'end_y': '${d.latitude}',
+      'e_name': dName,
+    });
+    if (!mounted) return;
+    at = DateTime.now();
+    if (j == null) {
+      // 다리·카카오가 안 되면 예전처럼 지도 앱으로 바로 (빈 화면 대신)
+      final nav = Navigator.of(context);
+      nav.pop();
+      await openTransit(nav.context, c, to, fromHere: widget.fromHere, reverse: widget.reverse);
+      return;
+    }
+    final st = '${j['status'] ?? ''}';
+    if (st != 'OK') {
+      setState(() => fail = switch (st) {
+            'EQUAL_POINTS' => '출발과 도착이 같은 곳이에요.',
+            'NO_RESULTS' => '대중교통 경로가 없어요. 걸어가기 가까운 거리일 수 있어요.',
+            _ => '경로를 찾지 못했어요.',
+          });
+      return;
+    }
+    setState(() => routes = _parse(j));
+    // 출발 둘레 정류장 (실시간 붙이기용)
+    final base = widget.reverse ? Complex(id: 'route_s', name: to.name, addr: '', areaId: c.areaId, lat: s.latitude, lng: s.longitude) : (widget.fromHere ? hereComplex(s, c) : c);
+    try {
+      _near = await stopsNear(base);
+    } catch (_) {}
+    _live();
+  }
+
+  // 경로마다 첫 버스 구간의 타는 정류장에 지금 오는 그 번호 버스 (최대 2대)
+  Future<void> _live() async {
+    final rs = routes;
+    if (rs == null || _near.isEmpty) return;
+    final want = <Stop, Set<String>>{};
+    for (final r in rs) {
+      final b = r.steps.where((x) => x.type == 'BUS').firstOrNull;
+      if (b == null || b.stops.isEmpty) continue;
+      final st = _match(b.stops.first, b.from);
+      if (st == null) continue;
+      want.putIfAbsent(st, () => {}).addAll(b.vehicles.map((v) => _no(v.$2)));
+    }
+    for (final e in want.entries) {
+      final arr = await arrivals(e.key);
+      if (arr == null || !mounted) continue;
+      for (final no in e.value) {
+        final hit = [for (final a in arr) if (_no(a.routeNo) == no) a]..sort((x, y) => x.secs.compareTo(y.secs));
+        live['${e.key.name}|$no'] = hit.isEmpty ? '' : hit.take(2).map((a) => a.soon ? '곧 도착' : '${a.mins}분 후').join(' · ');
+      }
+    }
+    if (mounted) setState(() {});
+  }
+
+  static String _no(String s) => s.replaceAll(RegExp(r'\s'), '').replaceAll('번', '');
+  static String _norm(String s) => s.replaceAll(RegExp(r'[\s.·]'), '');
+
+  Stop? _match(String name, LatLng? at) {
+    Stop? best;
+    var bd = 1e9;
+    for (final s in _near) {
+      final d = at == null ? 0.0 : const Distance().as(LengthUnit.Meter, at, s.pos);
+      final same = _norm(s.name) == _norm(name);
+      if (!same && d > 60) continue;
+      final score = d - (same ? 1000 : 0);
+      if (score < bd) {
+        bd = score;
+        best = s;
+      }
+    }
+    return best;
+  }
+
+  String _hm(DateTime t) {
+    final h = t.hour, m = t.minute.toString().padLeft(2, '0');
+    return '${h < 12 ? '오전' : '오후'} ${h % 12 == 0 ? 12 : h % 12}:$m';
+  }
+
+  Widget _mapBtn() => OutlinedButton.icon(
+        onPressed: () => openTransit(context, widget.c, widget.to, fromHere: widget.fromHere, reverse: widget.reverse),
+        icon: const Icon(Icons.map_outlined, size: 17, color: kInk),
+        label: const Text('지도 앱에서 보기', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: kInk)),
+        style: OutlinedButton.styleFrom(side: const BorderSide(color: kCardLine), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(kRadius)), padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10)),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final rs = routes;
+    Widget body;
+    if (fail != null) {
+      body = Center(
+        child: Padding(
+          padding: const EdgeInsets.all(30),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(fail!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, color: kSub, height: 1.5)),
+            const SizedBox(height: 16),
+            _mapBtn(),
+          ]),
+        ),
+      );
+    } else if (rs == null) {
+      body = const Center(child: CircularProgressIndicator(color: kBlue, strokeWidth: 2));
+    } else {
+      final kinds = [rs.length, rs.where((r) => _kind(r) == 1).length, rs.where((r) => _kind(r) == 2).length];
+      final shown = [for (final r in rs) if (tab == 0 || _kind(r) == tab) r];
+      body = ListView(padding: const EdgeInsets.fromLTRB(kPad, 4, kPad, 30), children: [
+        // 출발 → 도착
+        Text('$sName → $dName', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: kSub, height: 1.35)),
+        const SizedBox(height: 10),
+        Row(children: [
+          for (final (i, t) in ['전체', '버스', '지하철'].indexed) ...[
+            if (i > 0) const SizedBox(width: 6),
+            _pill('$t ${kinds[i]}', tab == i, () => setState(() => tab = i)),
+          ],
+          const Spacer(),
+          Text('${_hm(at)} 출발', style: const TextStyle(fontSize: 11.5, color: kMute)),
+        ]),
+        const SizedBox(height: 12),
+        if (shown.isEmpty) const Padding(padding: EdgeInsets.all(30), child: Text('이 종류의 경로는 없어요', textAlign: TextAlign.center, style: TextStyle(color: kMute))),
+        for (final r in shown.take(6)) ...[_card(r), const SizedBox(height: 12)],
+        const SizedBox(height: 4),
+        Center(child: _mapBtn()),
+        const SizedBox(height: 10),
+        const Text('경로: 카카오맵 · 실시간 도착: 국토교통부 버스 정보', textAlign: TextAlign.center, style: TextStyle(fontSize: 10.5, color: kMute)),
+      ]);
+    }
+    return DetailPage(title: widget.reverse ? '집으로 가는 길' : '대중교통 길찾기', body: body);
+  }
+
+  static int _kind(_Route r) {
+    final b = r.steps.any((s) => s.type == 'BUS'), m = r.steps.any((s) => s.type == 'SUBWAY');
+    return b && m ? 3 : (m ? 2 : 1);
+  }
+
+  Widget _pill(String t, bool on, VoidCallback f) => Material(
+        color: on ? kInk : const Color(0xFFF3F5F4),
+        borderRadius: BorderRadius.circular(99),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(99),
+          onTap: f,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+            child: Text(t, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: on ? Colors.white : kInk)),
+          ),
+        ),
+      );
+
+  static const _bus = Color(0xFF2DB86A), _sub = Color(0xFF3D6FD8), _walk = Color(0xFFE3E7E5);
+
+  Color _col(_Step s) {
+    if (s.type == 'SUBWAY') return _sub;
+    if (s.type != 'BUS') return _walk;
+    final t = s.vehicles.isEmpty ? '' : s.vehicles.first.$1;
+    if (t.contains('광역') || t.contains('직행')) return const Color(0xFFE5483D);
+    if (t.contains('간선')) return const Color(0xFF3D6FD8);
+    return _bus;
+  }
+
+  Widget _card(_Route r) {
+    final mins = (r.secs / 60).round();
+    final end = at.add(Duration(seconds: r.secs));
+    final rides = r.steps.where((s) => s.type != 'WALKING').toList();
+    final walk = r.steps.where((s) => s.type == 'WALKING').fold(0, (a, b) => a + b.secs);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(kRadius), border: Border.all(color: kCardLine), boxShadow: kShadow),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Text(mins >= 60 ? '${mins ~/ 60}시간 ${mins % 60}분' : '$mins분', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -0.8, height: 1)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              '${_hm(at)} → ${_hm(end)}${r.fare > 0 ? ' · ${r.fare.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',')}원' : ''}',
+              style: const TextStyle(fontSize: 12.5, color: kSub),
+            ),
+          ),
+        ]),
+        const SizedBox(height: 4),
+        Text('환승 ${r.transfers}회 · 걷기 ${(walk / 60).round()}분', style: const TextStyle(fontSize: 11.5, color: kMute)),
+        const SizedBox(height: 10),
+        // 구간 막대 (시간 비율)
+        LayoutBuilder(builder: (context, box) {
+          final total = math.max(1, r.steps.fold(0, (a, b) => a + b.secs));
+          return Row(children: [
+            for (final s in r.steps)
+              if (s.secs > 0)
+                Container(
+                  width: math.max(22.0, box.maxWidth * s.secs / total) - 2,
+                  height: 22,
+                  margin: const EdgeInsets.only(right: 2),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: _col(s), borderRadius: BorderRadius.circular(11)),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: Text('${(s.secs / 60).round()}분', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: s.type == 'WALKING' ? kSub : Colors.white)),
+                    ),
+                  ),
+                ),
+          ]);
+        }),
+        const SizedBox(height: 12),
+        // 타는 곳마다: 정류장 · 번호 · 지금 오는 버스
+        for (final (i, s) in rides.indexed) ...[
+          if (i > 0) const SizedBox(height: 10),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(
+              width: 22,
+              height: 22,
+              margin: const EdgeInsets.only(top: 1),
+              decoration: BoxDecoration(color: _col(s), borderRadius: BorderRadius.circular(5)),
+              child: Icon(s.type == 'SUBWAY' ? Icons.subway_rounded : Icons.directions_bus_rounded, size: 15, color: Colors.white),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(s.stops.isEmpty ? '' : '${s.stops.first} 승차', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: -0.3)),
+                const SizedBox(height: 3),
+                for (final v in s.vehicles.take(3))
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 2),
+                    child: Row(children: [
+                      if (v.$1.isNotEmpty) ...[
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                          decoration: BoxDecoration(border: Border.all(color: _col(s)), borderRadius: BorderRadius.circular(3)),
+                          child: Text(_short(v.$1), style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: _col(s))),
+                        ),
+                        const SizedBox(width: 6),
+                      ],
+                      Text(v.$2, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
+                      const SizedBox(width: 8),
+                      if (s.type == 'BUS')
+                        Flexible(
+                          child: Text(
+                            _liveText(s, v.$2),
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFFE5483D)),
+                          ),
+                        ),
+                    ]),
+                  ),
+                if (s.stops.length > 1)
+                  Text('${s.stops.length - 1}정거장 · ${s.stops.last} 하차', style: const TextStyle(fontSize: 11.5, color: kMute)),
+              ]),
+            ),
+          ]),
+        ],
+      ]),
+    );
+  }
+
+  String _liveText(_Step s, String no) {
+    if (s.stops.isEmpty) return '';
+    final st = _match(s.stops.first, s.from);
+    if (st == null) return '';
+    final t = live['${st.name}|${_no(no)}'];
+    if (t == null) return '';
+    return t.isEmpty ? '도착 정보 없음' : t;
+  }
+
+  static String _short(String t) {
+    for (final k in ['광역', '직행', '간선', '지선', '순환', '마을', '급행', '좌석', '공항', '심야']) {
+      if (t.contains(k)) return k;
+    }
+    return t.length > 4 ? t.substring(0, 4) : t;
+  }
+}
+

@@ -1,5 +1,5 @@
 // 「어디로 가세요?」 대중교통 길찾기 (대표님 11-26) — 이 폴더는 단지 앞 버스 담당 방만 고침
-// 도착지를 찾아 고르면 카카오맵·네이버 지도의 대중교통 길찾기를 출발(우리 단지 또는 지금 내 위치)·도착이 채워진 채로 연다.
+// (12-13) 도착지를 고르면 먼저 앱 안 경로(route_find.dart: 카카오 경로 + 실시간 도착), 거기서 「지도 앱에서 보기」로 카카오맵·네이버 지도의 대중교통 길찾기를 출발(우리 단지 또는 지금 내 위치)·도착이 채워진 채로 연다.
 // 자주 가는 곳은 이 휴대폰에 저장 (장소 이름·좌표 몇 개 — 사용자가 직접 고른 즐겨찾기).
 import 'dart:async';
 import 'dart:convert';
@@ -15,6 +15,7 @@ import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../../core/icons.dart';
 import '../../core/back_nav.dart';
+import 'route_find.dart';
 
 class GoPlace {
   final String name, addr, pid;
@@ -208,7 +209,7 @@ class _GoBarState extends State<GoBar> {
             scrollDirection: Axis.horizontal,
             itemCount: favs.length,
             separatorBuilder: (_, __) => const SizedBox(width: 6),
-            itemBuilder: (_, i) => _Chip(favs[i].name, onTap: () => openTransit(context, widget.c, favs[i])),
+            itemBuilder: (_, i) => _Chip(favs[i].name, onTap: () => findRoute(context, widget.c, favs[i])),
           ),
         ),
       ],
@@ -548,7 +549,7 @@ class _GoPageState extends State<GoPage> {
         ),
         Expanded(
           child: InkWell(
-            onTap: () => openTransit(context, widget.c, p, fromHere: fromHere),
+            onTap: () => findRoute(context, widget.c, p, fromHere: fromHere),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: -0.3)),
               const SizedBox(height: 2),
@@ -559,9 +560,9 @@ class _GoPageState extends State<GoPage> {
         const SizedBox(width: 8),
         // 집으로(그곳 → 우리 단지)
         if (fav && !fromHere)
-          _MiniBtn('집으로', primary: false, onTap: () => openTransit(context, widget.c, p, reverse: true)),
+          _MiniBtn('집으로', primary: false, onTap: () => findRoute(context, widget.c, p, reverse: true)),
         if (fav && !fromHere) const SizedBox(width: 6),
-        _MiniBtn('길찾기', onTap: () => openTransit(context, widget.c, p, fromHere: fromHere)),
+        _MiniBtn('길찾기', onTap: () => findRoute(context, widget.c, p, fromHere: fromHere)),
       ]),
     );
   }
