@@ -18,10 +18,11 @@ import 'back_nav.dart';
 import 'here.dart';
 import 'installstat.dart' show logUse;
 import '../features/subway/lines_page.dart';
+import '../features/bus/go_page.dart' show GoPage;
 
 // 아이콘 뒤 옅은 빛 (칸마다 조금씩 다른 색)
 // 칸이 좁아 이름은 짧게 (낱말 중간에서 줄 바뀜 없게)
-const _short = {'weather': '날씨·미세먼지', 'board': '단지 이야기', 'events': '행사·축제', 'trash': '분리수거', 'pharmacy': '문 연 약국', 'postcode': '택배·우편', 'deals': '최근 거래', 'bus': '단지 앞 버스', 'roulette': '오늘 뭐 먹지?', 'school': '학교 생활', 'parking': '주차 어디?', 'mycar': '내 차 어디?', 'toilet': '공중화장실', 'culture': '우리동네 문화', 'medical': '의료·안전', 'baby': '육아', 'pet': '반려동물', 'subwaymap': '지하철 노선도', 'timer': '타이머', 'sound': '소음 측정', 'calc': '계산기'};
+const _short = {'weather': '날씨·미세먼지', 'board': '단지 이야기', 'events': '행사·축제', 'trash': '분리수거', 'pharmacy': '문 연 약국', 'postcode': '택배·우편', 'deals': '최근 거래', 'bus': '단지 앞 버스', 'roulette': '오늘 뭐 먹지?', 'school': '학교 생활', 'parking': '주차 어디?', 'mycar': '내 차 어디?', 'toilet': '공중화장실', 'culture': '우리동네 문화', 'medical': '의료·안전', 'baby': '육아', 'pet': '반려동물', 'subwaymap': '지하철 노선도', 'goroute': '길찾기', 'timer': '타이머', 'sound': '소음 측정', 'calc': '계산기'};
 
 // 테마 방 안으로 들어간 기능 — 생활 도구 칸에는 안 보임 (홈 카드·지도는 그대로). 12-09 행사·축제 → 우리동네 문화
 const _inTheme = {'events'};
@@ -30,7 +31,7 @@ const _inTheme = {'events'};
 // 12-10 대표님: 「메뉴가 많으니 그룹과 분류도 잘 나눠야」 — 쓰는 때(급할 때·매일·가끔·놀 때) 기준으로 다시 묶음.
 // 묶음 순서 = 자주·급하게 찾는 순, 묶음 안 순서도 자주 쓰는 순. 한 묶음은 4~6칸 (휴대폰 4칸 기준 1~2줄)
 const _groups = <(String, String, List<String>)>[
-  ('교통', '정보', ['bus', 'subway', 'subwaymap', 'traffic']), // 12-12 대표님: 지하철 노선도도 교통 정보에 (길면 2줄)
+  ('교통', '정보', ['goroute', 'bus', 'subway', 'subwaymap', 'traffic']), // 12-13 대표님: 길찾기(버스·지하철 통합)를 밖으로 빼서 맨 앞 // 12-12 대표님: 지하철 노선도도 교통 정보에 (길면 2줄)
   ('의료', '긴급', ['medical', 'pharmacy']), // 급할 때 — 문 연 약국은 중요해서 의료·안전 안 약국 탭과 겹쳐도 따로 칸 (12-10 대표님)
   ('날씨', '일정', ['weather', 'schedule', 'anniv', 'alarm']), // 매일
   ('동네', '생활', ['phonebook', 'trash', 'toilet', 'postcode', 'benefit', 'deals', 'board']), // 12-11 대표님: 공중화장실은 의료·긴급 → 동네 생활로
@@ -48,7 +49,7 @@ class ToolsTab extends StatelessWidget {
   Widget build(BuildContext context) {
     // 12-07 대표님: 가나다순 (보이는 이름 기준) — 예전 「화장실 맨 앞」은 이 순서로 바뀜
     String label(f) => _short[f.id] ?? f.name;
-    final list = [...features.where((f) => !_inTheme.contains(f.id)), if (featureById('subway') != null) _LinesTool()];
+    final list = [...features.where((f) => !_inTheme.contains(f.id)), if (featureById('subway') != null) _LinesTool(), if (featureById('bus') != null) _GoTool()];
     // 묶음 (12-09 대표님) — 묶음에 없는 새 기능은 맨 아래 「그 밖의 도구」에 가나다순
     final groups = <(String, String, List<Feature>)>[];
     final used = <String>{};
@@ -218,7 +219,7 @@ class _ToolTile extends StatelessWidget {
           color: Colors.transparent,
           child: InkWell(
             borderRadius: BorderRadius.circular(9),
-            onTap: () => f is _LinesTool ? _openLines(context) : openFeature(context, f),
+            onTap: () => f is _LinesTool ? _openLines(context) : (f is _GoTool ? _openGo(context) : openFeature(context, f)),
             child: Ink(
               decoration: BoxDecoration(
                 color: Colors.white,
@@ -282,4 +283,31 @@ void _openLines(BuildContext context) {
   if (c == null) return;
   logUse('subwaymap');
   pushNearby(context, 'subway', c, (b) => LinesPage(c: b));
+}
+
+// 12-13 대표님: 「어디로 가세요?」 길찾기를 버스·지하철 밖으로 빼서 생활 도구 「교통 정보」에 한 칸 — 버스·지하철을 함께 찾는 통합 길찾기
+class _GoTool extends Feature {
+  @override
+  String get id => 'goroute';
+  @override
+  String get name => '길찾기';
+  @override
+  String get icon => 'goroute';
+  @override
+  Slot get slot => Slot.tool;
+  @override
+  int get order => 98;
+  @override
+  String get version => '1';
+  @override
+  bool get ready => true;
+  @override
+  Widget page(BuildContext context, Complex c) => GoPage(c: c);
+}
+
+void _openGo(BuildContext context) {
+  final c = complex.value;
+  if (c == null) return;
+  logUse('goroute');
+  Navigator.push(context, MaterialPageRoute(builder: (_) => GoPage(c: c)));
 }
