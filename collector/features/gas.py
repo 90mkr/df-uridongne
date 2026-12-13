@@ -247,6 +247,141 @@ def fetch(area, fuel, now):
     return True
 
 
+# ───────────────── 큰 시의 빈 곳 채우기 (12-13 전국 점검: 용인 처인구·화성 만세구·청주 흥덕구 「근처 주유소 0곳」)
+# 오피넷은 용인·화성·청주처럼 구가 있는 큰 시를 한 지역으로 묶어 「시 전체 최저가 20곳」만 준다
+# → 그 20곳이 한쪽에 몰리면 나머지 구에서는 5km 안에 한 곳도 없다.
+# 그래서 구가 있는 시 안을 6km 간격으로 훑어, 최저가 20곳 자료로는 3.5km 안에 주유소가 없는 자리만 골라
+# 그 자리 반경 5km 주유소를 따로 받는다 (aroundAll, 한 자리·한 기름 = 1회). 파일은 a/g<번호>.json.
+# 자리 목록은 한 달에 한 번 다시 고르고, 자리마다 휘발유·경유를 4일에 한 번 새로 받는다 (하루 최대 GRID_DAY 회).
+GRID_DAY = int(os.environ.get('GAS_GRID_DAY', '45'))
+GRID_FUELS = ['B027', 'D047']
+REGIONS_URL = 'https://raw.githubusercontent.com/90mkr/df-uridongne/store/regions.json'
+
+
+def _km(a, b):
+    return math.hypot((a[0] - b[0]) * 111.0, (a[1] - b[1]) * 88.7)
+
+
+def grid_points(state, al, now):
+    g = state.get('grid')
+    if g and age_h(state.get('grid_at', ''), now) < 24 * 30:
+        return g
+    try:
+        with urllib.request.urlopen(REGIONS_URL, timeout=60) as r:
+            regions = json.loads(r.read().decode('utf-8'))
+    except Exception as e:  # noqa: BLE001
+        print(f'  ! 지역 목록 못 받음: {e}')
+        return g or []
+    # 최저가 20곳 자료(격자 파일 제외)로 덮인 곳
+    cells = {}
+    for a in al:
+        d = load(os.path.join(AREA_DIR, f"{a['c']}.json")) or {}
+        for s in d.get('st', []):
+            if 'y' in s and 'B027' in s.get('p', {}):  # 휘발유 값이 있는 곳만 (점검·홈 카드 기준)
+                cells.setdefault((int(s['y'] * 20), int(s['x'] * 20)), []).append((s['y'], s['x']))
+
+    def nearest(p):
+        best = 99.0
+        gy, gx = int(p[0] * 20), int(p[1] * 20)
+        for dy in range(-4, 5):
+            for dx in range(-4, 5):
+                for s in cells.get((gy + dy, gx + dx), ()):
+                    best = min(best, _km(p, s))
+        return best
+
+    sido = {a['n']: a['c'] for a in al if a['lv'] == 'sido'}
+    out = []
+    # 시군구 중심(전국 점검 자리)이 비어 있으면 그 자리부터 — 가장 먼저 받는다
+    for sd in regions.get('sido', []):
+        sc = sido.get(sd.get('name', ''), '')
+        for a in sd.get('areas', []):
+            if a.get('lat') and nearest((a['lat'], a['lng'])) > 3.5:
+                out.append({'i': len(out), 'y': round(a['lat'], 4), 'x': round(a['lng'], 4), 'n': f"{sd.get('name', '')} {a.get('name', '')}", 'sido': sc})
+    for sd in regions.get('sido', []):
+        sc = sido.get(sd.get('name', ''), '')
+        for a in sd.get('areas', []):
+            nm = a.get('name', '')
+            if not ('시 ' in nm and nm.endswith('구')) or not a.get('bbox'):
+                continue
+            b = a['bbox']
+            y = b[1]
+            while y <= b[3]:
+                x = b[0]
+                while x <= b[2]:
+                    if nearest((y, x)) > 3.5:
+                        out.append({'i': len(out), 'y': round(y, 4), 'x': round(x, 4), 'n': f"{sd.get('name', '')} {nm}", 'sido': sc})
+                    x += 6 / 88.7
+                y += 6 / 111.0
+    # 예전 자리의 받은 기록은 이어 씀 (같은 자리면)
+    old = {(p['y'], p['x']): p for p in (g or [])}
+    for p in out:
+        o = old.get((p['y'], p['x']))
+        if o:
+            for k in ('up', 'empty'):
+                if k in o:
+                    p[k] = o[k]
+    state['grid'], state['grid_at'] = out, now.strftime('%Y-%m-%d %H:%M')
+    print(f'  격자 자리 {len(out)}곳 다시 고름')
+    return out
+
+
+def fetch_grid(p, fuel, now):
+    kx, ky = wgs_to_katec(p['y'], p['x'])
+    rows = call('aroundAll.do', x=round(kx), y=round(ky), radius=5000, prodcd=fuel, sort=1)
+    if rows is None:
+        return False
+    stamp = now.strftime('%Y-%m-%d %H:%M')
+    p.setdefault('up', {})[fuel] = stamp
+    path = os.path.join(AREA_DIR, f"g{p['i']}.json")
+    d = load(path) or {}
+    if not rows:
+        p.setdefault('empty', {})[fuel] = stamp
+        return True
+    p.get('empty', {}).pop(fuel, None)
+    st = {x['id']: x for x in d.get('st', []) if isinstance(x, dict) and x.get('id')}
+    for x in st.values():
+        x.get('p', {}).pop(fuel, None)
+    for o in rows:
+        uid = str(o.get('UNI_ID') or '').strip()
+        gx, gy, price = num(o.get('GIS_X_COOR')), num(o.get('GIS_Y_COOR')), num(o.get('PRICE'))
+        if not uid or gx is None or gy is None or not price or price <= 0:
+            continue
+        y, x = katec_to_wgs(gx, gy)
+        r = st.setdefault(uid, {'id': uid, 'p': {}})
+        r.update({'n': str(o.get('OS_NM') or '').strip(), 'b': brand(o), 'y': round(y, 6), 'x': round(x, 6)})
+        r.setdefault('p', {})[fuel] = int(round(price))
+    sts = [x for x in st.values() if x.get('p')]
+    up = d.get('up', {})
+    up[fuel] = stamp
+    save(path, {'c': f"g{p['i']}", 'n': p['n'], 'lv': 'sgg', 'sido': p['sido'], 'sn': p['n'].split(' ')[0], 'up': up,
+                'st': sorted(sts, key=lambda r: (r['p'].get('B027') or r['p'].get('D047') or 9999))})
+    return True
+
+
+def run_grid(state, al, now):
+    pts = grid_points(state, al, now)
+    jobs = []
+    for p in pts:
+        for f in GRID_FUELS:
+            e = (p.get('empty') or {}).get(f)
+            if e and age_h(e, now) < 24 * 30:  # 산·바다처럼 주유소 없는 자리는 한 달 뒤에
+                continue
+            h = age_h((p.get('up') or {}).get(f, ''), now)
+            if h < 24 * 4:
+                continue
+            jobs.append((h + (8 if f == 'B027' else 0), p, f))
+    jobs.sort(key=lambda j: -j[0])
+    n = 0
+    for _, p, f in jobs:
+        if n >= GRID_DAY or calls >= budget:
+            break
+        if fetch_grid(p, f, now):
+            n += 1
+        time.sleep(0.12)
+    print(f'  격자: 자리 {len(pts)}곳 · 이번에 {n}회 · 남은 할 일 {max(0, len(jobs) - n)}건')
+    return pts
+
+
 def bbox(path):
     d = load(path) or {}
     ys = [s['y'] for s in d.get('st', []) if 'y' in s]
@@ -299,6 +434,8 @@ def main():
                 continue
             jobs.append((h + (8 if f == 'B027' else 0) + (30 if f == 'K015' else 0), a, f))
     jobs.sort(key=lambda j: -j[0])
+    # 큰 시 빈 곳 채우기 먼저 (하루 최대 GRID_DAY 회 — 나머지 예산은 최저가 20곳)
+    grid = run_grid(state, al, now)
     done = 0
     for _, a, f in jobs:
         if calls >= budget:
@@ -314,6 +451,12 @@ def main():
         if b:
             d = load(path) or {}
             lst.append({'c': a['c'], 'n': a['n'], 'lv': a['lv'], 'sido': a['sido'], 'sn': a['sn'], 'b': b, 'up': d.get('up', {})})
+    for p in grid:
+        path = os.path.join(AREA_DIR, f"g{p['i']}.json")
+        b = bbox(path)
+        if b:
+            d = load(path) or {}
+            lst.append({'c': d.get('c', f"g{p['i']}"), 'n': d.get('n', ''), 'lv': 'sgg', 'sido': d.get('sido', ''), 'sn': d.get('sn', ''), 'b': b, 'up': d.get('up', {})})
     save(os.path.join(OUT, 'index.json'), {'updated': now.strftime('%Y-%m-%d %H:%M'), 'avg': avg, 'list': lst})
     state.update({'day': today, 'used': used + calls})
     save(spath, state)
