@@ -294,46 +294,63 @@ class _BusPageState extends State<BusPage> {
   }
 
   // 둘레 정류장 고르기 (옆으로 밀기)
-  Widget _tabs() => SizedBox(
-        height: 66,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.fromLTRB(kPad, 4, kPad, 4),
-          itemCount: stops.length,
-          separatorBuilder: (_, __) => const SizedBox(width: 8),
-          itemBuilder: (_, i) {
-            final s = stops[i], on = i == sel;
-            final fg = on ? Colors.white : kInk;
-            return InkWell(
-              borderRadius: BorderRadius.circular(7),
-              onTap: () => _pick(i),
-              child: Container(
-                width: 168,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: on
-                    ? BoxDecoration(gradient: kBusGrad, borderRadius: BorderRadius.circular(7), boxShadow: kShadow)
-                    : BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(7), border: Border.all(color: kCardLine), boxShadow: kShadow),
-                child: Row(children: [
-                  Icon(Icons.directions_bus_outlined, size: 22, color: on ? Colors.white : kSub),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: fg, height: 1.2)),
-                      const SizedBox(height: 3),
-                      Text(
-                        '${pins.contains(s.id) ? '★ ' : ''}${distText(meters(c.pos, s.pos))}${s.no.isEmpty ? '' : ' · ${s.no}'}',
-                        maxLines: 1,
-                        style: TextStyle(fontSize: 11.5, color: on ? Colors.white.withValues(alpha: 0.85) : kSub, height: 1.2),
-                      ),
-                    ]),
-                  ),
-                  if (on) const Icon(Icons.check_circle_rounded, size: 20, color: Colors.white),
-                ]),
+  // 12-14 대표님: 정류장인데 버스 그림 · 이름이 잘리고 상자가 너무 큼 → 지도 앱처럼 같은 이름은 빼고 다른 부분(정문·후문)과
+  // 「○○ 방면」으로 구분, 작은 알약 모양, 고른 것은 테두리·굵은 글씨만
+  Widget _tabs() {
+    String short(Stop s) {
+      final m = RegExp(r'\(([^)]+)\)\s*$').firstMatch(s.name);
+      if (m != null && stops.where((x) => x.name.replaceAll(RegExp(r'\([^)]*\)\s*$'), '') == s.name.replaceAll(RegExp(r'\([^)]*\)\s*$'), '')).length > 1) return m.group(1)!;
+      return s.name;
+    }
+
+    return SizedBox(
+      height: 54,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(kPad, 2, kPad, 2),
+        itemCount: stops.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 6),
+        itemBuilder: (_, i) {
+          final s = stops[i], on = i == sel;
+          return InkWell(
+            borderRadius: BorderRadius.circular(8),
+            onTap: () => _pick(i),
+            child: Container(
+              constraints: const BoxConstraints(maxWidth: 230),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                color: on ? const Color(0xFFF1FAF5) : Colors.white,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: on ? kBlue : const Color(0xFFDDE2DF)),
               ),
-            );
-          },
-        ),
-      );
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                FutureBuilder<String>(
+                  future: stopToward(s),
+                  builder: (_, snap) {
+                    final dir = snap.data ?? '';
+                    return Text.rich(
+                      TextSpan(children: [
+                        TextSpan(text: short(s), style: TextStyle(fontSize: 13, fontWeight: on ? FontWeight.w800 : FontWeight.w600, color: on ? kBlue : kInk)),
+                        if (dir.isNotEmpty) TextSpan(text: '  $dir 방면', style: TextStyle(fontSize: 12, color: on ? kBlue : kSub)),
+                      ]),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    );
+                  },
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${pins.contains(s.id) ? '★ ' : ''}${s.no.isEmpty ? '' : '${s.no} · '}${distText(meters(c.pos, s.pos))}',
+                  maxLines: 1,
+                  style: const TextStyle(fontSize: 11, color: kSub),
+                ),
+              ]),
+            ),
+          );
+        },
+      ),
+    );
+  }
 
   // 12-11 대표님: 상세 화면은 박스 없이 (박스 속 박스가 복잡하고 폭을 잃음) — 홈 위젯만 박스
   Widget _stopCard(Stop s) => Padding(

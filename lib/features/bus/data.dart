@@ -674,3 +674,25 @@ bool busShown() {
   final st = WidgetsBinding.instance.lifecycleState;
   return st == null || st == AppLifecycleState.resumed;
 }
+
+
+/// 정류장이 어느 쪽으로 가는지 — 「다음 정류장」 이름 (12-14 대표님: 같은 이름 정류장이 길 양쪽에 있어 구분이 안 됨)
+/// 그 정류장에 오는 노선 하나의 정류장 순서에서 바로 다음 정류장을 찾음. 한 번 찾으면 기억
+final Map<String, String> _toward = {};
+Future<String> stopToward(Stop s) async {
+  final k = '${s.city}|${s.id}';
+  final hit = _toward[k];
+  if (hit != null) return hit;
+  var out = '';
+  try {
+    final arr = await arrivals(s);
+    final rid = (arr ?? const <Arrival>[]).map((a) => a.routeId).firstWhere((x) => x.isNotEmpty, orElse: () => '');
+    if (rid.isNotEmpty) {
+      final l = await routeStops(s.city, rid);
+      final i = l.indexWhere((r) => r.id == s.id);
+      if (i >= 0 && i + 1 < l.length) out = l[i + 1].name;
+    }
+  } catch (_) {}
+  _toward[k] = out;
+  return out;
+}
