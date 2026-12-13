@@ -15,6 +15,9 @@ import '../../core/theme.dart';
 import '../../core/ui.dart';
 import 'data.dart';
 import 'go_page.dart';
+import 'route_page.dart' show BusRoutePage;
+
+part 'route_detail.dart';
 
 const _dayKey = 'bus.routeFind.day';
 const _dayMax = 40;
@@ -24,8 +27,9 @@ class _Step {
   final int secs, meters;
   final List<String> stops; // 타는 곳 → … → 내리는 곳
   final List<(String, String)> vehicles; // (종류, 이름·번호)
-  final LatLng? from; // 이 구간 시작 좌표 (버스 정류장 찾기용)
-  _Step(this.type, this.secs, this.meters, this.stops, this.vehicles, this.from);
+  final LatLng? from; // 이 구간 시작 좌표 (버스 정류장 찾기용) — 카카오가 정류장 좌표를 주면 그것
+  final String line; // 지하철 노선 이름 등
+  _Step(this.type, this.secs, this.meters, this.stops, this.vehicles, this.from, [this.line = '']);
 }
 
 class _Route {
@@ -45,7 +49,10 @@ List<_Route> _parse(Map j) {
       final sp = s['properties'] as Map? ?? const {};
       final pts = ((s['path'] as Map?)?['points'] as List?) ?? const [];
       LatLng? from;
-      if (pts.isNotEmpty && pts.first is List && (pts.first as List).length >= 2) {
+      final st0 = (sp['stops'] as List?)?.firstOrNull;
+      if (st0 is Map && st0['x'] is num && st0['y'] is num) {
+        from = LatLng((st0['y'] as num).toDouble(), (st0['x'] as num).toDouble());
+      } else if (pts.isNotEmpty && pts.first is List && (pts.first as List).length >= 2) {
         final f = pts.first as List;
         from = LatLng((f[1] as num).toDouble(), (f[0] as num).toDouble());
       }
@@ -56,6 +63,7 @@ List<_Route> _parse(Map j) {
         [for (final x in (sp['stops'] as List? ?? const [])) if (x is Map) '${x['name'] ?? ''}'],
         [for (final v in (sp['vehicles'] as List? ?? const [])) if (v is Map) ('${v['type'] ?? ''}', '${v['name'] ?? ''}')],
         from,
+        '${(sp['line'] is Map ? (sp['line'] as Map)['name'] : null) ?? ''}',
       ));
     }
     // 12-13 대표님 화면: 「걷기 0분」·막대가 버스 한 칸만 — 걷는 구간 이름이 WALKING 이 아닐 수 있어 버스·지하철 말고는 모두 걷기로,
@@ -81,6 +89,31 @@ List<_Route> _parse(Map j) {
   return out;
 }
 
+String _no(String s) => s.replaceAll(RegExp(r'\s'), '').replaceAll('번', '');
+String _norm(String s) => s.replaceAll(RegExp(r'[\s.·]'), '');
+
+/// 이름이 같은(또는 60m 안) 정류장 중 구간 시작 좌표에 가장 가까운 것 — 길 양쪽 같은 이름 정류장을 좌표로 가림
+Stop? matchStop(List<Stop> near, String name, LatLng? at) {
+  Stop? best;
+  var bd = 1e9;
+  for (final s in near) {
+    final d = at == null ? 0.0 : const Distance().as(LengthUnit.Meter, at, s.pos);
+    final same = _norm(s.name) == _norm(name);
+    if (!same && d > 60) continue;
+    final score = d - (same ? 1000 : 0);
+    if (score < bd) {
+      bd = score;
+      best = s;
+    }
+  }
+  return best;
+}
+
+String _hm(DateTime t) {
+  final h = t.hour, m = t.minute.toString().padLeft(2, '0');
+  return '${h < 12 ? '오전' : '오후'} ${h % 12 == 0 ? 12 : h % 12}:$m';
+}
+
 /// 오늘 이 휴대폰에서 몇 번 불렀나 — 넘으면 지도 앱으로
 Future<bool> _takeOne() async {
   final today = DateTime.now().toIso8601String().substring(0, 10);
@@ -92,20 +125,21 @@ Future<bool> _takeOne() async {
 }
 
 /// 길찾기 칸에서 장소를 누르면 여기로 — 앱 안에서 경로를 보여 줌 (안 되면 지도 앱)
-Future<void> findRoute(BuildContext context, Complex c, GoPlace to, {bool fromHere = false, bool reverse = false}) async {
+Future<void> findRoute(BuildContext context, Complex c, GoPlace to, {bool fromHere = false, bool reverse = false, GoPlace? from}) async {
   if (!await _takeOne()) {
     if (context.mounted) await openTransit(context, c, to, fromHere: fromHere, reverse: reverse);
     return;
   }
   if (!context.mounted) return;
-  await Navigator.push(context, MaterialPageRoute(builder: (_) => _RoutePage(c: c, to: to, fromHere: fromHere, reverse: reverse)));
+  await Navigator.push(context, MaterialPageRoute(builder: (_) => _RoutePage(c: c, to: to, fromHere: fromHere, reverse: reverse, from: from)));
 }
 
 class _RoutePage extends StatefulWidget {
   final Complex c;
   final GoPlace to;
   final bool fromHere, reverse;
-  const _RoutePage({required this.c, required this.to, required this.fromHere, required this.reverse});
+  final GoPlace? from; // 정해진 출발지 (지하철 역 → 역 등)
+  const _RoutePage({required this.c, required this.to, required this.fromHere, required this.reverse, this.from});
   @override
   State<_RoutePage> createState() => _RoutePageState();
 }
@@ -137,7 +171,10 @@ class _RoutePageState extends State<_RoutePage> {
   Future<void> _load() async {
     final c = widget.c, to = widget.to;
     LatLng s;
-    if (widget.reverse) {
+    final fp = widget.from;
+    if (fp != null) {
+      s = LatLng(fp.lat, fp.lng);
+    } else if (widget.reverse) {
       s = LatLng(to.lat, to.lng);
     } else if (widget.fromHere) {
       final p = myPos.value ?? await myLocation();
@@ -150,7 +187,7 @@ class _RoutePageState extends State<_RoutePage> {
       s = c.pos;
     }
     final d = widget.reverse ? c.pos : LatLng(to.lat, to.lng);
-    sName = widget.reverse ? to.name : (widget.fromHere ? '지금 내 위치' : c.name);
+    sName = fp?.name ?? (widget.reverse ? to.name : (widget.fromHere ? '지금 내 위치' : c.name));
     dName = widget.reverse ? c.name : to.name;
     final j = await kkGet('v2/routing/publictraffic', {
       'start_x': '${s.longitude}',
@@ -180,7 +217,7 @@ class _RoutePageState extends State<_RoutePage> {
     }
     setState(() => routes = _parse(j));
     // 출발 둘레 정류장 (실시간 붙이기용)
-    final base = widget.reverse ? Complex(id: 'route_s', name: to.name, addr: '', areaId: c.areaId, lat: s.latitude, lng: s.longitude) : (widget.fromHere ? hereComplex(s, c) : c);
+    final base = (widget.reverse || fp != null) ? Complex(id: 'route_s', name: sName, addr: '', areaId: c.areaId, lat: s.latitude, lng: s.longitude) : (widget.fromHere ? hereComplex(s, c) : c);
     try {
       _near = await stopsNear(base);
     } catch (_) {}
@@ -211,29 +248,9 @@ class _RoutePageState extends State<_RoutePage> {
     if (mounted) setState(() {});
   }
 
-  static String _no(String s) => s.replaceAll(RegExp(r'\s'), '').replaceAll('번', '');
-  static String _norm(String s) => s.replaceAll(RegExp(r'[\s.·]'), '');
 
-  Stop? _match(String name, LatLng? at) {
-    Stop? best;
-    var bd = 1e9;
-    for (final s in _near) {
-      final d = at == null ? 0.0 : const Distance().as(LengthUnit.Meter, at, s.pos);
-      final same = _norm(s.name) == _norm(name);
-      if (!same && d > 60) continue;
-      final score = d - (same ? 1000 : 0);
-      if (score < bd) {
-        bd = score;
-        best = s;
-      }
-    }
-    return best;
-  }
+  Stop? _match(String name, LatLng? at) => matchStop(_near, name, at);
 
-  String _hm(DateTime t) {
-    final h = t.hour, m = t.minute.toString().padLeft(2, '0');
-    return '${h < 12 ? '오전' : '오후'} ${h % 12 == 0 ? 12 : h % 12}:$m';
-  }
 
   Widget _mapBtn() => OutlinedButton.icon(
         onPressed: () => openTransit(context, widget.c, widget.to, fromHere: widget.fromHere, reverse: widget.reverse),
@@ -326,7 +343,11 @@ class _RoutePageState extends State<_RoutePage> {
     final end = at.add(Duration(seconds: r.secs));
     final rides = r.steps.where((s) => s.type != 'WALKING').toList();
     final walk = r.steps.where((s) => s.type == 'WALKING').fold(0, (a, b) => a + b.secs);
-    return Container(
+    // 12-13 대표님: 경로를 누르면 상세 — 단계별 + 버스가 다가오는 그림
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _RouteDetail(r: r, at: at, sName: sName, dName: dName, near: _near, c: widget.c, to: widget.to, fromHere: widget.fromHere, reverse: widget.reverse))),
+      child: Container(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(kRadius), border: Border.all(color: kCardLine), boxShadow: kShadow),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -423,7 +444,16 @@ class _RoutePageState extends State<_RoutePage> {
             ),
           ]),
         ],
+        const SizedBox(height: 10),
+        const Align(
+          alignment: Alignment.centerRight,
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Text('자세히 · 버스 위치 보기', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: kBlue)),
+            Icon(Icons.chevron_right_rounded, size: 18, color: kBlue),
+          ]),
+        ),
       ]),
+    ),
     );
   }
 

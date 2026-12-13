@@ -23,6 +23,8 @@ import '../../core/ui.dart';
 import 'data.dart';
 import 'last_train.dart';
 import 'route.dart';
+import '../bus/go_page.dart' show GoPlace;
+import '../bus/route_find.dart' show findRoute; // 12-13 대표님: 버스·지하철 길찾기를 앱 안 통합 화면 하나로
 
 class SubLine {
   final String name;
@@ -868,6 +870,7 @@ class _LinesPageState extends State<LinesPage> {
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         // 경로 찾기: 출발·도착 칸을 늘 보이는 한 줄로 (대표님 11-28: 단추 사이에 섞여 있어 잘 안 보였음)
         _RoutePanel(
+          c: widget.c,
           from: rFrom,
           to: rTo,
           route: routeMode ? route : null,
@@ -1514,7 +1517,7 @@ class _StationCard extends StatelessWidget {
               Expanded(child: _Btn(label: '실시간 도착 (지도 앱)', onTap: () => _openStation(name, line.name, pos))),
               if (!away) ...[
                 const SizedBox(width: 10),
-                Expanded(child: _Btn(label: c.isHere ? '여기서 이 역까지' : '단지에서 이 역까지', onTap: () => _route(c, '$name역', pos))),
+                Expanded(child: _Btn(label: c.isHere ? '여기서 이 역까지' : '단지에서 이 역까지', onTap: () => findRoute(context, c, GoPlace('$name역', '', pos.latitude, pos.longitude), fromHere: c.isHere))),
               ],
             ]),
           ]),
@@ -1550,23 +1553,6 @@ Future<void> _openTrain() async {
   await launchUrl(Uri.parse('https://map.kakao.com/?target=traffic'), mode: LaunchMode.externalApplication);
 }
 
-// 우리 단지 → 이 역 대중교통 길찾기 (길찾기 칸과 같은 방식)
-Future<void> _route(Complex c, String to, LatLng p) async {
-  final sn = Uri.encodeComponent(c.name), dn = Uri.encodeComponent(to);
-  final web = 'https://map.kakao.com/link/by/traffic/$sn,${c.lat},${c.lng}/$dn,${p.latitude},${p.longitude}';
-  if (!kIsWeb) {
-    final pick = await prefGet('bus.goApp') ?? '';
-    final kakao = 'kakaomap://route?sp=${c.lat},${c.lng}&ep=${p.latitude},${p.longitude}&by=PUBLICTRANSIT';
-    final naver = 'nmap://route/public?slat=${c.lat}&slng=${c.lng}&sname=$sn&dlat=${p.latitude}&dlng=${p.longitude}&dname=$dn&appname=kr.designfeel.dongne';
-    for (final u in pick == 'naver' ? [naver, kakao] : [kakao, naver]) {
-      try {
-        if (await launchUrl(Uri.parse(u), mode: LaunchMode.externalApplication)) return;
-      } catch (_) {}
-    }
-  }
-  await launchUrl(Uri.parse(web), mode: LaunchMode.externalApplication);
-}
-
 // 출발역 → 도착역 지도 앱 대중교통 길찾기 (카카오맵 없으면 웹 · 네이버 지도도 고를 수 있게)
 Future<void> _openRouteApp(String app, SubRoute r) async {
   final sn = Uri.encodeComponent('${r.from}역'), dn = Uri.encodeComponent('${r.to}역');
@@ -1593,7 +1579,8 @@ class _RoutePanel extends StatelessWidget {
   final VoidCallback onSwap, onClear;
   final List<(String, double)> nearby; // 가까운 역 (검색 맨 위)
   final bool showClear;
-  const _RoutePanel({required this.from, required this.to, required this.route, required this.names, required this.onPick, required this.onSwap, required this.onClear, this.nearby = const [], this.showClear = false});
+  final Complex c;
+  const _RoutePanel({required this.c, required this.from, required this.to, required this.route, required this.names, required this.onPick, required this.onSwap, required this.onClear, this.nearby = const [], this.showClear = false});
 
   Future<void> _search(BuildContext context, bool isFrom) async {
     final n = await showGripSheet<String>(
@@ -1723,9 +1710,15 @@ class _RoutePanel extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Row(children: [
-            Expanded(child: _Btn(label: '네이버 지도', onTap: () => _openRouteApp('naver', r))),
+            Expanded(child: _Btn(label: '지도 앱', onTap: () => _openRouteApp('kakao', r))),
             const SizedBox(width: 10),
-            Expanded(flex: 2, child: _Btn(label: '실시간·자세히 (카카오맵)', strong: true, onTap: () => _openRouteApp('kakao', r))),
+            // 12-13 대표님: 앱 안 통합 길찾기(버스·지하철 함께 · 시간·요금·환승)로
+            Expanded(
+                flex: 2,
+                child: _Btn(
+                    label: '자세한 길찾기',
+                    strong: true,
+                    onTap: () => findRoute(context, c, GoPlace('${r.to}역', '', r.toPos.latitude, r.toPos.longitude), from: GoPlace('${r.from}역', '', r.fromPos.latitude, r.fromPos.longitude)))),
           ]),
           const SizedBox(height: 8),
           const Text('소요 시간은 거리로 어림한 값이에요. 막차는 시간표 기준이라 당일 사정으로 달라질 수 있어요.', style: T.tiny),

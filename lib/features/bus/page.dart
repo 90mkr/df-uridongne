@@ -13,6 +13,7 @@ import '../../core/ui.dart';
 import '../../core/collapse_head.dart';
 import '../../core/icons.dart';
 import 'data.dart';
+import 'go_page.dart' show GoPage;
 import 'route_page.dart';
 import 'widgets.dart';
 
@@ -600,6 +601,21 @@ class _BusPageState extends State<BusPage> {
                   style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: kInk, letterSpacing: -0.3)),
             ),
           const Spacer(),
+          // 12-13 대표님: 큰 길찾기 줄은 뺐지만 통합 길찾기(버스·지하철) 들어가는 작은 단추는 둠
+          InkWell(
+            borderRadius: BorderRadius.circular(5),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => GoPage(c: c))),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(5), border: Border.all(color: kCardLine)),
+              child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.directions_rounded, size: 14, color: kBlue),
+                SizedBox(width: 3),
+                Text('길찾기', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: kBlue)),
+              ]),
+            ),
+          ),
+          const SizedBox(width: 8),
           if (anyBusy)
             const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 1.5))
           else
