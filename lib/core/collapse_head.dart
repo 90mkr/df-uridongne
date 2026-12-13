@@ -59,6 +59,7 @@ class ArtScrollPage extends StatefulWidget {
 
 class _ArtScrollPageState extends State<ArtScrollPage> {
   double? mh; // 지도 높이 (손잡이로 바꾼 값)
+  int _onMap = 0; // 지도 위에 닿아 있는 손가락 수 (그동안 화면 스크롤 멈춤)
   final _a = ValueNotifier<double>(0); // 머리 줄 흰 바탕 진하기 (스크롤)
   final _sc = ScrollController();
 
@@ -88,7 +89,8 @@ class _ArtScrollPageState extends State<ArtScrollPage> {
       final h = (mh ?? base).clamp(160.0, hiMax);
       Widget view = CustomScrollView(
         controller: _sc,
-        physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
+        // 12-14 대표님: 설치 앱(네이버 지도)에서 지도가 손으로 안 움직이고 단추로만 됨 — 손가락이 지도 위에 있는 동안은 화면 스크롤을 멈춰 지도가 손동작을 다 받게
+        physics: _onMap > 0 ? const NeverScrollableScrollPhysics() : const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
         slivers: [
           // 12-12 대표님: 머리 줄은 위에 떠 있고 처음엔 투명 → 그림이 맨 위까지 보임. 내리면 흰 바탕
           SliverToBoxAdapter(
@@ -100,7 +102,15 @@ class _ArtScrollPageState extends State<ArtScrollPage> {
           if (widget.map != null)
             SliverToBoxAdapter(
               child: inner(Column(children: [
-                Padding(padding: const EdgeInsets.fromLTRB(kPad, 10, kPad, 0), child: SizedBox(height: h, child: ClipRRect(borderRadius: BorderRadius.circular(10), child: widget.map))),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(kPad, 10, kPad, 0),
+                  child: Listener(
+                    onPointerDown: (_) => setState(() => _onMap++),
+                    onPointerUp: (_) => setState(() => _onMap = math.max(0, _onMap - 1)),
+                    onPointerCancel: (_) => setState(() => _onMap = math.max(0, _onMap - 1)),
+                    child: SizedBox(height: h, child: ClipRRect(borderRadius: BorderRadius.circular(10), child: widget.map)),
+                  ),
+                ),
                 // 지도 높이 손잡이 — 끌어서 조절, 누르면 크게 ↔ 기본
                 GestureDetector(
                   behavior: HitTestBehavior.opaque,
