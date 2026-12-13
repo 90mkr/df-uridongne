@@ -357,14 +357,13 @@ class _RoutePageState extends State<_RoutePage> {
         ),
       );
 
-  static const _bus = Color(0xFF2DB86A), _sub = Color(0xFF3D6FD8), _walk = Color(0xFFE3E7E5);
+  static const _bus = Color(0xFF2DB86A), _sub = Color(0xFF64AECF), _walk = Color(0xFFE3E7E5);
 
   Color _col(_Step s) {
     if (s.type == 'SUBWAY') return _sub;
     if (s.type != 'BUS') return _walk;
     final t = s.vehicles.isEmpty ? '' : s.vehicles.first.$1;
-    if (t.contains('광역') || t.contains('직행')) return const Color(0xFFE5483D);
-    if (t.contains('간선')) return const Color(0xFF3D6FD8);
+    // 12-14 대표님: 지하철은 파랑, 버스는 모두 초록으로 통일 (간선·광역도)
     return _bus;
   }
 
