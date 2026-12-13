@@ -363,7 +363,9 @@ class _RoutePageState extends State<_RoutePage> {
     if (s.type == 'SUBWAY') return _sub;
     if (s.type != 'BUS') return _walk;
     final t = s.vehicles.isEmpty ? '' : s.vehicles.first.$1;
-    // 12-14 대표님: 지하철은 파랑, 버스는 모두 초록으로 통일 (간선·광역도)
+    // 12-14 대표님: 버스는 한 색으로 묶지 말고 종류별 색 그대로(광역·직행 빨강, 간선 파랑, 나머지 초록)
+    if (t.contains('광역') || t.contains('직행')) return const Color(0xFFE5483D);
+    if (t.contains('간선')) return const Color(0xFF3D6FD8);
     return _bus;
   }
 
