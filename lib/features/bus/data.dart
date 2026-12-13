@@ -232,6 +232,9 @@ Future<List<Stop>> _gridNear(LatLng p) async {
     if (!_gridCells.containsKey(k)) {
       final j = await getJson('${storeBase}bus/grid/$k.json');
       final l = j is Map ? j['stops'] : null;
+      // 12-13 대표님 화면(앱 · 현위치): 한 번 못 받으면 빈칸을 기억해 앱을 껐다 켜기 전까지 「정류장 자료를 모으고 있어요」에 멈춤
+      // → 받기에 실패한 것(j == null)은 기억하지 않고 다음에 다시 받음. 파일은 있는데 정류장이 없는 칸만 빈칸으로 기억
+      if (j == null) continue;
       _gridCells[k] = l is List ? [for (final x in l) Stop.fromJson(x)].whereType<Stop>().toList() : null;
     }
     out.addAll(_gridCells[k] ?? const []);

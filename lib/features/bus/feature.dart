@@ -162,9 +162,10 @@ class _HomeCardState extends State<_HomeCard> {
     if (!mounted) return;
     stop = list.isEmpty ? null : list.first;
     await _refresh();
-    if (list.isEmpty && lastErr == BusErr.gov && _govTry < 10) {
+    // 12-13: 나라 서버 탓(gov)만이 아니라 받기 실패(fail·blocked)도 잠깐 뒤 다시 — 앱에서 「모으고 있어요」에 멈춰 있던 것
+    if (list.isEmpty && lastErr != BusErr.none && lastErr != BusErr.noKey && _govTry < 10) {
       _govTry++;
-      Future.delayed(const Duration(seconds: 30), () {
+      Future.delayed(Duration(seconds: lastErr == BusErr.gov ? 30 : 8), () {
         if (mounted && stop == null) _load();
       });
     }
