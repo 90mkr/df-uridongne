@@ -331,11 +331,14 @@ class _RoutePageState extends State<_RoutePage> {
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(kRadius), border: Border.all(color: kCardLine), boxShadow: kShadow),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          // 12-13 대표님: 「18분 뒤에 온다는 건지 총 18분인지 헷갈림」 → 「총」을 붙이고 「걸려요」
+          const Padding(padding: EdgeInsets.only(bottom: 3), child: Text('총 ', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: kSub))),
           Text(mins >= 60 ? '${mins ~/ 60}시간 ${mins % 60}분' : '$mins분', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -0.8, height: 1)),
+          const Padding(padding: EdgeInsets.only(bottom: 3, left: 2), child: Text('걸려요', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: kSub))),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              '${_hm(at)} → ${_hm(end)}${r.fare > 0 ? ' · ${r.fare.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',')}원' : ''}',
+              '${_hm(at)} 출발 → ${_hm(end)} 도착${r.fare > 0 ? ' · ${r.fare.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',')}원' : ''}',
               style: const TextStyle(fontSize: 12.5, color: kSub),
             ),
           ),
@@ -381,6 +384,14 @@ class _RoutePageState extends State<_RoutePage> {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(s.stops.isEmpty ? '' : '${s.stops.first} 승차', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: -0.3)),
+                // 12-13 대표님: 후문이 길 양쪽에 둘 — 어느 쪽인지 정류장 번호와 다음 정류장(방면)으로 알려 줌
+                if (_where(s).isNotEmpty)
+                  Container(
+                    margin: const EdgeInsets.only(top: 3),
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                    decoration: BoxDecoration(color: const Color(0xFFFFF6E0), borderRadius: BorderRadius.circular(4)),
+                    child: Text(_where(s), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF8A5A00))),
+                  ),
                 const SizedBox(height: 3),
                 for (final v in s.vehicles.take(3))
                   Padding(
@@ -414,6 +425,15 @@ class _RoutePageState extends State<_RoutePage> {
         ],
       ]),
     );
+  }
+
+  // 「정류장 38713 · 다음 송도달빛축제공원역 방면」
+  String _where(_Step s) {
+    if (s.type != 'BUS' || s.stops.isEmpty) return '';
+    final st = _match(s.stops.first, s.from);
+    final no = st == null || st.no.isEmpty ? '' : '정류장 번호 ${st.no}';
+    final next = s.stops.length > 1 ? '다음 ${s.stops[1]} 방면' : '';
+    return [no, next].where((x) => x.isNotEmpty).join(' · ');
   }
 
   String _liveText(_Step s, String no) {
