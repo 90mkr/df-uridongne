@@ -452,18 +452,10 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
         map: _mapView(),
         children: [
           _infoCard(wide),
-          const SizedBox(height: 12),
-          if (wide)
-            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Expanded(flex: 3, child: _tabsPanel()),
-              const SizedBox(width: 12),
-              Expanded(flex: 2, child: _actions()),
-            ])
-          else ...[
-            _actions(),
-            const SizedBox(height: 12),
-            _tabsPanel(),
-          ],
+          const SizedBox(height: 14),
+          _actions(),
+          const SectionBand(gap: 14),
+          _tabsPanel(),
         ],
       ),
     );
@@ -637,73 +629,44 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
       );
 
   // ---- 노선 칸 ----
+  // 12-14 대표님: 길찾기 목록(네이버·카카오 방식)과 같은 틀 — 상자 없이, 종류 꼬리표 + 굵은 번호, 기점↔종점, 첫차·막차·배차 한 줄,
+  // 내 정류장까지 남은 시간은 빨간 글자
   Widget _infoCard(bool wide) {
     final i = info;
     final f = _first;
-    final chip = Container(
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
-      decoration: BoxDecoration(color: kBusTint, borderRadius: BorderRadius.circular(10)),
-      child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.center, children: [
-        Flexible(child: Text('${s.name}까지', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: kSub))),
-        const SizedBox(width: 6),
-        Text(f.soon ? '곧' : '${f.mins}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: kBlue, letterSpacing: -0.8, height: 1.15)),
-        Text(f.soon ? ' 도착' : '분', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: kBlue)),
-      ]),
-    );
-    Widget fact(IconData ic, String k, String v) => Expanded(
-          child: Row(children: [
-            Container(
-              width: 30,
-              height: 30,
-              decoration: const BoxDecoration(color: kBusTint, shape: BoxShape.circle),
-              child: Icon(ic, size: 17, color: kBlue),
-            ),
-            const SizedBox(width: 7),
-            Flexible(
-              child: wide
-                  ? Text.rich(TextSpan(children: [
-                      TextSpan(text: '$k  ', style: const TextStyle(fontSize: 12, color: kSub)),
-                      TextSpan(text: v.isEmpty ? '-' : v, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, letterSpacing: -0.4)),
-                    ]))
-                  : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(k, style: T.tiny),
-                      Text(v.isEmpty ? '-' : v, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, letterSpacing: -0.3, height: 1.2)),
-                    ]),
-            ),
-          ]),
-        );
-    final title = Text(i == null || i.start.isEmpty ? '${a.routeNo}번' : '${i.start} ↔ ${i.end}',
-        maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, letterSpacing: -0.5, height: 1.3));
-    // 큰 파란 노선 칸 대신 작은 노선 알약 (대표님 11-24: 노선 번호가 너무 큼)
     final col = busTypeColor(i?.type ?? a.type);
-    final pill = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [col.withValues(alpha: 0.85), col]), borderRadius: BorderRadius.circular(7)),
-      child: Text(a.routeNo, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.3, height: 1.2)),
-    );
-    return Container(
-      decoration: cardBox(),
-      padding: const EdgeInsets.fromLTRB(0, 12, 0, 12),
+    const g = TextStyle(fontSize: 12.5, color: kSub);
+    const v = TextStyle(fontSize: 12.5, color: kInk, fontWeight: FontWeight.w600);
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          pill,
-          const SizedBox(width: 6),
-          Text(routeTypeShort(i?.type ?? a.type), style: const TextStyle(fontSize: 12, color: kSub, fontWeight: FontWeight.w600)),
-          const Spacer(),
-          Flexible(flex: 3, child: chip),
+        Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            decoration: BoxDecoration(color: col, borderRadius: BorderRadius.circular(4)),
+            child: Text(routeTypeShort(i?.type ?? a.type), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white)),
+          ),
+          const SizedBox(width: 8),
+          Text(a.routeNo, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: kInk, letterSpacing: -0.6, height: 1.1)),
         ]),
+        const SizedBox(height: 4),
+        if (i != null && i.start.isNotEmpty) Text('${i.start} ↔ ${i.end}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: kSub, height: 1.35)),
         const SizedBox(height: 10),
-        title,
-        const SizedBox(height: 10),
-        Container(height: 1, color: kLine),
-        const SizedBox(height: 10),
-        Row(children: [
-          fact(Icons.calendar_today_outlined, '첫차', i?.first ?? ''),
-          if (wide) busVLine() else const SizedBox(width: 4),
-          fact(Icons.dark_mode_outlined, '막차', i?.last ?? ''),
-          if (wide) busVLine() else const SizedBox(width: 4),
-          fact(Icons.schedule_rounded, wide ? '배차간격' : '배차', i?.gap ?? ''),
-        ]),
+        // 내 정류장까지
+        Text.rich(TextSpan(children: [
+          TextSpan(text: '${s.name}  ', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: kInk)),
+          TextSpan(text: f.soon ? '곧 도착' : '${f.mins}분', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Color(0xFFE5332A))),
+          if (!f.soon) TextSpan(text: ' · ${f.leftText}', style: const TextStyle(fontSize: 12.5, color: Color(0xFFE5332A))),
+        ])),
+        const SizedBox(height: 6),
+        Text.rich(TextSpan(children: [
+          const TextSpan(text: '첫차 ', style: g),
+          TextSpan(text: (i?.first ?? '').isEmpty ? '-' : i!.first, style: v),
+          const TextSpan(text: '   막차 ', style: g),
+          TextSpan(text: (i?.last ?? '').isEmpty ? '-' : i!.last, style: v),
+          const TextSpan(text: '   배차 ', style: g),
+          TextSpan(text: (i?.gap ?? '').isEmpty ? '-' : i!.gap, style: v),
+        ])),
       ]),
     );
   }
@@ -711,27 +674,20 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
   // ---- 즐겨찾기 · 도착알림 · 지도에서 보기 ----
   Widget _actions() {
     Widget btn(IconData ic, String t, bool on, VoidCallback onTap) => Expanded(
-          child: Material(
-            color: on ? kBusTint : Colors.white,
-            borderRadius: BorderRadius.circular(7),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(7),
-              onTap: onTap,
-              child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(7), border: Border.all(color: on ? const Color(0xFFC8F2DA) : kLine), boxShadow: kShadow),
-                child: Column(children: [
-                  Icon(ic, size: 24, color: kBlue),
-                  const SizedBox(height: 5),
-                  Text(t, maxLines: 1, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: on ? kBlue : kInk)),
-                ]),
-              ),
+          child: OutlinedButton.icon(
+            onPressed: onTap,
+            icon: Icon(ic, size: 17, color: on ? kBlue : kInk),
+            label: Text(t, maxLines: 1, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: on ? kBlue : kInk)),
+            style: OutlinedButton.styleFrom(
+              side: BorderSide(color: on ? kBlue : const Color(0xFFDDE2DF)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              padding: const EdgeInsets.symmetric(vertical: 10),
             ),
           ),
         );
     return Row(children: [
       btn(fav ? Icons.star_rounded : Icons.star_outline_rounded, '즐겨찾기', fav, _toggleFav),
-      const SizedBox(width: 10),
+      const SizedBox(width: 8),
       btn(alert ? Icons.notifications_active_outlined : Icons.notifications_none_rounded, '도착알림', alert, () {
         setState(() {
           alert = !alert;
@@ -739,62 +695,44 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
         });
         toast(context, alert ? '이 화면을 열어 두면 곧 도착할 때 알려 드려요' : '도착알림을 껐어요');
       }),
-      const SizedBox(width: 10),
-      btn(Icons.location_on_outlined, '지도에서 보기', false, _fitMine),
+      const SizedBox(width: 8),
+      btn(Icons.location_on_outlined, '지도에서', false, _fitMine),
     ]);
   }
 
   // ---- 탭 ----
   Widget _tabsPanel() {
-    const names = ['정류장 목록', '실시간 운행정보', '노선 정보'];
-    const icons = [Icons.signpost_outlined, Icons.sensors_rounded, Icons.route_outlined];
+    const names = ['정류장', '운행 중인 버스', '노선 정보'];
+    final col = busTypeColor(info?.type ?? a.type);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Row(children: [
-        for (var k = 0; k < 3; k++) ...[
-          if (k > 0) const SizedBox(width: 4),
-          Expanded(
-            child: InkWell(
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
-              onTap: () => setState(() => tab = k),
-              child: Container(
-                height: 44,
-                decoration: BoxDecoration(
-                  gradient: tab == k ? kBusGrad : null,
-                  color: tab == k ? null : Colors.white,
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
-                  border: tab == k ? null : Border.all(color: kLine),
+      Container(
+        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFE6EAE8)))),
+        child: Row(children: [
+          for (var k = 0; k < 3; k++)
+            Expanded(
+              child: InkWell(
+                onTap: () => setState(() => tab = k),
+                child: Container(
+                  height: 42,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(border: Border(bottom: BorderSide(color: tab == k ? col : Colors.transparent, width: 2))),
+                  child: Text(names[k],
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 13.5, fontWeight: tab == k ? FontWeight.w700 : FontWeight.w500, color: tab == k ? kInk : kSub)),
                 ),
-                child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Icon(icons[k], size: 17, color: tab == k ? Colors.white : kInk),
-                  const SizedBox(width: 5),
-                  Flexible(
-                    child: Text(names[k],
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: tab == k ? Colors.white : kInk)),
-                  ),
-                ]),
               ),
             ),
-          ),
-        ],
-      ]),
-      Container(
-        padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: const BorderRadius.vertical(bottom: Radius.circular(7)),
-          border: Border.all(color: kLine),
-          boxShadow: kShadow,
-        ),
-        child: loading
-            ? const BusSlow(child: Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator(strokeWidth: 2))))
-            : switch (tab) {
-                0 => _stopsTab(),
-                1 => _liveTab(),
-                _ => _infoTab(),
-              },
+        ]),
       ),
+      const SizedBox(height: 6),
+      loading
+          ? const BusSlow(child: Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator(strokeWidth: 2))))
+          : switch (tab) {
+              0 => _stopsTab(),
+              1 => _liveTab(),
+              _ => _infoTab(),
+            },
     ]);
   }
 
@@ -820,73 +758,69 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
     final here = r.id == s.id;
     final busHere = buses.where((b) => b.ord == r.ord || (b.ord == 0 && b.nodeId == r.id)).toList();
     final turn = k > 0 && list[k - 1].updown != r.updown;
-    return SizedBox(
-      height: 56,
-      child: Row(children: [
-        SizedBox(
-          width: 36,
-          height: 56, // 칸 높이를 꽉 잡아야 정류장 사이 세로선이 이어짐 (대표님 11-25)
-          child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
-            Positioned(top: first ? 28 : 0, bottom: last ? 28 : 0, child: Container(width: 1.5, color: const Color(0xFFC3CDDC))),
-            if (busHere.isNotEmpty)
-              BusPulse(
-                child: Container(
-                  width: 22,
-                  height: 22,
-                  decoration: BoxDecoration(gradient: kBusGrad, borderRadius: BorderRadius.circular(3), border: Border.all(color: Colors.white)),
-                  child: const Icon(Icons.directions_bus_rounded, size: 14, color: Colors.white),
-                ),
-              )
-            else if (here)
-              Container(
-                width: 18,
-                height: 18,
-                decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, border: Border.all(color: kBlue)),
-                child: Center(child: Container(width: 10, height: 10, decoration: const BoxDecoration(color: kBlue, shape: BoxShape.circle))),
-              )
-            else
-              Container(
-                width: 16,
-                height: 16,
-                decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, border: Border.all(color: const Color(0xFF8E97A8))),
-              ),
-          ]),
-        ),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Material(
-            color: here ? kBusTint : Colors.transparent,
-            borderRadius: BorderRadius.circular(5),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(5),
-              onTap: () => _goto(r.pos),
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(12, 0, 4, 0),
-                decoration: here || last ? null : const BoxDecoration(border: Border(bottom: BorderSide(color: kLine))),
-                child: Row(children: [
-                  Expanded(
-                    child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Row(children: [
-                        Flexible(
-                          child: Text(r.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 14, fontWeight: here ? FontWeight.w800 : FontWeight.w600, letterSpacing: -0.3, height: 1.2)),
-                        ),
-                        if (turn) ...[const SizedBox(width: 6), const Pill('회차')],
-                      ]),
-                      const SizedBox(height: 2),
-                      Text([if (r.no.isNotEmpty) r.no, if (here) '내 정류장', if (busHere.isNotEmpty) '버스 ${busHere.length}대 · ${_busText(busHere.first)}'].join(' · '),
-                          maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: here ? kBlue : kSub, height: 1.2)),
-                    ]),
+    final col = busTypeColor(info?.type ?? a.type);
+    return InkWell(
+      onTap: () => _goto(r.pos),
+      child: SizedBox(
+        height: 52,
+        child: Row(children: [
+          SizedBox(
+            width: 34,
+            height: 52,
+            child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
+              Positioned(top: first ? 26 : 0, bottom: last ? 26 : 0, child: Container(width: 3, color: col.withValues(alpha: 0.85))),
+              if (busHere.isNotEmpty)
+                BusPulse(
+                  color: col,
+                  child: Container(
+                    width: 22,
+                    height: 22,
+                    decoration: BoxDecoration(color: col, borderRadius: BorderRadius.circular(6), border: Border.all(color: Colors.white, width: 1.5)),
+                    child: const Icon(Icons.directions_bus_rounded, size: 14, color: Colors.white),
                   ),
-                  const Icon(Icons.chevron_right_rounded, size: 22, color: kSub),
-                ]),
-              ),
-            ),
+                )
+              else
+                Container(
+                  width: here ? 16 : 11,
+                  height: here ? 16 : 11,
+                  decoration: BoxDecoration(color: here ? col : Colors.white, shape: BoxShape.circle, border: Border.all(color: col, width: here ? 3 : 2)),
+                ),
+            ]),
           ),
-        ),
-      ]),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Flexible(
+                  child: Text.rich(
+                    TextSpan(children: [
+                      TextSpan(text: r.name, style: TextStyle(fontSize: 13.5, fontWeight: here ? FontWeight.w800 : FontWeight.w500, color: kInk)),
+                      if (r.no.isNotEmpty) TextSpan(text: '  ${r.no}', style: const TextStyle(fontSize: 11, color: kSub)),
+                    ]),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (turn) ...[const SizedBox(width: 6), const Pill('회차')],
+                if (here) ...[
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                    decoration: BoxDecoration(border: Border.all(color: col), borderRadius: BorderRadius.circular(4)),
+                    child: Text('내 정류장', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: col)),
+                  ),
+                ],
+              ]),
+              if (busHere.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text('버스 ${busHere.length}대 · ${_busText(busHere.first)}',
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFFE5332A))),
+                ),
+            ]),
+          ),
+        ]),
+      ),
     );
   }
 
