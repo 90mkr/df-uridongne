@@ -78,7 +78,9 @@ List<_Route> _parse(Map j) {
     // 12-13 대표님 화면: 인천1호선이 버스 그림·「일반」으로 나옴 — 카카오가 전철 구간을 버스처럼 줄 때가 있어 이름으로 바로잡음
     for (var i = 0; i < steps.length; i++) {
       final o = steps[i];
-      if (o.type == 'BUS' && o.vehicles.isNotEmpty && o.vehicles.every((v) => _subName(v.$2))) {
+      // 12-13 화면: 수인분당선도 버스 그림 — 노선 이름이 vehicles 가 아니라 line 에만 올 때가 있어 둘 다 봄
+      final names = [for (final v in o.vehicles) v.$2, if (o.line.isNotEmpty) o.line];
+      if (o.type == 'BUS' && names.isNotEmpty && names.any(_subName) && !names.any((n) => RegExp(r'^[\d-]+$').hasMatch(n.trim()))) {
         steps[i] = _Step('SUBWAY', o.secs, o.meters, o.stops, o.vehicles, o.from, o.line);
       }
     }

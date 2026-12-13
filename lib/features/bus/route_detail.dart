@@ -109,6 +109,7 @@ class _RouteDetailState extends State<_RouteDetail> {
   Color _col(_Step s) {
     if (s.type == 'SUBWAY') return _sub;
     final t = s.vehicles.isEmpty ? '' : s.vehicles.first.$1;
+    if (t.isEmpty) return _bus;
     if (t.contains('광역') || t.contains('직행')) return const Color(0xFFE5483D);
     if (t.contains('간선')) return const Color(0xFF3D6FD8);
     return _bus;
