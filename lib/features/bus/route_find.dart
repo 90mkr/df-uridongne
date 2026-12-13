@@ -58,6 +58,18 @@ List<_Route> _parse(Map j) {
         from,
       ));
     }
+    // 12-13 대표님 화면: 「걷기 0분」·막대가 버스 한 칸만 — 걷는 구간 이름이 WALKING 이 아닐 수 있어 버스·지하철 말고는 모두 걷기로,
+    // 그래도 총 시간보다 구간 합이 모자라면 남는 시간을 걷기(앞)로 보탬
+    for (var i = 0; i < steps.length; i++) {
+      final t = steps[i].type;
+      if (t != 'BUS' && t != 'SUBWAY' && t != 'WALKING') {
+        final o = steps[i];
+        steps[i] = _Step('WALKING', o.secs, o.meters, o.stops, o.vehicles, o.from);
+      }
+    }
+    final total = (p['totalTime'] as num?)?.round() ?? 0;
+    final sum = steps.fold(0, (a, b) => a + b.secs);
+    if (total - sum >= 60) steps.insert(0, _Step('WALKING', total - sum, 0, const [], const [], null));
     final fare = p['fare'];
     out.add(_Route(
       (p['totalTime'] as num?)?.round() ?? steps.fold(0, (a, b) => a + b.secs),
@@ -105,6 +117,7 @@ class _RoutePageState extends State<_RoutePage> {
   late String sName, dName;
   DateTime at = DateTime.now();
   final live = <String, String>{}; // '정류장이름|버스번호' → '12분 후' 같은 실시간 글
+  DateTime? liveAt; // 실시간 도착을 마지막으로 불러온 때
   List<Stop> _near = [];
   Timer? _t;
 
@@ -194,6 +207,7 @@ class _RoutePageState extends State<_RoutePage> {
         live['${e.key.name}|$no'] = hit.isEmpty ? '' : hit.take(2).map((a) => a.soon ? '곧 도착' : '${a.mins}분 후').join(' · ');
       }
     }
+    liveAt = DateTime.now();
     if (mounted) setState(() {});
   }
 
@@ -259,6 +273,12 @@ class _RoutePageState extends State<_RoutePage> {
           ],
           const Spacer(),
           Text('${_hm(at)} 출발', style: const TextStyle(fontSize: 11.5, color: kMute)),
+        ]),
+        const SizedBox(height: 6),
+        Row(children: [
+          const Icon(Icons.refresh_rounded, size: 14, color: kMute),
+          const SizedBox(width: 4),
+          Text(liveAt == null ? '버스 도착 시간을 불러오는 중' : '버스 도착 ${_hm(liveAt!)}:${liveAt!.second.toString().padLeft(2, '0')} 기준 · 30초마다 저절로 새로', style: const TextStyle(fontSize: 11.5, color: kMute)),
         ]),
         const SizedBox(height: 12),
         if (shown.isEmpty) const Padding(padding: EdgeInsets.all(30), child: Text('이 종류의 경로는 없어요', textAlign: TextAlign.center, style: TextStyle(color: kMute))),
