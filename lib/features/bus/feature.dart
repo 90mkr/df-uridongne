@@ -134,7 +134,9 @@ class _HomeCardState extends State<_HomeCard> {
     busPrefsVer.addListener(_onPrefs);
     _load();
     myLocation(ask: false);
-    _t = Timer.periodic(const Duration(seconds: 30), (_) => _refresh());
+    _t = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (busShown()) _refresh();
+    });
   }
 
   @override

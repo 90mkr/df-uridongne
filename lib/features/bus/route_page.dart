@@ -64,7 +64,9 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
     super.initState();
     _load();
     _loadShape();
-    _t = Timer.periodic(_every, (_) => _live());
+    _t = Timer.periodic(_every, (_) {
+      if (busShown()) _live();
+    });
     isFavRoute(s.city, a.routeId).then((v) {
       if (mounted) setState(() => fav = v);
     });

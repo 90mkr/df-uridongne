@@ -526,7 +526,7 @@ class _GoPageState extends State<GoPage> {
     if (found.isEmpty) {
       return Padding(
         padding: const EdgeInsets.fromLTRB(kPad, 30, kPad, 20),
-        child: Text(searched && !busy ? '찾는 곳이 없어요. 이름을 조금 다르게 써 보세요.' : '', textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: kSub, height: 1.5)),
+        child: Text(searched && !busy ? (kkLastErr.isNotEmpty ? '지금 장소 찾기 서버가 응답하지 않아요. 잠시 뒤 다시 해 주세요.\n(오류: $kkLastErr)' : '찾는 곳이 없어요. 이름을 조금 다르게 써 보세요.') : '', textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: kSub, height: 1.5)),
       );
     }
     return ListView(padding: const EdgeInsets.fromLTRB(kPad, 18, kPad, 30), children: [

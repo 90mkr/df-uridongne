@@ -177,7 +177,9 @@ class _RoutePageState extends State<_RoutePage> {
   void initState() {
     super.initState();
     _load();
-    _t = Timer.periodic(const Duration(seconds: 30), (_) => _live());
+    _t = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (busShown()) _live();
+    });
   }
 
   @override

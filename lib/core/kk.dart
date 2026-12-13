@@ -10,16 +10,31 @@ import 'data.dart';
 import 'dg.dart';
 import 'keys.dart';
 
+/// 마지막 실패 까닭 (12-13 대표님 화면: 「찾는 곳이 없어요」만 떠서 서버 탓인지 알 수 없었음) — 성공하면 ''
+String kkLastErr = '';
+
 /// 카카오 로컬 API 한 번 부르기. path 예: 'v2/local/search/keyword.json'
 Future<Map?> kkGet(String path, Map<String, String> q, {int cache = 0}) async {
   if (kDataProxy.isEmpty) return null;
   final qs = Uri(queryParameters: {...q, if (cache > 0) '_c': '$cache'}).query;
   try {
     final r = await http.get(Uri.parse('$kDataProxy/kk/$path?$qs'), headers: dgHeaders).timeout(const Duration(seconds: 10));
-    if (r.statusCode != 200) return null;
+    if (r.statusCode != 200) {
+      var why = '';
+      try {
+        final e = jsonDecode(utf8.decode(r.bodyBytes));
+        if (e is Map) why = '${e['message'] ?? e['msg'] ?? e['errorType'] ?? ''}';
+      } catch (_) {
+        why = utf8.decode(r.bodyBytes).trim();
+      }
+      kkLastErr = '${r.statusCode}${why.isEmpty ? '' : ' · ${why.length > 60 ? why.substring(0, 60) : why}'}';
+      return null;
+    }
+    kkLastErr = '';
     final j = jsonDecode(utf8.decode(r.bodyBytes));
     return j is Map ? j : null;
-  } catch (_) {
+  } catch (e) {
+    kkLastErr = '연결 안 됨';
     return null;
   }
 }

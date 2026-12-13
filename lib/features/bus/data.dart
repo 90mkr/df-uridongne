@@ -11,6 +11,8 @@
 // (크롬 미리보기에서도 정류장은 보이게). 없으면 앱이 바로 부른다.
 // 실시간 자료는 같은 주소를 30초 안에 다시 부르지 않는다.
 import 'dart:convert';
+
+import 'package:flutter/widgets.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -664,4 +666,11 @@ Future<List<Arrival>?> _busanArrivals(Stop s) async {
   }
   out.sort((a, b) => a.secs.compareTo(b.secs));
   return out;
+}
+
+
+/// 화면이 지금 보이는지 (다른 탭·다른 앱 뒤면 false) — 30초마다 새로 부르기를 이때만 (12-13: 크롬 탭 여러 개가 계속 불러 다리 부담)
+bool busShown() {
+  final st = WidgetsBinding.instance.lifecycleState;
+  return st == null || st == AppLifecycleState.resumed;
 }
