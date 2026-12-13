@@ -325,7 +325,8 @@ class _BusPageState extends State<BusPage> {
               ),
               child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                 FutureBuilder<String>(
-                  future: stopToward(s),
+                  future: towardOf(s),
+                  initialData: towardCached(s),
                   builder: (_, snap) {
                     final dir = snap.data ?? '';
                     return Text.rich(
