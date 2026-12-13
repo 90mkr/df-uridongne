@@ -259,7 +259,7 @@ class _Box extends StatelessWidget {
           if (loading && rows.isEmpty)
             const Padding(padding: EdgeInsets.symmetric(vertical: 26), child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))))
           else if (empty != null)
-            Padding(padding: const EdgeInsets.symmetric(vertical: 16), child: Text(empty!, style: T.small))
+            Padding(padding: const EdgeInsets.symmetric(vertical: 16), child: Text(empty!, style: T.tiny))
           else
             ...rows,
           const SizedBox(height: 8),

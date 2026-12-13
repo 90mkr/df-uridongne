@@ -61,7 +61,7 @@ class _DealsInfoCardsState extends State<DealsInfoCards> {
   Widget _summary() {
     final mm = m;
     if (mm == null) {
-      return Text(loading ? '거래 자료를 찾고 있어요…' : '국토교통부 실거래 자료에 이 단지 최근 거래가 아직 없어요.\n눌러서 동네 다른 단지 거래를 볼 수 있어요.', style: T.small);
+      return Text(loading ? '거래 자료를 찾고 있어요…' : '국토교통부 실거래 자료에 이 단지 최근 거래가 아직 없어요.\n눌러서 동네 다른 단지 거래를 볼 수 있어요.', style: T.tiny);
     }
     final a = mm.apt;
     final top = topArea(a);
@@ -170,7 +170,7 @@ class AptInfoCard extends StatelessWidget {
         ]),
         const SizedBox(height: 10),
         if (cells.isEmpty)
-          Text(loading ? '단지 정보를 불러오고 있어요…' : '정부 공동주택관리정보시스템(K-apt)에 이 단지 정보가 아직 등록되지 않았어요.', style: T.small)
+          Text(loading ? '단지 정보를 불러오고 있어요…' : '정부 공동주택관리정보시스템(K-apt)에 이 단지 정보가 아직 등록되지 않았어요.', style: T.tiny)
         else
           LayoutBuilder(builder: (ctx, bc) {
             final cols = bc.maxWidth > 460 ? 4 : 3;

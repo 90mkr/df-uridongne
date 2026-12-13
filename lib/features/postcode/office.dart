@@ -176,7 +176,7 @@ class _OfficePageState extends State<OfficePage> {
           const SizedBox(height: 10),
           const Text('우정사업본부 자료에 이 동네가 아직 없어요', style: T.title),
           const SizedBox(height: 4),
-          const Text('정부 자료가 들어오는 대로 채워져요', style: T.small),
+          const Text('정부 자료가 들어오는 대로 채워져요', style: T.tiny),
           const SizedBox(height: 14),
           SizedBox(width: 220, child: Btn('지도 앱에서 우체국 찾기', h: 42, onTap: () => openUrl('https://map.kakao.com/?q=${Uri.encodeQueryComponent('${widget.c.town} 우체국')}'))),
         ]),

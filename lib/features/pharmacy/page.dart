@@ -181,7 +181,7 @@ class _PharmacyPageState extends State<PharmacyPage> {
                         style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -0.6, height: 1.25),
                       ),
                       const SizedBox(height: 4),
-                      Text(openCount > 0 ? '아플 때, 가까운 약국을 빠르게 찾아보세요.' : '정부(국립중앙의료원) 자료에 지금 문 연 약국이 없어요. 아래 대안을 확인해 주세요.', style: T.small),
+                      Text(openCount > 0 ? '아플 때, 가까운 약국을 빠르게 찾아보세요.' : '정부(국립중앙의료원) 자료에 지금 문 연 약국이 없어요. 아래 대안을 확인해 주세요.', style: T.tiny),
                       const SizedBox(height: 3),
                       const Row(children: [Icon(Icons.info_outline_rounded, size: 12, color: kMute), SizedBox(width: 3), Text(kCallNote, style: T.tiny)]),
                     ]),
@@ -202,7 +202,7 @@ class _PharmacyPageState extends State<PharmacyPage> {
                 Container(
                   decoration: cardBox(),
                   padding: const EdgeInsets.symmetric(vertical: 16),
-                  child: Text(filter == PFilter.late ? '정부(국립중앙의료원) 자료에 밤 10시 넘어서까지 여는 약국이 5km 안에 없어요.' : '조건에 맞는 약국이 없어요.', style: T.small),
+                  child: Text(filter == PFilter.late ? '정부(국립중앙의료원) 자료에 밤 10시 넘어서까지 여는 약국이 5km 안에 없어요.' : '조건에 맞는 약국이 없어요.', style: T.tiny),
                 )
               else ...[
                 // 12-12 대표님 「박스를 빼서 구분이 없음」: 구간마다 회색 띠 + 제목
@@ -400,7 +400,7 @@ class _HolidayPageState extends State<HolidayPage> {
         const Text('약국이 신고한 공휴일·주말 운영시간이에요. 명절엔 바뀌는 곳이 많으니 꼭 전화로 확인해 주세요.', style: T.tiny),
         const SizedBox(height: 10),
         if (list.isEmpty)
-          Container(decoration: cardBox(), padding: const EdgeInsets.symmetric(vertical: 16), child: const Text('정부(국립중앙의료원) 자료에 이날 5km 안에서 연다고 신고한 약국이 없어요. 아래 응급실·편의점을 이용해 주세요.', style: T.small))
+          Container(decoration: cardBox(), padding: const EdgeInsets.symmetric(vertical: 16), child: const Text('정부(국립중앙의료원) 자료에 이날 5km 안에서 연다고 신고한 약국이 없어요. 아래 응급실·편의점을 이용해 주세요.', style: T.tiny))
         else
           Container(
             decoration: cardBox(),
@@ -1180,7 +1180,7 @@ class _StoreSheet extends StatelessWidget {
             child: snap.connectionState != ConnectionState.done
                 ? const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator(strokeWidth: 2)))
                 : list.isEmpty
-                    ? const Text('공공데이터에 이 동네 상비약 편의점 자료가 아직 올라오지 않았어요. 자료가 들어오면 바로 보여 드려요.', style: T.small)
+                    ? const Text('공공데이터에 이 동네 상비약 편의점 자료가 아직 올라오지 않았어요. 자료가 들어오면 바로 보여 드려요.', style: T.tiny)
                     : Container(
                         decoration: BoxDecoration(borderRadius: BorderRadius.circular(5), border: Border.all(color: kLine)),
                         child: Column(children: [
@@ -1215,7 +1215,7 @@ class _KidsSheet extends StatelessWidget {
       thin: '소아과',
       lead: open.isNotEmpty ? '5km 안 소아청소년과 중 ${when.live ? '지금' : '그 시각'} 진료 중인 곳부터 보여 드려요.' : '${when.live ? '지금' : '그 시각'} 진료 중인 곳이 없어 밤·휴일에 진료하는 곳을 보여 드려요.',
       child: list.isEmpty
-          ? const Text('정부 자료에 5km 안 밤·휴일 진료 소아과가 없어요. 아이가 많이 아프면 가까운 응급실로 가 주세요.', style: T.small)
+          ? const Text('정부 자료에 5km 안 밤·휴일 진료 소아과가 없어요. 아이가 많이 아프면 가까운 응급실로 가 주세요.', style: T.tiny)
           : Container(
               decoration: BoxDecoration(borderRadius: BorderRadius.circular(5), border: Border.all(color: kLine)),
               child: Column(children: [

@@ -786,7 +786,7 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
           boxShadow: kShadow,
         ),
         child: loading
-            ? const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator(strokeWidth: 2)))
+            ? const BusSlow(child: Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator(strokeWidth: 2))))
             : switch (tab) {
                 0 => _stopsTab(),
                 1 => _liveTab(),
@@ -891,10 +891,9 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
   // 실시간 운행정보: 지금 달리는 버스 (내 정류장으로 오는 버스 먼저)
   Widget _liveTab() {
     if (buses.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.all(26),
-        child: Text(lastErr == BusErr.none ? (busNight ? '지금 운행 중인 버스가 없어요' : '버스 위치 정보가 아직 안 들어왔어요 · 잠시 뒤 다시 불러와요') : errText(lastErr), textAlign: TextAlign.center, style: T.small),
-      );
+      if (lastErr != BusErr.none) return BusGovNote(errText(lastErr), sub: lastErr == BusErr.noKey ? null : kGovNote, margin: const EdgeInsets.all(14));
+      if (!busNight) return const BusGovNote('버스 위치 정보가 아직 안 들어왔어요', sub: kBusSlowSub, margin: EdgeInsets.all(14));
+      return const Padding(padding: EdgeInsets.all(26), child: Text('지금 운행 중인 버스가 없어요', textAlign: TextAlign.center, style: T.small));
     }
     final h = _hereOrd;
     final l = [...buses]..sort((x, y) {

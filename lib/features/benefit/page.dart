@@ -480,7 +480,7 @@ class _Detail extends StatelessWidget {
                   if (wait)
                     const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator(strokeWidth: 2)))
                   else if (d.isEmpty)
-                    const Padding(padding: EdgeInsets.only(top: 12), child: Text('정부24 서버에서 자세한 내용이 오지 않았어요. 아래 원문에서 확인해 주세요.', style: T.small))
+                    const Padding(padding: EdgeInsets.only(top: 12), child: Text('정부24 서버에서 자세한 내용이 오지 않았어요. 아래 원문에서 확인해 주세요.', style: T.tiny))
                   else ...[
                     _Sec('지원 대상', v('대상')),
                     _Sec('선정 기준', v('기준')),

@@ -15,6 +15,7 @@ import '../../core/icons.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import 'data.dart';
+import 'widgets.dart';
 import 'go_page.dart';
 import 'page.dart';
 import '../../core/remote.dart';
@@ -230,7 +231,7 @@ class _HomeCardState extends State<_HomeCard> {
     // 가로 한 줄 큰 카드: 파란 머리띠(정류장) + 노선별 줄 (최대 4개). 불러오는 동안도 높이를 잡아 둬 화면이 안 튐
     Widget body;
     if (loading) {
-      body = Column(children: [for (var i = 0; i < 3; i++) const _Ghost()]);
+      body = BusSlow(child: Column(children: [for (var i = 0; i < 3; i++) const _Ghost()]));
     } else if (favRows.isNotEmpty) {
       body = Column(children: [
         for (var i = 0; i < favRows.length; i++) ...[
@@ -244,9 +245,9 @@ class _HomeCardState extends State<_HomeCard> {
           ? const SizedBox.shrink()
           : lastErr == BusErr.gov
               ? _gov()
-              : const _Wait('정류장 자료를 모으고 있어요');
+              : const BusSlow(child: _Wait('정류장 자료를 모으고 있어요'));
     } else if (arr == null) {
-      body = lastErr == BusErr.noKey ? _msg(errText(lastErr)) : lastErr == BusErr.gov && _retry >= 2 ? _gov() : _retry < 12 ? const _Wait('버스 도착 정보를 불러오고 있어요') : _msg('지금은 도착 정보가 늦어요 · 잠시 뒤 다시 볼게요');
+      body = lastErr == BusErr.noKey ? _msg(errText(lastErr)) : lastErr == BusErr.gov && _retry >= 2 ? _gov() : _retry < 12 ? const BusSlow(after: Duration.zero, child: _Wait('버스 도착 정보를 불러오고 있어요')) : const BusGovNote(kBusSlowTitle, sub: kBusSlowSub, margin: EdgeInsets.fromLTRB(14, 14, 14, 14));
     } else if (arr!.isEmpty) {
       body = _msg(noArrTitle);
     } else {
@@ -282,14 +283,8 @@ class _HomeCardState extends State<_HomeCard> {
   Widget _msg(String t) => SizedBox(height: 72, child: Center(child: Text(t, style: T.small)));
 
   // 정부 서버 문제 안내 (12-12 대표님: 그냥 안 나오면 앱 불만만 생김 — 우리 문제가 아니라고 이해시키기)
-  Widget _gov() => Padding(
-        padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(errText(BusErr.gov), textAlign: TextAlign.center, style: T.body.copyWith(fontWeight: FontWeight.w600)),
-          const SizedBox(height: 4),
-          const Text(kGovNote, textAlign: TextAlign.center, style: T.small),
-        ]),
-      );
+  // 12-13 대표님: 공지처럼 작게 딱 — 글자 작게, 줄 사이 붙여서
+  Widget _gov() => BusGovNote(errText(BusErr.gov), sub: kGovNote, margin: const EdgeInsets.fromLTRB(14, 14, 14, 14));
 }
 
 

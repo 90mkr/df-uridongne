@@ -247,7 +247,7 @@ class _BusPageState extends State<BusPage> {
         padding: mapView ? const EdgeInsets.fromLTRB(kPad, 2, kPad, 28) : const EdgeInsets.fromLTRB(0, 18, 0, 30),
         onRefresh: !ready ? null : (mapView ? _refreshShown : _fetch),
         children: loading
-            ? const [Padding(padding: EdgeInsets.only(top: 60), child: Center(child: CircularProgressIndicator(strokeWidth: 2)))]
+            ? const [BusSlow(child: Padding(padding: EdgeInsets.only(top: 60), child: Center(child: CircularProgressIndicator(strokeWidth: 2))))]
             : stops.isEmpty
                 ? [_empty()]
                 : (mapView ? _panelItems() : _listItems()),
@@ -639,8 +639,8 @@ class _BusPageState extends State<BusPage> {
     Widget body;
     if (a == null) {
       body = busy.contains(s.id) || atOf[s.id] == null
-          ? const Padding(padding: EdgeInsets.symmetric(vertical: 18), child: Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))))
-          : _quiet(errText(lastErr));
+          ? const BusSlow(child: Padding(padding: EdgeInsets.symmetric(vertical: 18), child: Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)))))
+          : BusGovNote(errText(lastErr), sub: lastErr == BusErr.noKey ? null : kGovNote, margin: const EdgeInsets.only(bottom: 10));
     } else if (a.isEmpty) {
       body = _quiet(noArrTitle);
     } else {

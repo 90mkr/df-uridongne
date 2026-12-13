@@ -59,7 +59,7 @@ class _AcState extends State<SchoolAcademyTab> {
           }
           final v = snap.data ?? const <Academy>[];
           if (v.isEmpty) {
-            return const Padding(padding: EdgeInsets.fromLTRB(4, 18, 4, 14), child: Text('교육부 나이스 서버가 지금 응답하지 않아요. 잠시 뒤 다시 열어 주세요.', style: T.small, textAlign: TextAlign.center));
+            return const Padding(padding: EdgeInsets.fromLTRB(4, 18, 4, 14), child: Text('교육부 나이스 서버가 지금 응답하지 않아요. 잠시 뒤 다시 열어 주세요.', style: T.tiny, textAlign: TextAlign.center));
           }
           final cnt = <String, int>{};
           for (final a in v) {

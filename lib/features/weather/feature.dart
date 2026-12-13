@@ -334,7 +334,7 @@ class _WeatherPageState extends State<_WeatherPage> {
                         const SizedBox(height: 14),
                         const Text('기상청 서버가 응답하지 않아요', style: T.h2),
                         const SizedBox(height: 6),
-                        Text(lastWeatherError.isEmpty ? '니즈콕 오류가 아니라 기상청 쪽 사정이에요.\n잠시 뒤 다시 눌러 주세요.' : '니즈콕 오류가 아니라 기상청 쪽 사정이에요.\n잠시 뒤 다시 눌러 주세요.\n($lastWeatherError)', textAlign: TextAlign.center, style: T.small),
+                        Text(lastWeatherError.isEmpty ? '니즈콕 오류가 아니라 기상청 쪽 사정이에요.\n잠시 뒤 다시 눌러 주세요.' : '니즈콕 오류가 아니라 기상청 쪽 사정이에요.\n잠시 뒤 다시 눌러 주세요.\n($lastWeatherError)', textAlign: TextAlign.center, style: T.tiny),
                         const SizedBox(height: 16),
                         SizedBox(width: 160, child: Btn('다시 받기', onTap: () => _load(force: true))),
                       ]),

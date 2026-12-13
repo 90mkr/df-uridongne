@@ -1,4 +1,5 @@
 // 단지 앞 버스 — 화면 부품 (대표님 시안 11-24) (이 폴더는 단지 앞 버스 담당 방만 고침)
+import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/icons.dart';
@@ -203,4 +204,71 @@ class _BusPulseState extends State<BusPulse> with SingleTickerProviderStateMixin
         },
         child: widget.child,
       );
+}
+
+// ───────────────────────────────────────────────────────────────
+// 정부 서버 사정 안내 (12-13 대표님): 버스가 그냥 로딩처럼 멈춰 있으면 제일 답답함 —
+// 늦어지면 공지처럼 작게 딱 띄워 「니즈콕 문제가 아니라 정부 서버 사정」임을 바로 알게.
+// 글자는 아주 작게, 줄 사이는 붙여서 화면이 정신없지 않게.
+const kBusSlowTitle = '정부 버스 정보 서버 응답이 늦어요';
+const kBusSlowSub = '니즈콕 오류가 아니에요. 국토교통부 서버에서 들어오는 대로 바로 보여 드려요.';
+
+class BusGovNote extends StatelessWidget {
+  final String title;
+  final String? sub;
+  final EdgeInsets margin;
+  const BusGovNote(this.title, {this.sub, this.margin = const EdgeInsets.fromLTRB(14, 8, 14, 8), super.key});
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: margin,
+        padding: const EdgeInsets.fromLTRB(10, 7, 10, 7),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(5), border: Border.all(color: kLine)),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Padding(padding: EdgeInsets.only(top: 1), child: Icon(Icons.campaign_outlined, size: 13, color: kSub)),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              Text(title, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: kInk, height: 1.2, letterSpacing: -0.2)),
+              if (sub != null && sub!.isNotEmpty) Text(sub!, style: const TextStyle(fontSize: 10, color: kSub, height: 1.2, letterSpacing: -0.2)),
+            ]),
+          ),
+        ]),
+      );
+}
+
+/// 불러오는 중이 [after] 넘게 이어지면 위에 안내를 띄움 (불러오는 화면은 그대로 둠)
+class BusSlow extends StatefulWidget {
+  final Widget child;
+  final Duration after;
+  const BusSlow({required this.child, this.after = const Duration(seconds: 3), super.key});
+  @override
+  State<BusSlow> createState() => _BusSlowState();
+}
+
+class _BusSlowState extends State<BusSlow> {
+  Timer? _t;
+  var slow = false;
+  @override
+  void initState() {
+    super.initState();
+    if (widget.after == Duration.zero) {
+      slow = true;
+    } else {
+      _t = Timer(widget.after, () {
+        if (mounted) setState(() => slow = true);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(mainAxisSize: MainAxisSize.min, children: [
+        if (slow) const BusGovNote(kBusSlowTitle, sub: kBusSlowSub),
+        widget.child,
+      ]);
 }

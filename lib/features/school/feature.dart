@@ -418,7 +418,7 @@ class _MineState extends State<_Mine> {
         SchoolTabs(on: tab, onTap: (i) => setState(() => tab = i)),
         const SizedBox(height: 6),
         if (tab == 0) ...[
-          if (days.isEmpty) const Padding(padding: EdgeInsets.fromLTRB(4, 12, 4, 12), child: Text('학교가 나이스에 앞으로 열흘 급식을 아직 안 올렸어요', style: T.small)),
+          if (days.isEmpty) const Padding(padding: EdgeInsets.fromLTRB(4, 12, 4, 12), child: Text('학교가 나이스에 앞으로 열흘 급식을 아직 안 올렸어요', style: T.tiny)),
           for (final (i, (d, m)) in days.indexed) ...[
             if (i > 0 && ymd(days[i - 1].$1) != ymd(now)) const Divider(height: 1, color: kLine, indent: 6, endIndent: 6),
             _MealRow(label: _dayLabel(d, now), today: ymd(d) == ymd(now), m: m),

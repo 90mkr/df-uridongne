@@ -169,7 +169,7 @@ class _ToiletPageState extends State<ToiletPage> {
           const SizedBox(height: 14),
           const Text('정부 자료에 등록된 화장실이 없어요', style: T.title, textAlign: TextAlign.center),
           const SizedBox(height: 6),
-          const Text('행정안전부 공중화장실 자료에 이 근처가 아직 올라오지 않았어요.\n지하철역·공원·주민센터·주유소 화장실은 대부분 누구나 쓸 수 있어요', style: T.small, textAlign: TextAlign.center),
+          const Text('행정안전부 공중화장실 자료에 이 근처가 아직 올라오지 않았어요.\n지하철역·공원·주민센터·주유소 화장실은 대부분 누구나 쓸 수 있어요', style: T.tiny, textAlign: TextAlign.center),
           const SizedBox(height: 16),
           SizedBox(width: 200, child: Btn('다시 찾기', onTap: () {
             setState(() => loading = true);
