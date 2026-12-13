@@ -493,7 +493,7 @@ class _InfoState extends State<SchoolInfoTab> {
                 ),
               ),
             ],
-            if (r.isEmpty) const Padding(padding: EdgeInsets.fromLTRB(4, 6, 4, 6), child: Text('학교 정보를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.', style: T.small)),
+            if (r.isEmpty) const Padding(padding: EdgeInsets.fromLTRB(4, 6, 4, 6), child: Text('교육부 나이스 서버가 지금 응답하지 않아요. 잠시 뒤 다시 열어 주세요.', style: T.small)),
             const Padding(padding: EdgeInsets.fromLTRB(4, 8, 4, 4), child: Text('출처: 교육부 나이스 교육정보 개방 포털', style: T.tiny)),
           ]);
         },

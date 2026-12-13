@@ -524,7 +524,7 @@ class _PetWalkPageState extends State<PetWalkPage> {
           if (loading && d == null)
             const _Skeleton()
           else if (day == null)
-            _Note(failed ? '날씨 자료를 받지 못했어요. 아래로 당겨 다시 받아 주세요.' : '자료가 없어요.')
+            _Note(failed ? '기상청 서버가 잠시 응답하지 않아요. 아래로 당겨 다시 받아 주세요.' : '자료가 없어요.')
           else ...[
             _Hero(day: day, data: d!, prof: prof, onPick: prof.who.isEmpty ? _pick : null),
             const SizedBox(height: 14),

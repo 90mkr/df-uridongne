@@ -190,7 +190,7 @@ class _RadarViewState extends State<RadarView> {
       Positioned.fill(child: map),
       if (loading) const Positioned.fill(child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)))),
       if (!loading && failed)
-        const Positioned.fill(child: Center(child: Text('레이더를 잠시 받을 수 없어요', style: TextStyle(fontSize: 13, color: kSub)))),
+        const Positioned.fill(child: Center(child: Text('기상청 레이더 서버가 잠시 응답하지 않아요', style: TextStyle(fontSize: 13, color: kSub)))),
       if (!loading && !failed && !kIsWeb && frames.isNotEmpty && dots.containsKey(frames.length - 1) && !_anyRainNear)
         Positioned(
           top: 10,

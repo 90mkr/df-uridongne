@@ -154,7 +154,7 @@ class _LottoPageState extends State<LottoPage> {
       return Container(
         decoration: _card(),
         padding: const EdgeInsets.all(18),
-        child: Text(loading ? '당첨번호를 불러오고 있어요.' : '당첨번호를 불러오지 못했어요. 잠시 뒤 아래로 당겨 새로고침해 주세요.', style: T.small),
+        child: Text(loading ? '당첨번호를 불러오고 있어요.' : '동행복권 서버가 지금 응답하지 않아요. 잠시 뒤 아래로 당겨 새로고침해 주세요.', style: T.small),
       );
     }
     final first = draws!.list.first.no, last = draws!.latest!.no;
@@ -429,7 +429,7 @@ class _LottoPageState extends State<LottoPage> {
           if (near.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text(a == null ? '자료를 불러오지 못했어요.' : '단지 3km 안에 1등이 나온 판매점이 아직 없어요.', style: T.small),
+              child: Text(a == null ? '동행복권 서버가 지금 응답하지 않아요.' : '단지 3km 안에 1등이 나온 판매점이 아직 없어요.', style: T.small),
             )
           else ...[
             // 목록 안 지도는 미리보기 (손가락 스크롤이 지도에 걸리지 않게), 누르면 크게

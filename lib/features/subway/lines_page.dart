@@ -586,7 +586,7 @@ class _LinesPageState extends State<LinesPage> {
               // 대표님 12-03: 경로 검색하면 지도가 좁아지니 위아래 경계를 끌어서 지도 높이를 바꿀 수 있게
               final total = cons.maxHeight;
               final mapArea = a.isEmpty
-                  ? const Center(child: Padding(padding: EdgeInsets.all(30), child: Text('이 지역 노선도를 받지 못했어요. 잠시 뒤 다시 열어 주세요.', style: T.small)))
+                  ? const Center(child: Padding(padding: EdgeInsets.all(30), child: Text('지하철 공공데이터 서버가 지금 응답하지 않아요. 니즈콕 오류가 아니에요. 잠시 뒤 다시 열어 주세요.', style: T.small)))
                   : (onMap ? _mapView(a) : _plainView(a));
               if (!(panelOpen || tapped != null) || total < 320) {
                 return Column(children: [Expanded(child: mapArea), _bottom(a)]);

@@ -87,11 +87,11 @@ class _DealsPageState extends State<DealsPage> {
   Widget _empty(SggDeals? al) {
     final top = [...?al?.apts.where((a) => a.sales.isNotEmpty)]..sort((a, b) => b.sales.length.compareTo(a.sales.length));
     return ListView(padding: const EdgeInsets.fromLTRB(kPad, 26, kPad, 30), children: [
-      const Text('이 단지의 최근 1년 거래를 찾지 못했어요', style: T.h2, textAlign: TextAlign.center),
+      const Text('국토교통부 자료에 최근 1년 거래가 없어요', style: T.h2, textAlign: TextAlign.center),
       const SizedBox(height: 8),
       Text(
           sggOf(widget.c) == null || al == null
-              ? '이 동네 실거래 자료를 아직 모으지 못했어요. 곧 채워 넣을게요.'
+              ? '국토교통부 실거래 서버에서 이 동네 자료가 아직 들어오지 않았어요. 들어오는 대로 채워 넣을게요.'
               : '단지 이름이 국토교통부 자료와 달라 못 찾았거나, 1년 동안 거래가 없었을 수 있어요. 실거래 신고는 계약 후 30일 안에 올라와요.',
           textAlign: TextAlign.center,
           style: T.small),

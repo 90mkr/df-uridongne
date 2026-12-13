@@ -256,7 +256,7 @@ class _ParkingPageState extends State<ParkingPage> {
             Image.asset('assets/icons/parking.png', width: 48, height: 48),
             const SizedBox(height: 10),
             Text(
-              (all ?? const []).isEmpty ? '이 동네 주차장 정보를 아직 받지 못했어요' : '조건에 맞는 주차장이 없어요\n「${km}km 안」을 눌러 거리를 넓혀 보세요',
+              (all ?? const []).isEmpty ? '지자체가 공공데이터에 이 동네 주차장 자료를 아직 올리지 않았어요' : '조건에 맞는 주차장이 없어요\n「${km}km 안」을 눌러 거리를 넓혀 보세요',
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 13, color: kSub, height: 1.45),
             ),

@@ -296,7 +296,7 @@ class _GasPageState extends State<GasPage> {
     if (list.isEmpty) {
       return [
         const SizedBox(height: 24),
-        Text('단지에서 ${radius ~/ 1000}km 안에 ${fuelName(fuel)}을 파는 곳이 없어요', textAlign: TextAlign.center, style: T.small),
+        Text('오피넷(한국석유공사) 자료에 ${radius ~/ 1000}km 안 ${fuelName(fuel)} 판매 주유소가 없어요', textAlign: TextAlign.center, style: T.small),
         if (radius < kRadii.last) ...[
           const SizedBox(height: 14),
           Center(child: SizedBox(width: 180, child: Btn('${kRadii.last ~/ 1000}km까지 보기', h: 40, onTap: () => _radius(kRadii.last)))),

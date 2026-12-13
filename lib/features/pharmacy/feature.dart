@@ -126,7 +126,7 @@ class _RowCardState extends State<_RowCard> {
           if (snap.connectionState != ConnectionState.done) {
             sub = '찾고 있어요…';
           } else if (pharm.isEmpty) {
-            sub = '약국 자료를 모으고 있어요';
+            sub = '정부 약국 자료가 지금 안 들어와요 · 잠시 뒤 다시 받아요';
           } else if (open.isEmpty) {
             final s = pharm.first.stateAt(now);
             sub = '지금 연 곳이 없어요${s.next.isEmpty ? '' : ' · ${s.next} 열어요'}';

@@ -453,9 +453,9 @@ String get noArrSub => busNight
 
 String errText(BusErr e) => switch (e) {
       BusErr.noKey => '실시간 열쇠를 준비하고 있어요',
-      BusErr.blocked => '도착 정보를 불러오지 못했어요',
+      BusErr.blocked => '정부 버스 정보 서버가 지금 답을 주지 않아요',
       BusErr.gov => '국토교통부 버스 정보 서버가 지금 응답하지 않아요',
-      _ => '도착 정보를 불러오지 못했어요',
+      _ => '정부 버스 정보 서버가 지금 답을 주지 않아요',
     };
 
 // ---------------- 즐겨찾는 노선 ----------------

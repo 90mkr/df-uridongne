@@ -116,7 +116,7 @@ class _CardState extends State<_Card> {
                 icon: 'school',
                 bold: s?.name ?? '우리 아이 학교',
                 thin: m == null ? '' : '${_dayLabel(m.$1, now)} 급식',
-                sub: m == null ? '급식 정보가 아직 없어요' : m.$2.dishes.take(4).join(' · '),
+                sub: m == null ? '학교가 나이스에 급식을 아직 안 올렸어요' : m.$2.dishes.take(4).join(' · '),
                 trailing: off != null ? MainValue(_dayLabel(off.$1, now), off.$2.length > 6 ? '${off.$2.substring(0, 6)}…' : off.$2) : const Icon(Icons.chevron_right_rounded, color: kSub),
                 onTap: () => openFeature(context, widget.f),
               );
@@ -418,7 +418,7 @@ class _MineState extends State<_Mine> {
         SchoolTabs(on: tab, onTap: (i) => setState(() => tab = i)),
         const SizedBox(height: 6),
         if (tab == 0) ...[
-          if (days.isEmpty) const Padding(padding: EdgeInsets.fromLTRB(4, 12, 4, 12), child: Text('앞으로 열흘 안 급식 정보가 없어요', style: T.small)),
+          if (days.isEmpty) const Padding(padding: EdgeInsets.fromLTRB(4, 12, 4, 12), child: Text('학교가 나이스에 앞으로 열흘 급식을 아직 안 올렸어요', style: T.small)),
           for (final (i, (d, m)) in days.indexed) ...[
             if (i > 0 && ymd(days[i - 1].$1) != ymd(now)) const Divider(height: 1, color: kLine, indent: 6, endIndent: 6),
             _MealRow(label: _dayLabel(d, now), today: ymd(d) == ymd(now), m: m),

@@ -390,7 +390,7 @@ class _FavRow extends StatelessWidget {
         _BusBadge(no, col),
         const SizedBox(width: 12),
         Expanded(
-          child: Text(a == null ? '${stop.name} · 지금 오는 버스 정보가 없어요' : '${stop.name} · ${a!.leftText}',
+          child: Text(a == null ? '${stop.name} · 정부 서버에 도착 예정이 아직 안 올라왔어요' : '${stop.name} · ${a!.leftText}',
               maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: Color(0xFF4A5468))),
         ),
         const SizedBox(width: 8),

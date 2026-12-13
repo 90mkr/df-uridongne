@@ -105,7 +105,7 @@ class _MedicalPageState extends State<MedicalPage> {
             thin: '응급실',
             right: const _Call119(),
             loading: s.connectionState != ConnectionState.done,
-            empty: l.isEmpty ? '응급실 자료를 받지 못했어요. 급하면 119에 전화해 주세요.' : null,
+            empty: l.isEmpty ? '정부(국립중앙의료원) 응급실 서버가 지금 응답하지 않아요. 니즈콕 오류가 아니에요. 급하면 119에 전화해 주세요.' : null,
             rows: [
               for (final r in l)
                 _Row(
@@ -144,7 +144,7 @@ class _MedicalPageState extends State<MedicalPage> {
             thin: '소아청소년과',
             right: _Toggle(on: kidsNight, text: '밤·휴일만', onTap: () => setState(() => kidsNight = !kidsNight)),
             loading: s.connectionState != ConnectionState.done,
-            empty: l.isEmpty ? (kidsNight ? '오늘 밤·휴일에 진료하는 소아과를 찾지 못했어요.\n아이가 많이 아프면 응급실 탭을 봐 주세요.' : '5km 안에서 소아청소년과를 찾지 못했어요.') : null,
+            empty: l.isEmpty ? (kidsNight ? '정부 자료에 오늘 밤·휴일에 진료하는 소아과가 없어요.\n아이가 많이 아프면 응급실 탭을 봐 주세요.' : '정부 공공데이터에 5km 안 소아청소년과가 아직 없어요. 자료가 들어오면 바로 보여 드려요.') : null,
             rows: [
               for (final (p, m) in l.take(12))
                 _Row(
@@ -174,7 +174,7 @@ class _MedicalPageState extends State<MedicalPage> {
             bold: '가까운',
             thin: '병·의원',
             loading: s.connectionState != ConnectionState.done,
-            empty: l.isEmpty ? '3km 안에서 병·의원을 찾지 못했어요.' : null,
+            empty: l.isEmpty ? '정부 공공데이터에 3km 안 병·의원 자료가 아직 없어요. 자료가 들어오면 바로 보여 드려요.' : null,
             rows: [
               for (final (p, m) in l.take(20))
                 _Row(
@@ -211,7 +211,7 @@ class _MedicalPageState extends State<MedicalPage> {
             thin: '약국',
             right: f == null ? null : _Toggle(on: false, text: '자세히', onTap: () => openFeature(context, f)),
             loading: s.connectionState != ConnectionState.done,
-            empty: l.isEmpty ? '지금 문 연 약국을 5km 안에서 찾지 못했어요. 「자세히」에서 상비약 편의점을 볼 수 있어요.' : null,
+            empty: l.isEmpty ? '정부(국립중앙의료원) 자료에 지금 5km 안 문 연 약국이 없어요. 「자세히」에서 상비약 편의점을 볼 수 있어요.' : null,
             rows: [
               for (final (p, m, st) in l)
                 _Row(

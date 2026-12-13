@@ -642,7 +642,7 @@ class _BusPageState extends State<BusPage> {
           ? const Padding(padding: EdgeInsets.symmetric(vertical: 18), child: Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))))
           : _quiet(errText(lastErr));
     } else if (a.isEmpty) {
-      body = _quiet('지금 오는 버스 정보가 없어요');
+      body = _quiet(noArrTitle);
     } else {
       final rows = byRoute(a);
       body = Column(children: [
