@@ -73,10 +73,9 @@ class _HomeCardState extends State<_HomeCard> {
     // 12-06 대표님: 남은 시간이 1초 단위로 맞게 — 화면은 1초마다 다시 셈 (시간표는 매 분 0초에, 실시간은 초까지 따져 바뀜)
     tick = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
-      final live = _shown?.id == 'sw';
       // 수도권 실시간 도착은 몇 분 앞만 오므로 1분마다 다시 받음 (12-03)
       if (++n % 60 == 0 && (near ?? const []).any((s) => s.id == 'sw')) _load();
-      if (live || DateTime.now().second == 0) setState(() {});
+      setState(() {}); // 12-14 대표님: 시간표 기준이라도 1초마다 실시간으로 줄어들게
     });
   }
 
@@ -325,7 +324,7 @@ class StationPeanut extends StatelessWidget {
                   child: Row(children: [
                     Expanded(child: Text(dest, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: narrow ? 12 : 13, color: const Color(0xFF3F4756)))),
                     const SizedBox(width: 6),
-                    SizedBox(width: narrow ? 48 : 54, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: Text(d.mins <= 0 ? '곧 도착' : d.minsText, maxLines: 1, style: TextStyle(fontSize: narrow ? 13 : 14, fontWeight: FontWeight.w800, fontFeatures: const [FontFeature.tabularFigures()], color: const Color(0xFFE5484D))))), // 12-05 대표님: 도착 시간 같은 폭
+                    SizedBox(width: narrow ? 64 : 72, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: Text(d.mins <= 0 ? '곧 도착' : d.minsText, maxLines: 1, style: TextStyle(fontSize: narrow ? 13 : 14, fontWeight: FontWeight.w800, fontFeatures: const [FontFeature.tabularFigures()], color: const Color(0xFFE5484D))))), // 12-05 대표님: 도착 시간 같은 폭
                   ]),
                 ),
           ]),
@@ -486,6 +485,22 @@ class _Page extends StatefulWidget {
 class _PageState extends State<_Page> {
   late final Future<List<Station>> _f = nearStations(widget.c, km: 3);
   Complex get c => widget.c;
+  Timer? _tick;
+
+  @override
+  void initState() {
+    super.initState();
+    // 12-14 대표님: 시간표 기준이니 남은 시간이 1초마다 줄어들게
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

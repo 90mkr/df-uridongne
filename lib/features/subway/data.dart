@@ -16,9 +16,16 @@ import '../../core/kk.dart';
 class Departure {
   final int mins; // 지금부터 몇 분 뒤
   final String hhmm, end; // 출발 시각 「0532」, 종착역
-  const Departure(this.mins, this.hhmm, this.end);
+  final int secs; // 남은 초 (12-14 대표님: 시간표 기준이니 초 단위로 실시간 카운트)
+  const Departure(this.mins, this.hhmm, this.end, [this.secs = -1]);
   // 12-14 화면: 밤에 「252분」처럼 나옴 — 한 시간 넘게 남으면 분 대신 출발 시각(첫차 05:29)
-  String get minsText => mins <= 0 ? '곧 출발' : (mins >= 60 ? clock : '$mins분');
+  // 10분 안이면 「4분 33초」처럼 초까지 (1초마다 줄어듦)
+  String get minsText {
+    if (mins <= 0 && secs <= 30) return '곧 출발';
+    if (mins >= 60) return clock;
+    if (secs >= 0 && mins < 10) return '$mins분 ${(secs % 60).toString().padLeft(2, '0')}초';
+    return '$mins분';
+  }
   String get clock => '${hhmm.substring(0, 2)}:${hhmm.substring(2, 4)}';
 }
 
@@ -57,7 +64,7 @@ class Station {
       final dep = h * 3600 + mi * 60 + (t.length >= 6 ? int.tryParse(t.substring(4, 6)) ?? 0 : 0);
       // 시간표는 분 단위라 그 분이 시작되고 30초까지는 「곧 출발」로 남겨 둠
       if (dep + (t.length >= 6 ? 0 : 30) < cur) continue;
-      out.add(Departure(dep <= cur ? 0 : (dep - cur) ~/ 60, t.substring(0, 4), end));
+      out.add(Departure(dep <= cur ? 0 : (dep - cur) ~/ 60, t.substring(0, 4), end, dep <= cur ? 0 : dep - cur));
       if (out.length >= n) break;
     }
     return out;
