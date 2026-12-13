@@ -214,7 +214,8 @@ class _NMapState extends State<_NMap> {
   }
 
   @override
-  Widget build(BuildContext context) => NaverMap(
+  Widget build(BuildContext context) => _zoomable(() => c, NaverMap(
+        forceGesture: true, // 12-13 대표님: 스크롤 화면 안 지도가 두 손가락 확대·축소가 안 됨 — 지도가 손동작을 먼저 받게
         options: NaverMapViewOptions(
           initialCameraPosition: NCameraPosition(target: _n(widget.center), zoom: widget.zoom),
           locale: const Locale('ko'),
@@ -244,7 +245,7 @@ class _NMapState extends State<_NMap> {
           final b = await cc.getContentBounds();
           widget.onIdle?.call(_l(cam.target), cam.zoom, (_l(b.southWest), _l(b.northEast)), g);
         },
-      );
+      ));
 }
 
 // 자유 모양 점·선·원 지도 (주유소·충전소·약국·버스 노선용)
@@ -370,7 +371,8 @@ class _NRichState extends State<_NRich> {
   }
 
   @override
-  Widget build(BuildContext context) => NaverMap(
+  Widget build(BuildContext context) => _zoomable(() => c, NaverMap(
+        forceGesture: true, // 12-13 대표님: 스크롤 화면 안 지도가 두 손가락 확대·축소가 안 됨 — 지도가 손동작을 먼저 받게
         options: NaverMapViewOptions(
           initialCameraPosition: NCameraPosition(target: _n(widget.center), zoom: widget.zoom),
           locale: const Locale('ko'),
@@ -402,5 +404,33 @@ class _NRichState extends State<_NRich> {
           final b = await cc.getContentBounds();
           widget.onIdle?.call(_l(cam.target), cam.zoom, (_l(b.southWest), _l(b.northEast)), g);
         },
-      );
+      ));
 }
+
+
+// 지도 오른쪽 위 확대·축소 단추 (12-13 대표님: 「축소 확대 버튼도 없고」) — 흰 바탕, 가는 선, 옅은 그림자
+Widget _zoomable(NaverMapController? Function() ctl, Widget map) => Stack(children: [
+      Positioned.fill(child: map),
+      Positioned(
+        right: 10,
+        top: 10, // 아래쪽은 정류장·가게 설명 카드가 뜨는 자리라 위로
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: const Color(0xFFDDE3E0)),
+            boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 6)],
+          ),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            _zbtn(Icons.add_rounded, () => ctl()?.updateCamera(NCameraUpdate.zoomIn())),
+            Container(width: 22, height: 1, color: const Color(0xFFE6EAE8)),
+            _zbtn(Icons.remove_rounded, () => ctl()?.updateCamera(NCameraUpdate.zoomOut())),
+          ]),
+        ),
+      ),
+    ]);
+
+Widget _zbtn(IconData i, VoidCallback f) => InkWell(
+      onTap: f,
+      child: SizedBox(width: 36, height: 36, child: Icon(i, size: 20, color: const Color(0xFF3B4A42))),
+    );
