@@ -34,9 +34,9 @@ const _groups = <(String, String, List<String>)>[
   ('교통', '정보', ['goroute', 'bus', 'subway', 'subwaymap', 'traffic']), // 12-13 대표님: 길찾기(버스·지하철 통합)를 밖으로 빼서 맨 앞 // 12-12 대표님: 지하철 노선도도 교통 정보에 (길면 2줄)
   ('의료', '긴급', ['medical', 'pharmacy']), // 급할 때 — 문 연 약국은 중요해서 의료·안전 안 약국 탭과 겹쳐도 따로 칸 (12-10 대표님)
   ('날씨', '일정', ['weather', 'schedule', 'anniv', 'alarm']), // 매일
-  ('동네', '생활', ['phonebook', 'trash', 'toilet', 'postcode', 'benefit', 'deals', 'board']), // 12-11 대표님: 공중화장실은 의료·긴급 → 동네 생활로
+  ('동네', '생활', ['phonebook', 'trash', 'toilet', 'postcode', 'benefit', 'deals', 'board', 'pet']), // 12-11 대표님: 공중화장실은 의료·긴급 → 동네 생활로 · 12-14 반려동물은 「가족 생활」에서 여기로
   ('자동차', '생활', ['gas', 'charger', 'parking', 'mycar']),
-  ('가족', '생활', ['baby', 'school', 'pet']),
+  ('아이', '학교', ['school', 'baby']), // 12-14 대표님: 「가족 생활」 → 「아이·학교」 (육아·학교 묶음, 매일 보는 학교 생활이 앞)
   ('편의', '도구', ['calc', 'timer', 'unit', 'checklist', 'ruler', 'level', 'sound']), // 12-12 대표님: 작은 편의 도구를 하나씩 한 페이지로 (1번 단위 변환, 2번 체크리스트)
   ('문화', '여가', ['culture', 'roulette', 'lotto', 'fun']), // 행사·공연 + 재미
 ];
