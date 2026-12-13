@@ -256,7 +256,8 @@ const fmtDay = (k) => `${+k.slice(4, 6)}월 ${+k.slice(6, 8)}일`;
 function showAll() {
   if (ownAll == null) return;
   setNum($('nAll'), (ownAll + (base.n || 0)).toLocaleString());
-  $('fitd').textContent = `구글 공식 ${(ownAll - ownToday + (base.n || 0)).toLocaleString()} (${fmtDay(base.day)}까지) + 오늘 ${ownToday}`;
+  const at = base.own ?? 103; // 맞춘 날까지 자체 집계 수 (첫 바닥값 130은 12-11까지 자체 103 기준)
+  $('fitd').textContent = `구글 공식 ${(at + (base.n || 0)).toLocaleString()} (${fmtDay(base.day)}까지) + 이후 ${Math.max(0, ownAll - at)}`;
 }
 async function loadBase() {
   try { const d = await getDoc(doc(db, 'dn_admin', 'install_base')); if (d.exists()) base = d.data(); } catch (_) {}
@@ -270,7 +271,7 @@ $('fit').onclick = async () => {
   const v = prompt(`플레이 콘솔 「기기 획득 수」(${fmtDay(dayKey(y))}까지 공식 숫자)를 넣어 주세요`, '');
   const n = parseInt(`${v || ''}`.replace(/[^0-9]/g, ''), 10);
   if (!n || ownAll == null) return;
-  const nb = { n: n - (ownAll - ownToday), day: dayKey(y), at: new Date() };
+  const nb = { n: n - (ownAll - ownToday), own: ownAll - ownToday, day: dayKey(y), at: new Date() };
   try { await setDoc(doc(db, 'dn_admin', 'install_base'), nb); base = nb; showAll(); alert('맞췄습니다'); } catch (_) { alert('저장하지 못했습니다 (규칙 확인)'); }
 };
 

@@ -5,7 +5,7 @@ name: 니즈콕 관제 (15분마다)
 on:
   workflow_dispatch:
   schedule:
-    - cron: '*/15 * * * *'
+    - cron: '7,22,37,52 * * * *'   # 12-13 정각 몰림 피함 — 처음 등록 뒤 한 번도 안 돌아 다시 등록
 concurrency: { group: watch, cancel-in-progress: false }
 permissions: { contents: write }
 jobs:
