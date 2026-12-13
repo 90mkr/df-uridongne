@@ -1,0 +1,44 @@
+name: 니즈콕 관제 이어 달리기
+# 12-13 대표님 「관제가 멈췄다고 돼 있네」 — 깃허브 예약(15분 cron)이 등록 뒤 한 번도 안 돌았음 (자주 도는 예약은 깃허브가 건너뛰는 일이 잦음).
+# 그래서 예약에 기대지 않고, 이 일이 스스로 15분마다 관제를 돌리다가 약 5시간 45분 뒤 다음 주자를 직접 띄워 이어 달림.
+# (공개 저장소라 실행 시간 비용 없음. watch.yml 예약은 그대로 두어, 혹시 돌면 보조로 한 번 더 확인할 뿐)
+# 멈췄을 때: Actions 에서 이 일을 「Run workflow」로 한 번 누르면 다시 이어 달림.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '41 */6 * * *'   # 이어 달리기가 끊겼을 때 되살리는 예비 (6시간마다, 이미 달리는 중이면 뒤에서 기다리다 이어받음)
+concurrency: { group: watch-relay, cancel-in-progress: false }
+permissions: { contents: write, actions: write }
+jobs:
+  relay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            .github/probe
+            collector
+      - run: pip install -q google-auth requests
+      - name: 15분마다 관제 (23번)
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          for i in $(seq 1 23); do
+            start=$(date +%s)
+            rm -rf w
+            git clone -q --depth 1 -b watch "https://x-access-token:${TOKEN}@github.com/${REPO}.git" w || (mkdir -p w && cd w && git init -q -b watch)
+            timeout 300 python3 .github/probe/watch.py w || echo "관제 $i 회 실패"
+            ( cd w && rm -rf .git && git init -q -b watch && git add -A \
+              && git -c user.name="니즈콕 관제" -c user.email="probe@users.noreply.github.com" commit -qm "관제 $(date -u +%FT%H:%M)" \
+              && git push -q -f "https://x-access-token:${TOKEN}@github.com/${REPO}.git" HEAD:watch ) || echo "올리기 $i 회 실패"
+            [ "$i" = 23 ] && break
+            left=$(( 900 - ($(date +%s) - start) )); [ $left -gt 0 ] && sleep $left
+          done
+      - name: 다음 주자 띄우기
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run watch-relay.yml -R "${{ github.repository }}" --ref main
