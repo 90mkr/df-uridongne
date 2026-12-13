@@ -120,7 +120,6 @@ class TrashHero extends StatelessWidget {
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF19A152), Color(0xFF10793C)]),
                   borderRadius: BorderRadius.circular(10),
-                  boxShadow: kShadow,
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: Stack(children: [

@@ -290,7 +290,6 @@ class PetTodayCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xFFF6E7B6),
         borderRadius: BorderRadius.circular(kRadius),
-        boxShadow: kShadow,
       ),
       foregroundDecoration: BoxDecoration(borderRadius: BorderRadius.circular(kRadius), border: Border.all(color: const Color(0xFFD9BC72))),
       clipBehavior: Clip.antiAlias,

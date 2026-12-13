@@ -768,7 +768,6 @@ class _TodayHeroState extends State<TodayHero> {
               color: Colors.white,
               borderRadius: BorderRadius.circular(10),
               border: Border.all(color: kLine),
-              boxShadow: kShadow,
             ),
       clipBehavior: bare ? Clip.none : Clip.antiAlias,
       child: Stack(children: [

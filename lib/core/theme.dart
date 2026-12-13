@@ -33,7 +33,7 @@ BoxDecoration homeCardBox({double r = kRadius, Color color = Colors.white, bool 
       color: color,
       borderRadius: BorderRadius.circular(r),
       border: Border.all(color: kCardLine, width: 1),
-      boxShadow: shadow ? kShadow : null,
+      // 12-14 대표님: 홈(메인) 박스 그림자 모두 빼기 — 테두리만
     );
 
 // 지도 위에 뜨는 칸(교통 소식·범례·단추 등) — 12-12 대표님 「안보임 설명글」: 박스를 없애니 지도 위 글이 비쳐 안 보임 → 지도 위만 흰 바탕+옅은 그림자
@@ -52,8 +52,7 @@ BoxDecoration cardBox({double r = kRadius, Color color = Colors.white, bool shad
     );
 
 /// 홈 위젯용: Ink(누르는 물결 카드)는 그림자가 잘려 안 보임 → 바깥에 그림자만 따로 깔아 줌
-Widget homeShadowWrap(Widget child, {double r = kRadius}) =>
-    DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(r), boxShadow: kShadow), child: child);
+Widget homeShadowWrap(Widget child, {double r = kRadius}) => child; // 12-14 대표님: 홈 박스 그림자 빼기
 
 /// 상세 화면용: 12-11 박스 없애기 — 그림자 없음
 Widget shadowWrap(Widget child, {double r = kRadius}) => child;

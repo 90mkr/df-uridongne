@@ -81,7 +81,6 @@ class HomeCardBox extends StatelessWidget {
             gradient: LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight, colors: [Colors.white, Color.lerp(Colors.white, art.$2, 0.75)!]),
             borderRadius: BorderRadius.circular(kRadius),
             border: Border.all(color: kLine, width: 1),
-            boxShadow: kShadow,
           );
     final body = Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
       Row(children: [
