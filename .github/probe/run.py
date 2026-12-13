@@ -122,12 +122,13 @@ def judge(name, kind, r, lat=None, lng=None):
     b = x.get("bus", {})
     if "err" in b:
         cells["버스"] = ("red", f"오류: {b['err'][:60]}")
-    elif b.get("stops", 0) == 0 and b.get("srv") == "gov":  # 12-12 정부 서버(TAGO) 거부 — 앱은 안내 문구를 띄움
-        cells["버스"] = ("red", "정부 버스 서버 응답 거부 (공공데이터 서버)")
     elif b.get("stops", 0) == 0 and not tago_has(lat, lng):
+        # 12-13: 시 전체가 TAGO 에 없는 곳(강릉 등)은 서버가 거부해도 어차피 정류장이 없음 → 거부보다 먼저 회색 (강릉 「응답 거부」 지속 9번)
         # 12-13: 강릉·동해·삼척·속초처럼 나라 버스 정보(TAGO)에 시 전체가 빠진 곳 — 고칠 수 있는 고장이 아니라 회색.
         # 앱은 「이 지역은 버스 실시간 정보가 아직 없어요」 + 길찾기로 안내함. (정류장 한 벌에 그 둘레 칸이 생기면 저절로 다시 점검 대상)
         cells["버스"] = ("gray", "나라 버스 정보(TAGO)에 이 지역 정류장 자료 없음 — 앱은 길찾기로 안내")
+    elif b.get("stops", 0) == 0 and b.get("srv") == "gov":  # 12-12 정부 서버(TAGO) 거부 — 앱은 안내 문구를 띄움
+        cells["버스"] = ("red", "정부 버스 서버 응답 거부 (공공데이터 서버)")
     elif b.get("stops", 0) == 0:
         cells["버스"] = ("yellow" if kind == "rural" else "red", "근처 정류장 0 (자료 없는 지역?)")
     else:
