@@ -20,7 +20,7 @@ import '../../core/remote.dart';
 import '../../core/back_nav.dart';
 import '../../core/collapse_head.dart';
 
-const _ink = Color(0xFF32AB64);
+const _ink = Color(0xFF3F93B8); // 12-14: 지하철 화면 글자 색도 지하철 파랑 쪽으로 (조금 진하게)
 
 class SubwayFeature extends Feature {
   @override
@@ -219,8 +219,8 @@ class _HomeCardState extends State<_HomeCard> {
                             width: 22,
                             height: 22,
                             alignment: Alignment.center,
-                            decoration: BoxDecoration(color: lineColor(s.line), shape: BoxShape.circle),
-                            child: Text(RegExp(r'\d').firstMatch(s.line)?.group(0) ?? 'M', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white)),
+                            decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, border: Border.all(color: lineColor(s.line), width: 1.4)),
+                            child: Text(RegExp(r'\d').firstMatch(s.line)?.group(0) ?? 'M', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: lineColor(s.line))),
                           ),
                           const SizedBox(width: 8),
                           Text(s.line, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: kInk)),
@@ -252,11 +252,15 @@ class _HomeCardState extends State<_HomeCard> {
 // 호선 색 (네이버 지하철 노선도 색에 맞춤)
 Color lineColor(String line) {
   // 12-01 대표님 둘째: 위 머리가 녹색 그림으로 바뀌어 파랑이 따로 놂 → 그림 나무 색에 맞춘 노란 기 도는 연두 (keep-color)
-  if (line.contains('인천1')) return const Color(0xFF84B848); // keep-color
+  // 12-14 대표님: 지하철은 버스(초록)와 구분되게 녹색 기가 도는 옅은 파랑으로 통일 (길찾기·노선 화면 모두 같은 색)
+  if (line.contains('인천1')) return kSubwayCol; // keep-color
   if (line.contains('인천2')) return const Color(0xFFF5A251);
   if (line.contains('수인') || line.contains('분당')) return const Color(0xFFF5A200);
-  return const Color(0xFF84B848); // keep-color
+  return kSubwayCol; // keep-color
 }
+
+/// 지하철 기본 색 (12-14) — 길찾기 목록·상세와 같은 값
+const kSubwayCol = Color(0xFF64AECF); // keep-color
 
 String lineShort(String line) => line.replaceAll('호선', '').replaceAll('수인분당선', '수인분당').replaceAll('선', '');
 
@@ -392,11 +396,9 @@ class _Dir extends StatelessWidget {
     return SizedBox(
       height: 48,
       child: Row(children: [
-        Container(
-          constraints: const BoxConstraints(minWidth: 74),
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-          decoration: BoxDecoration(color: const Color(0x1432C670), borderRadius: BorderRadius.circular(4)),
-          child: Text(s.towards(ud, now), maxLines: 1, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: _ink, letterSpacing: -0.3, height: 1.2)),
+        ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 64),
+          child: Text(s.towards(ud, now), maxLines: 1, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: kInk, letterSpacing: -0.3, height: 1.2)),
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -407,7 +409,7 @@ class _Dir extends StatelessWidget {
             style: T.tiny,
           ),
         ),
-        Text(n.isEmpty ? '-' : n.first.minsText, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: -0.4, color: kInk)),
+        Text(n.isEmpty ? '-' : n.first.minsText, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, letterSpacing: -0.4, color: Color(0xFFE5332A))),
       ]),
     );
   }
@@ -539,7 +541,7 @@ class _PageState extends State<_Page> {
               GoBar(c: c),
               const SizedBox(height: 14),
                     for (final (si, s) in l.indexed) ...[
-                      if (si > 0) Container(height: 3, margin: const EdgeInsets.symmetric(vertical: 14), color: const Color(0xFFDDEFE3)), // 역과 역 사이: 옅은 녹색 굵은 선
+                      if (si > 0) const SectionBand(gap: 14), // 12-14: 역과 역 사이도 다른 화면과 같은 종이 그림자 띠
                       Padding(
                         padding: const EdgeInsets.fromLTRB(0, 4, 0, 0),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -552,8 +554,9 @@ class _PageState extends State<_Page> {
                                 width: 22,
                                 height: 22,
                                 alignment: Alignment.center,
-                                decoration: BoxDecoration(color: lineColor(s.line), shape: BoxShape.circle), // 12-01 대표님: 형광 녹색이 튐 → 노선 색(인천1 하늘색)
-                                child: Text(RegExp(r'\d').firstMatch(s.line)?.group(0) ?? 'M', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white)),
+                                // 12-14: 길찾기 목록과 같은 노선 표시 — 흰 동그라미 + 노선 색 테두리 + 노선 색 번호
+                                decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, border: Border.all(color: lineColor(s.line), width: 1.4)),
+                                child: Text(RegExp(r'\d').firstMatch(s.line)?.group(0) ?? 'M', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: lineColor(s.line))),
                               ),
                               const SizedBox(width: 8),
                               Expanded(
@@ -583,10 +586,8 @@ class _PageState extends State<_Page> {
                                 padding: const EdgeInsets.only(top: 10),
                                 child: Row(children: [
                                   Container(
-                                    constraints: const BoxConstraints(minWidth: 84),
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                                    decoration: BoxDecoration(color: const Color(0x1432C670), borderRadius: BorderRadius.circular(6)),
-                                    child: Text(s.towards(ud, now), maxLines: 1, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: _ink)),
+                                    constraints: const BoxConstraints(minWidth: 72),
+                                    child: Text(s.towards(ud, now), maxLines: 1, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: kInk)),
                                   ),
                                   const SizedBox(width: 8),
                                   Expanded(
@@ -595,7 +596,7 @@ class _PageState extends State<_Page> {
                                       for (final (i, d) in s.next(ud, now, n: 3).indexed)
                                         Padding(
                                           padding: const EdgeInsets.symmetric(vertical: 4),
-                                          child: Text('${d.clock} · ${d.minsText}', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: -0.3, color: i == 0 ? kBlue : kInk)),
+                                          child: Text('${d.clock} · ${d.minsText}', style: TextStyle(fontSize: 13, fontWeight: i == 0 ? FontWeight.w700 : FontWeight.w500, letterSpacing: -0.3, color: i == 0 ? const Color(0xFFE5332A) : kInk)),
                                         ),
                                       if (s.next(ud, now).isEmpty) const Text('오늘 열차 끝', style: T.small),
                                     ]),

@@ -18,6 +18,7 @@ import 'data.dart';
 import 'go_page.dart';
 import 'route_page.dart' show BusRoutePage;
 import '../../core/dnmap.dart';
+import '../subway/feature.dart' show kSubwayCol;
 
 part 'route_detail.dart';
 
@@ -357,7 +358,7 @@ class _RoutePageState extends State<_RoutePage> {
         ),
       );
 
-  static const _bus = Color(0xFF2DB86A), _sub = Color(0xFF64AECF), _walk = Color(0xFFE3E7E5);
+  static const _bus = Color(0xFF2DB86A), _sub = kSubwayCol, _walk = Color(0xFFE3E7E5);
 
   Color _col(_Step s) {
     if (s.type == 'SUBWAY') return _sub;

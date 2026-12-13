@@ -220,7 +220,7 @@ class _RouteDetailState extends State<_RouteDetail> {
         Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, letterSpacing: -0.3))),
       ]);
 
-  static const _bus = Color(0xFF2DB86A), _sub = Color(0xFF64AECF);
+  static const _bus = Color(0xFF2DB86A), _sub = kSubwayCol;
 
   Color _col(_Step s) {
     if (s.type == 'SUBWAY') return _sub;
