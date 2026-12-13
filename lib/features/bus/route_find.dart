@@ -6,6 +6,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'dart:ui' as ui;
 import 'package:latlong2/latlong.dart';
 
 import '../../core/data.dart';
@@ -607,7 +608,7 @@ class _TrainPainter extends CustomPainter {
     final fill = Paint()..color = c;
     // 집전기: 지붕 위 마름모 뿔
     cv.drawPath(
-        Path()
+        ui.Path()
           ..moveTo(9 * u, 4.2 * u)
           ..lineTo(12 * u, 1.2 * u)
           ..lineTo(15 * u, 4.2 * u),
