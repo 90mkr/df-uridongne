@@ -53,7 +53,7 @@ jobs:
           kst = datetime.timezone(datetime.timedelta(hours=9))
           files = sorted(f for f in os.listdir('shots') if f.endswith('.png'))
           log = open('shots/log.txt', encoding='utf-8').read() if os.path.exists('shots/log.txt') else ''
-          warn = [l for l in log.splitlines() if '못 찾음' in l or '오류' in l or '콘솔' in l]
+          warn = [l for l in log.splitlines() if ('못 찾음' in l or '오류' in l or '콘솔' in l) and 'status of 404' not in l]  # 404 는 아직 없는 자료 파일(정상)
           out = ['# 니즈콕 화면 확인판', '',
                  f'찍은 때: {datetime.datetime.now(kst):%Y-%m-%d %H:%M} (한국) · 판: `${{ github.event.workflow_run.head_sha || github.sha }}`'[:200], '',
                  '상황 이름의 「아침·저녁·막차」는 휴대폰 시계를 08:00 · 19:02 · 23:40 으로 맞춰 찍은 것.', '']
