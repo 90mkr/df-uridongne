@@ -203,6 +203,40 @@ def lotto(now):
     return f"helper_lotto_{no}", title, "\n".join(lines)
 
 
+def purge_lotto(project, tok):
+    """12-14 대표님: 운영자(니즈콕)가 올린 로또 글을 모두 지움 — 관리자가 로또만 올리는 것처럼 보여서 (댓글도 함께)."""
+    base = f"https://firestore.googleapis.com/v1/projects/{project}/databases/(default)/documents"
+    H = {"Authorization": f"Bearer {tok}", "Content-Type": "application/json"}
+    def call(url, data=None, method="GET"):
+        req = urllib.request.Request(url, data=json.dumps(data).encode() if data is not None else None, method=method, headers=H)
+        with urllib.request.urlopen(req, timeout=30) as r:
+            t = r.read().decode()
+            return json.loads(t) if t else {}
+    q = {"structuredQuery": {"from": [{"collectionId": "dn_posts"}],
+         "where": {"fieldFilter": {"field": {"fieldPath": "cid"}, "op": "EQUAL", "value": {"stringValue": "all"}}}, "limit": 1000}}
+    rows = call(f"{base}:runQuery", q, "POST")
+    n = 0
+    for row in rows:
+        d = row.get("document")
+        if not d:
+            continue
+        f = d.get("fields", {})
+        title = f.get("t", {}).get("stringValue", "")
+        name = f.get("name", {}).get("stringValue", "")
+        doc_id = d["name"].rsplit("/", 1)[1]
+        if "로또" not in title or not (doc_id.startswith("helper_lotto_") or name == NAME):
+            continue
+        try:
+            for c in call(f"{base}/dn_posts/{doc_id}/cm?pageSize=300").get("documents", []):
+                call(f"https://firestore.googleapis.com/v1/{c['name']}", method="DELETE")
+        except Exception as e:
+            print("  댓글 지우기 실패:", doc_id, repr(e)[:80])
+        call(f"https://firestore.googleapis.com/v1/{d['name']}", method="DELETE")
+        print("  지움:", title)
+        n += 1
+    print(f"  로또 글 {n}개 지움")
+
+
 def main():
     if not SA:
         print("FIREBASE_SA 가 없어 건너뜁니다.")
@@ -211,6 +245,13 @@ def main():
     if os.environ.get("MODE") == "check":  # 관리자 계정 찾기만 확인 (글은 안 올림)
         sa = json.loads(SA)
         print("  관리자 계정:", "찾음" if admin_uid(sa["project_id"], token(sa)) != UID else "못 찾음")
+        return 0
+    if os.environ.get("MODE") == "purge_lotto":
+        sa = json.loads(SA)
+        purge_lotto(sa["project_id"], token(sa))
+        return 0
+    if os.environ.get("MODE") == "lotto":  # 12-14 대표님: 로또 글은 더 올리지 않음
+        print("로또 글은 올리지 않습니다 (12-14 대표님).")
         return 0
     mode = os.environ.get("MODE", "").strip() or ("lotto" if now.weekday() in (5, 6) and (now.hour >= 21 or now.hour < 12) else "tip")
     item = tip(now) if mode == "tip" else lotto(now)
