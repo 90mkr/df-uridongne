@@ -17,7 +17,7 @@ on:
 
 concurrency:
   group: shots-board
-  cancel-in-progress: true
+  cancel-in-progress: false  # 다른 방이 자주 올려도 찍던 판은 끝까지 (뒤 판은 한 개만 줄 섬)
 
 permissions:
   contents: write
