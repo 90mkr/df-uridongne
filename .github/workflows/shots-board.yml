@@ -1,0 +1,76 @@
+name: 화면 확인판
+
+# 12-14 대표님 「미리 확인할 방법」 2번: 앱이 새로 게시될 때마다 실제 needzkok.com 화면을
+# 여러 상황(서울 압구정 아침·저녁 7시·막차 시간, 작은 폰, 송도)으로 찍어 한 장에 모음.
+#   보는 곳: https://github.com/90mkr/df-uridongne/tree/shots-board  (휴대폰으로도 바로 보임)
+#   김부장은 「완료」라고 말하기 전에 이 사진을 직접 보고 확인한다 (WORKRULES 0번)
+on:
+  workflow_run:
+    workflows: [ "앱 제작" ]
+    types: [ completed ]
+  workflow_dispatch:
+    inputs:
+      only:
+        description: '찍을 상황 (쉼표로, 비우면 기본 묶음)'
+        required: false
+        default: ''
+
+concurrency:
+  group: shots-board
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: 저장소 받기
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: 브라우저 준비
+        run: |
+          pip install -q playwright
+          python -m playwright install --with-deps chromium > /dev/null
+          fc-list | grep -i -q noto.*cjk || sudo apt-get install -y -q fonts-noto-cjk > /dev/null
+
+      - name: 게시된 화면 찍기
+        env:
+          SHOT_ONLY: ${{ inputs.only != '' && inputs.only || '폰압구정아침,폰압구정저녁,폰압구정막차,폰작은압구정저녁,폰큰,폰작은' }}
+        run: |
+          sleep 90  # 게시가 퍼지는 시간
+          python .github/shot/shot.py "https://needzkok.com/app/" shots || true
+
+      - name: 확인판 만들기
+        run: |
+          python3 - <<'EOF'
+          import os, re, datetime
+          kst = datetime.timezone(datetime.timedelta(hours=9))
+          files = sorted(f for f in os.listdir('shots') if f.endswith('.png'))
+          log = open('shots/log.txt', encoding='utf-8').read() if os.path.exists('shots/log.txt') else ''
+          warn = [l for l in log.splitlines() if '못 찾음' in l or '오류' in l or '콘솔' in l]
+          out = ['# 니즈콕 화면 확인판', '',
+                 f'찍은 때: {datetime.datetime.now(kst):%Y-%m-%d %H:%M} (한국) · 판: `${{ github.event.workflow_run.head_sha || github.sha }}`'[:200], '',
+                 '상황 이름의 「아침·저녁·막차」는 휴대폰 시계를 08:00 · 19:02 · 23:40 으로 맞춰 찍은 것.', '']
+          if warn:
+              out += ['## ⚠ 확인 필요', ''] + [f'- {w}' for w in warn[:30]] + ['']
+          groups = {}
+          for f in files:
+              groups.setdefault(f.split('_')[0], []).append(f)
+          for g, fs in groups.items():
+              out += [f'## {g}', '', ' '.join(f'<img src="{f}" width="200" title="{f}">' for f in fs), '']
+          open('shots/README.md', 'w', encoding='utf-8').write('\n'.join(out))
+          EOF
+
+      - name: 확인판 올리기
+        run: |
+          cd shots
+          git init -q -b shots-board
+          git add -A
+          git -c user.name="화면 확인판" -c user.email="shot@users.noreply.github.com" commit -qm "화면 확인판 ${{ github.run_id }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" shots-board

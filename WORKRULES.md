@@ -13,7 +13,8 @@
 - main 에 올리면 깃허브가 먼저 `test/` 시험을 돌린다. **하나라도 틀리면 needzkok.com 과 설치 파일에 올라가지 않는다** (build.yml `test` → `web`·`apk`).
 - `check` 갈래에서도 같은 시험이 돈다 — 초록이 아니면 main 에 올리지 않는다.
 - **고장을 고칠 때는 그 고장을 다시 만드는 시험을 `test/` 에 하나 더한다** (예: 저녁 7시 「오늘 열차 끝」 → `test/subway_scenarios_test.dart` ①). 같은 고장이 두 번 나가지 않게.
-- 대표님께 「완료」는 화면을 직접 보거나(크롬·화면 사진) 시험이 통과한 뒤에만. 못 봤으면 「아직 확인 전」이라고 말한다.
+- 게시가 끝나면 「화면 확인판」이 실제 needzkok.com 을 서울 압구정 아침·저녁 7시·막차 시간·작은 폰으로 찍어 https://github.com/90mkr/df-uridongne/tree/shots-board 에 모은다 (.github/workflows/shots-board.yml). 새 상황은 `.github/shot/shot.py` 에 더한다.
+- 대표님께 「완료」는 화면을 직접 보거나(크롬·화면 확인판) 시험이 통과한 뒤에만. 못 봤으면 「아직 확인 전」이라고 말한다.
 
 ## 1. 누가 어디를 고치나
 
