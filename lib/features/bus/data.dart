@@ -247,7 +247,34 @@ Future<List<Stop>> _gridNear(LatLng p) async {
 List<Stop> _sorted(List<Stop> l, LatLng p) => l..sort((a, b) => meters(p, a.pos).compareTo(meters(p, b.pos)));
 
 // ---------------- 도착 ----------------
+// 12-14 대표님: 새로 고칠 때마다 나라 서버가 됐다 안 됐다 해서 「정보 없음」이 깜빡임 → 못 읽으면 직전에 받은 결과에서
+// 지난 시간만큼 빼서 보여 줌. 2분 30초 넘게 계속 못 읽을 때만 오류 안내.
+const _keepSecs = 150;
+final Map<String, (DateTime, List<Arrival>)> _lastArr = {};
+
+/// 마지막으로 서버에서 실제로 받은 시각 (화면의 「○초 전 갱신」용)
+DateTime? arrivalsAt(Stop s) => _lastArr['${s.city}/${s.id}']?.$1;
+
 Future<List<Arrival>?> arrivals(Stop s) async {
+  final k = '${s.city}/${s.id}';
+  final got = await _arrivalsRaw(s);
+  final prev = _lastArr[k];
+  final age = prev == null ? 1 << 30 : DateTime.now().difference(prev.$1).inSeconds;
+  // 빈 결과도 직전에 버스가 있었고 1분 안이면 서버가 잠깐 비운 것으로 봄
+  final bad = got == null || (got.isEmpty && prev != null && prev.$2.isNotEmpty && age <= 60);
+  if (!bad) {
+    _lastArr[k] = (DateTime.now(), got);
+    return got;
+  }
+  if (prev == null || age > _keepSecs) return got;
+  return [
+    for (final a in prev.$2)
+      if (a.secs - age > -30)
+        Arrival(routeId: a.routeId, routeNo: a.routeNo, type: a.type, secs: (a.secs - age).clamp(0, 1 << 30), left: a.left, vehicle: a.vehicle),
+  ];
+}
+
+Future<List<Arrival>?> _arrivalsRaw(Stop s) async {
   if (s.city == kSeoulCity) return _seoulArrivals(s);
   if (s.city == 21 && s.id.startsWith('BSB')) {
     final b = await _busanArrivals(s);
