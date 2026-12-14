@@ -115,7 +115,7 @@ class Station {
 
   /// 첫차 시각
   String first(String ud, DateTime now) {
-    final list = tt['${dayCode(now)}$ud'] ?? const [];
+    final list = _of(dayCode(now), ud); // 12-15: 토요일 표가 없는 노선(동해선·서울 대부분)도 휴일 표로 첫차
     if (list.isEmpty) return '';
     final t = list.first.$1;
     return '${t.substring(0, 2)}:${t.substring(2, 4)}';

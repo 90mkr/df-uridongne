@@ -171,7 +171,7 @@ class _HomeCardState extends State<_HomeCard> {
       'tt': {
         for (final ud in ['U', 'D'])
           ud: [
-            for (final t in s.tt['$day$ud'] ?? const <(String, String)>[])
+            for (final t in s.day(day, ud)) // 12-15: 토요일 표 없는 노선은 휴일 표로 (위젯이 토요일에 비던 것)
               if ((int.tryParse(t.$1.substring(0, 4)) ?? 0) >= hm - 1) [t.$1.substring(0, 4), t.$2],
           ].take(30).toList(),
       },
