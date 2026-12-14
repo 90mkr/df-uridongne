@@ -18,6 +18,9 @@ import '../../core/data.dart';
 import 'api.dart';
 import 'feature.dart' show weatherBrief;
 
+// 확인용: 크롬 주소 뒤 ?hour=17.9 처럼 붙이면 그 시각 하늘로 (12-14 노을 확인)
+final double? _testHour = double.tryParse(Uri.base.queryParameters['hour'] ?? '');
+
 const kBandHeight = 246.0; // 12-06 대표님: 위 여백 넉넉히 (+34) · 단지 그림 자리 (+26)
 
 // 12-12 대표님: 밤에 홈 머리 줄(흰 바탕)과 하늘 띠 사이 경계 → 하늘 맨 위 색과 글자 밝기를 머리 줄에 알려 줌
@@ -75,7 +78,7 @@ class _WeatherBandState extends State<WeatherBand> with SingleTickerProviderStat
     final sun = sunTimes(widget.c.lat, widget.c.lng, now);
     _sky.sunrise = sun.$1;
     _sky.sunset = sun.$2;
-    _sky.setHour(now.hour + now.minute / 60);
+    _sky.setHour(_testHour ?? now.hour + now.minute / 60);
     _sky.setWeather(w);
   }
 
@@ -256,7 +259,7 @@ class _SkySceneState extends State<SkyScene> with SingleTickerProviderStateMixin
     final sun = sunTimes(widget.c.lat, widget.c.lng, now);
     _sky.sunrise = sun.$1;
     _sky.sunset = sun.$2;
-    _sky.setHour(now.hour + now.minute / 60);
+    _sky.setHour(_testHour ?? now.hour + now.minute / 60);
     _sky.setWeather(widget.w);
   }
 
@@ -394,7 +397,19 @@ class _SkyModel {
     final dayBot = _mix(<double>[234, 243, 251], <double>[232, 237, 243], gr);
     final nightTop = _mix(<double>[13, 43, 46], <double>[34, 46, 50], gr);
     final nightBot = _mix(<double>[29, 74, 68], <double>[56, 70, 70], gr);
-    return (_mix(nightTop, dayTop, d), _mix(nightBot, dayBot, d));
+    var top = _mix(nightTop, dayTop, d), bot = _mix(nightBot, dayBot, d);
+    // 12-14 대표님: 해가 질 때 해만 움직이지 말고 하늘이 노을로 벌겋게 — 해 질 녘엔 지평선이 주황·다홍, 위는 복숭아빛,
+    //  해가 넘어가면 위부터 보랏빛으로 식어 감. 아침(해 뜰 녘)은 더 옅은 분홍·살구빛. 흐리면 약하게(ss 에 이미 반영)
+    final s = _cl(ss);
+    if (s > 0.01) {
+      final eve = canon > 12;
+      final late = eve ? _sm(18.2, 19.0, canon) : 0.0; // 해가 넘어간 뒤
+      final sTop = eve ? _mix(<double>[255, 212, 184], <double>[118, 96, 150], late) : <double>[255, 226, 214];
+      final sBot = eve ? _mix(<double>[255, 146, 88], <double>[220, 96, 96], late) : <double>[255, 196, 160];
+      top = _mix(top, sTop, s * (eve ? 0.55 : 0.35));
+      bot = _mix(bot, sBot, s * (eve ? 0.85 : 0.6));
+    }
+    return (top, bot);
   }
 
   // 하늘이 밝으면 글자를 남색으로
@@ -653,20 +668,29 @@ class _BandPainter extends CustomPainter {
     final pr = _cl((m.canon - 6.3) / (18.5 - 6.3));
     final sx = 36 + pr * (W - 72), sy = H * 0.62 - math.sin(pr * math.pi) * H * 0.5, vis = _cl(1 - g * 1.5);
     if (ss > 0.02) {
-      canvas.drawRect(full, Paint()..shader = ui.Gradient.radial(Offset(sx, H * 0.85), 230, [Color.fromRGBO(255, 190, 150, 0.22 * _cl(ss)), const Color(0x00FFBE96)]));
+      // 12-14: 해 있는 쪽 지평선이 달아오르는 노을빛 (예전엔 아주 옅었음)
+      final s = _cl(ss);
+      canvas.drawRect(
+          full,
+          Paint()
+            ..shader = ui.Gradient.radial(Offset(sx, H * 0.82), W * 0.8, [
+              Color.fromRGBO(255, 120, 70, 0.42 * s),
+              Color.fromRGBO(255, 170, 110, 0.2 * s),
+              const Color(0x00FFAA6E),
+            ], [0, 0.45, 1]));
     }
     if (dl > 0.02 && vis > 0.02) {
       final a = math.min(dl * 1.5, 1.0) * vis;
-      canvas.drawRect(full, Paint()..shader = ui.Gradient.radial(Offset(sx, sy), 38, [Color.fromRGBO(255, 236, 170, 0.5 * a), const Color(0x00FFECAA)]));
       final warm = _cl(ss) > 0.3;
+      canvas.drawRect(full, Paint()..shader = ui.Gradient.radial(Offset(sx, sy), 38 + 30 * _cl(ss), [warm ? Color.fromRGBO(255, 150, 90, 0.6 * a) : Color.fromRGBO(255, 236, 170, 0.5 * a), const Color(0x00FFECAA)]));
       canvas.drawCircle(
           Offset(sx, sy),
-          8.5, // 12-11 대표님: 해가 커서 달 같다 → 반 크기 (빛 번짐도 줄임)
+          8.5 + 2.5 * _cl(ss), // 12-11 대표님: 해가 커서 달 같다 → 반 크기 · 12-14 지는 해는 조금 크고 붉게
           Paint()
             ..shader = ui.Gradient.radial(Offset(sx - 3, sy - 3), 11, [
               Color.fromRGBO(255, 251, 224, a),
-              warm ? Color.fromRGBO(255, 201, 120, a) : Color.fromRGBO(255, 224, 122, a),
-              warm ? Color.fromRGBO(243, 154, 90, a) : Color.fromRGBO(246, 183, 60, a),
+              warm ? Color.fromRGBO(255, 170, 100, a) : Color.fromRGBO(255, 224, 122, a),
+              warm ? Color.fromRGBO(236, 96, 60, a) : Color.fromRGBO(246, 183, 60, a),
             ], [0, 0.45, 1]));
     }
     // 달 (오른쪽 하늘에서만 — 글자와 겹치지 않게)
@@ -840,6 +864,12 @@ class _BandPainter extends CustomPainter {
 
       if (nightImg != null) land(nightImg, 1);
       if (dayImg != null) land(dayImg, nightImg == null ? 1 : dl);
+      // 12-14: 노을 때는 단지 그림에도 붉은 햇빛이 살짝 물듦
+      if (ss > 0.05) {
+        canvas.drawRect(dst, Paint()
+          ..blendMode = BlendMode.multiply
+          ..color = Color.fromRGBO(255, 196, 160, 0.55 * _cl(ss)));
+      }
     } else if (broken) {
       // 그림을 못 읽었을 때만 예전 언덕·나무 (읽는 중엔 잠깐 비워 둠 — 번쩍임 없이)
       final base = H - 18; // 나무 뿌리 줄 (그 아래는 잔디 → 흰 바탕으로 스며듦)
