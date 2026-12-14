@@ -291,13 +291,14 @@ Future<List<Station>> stationsLive(LatLng p, {double km = 2}) async {
     final i = out.length;
     out.add(Station(name: name, line: line, id: '', pos: LatLng(lat, lng), tt: const {}));
     if (i >= 4) continue;
-    final city = cap ? '' : _metroCity(p);
-    if (!cap && city.isEmpty) continue;
+    // 12-14 전국 점검: 여주(경강선)·천안·아산(1호선)·춘천(경춘선)·전곡처럼 수도권 네모 밖 광역철도역은
+    //   시간표가 수도권 자료(sw)에 있는데도 안 찾아 「다음 열차 없음」 — 다른 도시가 아니면 수도권 자료에서 찾음
+    final city = cap ? '' : (_metroCity(p).isEmpty ? 'sw' : _metroCity(p));
     if (!cap) {
       jobs.add(() async {
         final tt = await _metroTT(city, name, line);
         if (tt.isEmpty) return;
-        out[i] = Station(name: name, line: line, id: city, pos: LatLng(lat, lng), tt: tt);
+        out[i] = Station(name: name, line: line, id: city == 'sw' ? 'swt' : city, pos: LatLng(lat, lng), tt: tt);
       }());
       continue;
     }
@@ -400,6 +401,5 @@ List<String> swOtherLines(String line) => [for (final e in _swLine.entries) if (
 /// 이 자리(역 좌표)·역 이름·노선의 하루 전체 시간표 — 수도권은 sw, 부산·대구·대전·광주는 각 도시 자료
 Future<Map<String, List<(String, String)>>> dayTimetable(LatLng p, String name, String line) {
   final city = _capital(p) ? 'sw' : _metroCity(p);
-  if (city.isEmpty) return Future.value(const {});
-  return _metroTT(city, name, line);
+  return _metroTT(city.isEmpty ? 'sw' : city, name, line); // 수도권 네모 밖 광역철도역(여주·천안·춘천 등)도 수도권 자료에 있음 (12-14)
 }
