@@ -118,6 +118,10 @@
   header.ph{margin-top:-14px;min-height:34px;align-items:center;padding-left:200px}
   @media(max-width:520px){header.ph{padding-left:0;margin-top:30px}}
   .box h2{margin-bottom:24px}
+  /* 12-14 대표님: 앱 「설치·이용 통계」로 들어와도 관리센터(상황판·전국 점검판)로 바로 */
+  .tocenter{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px;border:1px solid #03a94d;border-radius:16px;color:#03a94d;font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap}
+  .tocenter small{font-size:11px;font-weight:500;color:var(--sub)}
+  @media(max-width:420px){.tocenter small{display:none}}
 </style>
 </head>
 <body>
@@ -134,7 +138,7 @@
 <div id="app" class="wrap" hidden>
   <a class="pill" href="/app/" onclick="if(history.length>1){history.back();return false}"><svg viewBox="0 0 34 18" fill="none" stroke="#fff" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 9H33M9.5 1.5L1.5 9l8 7.5"/></svg>실시간 설치 현황 <small>관리자</small></a>
   <header class="ph">
-    <div></div>
+    <div><a class="tocenter" id="tocenter" href="/admin.html#home">관리센터 열기 <small>상황판 · 전국 점검판</small> ›</a></div>
     <div><span class="live"><i></i>실시간 · <span id="clock"></span></span><button class="out" id="out">로그아웃</button></div>
   </header>
   <div class="nums">
@@ -427,5 +431,6 @@ $('gg').onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch((e
 });
 $('out').onclick = () => signOut(auth);
 </script>
+<script>try{if(window.self!==window.top)document.getElementById('tocenter').remove()}catch(e){}</script>
 </body>
 </html>
