@@ -40,7 +40,7 @@ void main() {
       // 전국 정류장 한 벌(TAGO) — 서울은 경기 광역버스 정류장 몇 곳만: 반포역(약 1.8km)
       'bus/grid/': {
         'stops': [
-          {'i': 'GGB1', 'n': '반포역', 'no': '22001', 'c': 31010, 'y': 37.5137, 'x': 127.0128},
+          {'i': 'GGB1', 'n': '반포역', 'no': '22001', 'c': 31010, 'y': 37.5145, 'x': 127.0220},
         ],
       },
       // 서울시 정류장 (다리 /sb/)
@@ -97,5 +97,22 @@ void main() {
     f.down = false;
     final again = await http.runWithClient(() => nearStations(c), () => f.client);
     expect(again.map((s) => s.name), contains('압구정'), reason: '카카오가 돌아왔는데도 역을 못 찾음');
+  });
+
+  test('지하철 ④ 홈 위젯: 역 찾기가 실패해도 마지막 역을 계속 보여 주고, 세 번 연속 비어야만 숨긴다', () {
+    final k = NearKeeper();
+    const key = 't-sub-2';
+    final st = [Station(name: '압구정', line: '3호선', id: '', pos: _apgu, tt: const {})];
+    expect(k.take(key, st), st);
+    // 실패 1번 — 마지막 역 그대로, 숨기지 않고, 다시 부름
+    final shown = k.take(key, const []);
+    expect(shown, st, reason: '한 번 실패로 위젯 안의 역이 사라짐');
+    expect(k.hide(key, shown), isFalse);
+    expect(k.retry(key), isTrue);
+    // 처음부터 역이 없는 곳: 세 번 비어야 숨김
+    const key2 = 't-sub-3';
+    expect(k.hide(key2, k.take(key2, const [])), isFalse, reason: '한 번 비었다고 위젯을 숨김 (12-14 압구정)');
+    k.take(key2, const []);
+    expect(k.hide(key2, k.take(key2, const [])), isTrue);
   });
 }

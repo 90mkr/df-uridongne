@@ -58,13 +58,8 @@ class _HomeCard extends StatefulWidget {
   State<_HomeCard> createState() => _HomeCardState();
 }
 
-// 12-14 대표님 「위젯 사라짐」(압구정): 역 찾기(카카오)가 한 번 실패하면 빈 목록 → 카드가 통째로 숨고 다시 안 불렀음.
-// 마지막으로 잘 받은 목록을 단지별로 기억해 두고, 빈 목록이면 그걸 쓰며 다시 부름. 세 번 연속 비어야 「역 없음」으로 보고 숨김
-final Map<String, List<Station>> _lastNear = {};
-
 class _HomeCardState extends State<_HomeCard> {
   List<Station>? near;
-  int empties = 0;
   List<Station> all = const []; // 동네 역 전부 — 옆 역 넘겨 보기용 (12-06)
   Station? pick; // 「‹ 앞 역」「뒤 역 ›」으로 넘겨 본 역 (없으면 가장 가까운 역)
   DateTime? at; // 실시간 도착을 받은 시각
@@ -97,19 +92,12 @@ class _HomeCardState extends State<_HomeCard> {
     if (busy) return;
     if (mounted) setState(() => busy = true);
     try {
-      var l = await nearStations(widget.c);
+      final key = widget.c.id;
+      // 12-14 대표님 「위젯 사라짐」: 한 번 실패한 빈 목록으로 위젯을 숨기지 않음 — 마지막 목록을 쓰며 몇 초 뒤 다시 (data.dart NearKeeper)
+      final l = nearKeeper.take(key, await nearStations(widget.c));
       final a = await stationsOf(widget.c.areaId);
       if (!mounted) return;
-      final key = widget.c.id;
-      if (l.isEmpty) {
-        empties++;
-        final keep = _lastNear[key];
-        if (keep != null && keep.isNotEmpty) l = keep;
-        if (empties < 3) Future.delayed(Duration(seconds: 4 * empties), () => mounted ? _load() : null); // 잠깐 실패면 곧 다시
-      } else {
-        empties = 0;
-        _lastNear[key] = l;
-      }
+      if (nearKeeper.retry(key)) Future.delayed(Duration(seconds: 4 * nearKeeper.empties(key)), () => mounted ? _load() : null);
       setState(() {
         near = l;
         all = a;
@@ -183,7 +171,7 @@ class _HomeCardState extends State<_HomeCard> {
   @override
   Widget build(BuildContext context) {
     final l = near;
-    if (l != null && l.isEmpty && empties >= 3) return const SizedBox.shrink(); // 세 번 물어도 2km 안에 역이 없으면 카드 없음
+    if (nearKeeper.hide(widget.c.id, l)) return const SizedBox.shrink(); // 세 번 물어도 2km 안에 역이 없으면 카드 없음
     final s = _shown;
     final base = _base;
     final moved = pick != null;

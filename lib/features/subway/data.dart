@@ -419,3 +419,33 @@ Future<Map<String, List<(String, String)>>> dayTimetable(LatLng p, String name, 
   final city = _capital(p) ? 'sw' : _metroCity(p);
   return _metroTT(city.isEmpty ? 'sw' : city, name, line); // 수도권 네모 밖 광역철도역(여주·천안·춘천 등)도 수도권 자료에 있음 (12-14)
 }
+
+
+/// 홈 위젯이 보여 줄 역 목록을 단지별로 기억 (대표님 12-14 「위젯 사라짐」)
+/// 역 찾기(카카오)가 한 번 실패하면 빈 목록이 와도 마지막으로 잘 받은 목록을 보여 주고, 다시 부른다.
+/// 세 번 연속 비어야 「2km 안에 역 없음」으로 보고 위젯을 숨긴다. (test/failure_scenarios_test.dart ④)
+class NearKeeper {
+  final Map<String, List<Station>> _last = {};
+  final Map<String, int> _empties = {};
+
+  /// 방금 받은 목록 → 보여 줄 목록
+  List<Station> take(String key, List<Station> got) {
+    if (got.isNotEmpty) {
+      _empties[key] = 0;
+      _last[key] = got;
+      return got;
+    }
+    _empties[key] = (_empties[key] ?? 0) + 1;
+    return _last[key] ?? const [];
+  }
+
+  int empties(String key) => _empties[key] ?? 0;
+
+  /// 다시 불러 봐야 하나 (몇 초 뒤)
+  bool retry(String key) => empties(key) > 0 && empties(key) < 3;
+
+  /// 위젯을 숨겨도 되나 — 세 번 물어도 비었고 기억한 목록도 없을 때만
+  bool hide(String key, List<Station>? shown) => shown != null && shown.isEmpty && empties(key) >= 3;
+}
+
+final nearKeeper = NearKeeper();
