@@ -690,7 +690,7 @@ class _BandPainter extends CustomPainter {
           full,
           Paint()
             ..blendMode = BlendMode.dstIn
-            ..shader = ui.Gradient.linear(Offset.zero, Offset(0, H), [const Color(0x00000000), const Color(0x00000000), const Color(0xB3000000), const Color(0xFF000000)], [0, 0.16, 0.55, 1]) // 맨 위는 머리 줄과 이음매 없게 0);
+            ..shader = ui.Gradient.linear(Offset.zero, Offset(0, H), [const Color(0x00000000), const Color(0x00000000), const Color(0xB3000000), const Color(0xFF000000)], [0, 0.16, 0.55, 1])); // 맨 위는 머리 줄과 이음매 없게 0
       canvas.restore();
       canvas.drawRect(
           full,
