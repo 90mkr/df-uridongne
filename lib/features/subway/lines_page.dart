@@ -2275,3 +2275,9 @@ class _ZoomBtns extends StatelessWidget {
         ]),
       );
 }
+
+/// 역 정보 창(12-14)에서 쓰는 이 역의 빠른 환승 칸·문 전체
+Future<List<Map>> xferRowsFor(String station) async {
+  await _loadXfer();
+  return _xferAll?[_nm(station)] ?? const [];
+}

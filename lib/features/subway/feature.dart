@@ -16,6 +16,7 @@ import '../bus/go_page.dart' show GoBar; // 길찾기 칸은 버스 방 것을 �
 import 'data.dart';
 import 'lines_page.dart';
 import 'timetable_sheet.dart';
+import 'station_info.dart';
 import '../../core/remote.dart';
 import '../../core/back_nav.dart';
 import '../../core/collapse_head.dart';
@@ -560,7 +561,10 @@ class _PageState extends State<_Page> {
                       Padding(
                         padding: const EdgeInsets.fromLTRB(0, 4, 0, 0),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                          Container(
+                          // 12-14 대표님: 역 이름 줄을 누르면 「역 정보」 창 (빠른 하차·갈아타기 칸·화장실·엘리베이터·수유실 등)
+                          InkWell(
+                           onTap: () => openStationInfo(context, s),
+                           child: Container(
                             padding: const EdgeInsets.fromLTRB(2, 2, 4, 10),
                             // 12-01 대표님: 색 띠가 층층이 겹쳐 혼잡 → 역 이름 줄은 흰 바탕 + 아래 옅은 줄 (색은 아래 역 띠에만)
                             decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFE8EDEA)))),
@@ -584,7 +588,11 @@ class _PageState extends State<_Page> {
                                 ),
                               ),
                               Text(distText(meters(c.pos, s.pos)), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: kSub)),
+                              const SizedBox(width: 10),
+                              const Text('역 정보', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: kBlue)),
+                              const Icon(Icons.chevron_right_rounded, size: 16, color: kBlue),
                             ]),
+                          ),
                           ),
                           if (!s.hasTable)
                             const Padding(padding: EdgeInsets.symmetric(vertical: 16), child: Center(child: Text('시간표를 준비하고 있어요', style: T.small)))
