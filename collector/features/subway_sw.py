@@ -36,6 +36,7 @@ UA = {"User-Agent": "Mozilla/5.0 (needskok collector)"}
 KST = timezone(timedelta(hours=9))
 BUDGET = 25 * 60  # 초 — 이 안에서 끊고 다음에 이어서
 FRESH_DAYS = 6
+CITY_OPS = ("BS", "DG", "GJ", "DJ")  # 도시별 자료(subway_metro·subway_dgdj)가 따로 있는 운영기관
 T0 = time.time()
 
 
@@ -127,7 +128,11 @@ def main():
     today = datetime.now(KST).strftime("%Y-%m-%d")
     done = skipped = 0
     stopped = False
-    for line in kr.get("01", []):
+    # 12-15 전국 점검: 부산 동해선(일광 등)·부산김해경전철·대구 대경선은 도시 자료(bs·dg)에 없어 「다음 열차 없음」 —
+    #   도시 운영기관(부산교통공사·대구·광주·대전) 노선이 아닌 것은 권역 밖이라도 같은 시간표(KRIC)로 받아 sw 에 넣음.
+    #   앱은 도시 자료에 없으면 sw 에서 다시 찾는다. 적은 수라 먼저 받는다 (수도권 25분 예산에 밀리지 않게)
+    others = [x for rk, ls in kr.items() if rk != "01" for x in ls if x.get("op") not in CITY_OPS]
+    for line in others + kr.get("01", []):
         if stopped:
             break
         op, ln = line.get("op", ""), line.get("ln", "")
@@ -200,7 +205,7 @@ def main():
             idx.setdefault(f"{st['n']}|{line_key(st.get('l', ''))}", fn[:-5])
     with open(idx_path, "w", encoding="utf-8") as f:
         json.dump(idx, f, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
-    print(f"== sw(수도권): 새로 받은 역 {done}곳 · 아직 새것이라 건너뜀 {skipped}곳 · 목록 {len(idx)}곳" + (" · 시간이 다 돼 다음에 이어서" if stopped else ""))
+    print(f"== sw(수도권·광역): 새로 받은 역 {done}곳 · 아직 새것이라 건너뜀 {skipped}곳 · 목록 {len(idx)}곳" + (" · 시간이 다 돼 다음에 이어서" if stopped else ""))
 
 
 if __name__ == "__main__":

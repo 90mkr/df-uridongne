@@ -263,7 +263,7 @@ function showAll() {
   if (ownAll == null) return;
   setNum($('nAll'), (ownAll + (base.n || 0)).toLocaleString());
   const at = base.own ?? 103; // 맞춘 날까지 자체 집계 수 (첫 바닥값 130은 12-11까지 자체 103 기준)
-  $('fitd').textContent = `구글 공식 ${(at + (base.n || 0)).toLocaleString()} (${fmtDay(base.day)}까지) + 이후 ${Math.max(0, ownAll - at)}`;
+  $('fitd').textContent = `구글 확정 ${(at + (base.n || 0)).toLocaleString()} (${fmtDay(base.day)}까지) + 그 뒤 앱을 연 ${Math.max(0, ownAll - at)} · 깔기만 한 사람은 빠져 실제는 더 많음`;
 }
 async function loadBase() {
   try { const d = await getDoc(doc(db, 'dn_admin', 'install_base')); if (d.exists()) base = d.data(); } catch (_) {}
@@ -272,13 +272,25 @@ async function loadBase() {
 async function refreshAll() {
   try { const c = await getCountFromServer(query(collection(db, 'dn_installs'), where('up', '==', false))); ownAll = c.data().count; showAll(); } catch (_) {}
 }
+// 12-15 대표님: 플레이 콘솔 숫자는 이틀쯤 늦게 나오는데 늘 「어제까지」로 저장돼 그 사이 설치가 빠지던 것 → 날짜를 같이 받음
 $('fit').onclick = async () => {
-  const y = new Date(); y.setDate(y.getDate() - 1);
-  const v = prompt(`플레이 콘솔 「기기 획득 수」(${fmtDay(dayKey(y))}까지 공식 숫자)를 넣어 주세요`, '');
+  if (ownAll == null) return;
+  const d0 = new Date(); d0.setDate(d0.getDate() - 2);
+  const ds = prompt('플레이 콘솔 통계 표에 마지막으로 나온 날짜를 넣어 주세요 (예: 12-12)', `${d0.getMonth() + 1}-${d0.getDate()}`);
+  const m = `${ds || ''}`.match(/(\d{1,2})\D+(\d{1,2})/);
+  if (!m) return;
+  const now = new Date();
+  const day = new Date(now.getFullYear(), +m[1] - 1, +m[2]);
+  if (day > now) day.setFullYear(day.getFullYear() - 1);
+  const key = dayKey(day);
+  const v = prompt(`${fmtDay(key)}까지 「기기 획득 수」 합계(공식 숫자)를 넣어 주세요`, '');
   const n = parseInt(`${v || ''}`.replace(/[^0-9]/g, ''), 10);
-  if (!n || ownAll == null) return;
-  const nb = { n: n - (ownAll - ownToday), own: ownAll - ownToday, day: dayKey(y), at: new Date() };
-  try { await setDoc(doc(db, 'dn_admin', 'install_base'), nb); base = nb; showAll(); alert('맞췄습니다'); } catch (_) { alert('저장하지 못했습니다 (규칙 확인)'); }
+  if (!n) return;
+  let after = 0; // 그 날짜 뒤에 자체 집계로 잡힌 설치 — 이것을 빼야 그날까지 자체 수
+  try { const q = await getDocs(query(collection(db, 'dn_installs'), where('day', '>', key))); after = q.docs.filter((d) => !d.data().up).length; } catch (_) { alert('자체 집계를 읽지 못했습니다'); return; }
+  const own = ownAll - after;
+  const nb = { n: n - own, own, day: key, at: new Date() };
+  try { await setDoc(doc(db, 'dn_admin', 'install_base'), nb); base = nb; showAll(); alert(`맞췄습니다 — ${fmtDay(key)}까지 ${n.toLocaleString()}`); } catch (_) { alert('저장하지 못했습니다 (규칙 확인)'); }
 };
 
 function start() {

@@ -98,4 +98,18 @@ void main() {
     print('지하철 시각 시험: $checked 건 · 틀림 ${bad.length}');
     expect(bad, isEmpty, reason: bad.take(20).join('\n'));
   });
+
+  test('④ 부산 동해선·김해경전철·대구 대경선 — 광역 시간표(sw)에 받아 두었으면 평일 낮 열차가 있다 (12-15 전국 점검 일광·박물관)', () {
+    final f = File('web/data/subway/sw/idx.json');
+    if (!f.existsSync()) return;
+    final idx = jsonDecode(f.readAsStringSync()) as Map;
+    for (final key in ['일광|동해', '박물관|부산김해경전철']) {
+      final code = idx[key];
+      if (code == null) continue; // 아직 안 받은 판 — 받은 뒤부터 시험
+      final j = jsonDecode(File('web/data/subway/sw/$code.json').readAsStringSync()) as Map;
+      final tt = _tt(j['tt'] as Map);
+      final day = [...?tt['01U'], ...?tt['01D']].where((t) => _hm(t.$1) >= 11 * 60 && _hm(t.$1) <= 14 * 60);
+      expect(day, isNotEmpty, reason: '$key 평일 낮 열차 없음');
+    }
+  });
 }

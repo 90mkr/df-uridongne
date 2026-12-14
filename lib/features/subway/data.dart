@@ -330,8 +330,15 @@ Future<Station> _fill(String name, String line, LatLng pos) async {
     // 12-14 전국 점검: 여주(경강선)·천안·아산(1호선)·춘천(경춘선)·전곡처럼 수도권 네모 밖 광역철도역은
     //   시간표가 수도권 자료(sw)에 있는데도 안 찾아 「다음 열차 없음」 — 다른 도시가 아니면 수도권 자료에서 찾음
     final city = _metroCity(pos).isEmpty ? 'sw' : _metroCity(pos);
-    final tt = await _metroTT(city, name, line);
-    if (tt.isNotEmpty) st = Station(name: name, line: line, id: city == 'sw' ? 'swt' : city, pos: pos, tt: tt);
+    var tt = await _metroTT(city, name, line);
+    var from = city;
+    // 12-15 전국 점검: 부산 동해선(일광)·부산김해경전철(박물관)·대구 대경선은 도시 자료에 없고
+    //   광역 시간표(sw, subway_sw.py 가 권역 밖 광역·경전철도 받음)에 있음 → 도시 자료에 없으면 sw 에서 다시 찾음
+    if (tt.isEmpty && city != 'sw') {
+      tt = await _metroTT('sw', name, line);
+      from = 'sw';
+    }
+    if (tt.isNotEmpty) st = Station(name: name, line: line, id: from == 'sw' ? 'swt' : from, pos: pos, tt: tt);
   } else {
     // 12-11 대표님: 실시간 숫자는 그대로, 하루 전체 시간표도 같이 (subway_sw.py 가 모아 둔 것)
     final got = await Future.wait([_seoulLive(name, line), _metroTT('sw', name, line)]);
@@ -458,7 +465,8 @@ Future<Map<String, List<(String, String)>>> _metroTT(String city, String name0, 
     } else {
       final ln = line.replaceAll(RegExp(r'\D'), '');
       code = idx['$name|$ln'];
-      if (code == null && ln.isEmpty) {
+      // 도시 지하철이 아닌 노선(동해선·김해경전철·대경선)은 이름만으로 찾지 않음 — 「동해선 벡스코」가 2호선 벡스코 시간표를 집지 않게 (12-15)
+      if (code == null && ln.isEmpty && !RegExp(r'동해|경전철|대경').hasMatch(line)) {
         for (final e in idx.entries) {
           if (e.key.startsWith('$name|')) code = e.value;
         }
@@ -497,9 +505,12 @@ List<String> swOtherLines(String line) => [for (final e in _swLine.entries) if (
 
 // ---------------- 막차 역산용 (12-11) ----------------
 /// 이 자리(역 좌표)·역 이름·노선의 하루 전체 시간표 — 수도권은 sw, 부산·대구·대전·광주는 각 도시 자료
-Future<Map<String, List<(String, String)>>> dayTimetable(LatLng p, String name, String line) {
+Future<Map<String, List<(String, String)>>> dayTimetable(LatLng p, String name, String line) async {
   final city = _capital(p) ? 'sw' : _metroCity(p);
-  return _metroTT(city.isEmpty ? 'sw' : city, name, line); // 수도권 네모 밖 광역철도역(여주·천안·춘천 등)도 수도권 자료에 있음 (12-14)
+  final c = city.isEmpty ? 'sw' : city; // 수도권 네모 밖 광역철도역(여주·천안·춘천 등)도 수도권 자료에 있음 (12-14)
+  final tt = await _metroTT(c, name, line);
+  if (tt.isNotEmpty || c == 'sw') return tt;
+  return _metroTT('sw', name, line); // 부산 동해선·김해경전철·대구 대경선 (12-15)
 }
 
 

@@ -94,6 +94,12 @@ tr.done td{color:var(--mute)}
 .hb p i{display:block;height:12px;border-radius:2px;background:#F3C9C9}
 .hb p i.top{background:var(--red)}
 .hb p b{text-align:right}
+.why p{padding:9px 2px;border-bottom:1px solid #edf0f4;font-size:12.5px;line-height:1.45}
+.why p:last-child{border:0}
+.why p b{font-weight:700}
+.why p em{display:block;font-style:normal;color:#6b7380;font-size:12px}
+.why p small{display:inline-block;margin-left:6px;padding:0 7px;border-radius:9px;background:#FDECEC;color:var(--red);font-size:11px;font-weight:600}
+.why .note{margin-top:8px}
 .sub-tabs{display:flex;gap:0;margin-bottom:10px}
 .sub-tabs button{height:32px;padding:0 14px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:12.5px;color:var(--sub);margin-left:-1px}
 .sub-tabs button:first-child{border-radius:6px 0 0 6px;margin-left:0}
@@ -273,7 +279,7 @@ async function home() {
     </div>
     <div class="grid2">
       <div class="card pad"><h3>처리할 일 <small>새로 들어온 것</small></h3><div class="todo" id="todo"><div class="empty">불러오는 중</div></div></div>
-      <div class="card pad"><h3>계속 안 나오는 기능 <small id="ckAt"></small></h3><div class="hb" id="hbF"><div class="empty">불러오는 중</div></div></div>
+      <div class="card pad"><h3>계속 안 나오는 기능 <small id="ckAt"></small></h3><div class="why" id="hbF"><div class="empty">불러오는 중</div></div></div>
     </div>
     <div class="grid2" style="margin-top:10px">
       <div class="card pad"><h3>광고 <small>구글 앱 설치 광고 · 하루 15,000원</small></h3>
@@ -294,9 +300,15 @@ async function home() {
   loadCheck(true).then((c) => {
     const st = checkStat(c); $('h4').textContent = st.stuck; $('h4').parentElement.classList.toggle('alert', st.stuck > 0);
     $('ckAt').textContent = c.at ? `${c.at.slice(5, 10).replace('-', '.')} ${c.at.slice(11, 16)} 점검` : '';
-    const ent = Object.entries(st.byF).sort((a, b) => b[1] - a[1]).slice(0, 8);
-    const mx = Math.max(1, ...ent.map((e) => e[1]));
-    $('hbF').innerHTML = ent.length ? ent.map(([f, v], i) => `<p><span>${esc(FN[f] || f)}</span><i class="${i < 3 ? 'top' : ''}" style="width:${Math.max(3, v / mx * 100)}%"></i><b>${v}</b></p>`).join('') : '<div class="empty">계속 안 나오는 곳이 없습니다</div>';
+    // 12-15 대표님 「빨갛게 보이기만 하고 무슨 문제인지 글이 없다」 → 칸마다 지역·기능·이유를 바로 보여 줌
+    const items = [];
+    for (const r of c.rows || []) for (const [f, v] of Object.entries(r.cells || {})) {
+      if (v[0] === 'red' && v[2] !== 'watch') items.push({ where: r.name, f, why: (v[3] || v[1] || '').replace(/\s*·\s*지속.*$/, '') });
+    }
+    $('hbF').innerHTML = items.length
+      ? items.slice(0, 12).map((x) => `<p><b>${esc(x.where)}</b> · ${esc(FN[x.f] || x.f)}<small>김부장 처리</small><em>${esc(x.why || '이유를 찾는 중')}</em></p>`).join('')
+        + `<p class="note">대표님이 하실 일은 없습니다. 다시 해 봐도 계속 안 나오는 칸이라 김부장이 원인을 찾아 고칩니다. 고치고 나면 다음 점검에서 초록으로 바뀝니다.</p>`
+      : '<div class="empty">계속 안 나오는 곳이 없습니다</div>';
   });
   const [rq, ev, rp, fb] = await Promise.all([
     cnt(query(collection(db, 'dn_reqs'), where('st', '==', 'new'))),

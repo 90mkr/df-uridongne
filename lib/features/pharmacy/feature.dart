@@ -59,7 +59,10 @@ class PharmacyFeature extends Feature {
   @override
   Future<List<MapPoint>> mapPoints(Complex c) async {
     final now = DateTime.now();
-    final list = await placesNear(c.pos, r: 3000);
+    var list = await placesNear(c.pos, r: 3000);
+    // 12-15 전국 점검 사천시: 시내에서 떨어진 곳은 3km 안에 문 연 약국이 없어 지도가 텅 빔 —
+    //   홈 카드·약국 화면처럼 5km 까지 넓혀 찾음 (도시는 3km 안에 이미 있어 지도 점이 넘치지 않음)
+    if (!list.any((p) => p.isPharm && p.stateAt(now).open)) list = await placesNear(c.pos, r: 5000);
     return [
       for (final p in list.where((p) => p.isPharm))
         if (p.stateAt(now) case final s when s.open)
