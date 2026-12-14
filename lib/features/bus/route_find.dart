@@ -265,7 +265,7 @@ class _RoutePageState extends State<_RoutePage> {
       want.putIfAbsent(st, () => {}).addAll(b.vehicles.map((v) => _no(v.$2)));
     }
     for (final e in want.entries) {
-      final arr = await arrivals(e.key);
+      final arr = await arrivalsSteady(e.key);
       if (arr == null || !mounted) continue;
       for (final no in e.value) {
         final hit = [for (final a in arr) if (_no(a.routeNo) == no) a]..sort((x, y) => x.secs.compareTo(y.secs));

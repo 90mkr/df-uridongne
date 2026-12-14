@@ -116,12 +116,12 @@ class _BusPageState extends State<BusPage> {
   Future<void> _fetchOne(Stop s) async {
     busy.add(s.id);
     if (mounted) setState(() {});
-    var a = await arrivals(s);
+    var a = await arrivalsSteady(s);
     if (a == null) {
       // 공공 자료가 잠깐 막히는 일(동시 접속 한도 등)이 잦아 — 2초 쉬고 한 번 더 (대표님 11-26 「불러오지 못했어요」)
       await Future.delayed(const Duration(seconds: 2));
       if (!mounted) return;
-      a = await arrivals(s);
+      a = await arrivalsSteady(s);
     }
     busy.remove(s.id);
     if (!mounted) return;
@@ -164,7 +164,7 @@ class _BusPageState extends State<BusPage> {
     }
     fetching = true;
     if (mounted) setState(() {});
-    final a = await arrivals(s);
+    final a = await arrivalsSteady(s);
     if (!mounted || stop?.id != s.id) return;
     fetching = false;
     arr = a;

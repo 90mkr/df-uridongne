@@ -264,6 +264,45 @@ final Map<String, (DateTime, List<Arrival>)> _lastArr = {};
 /// 마지막으로 서버에서 실제로 받은 시각 (화면의 「○초 전 갱신」용)
 DateTime? arrivalsAt(Stop s) => _lastArr['${s.city}/${s.id}']?.$1;
 
+// 12-15 대표님(홈 단지 앞 버스): 30초마다 새로 받을 때 한 번 늦으면 「불러오고 있어요」로 튀었다가 다시 나오고를 반복
+// → 직전에 잘 받은 도착 정보가 있으면 받은 뒤 지난 시간만큼 빼서 그대로 이어 보여 준다.
+//   몇 번 연달아(직전 성공에서 3분 넘게) 못 받을 때만 null → 화면이 안내 문구를 띄움.
+final Map<String, (List<Arrival>, DateTime)> _goodArr = {};
+const kArrHold = Duration(minutes: 3);
+
+Future<List<Arrival>?> arrivalsSteady(Stop s) async {
+  final a = await arrivals(s);
+  if (a != null) {
+    _goodArr[s.id] = (a, DateTime.now());
+    return a;
+  }
+  return heldArrivals(s.id);
+}
+
+/// 직전에 받은 도착에서 지난 시간을 뺀 것 (없거나 오래됐으면 null)
+List<Arrival>? heldArrivals(String stopId, {DateTime? now}) {
+  final g = _goodArr[stopId];
+  if (g == null) return null;
+  final gone = (now ?? DateTime.now()).difference(g.$2);
+  if (gone > kArrHold) return null;
+  final sec = gone.inSeconds;
+  return [
+    for (final a in g.$1)
+      if (a.secs - sec > -30) // 이미 지나간 버스는 뺌
+        Arrival(
+          routeId: a.routeId,
+          routeNo: a.routeNo,
+          type: a.type,
+          secs: (a.secs - sec).clamp(0, 1 << 30),
+          left: (a.left - sec ~/ 90).clamp(0, 1 << 30), // 한 정거장 약 1분 반으로 어림
+          vehicle: a.vehicle,
+        ),
+  ];
+}
+
+/// 시험용: 직전 성공 기록 넣기
+void debugHoldArrivals(String stopId, List<Arrival> l, DateTime at) => _goodArr[stopId] = (l, at);
+
 Future<List<Arrival>?> arrivals(Stop s) async {
   final k = '${s.city}/${s.id}';
   final got = await _arrivalsRaw(s);

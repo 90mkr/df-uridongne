@@ -53,7 +53,7 @@ class BusFeature extends Feature {
   Future<Brief?> _brief(Complex c, DateTime now) async {
     final stops = await stopsFor(c);
     if (stops.isEmpty) return null;
-    final arr = await arrivals(stops.first);
+    final arr = await arrivalsSteady(stops.first);
     if (arr == null || arr.isEmpty) return null;
     final a = [...arr]..sort((x, y) => x.secs.compareTo(y.secs));
     final f = a.first;
@@ -188,7 +188,7 @@ class _HomeCardState extends State<_HomeCard> {
     if (favs.isNotEmpty) {
       final byStop = <String, List<Arrival>?>{};
       for (final f in favs) {
-        if (!byStop.containsKey(f.$2.id)) byStop[f.$2.id] = await arrivals(f.$2);
+        if (!byStop.containsKey(f.$2.id)) byStop[f.$2.id] = await arrivalsSteady(f.$2);
       }
       favRows = [
         for (final f in favs.take(4))
@@ -201,7 +201,7 @@ class _HomeCardState extends State<_HomeCard> {
       ]);
     } else {
       favRows = [];
-      if (s != null) arr = await arrivals(s);
+      if (s != null) arr = await arrivalsSteady(s);
       setWidgetPlan('bus', [
         if (s != null) {'s': s.toJson(), 'w': towardCached(s) ?? '', ..._wArr(arr)},
       ]);

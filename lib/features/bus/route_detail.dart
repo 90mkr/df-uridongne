@@ -395,7 +395,7 @@ class _ApproachState extends State<_Approach> {
   }
 
   Future<void> _load() async {
-    final arr = await arrivals(widget.stop);
+    final arr = await arrivalsSteady(widget.stop);
     if (!mounted) return;
     final no = _no(widget.routeNo);
     _all = [for (final a in arr ?? const <Arrival>[]) if (_no(a.routeNo) == no) a]..sort((x, y) => x.secs.compareTo(y.secs));
