@@ -146,7 +146,8 @@ class _HomeCardState extends State<_HomeCard> {
       _extra[k] = t;
     }
     final b = _base;
-    setState(() => pick = (b != null && t.name == b.name && t.line == b.line) ? null : t);
+    final to = t;
+    setState(() => pick = (b != null && to.name == b.name && to.line == b.line) ? null : to);
   }
 
   // 바탕화면 위젯 「버스·지하철 도착」에 넘길 오늘 남은 열차 (12-05)
