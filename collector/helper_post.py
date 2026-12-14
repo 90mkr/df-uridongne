@@ -215,6 +215,10 @@ def purge_lotto(project, tok):
     q = {"structuredQuery": {"from": [{"collectionId": "dn_posts"}],
          "where": {"fieldFilter": {"field": {"fieldPath": "cid"}, "op": "EQUAL", "value": {"stringValue": "all"}}}, "limit": 1000}}
     rows = call(f"{base}:runQuery", q, "POST")
+    q2 = {"structuredQuery": {"from": [{"collectionId": "dn_posts"}],
+          "where": {"fieldFilter": {"field": {"fieldPath": "name"}, "op": "EQUAL", "value": {"stringValue": NAME}}}, "limit": 1000}}
+    seen = {r.get("document", {}).get("name") for r in rows}
+    rows += [r for r in call(f"{base}:runQuery", q2, "POST") if r.get("document", {}).get("name") not in seen]
     n = 0
     for row in rows:
         d = row.get("document")
