@@ -176,11 +176,20 @@ Future<List<Stop>> stopsNear(Complex c) async {
   }
   // 2) 전국 정류장 한 벌 (store bus/grid, 한 달에 한 번 새로 — 대표님 12-12 「정류장이 이동하는 것도 아닌데」)
   //    나라 서버에 묻지 않으니 한도를 안 쓰고, 나라 서버가 거부해도(보령·서산) 정류장은 나온다. 서울은 TAGO 에 없어 비어 있음.
+  // 12-14 대표님 화면(압구정 미성2차 → 「반포역 · 1.8km」): 서울은 전국 정류장 한 벌(TAGO)에 서울 정류장이 없고
+  //   경기 광역버스가 서는 몇 곳만 있어, 그걸 먼저 쓰면 강 건너 먼 정류장이 「단지 앞」이 됨 → 서울은 서울시 자료를 먼저
+  final have = _nearLive[c.id];
+  if (have != null && have.isNotEmpty) return have;
+  if (inSeoul(c.pos)) {
+    final l = await _seoulNear(c.pos);
+    if (l.isNotEmpty) {
+      _nearLive[c.id] = l;
+      return l;
+    }
+  }
   final grid = await _gridNear(c.pos);
   if (grid.isNotEmpty) return grid;
   // 3) 바로 부르기
-  final have = _nearLive[c.id];
-  if (have != null) return have;
   // 서울은 TAGO 에 없어 서울시 버스정보시스템으로 (대표님 11-29)
   if (inSeoul(c.pos)) {
     final l = await _seoulNear(c.pos);
@@ -215,7 +224,7 @@ Future<List<Stop>> stopsNear(Complex c) async {
     }
   }
   final list = _sorted(out, c.pos).where((s) => meters(c.pos, s.pos) <= kStopRange).take(20).toList();
-  _nearLive[c.id] = list;
+  if (list.isNotEmpty) _nearLive[c.id] = list; // 빈 결과는 기억하지 않음 (한 번 실패로 계속 빈칸 방지, 12-14)
   return list;
 }
 
