@@ -1,5 +1,5 @@
 // 단지 홈 「오늘 배출」 한 줄 카드 (대표님 12-06)
-// 분리수거 화면의 「오늘의 배출」 칸과 같은 내용: 「오늘은 ○○ 배출일이에요」 + 시간 + 내일 한 줄
+// 「오늘 배출」 + 종류 아이콘(이름 작게) + 시간 + 내일 한 줄 (12-14)
 import 'package:flutter/material.dart';
 
 import '../../core/data.dart';
@@ -27,7 +27,6 @@ class TrashRowCard extends StatelessWidget {
   Widget _card(TrashInfo? i) {
     final now = DateTime.now();
     final kinds = i == null || i.empty ? const <String>[] : i.kindsOn(now);
-    final hot = kinds.map((k) => kKindShort[k]).join('·');
     final h = kinds.isEmpty ? '' : rangeText(i!.hoursOf(kinds.first));
 
     // 내일(없으면 다음 배출) 한 줄
@@ -62,12 +61,10 @@ class TrashRowCard extends StatelessWidget {
       ]);
       sub = '오늘은 내놓지 말고 다음 배출일에 내 주세요';
     } else {
-      title = TextSpan(children: [
-        const TextSpan(text: '오늘은 '),
-        TextSpan(text: hot, style: const TextStyle(fontWeight: FontWeight.w800, color: kBlue)),
-        // 세 가지 다 내는 날은 「배출일」이 중간에서 끊기지 않게 통째로 다음 줄
-        TextSpan(text: kinds.length > 2 ? '\n배출일' : ' 배출일', style: const TextStyle(fontWeight: FontWeight.w800)),
-        const TextSpan(text: '이에요'),
+      // 12-14 대표님: 「오늘은 일반·음식물·재활용 배출일이에요」 글 두 줄 → 「오늘 배출」 + 종류 아이콘(아래 이름 작게)
+      title = const TextSpan(children: [
+        TextSpan(text: '오늘 ', style: TextStyle(fontWeight: FontWeight.w800, color: kBlue)),
+        TextSpan(text: '배출', style: TextStyle(fontWeight: FontWeight.w800, color: kBlue)),
       ]);
       sub = h.isEmpty ? '정해진 장소에 내 주세요' : '$h 사이에 내 주세요';
     }
@@ -86,6 +83,19 @@ class TrashRowCard extends StatelessWidget {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                 Text.rich(title, style: const TextStyle(fontSize: 15.5, color: kInk, letterSpacing: -0.5, height: 1.3)),
+                // 오늘 내는 종류: 가는 회색 선 아이콘 + 아래 이름 (색은 「오늘 배출」 글자에만)
+                if (kinds.isNotEmpty) ...[
+                  const SizedBox(height: 7),
+                  Wrap(spacing: 16, runSpacing: 6, children: [
+                    for (final k in kinds)
+                      Column(mainAxisSize: MainAxisSize.min, children: [
+                        TrashIcon(k, size: 30, line: const Color(0xFF59616B), fill: kSoft, weight: 1.5),
+                        const SizedBox(height: 2),
+                        Text(kKindShort[k] ?? '', style: const TextStyle(fontSize: 11.5, color: kInk, fontWeight: FontWeight.w600, letterSpacing: -0.3, height: 1.1)),
+                      ]),
+                  ]),
+                  const SizedBox(height: 3),
+                ],
                 if (sub.isNotEmpty) ...[
                   const SizedBox(height: 2),
                   Text(sub, style: const TextStyle(fontSize: 12, color: kSub, letterSpacing: -0.3)),
