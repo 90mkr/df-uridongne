@@ -1,12 +1,12 @@
 {
- "at": "2026-12-13 22:17",
+ "at": "2026-12-14 18:16",
  "state": "완료",
- "calls": 48,
+ "calls": 47,
  "log": [
-  "  getParmacyListInfoInqire : 25414곳 (전체 25414, 26쪽, 40초)",
-  "  getHsptlMdcncListInfoInqire {'QD': 'D002'}: 15153곳 (전체 15153, 16쪽, 67초)",
-  "  getEgytListInfoInqire : 530곳 (전체 530, 1쪽, 2초)",
+  "  getParmacyListInfoInqire : 25410곳 (전체 25410, 26쪽, 44초)",
+  "  getHsptlMdcncListInfoInqire {'QD': 'D002'}: 15150곳 (전체 15150, 16쪽, 32초)",
+  "  getEgytListInfoInqire : 530곳 (전체 530, 1쪽, 4초)",
   "  부르기 실패: getRestDeInfo HTTP Error 403: Forbidden",
-  "약국 25414 · 소아과 2206 · 응급실 530 · 칸 672 · 부른 횟수 48 · 공휴일 기본 목록"
+  "약국 25410 · 소아과 2205 · 응급실 530 · 칸 672 · 부른 횟수 47 · 공휴일 기본 목록"
  ]
 }
