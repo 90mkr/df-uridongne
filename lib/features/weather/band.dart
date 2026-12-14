@@ -406,8 +406,9 @@ class _SkyModel {
       final late = eve ? _sm(18.2, 19.0, canon) : 0.0; // 해가 넘어간 뒤
       final sTop = eve ? _mix(<double>[255, 212, 184], <double>[118, 96, 150], late) : <double>[255, 226, 214];
       final sBot = eve ? _mix(<double>[255, 146, 88], <double>[220, 96, 96], late) : <double>[255, 196, 160];
-      top = _mix(top, sTop, s * (eve ? 0.55 : 0.35));
-      bot = _mix(bot, sBot, s * (eve ? 0.85 : 0.6));
+      // 12-14 대표님: 왼쪽은 평소 하늘 그대로, 해 지는 오른쪽만 붉게 → 하늘 전체엔 아주 옅게만 (오른쪽은 그리기에서 따로)
+      top = _mix(top, sTop, s * (eve ? 0.12 : 0.1));
+      bot = _mix(bot, sBot, s * (eve ? 0.18 : 0.15));
     }
     return (top, bot);
   }
@@ -668,12 +669,33 @@ class _BandPainter extends CustomPainter {
     final pr = _cl((m.canon - 6.3) / (18.5 - 6.3));
     final sx = 36 + pr * (W - 72), sy = H * 0.62 - math.sin(pr * math.pi) * H * 0.5, vis = _cl(1 - g * 1.5);
     if (ss > 0.02) {
-      // 12-14: 해 있는 쪽 지평선이 달아오르는 노을빛 (예전엔 아주 옅었음)
+      // 12-14 대표님: 해 있는 쪽(저녁엔 오른쪽)만 하늘이 붉게 물듦 — 왼쪽은 평소 하늘, 지평선 쪽일수록 진하게
       final s = _cl(ss);
+      final eve = m.canon > 12;
+      final late = eve ? _sm(18.2, 19.0, m.canon) : 0.0;
+      final warmC = eve ? _mix([255, 118, 66], [208, 88, 112], late) : <double>[255, 178, 150];
+      final side = eve ? 1.0 : 0.0; // 저녁 오른쪽 · 아침 왼쪽(해 뜨는 쪽)
+      final a0 = (eve ? 0.62 : 0.38) * s;
+      canvas.saveLayer(full, Paint());
       canvas.drawRect(
           full,
           Paint()
-            ..shader = ui.Gradient.radial(Offset(sx, H * 0.82), W * 0.8, [
+            ..shader = ui.Gradient.linear(Offset(W * (1 - side), 0), Offset(W * side, 0), [
+              _col(warmC, 0),
+              _col(warmC, 0),
+              _col(warmC, a0 * 0.55),
+              _col(warmC, a0),
+            ], [0, 0.35, 0.72, 1]));
+      canvas.drawRect(
+          full,
+          Paint()
+            ..blendMode = BlendMode.dstIn
+            ..shader = ui.Gradient.linear(Offset.zero, Offset(0, H), [const Color(0x40000000), const Color(0xB3000000), const Color(0xFF000000)], [0, 0.5, 1]));
+      canvas.restore();
+      canvas.drawRect(
+          full,
+          Paint()
+            ..shader = ui.Gradient.radial(Offset(sx, H * 0.82), W * 0.55, [
               Color.fromRGBO(255, 120, 70, 0.42 * s),
               Color.fromRGBO(255, 170, 110, 0.2 * s),
               const Color(0x00FFAA6E),
@@ -866,9 +888,12 @@ class _BandPainter extends CustomPainter {
       if (dayImg != null) land(dayImg, nightImg == null ? 1 : dl);
       // 12-14: 노을 때는 단지 그림에도 붉은 햇빛이 살짝 물듦
       if (ss > 0.05) {
+        // 해 있는 쪽만 물들게 (반대쪽은 흰색을 곱해 그대로)
+        final k = 0.55 * _cl(ss), right = m.canon > 12;
+        final warm = Color.fromRGBO((255 - (255 - 255) * k).round(), (255 - (255 - 190) * k).round(), (255 - (255 - 150) * k).round(), 1);
         canvas.drawRect(dst, Paint()
           ..blendMode = BlendMode.multiply
-          ..color = Color.fromRGBO(255, 196, 160, 0.55 * _cl(ss)));
+          ..shader = ui.Gradient.linear(Offset(right ? 0 : W, 0), Offset(right ? W : 0, 0), [Colors.white, Colors.white, warm], [0, 0.4, 1]));
       }
     } else if (broken) {
       // 그림을 못 읽었을 때만 예전 언덕·나무 (읽는 중엔 잠깐 비워 둠 — 번쩍임 없이)
