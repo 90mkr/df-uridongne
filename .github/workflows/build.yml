@@ -101,10 +101,31 @@ jobs:
           done
           exit 1
 
+  # 12-14 대표님 「항상 일 터지고 보완하는 방식」 → 올리기 전 시험. 틀리면 needzkok.com·설치 파일에 올라가지 않음
+  #   test/ : 시간대(새벽·출근·저녁 7시·밤 10시·주말)·실시간 끊김 같은 상황을 실제 시간표 자료로 돌려 봄
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: 저장소 받기
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: 플러터 준비
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: 올리기 전 시험
+        run: |
+          flutter create --org kr.designfeel --project-name dongne --platforms android,web . > /dev/null
+          flutter pub get > /dev/null
+          flutter test --reporter expanded test/
+
   # 크롬 미리보기 (휴대폰 없이 화면 확인용)
   web:
-    needs: collect
-    if: ${{ !cancelled() }}
+    needs: [collect, test]
+    if: ${{ !cancelled() && needs.test.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - name: 저장소 받기
@@ -193,7 +214,8 @@ jobs:
 
   # 안드로이드 설치 파일 (화면 코드를 바꿨을 때만)
   apk:
-    if: github.event_name == 'push'
+    needs: test
+    if: github.event_name == 'push' && needs.test.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - name: 저장소 받기
