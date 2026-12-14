@@ -29,6 +29,9 @@ a{color:inherit}
 /* 틀 */
 .shell{display:grid;grid-template-columns:200px 1fr;min-height:100vh}
 nav{background:var(--bg);border-right:1px solid var(--line);padding:18px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+/* 12-14 대표님: 관리센터에서 니즈콕(앱 홈)으로 돌아가기 */
+nav a.toapp{justify-content:flex-start;gap:7px;color:var(--g);font-weight:700;border:1px solid var(--line);background:#fff;margin:0 0 12px}
+nav a.toapp svg{width:15px;height:15px;flex:none}
 .brand{display:flex;align-items:center;gap:8px;padding:2px 8px 16px}
 .brand i{width:26px;height:26px;border-radius:7px;background:var(--g);display:grid;place-items:center;color:#fff;font-style:normal;font-weight:900;font-size:14px}
 .brand b{font-size:15px;font-weight:800;letter-spacing:-.03em}
@@ -149,6 +152,7 @@ iframe.stats{width:100%;height:calc(100vh - 120px);border:1px solid var(--line);
   nav{position:sticky;top:0;height:auto;display:flex;gap:4px;overflow-x:auto;padding:8px 12px;z-index:20;border-right:0;border-bottom:1px solid var(--line)}
   .brand,nav .sep,nav .me{display:none}
   nav a{flex:none;margin:0;height:30px;font-size:12.5px}
+  nav a.toapp{margin:0 4px 0 0}
   main{padding:18px 20px 50px}
   .nums{grid-template-columns:1fr 1fr}
   .grid2{grid-template-columns:1fr}
@@ -169,6 +173,7 @@ iframe.stats{width:100%;height:calc(100vh - 120px);border:1px solid var(--line);
 <div id="app" class="shell" hidden>
   <nav id="nav">
     <div class="brand"><i>콕</i><b>니즈콕 관리센터<small>needzkok.com</small></b></div>
+    <a class="toapp" id="toapp" href="/app/"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 7.2 8 2.8l5.5 4.4V13a.6.6 0 0 1-.6.6H9.6V10H6.4v3.6H3.1a.6.6 0 0 1-.6-.6z"/></svg>니즈콕으로</a>
     <a href="#home" data-t="home">상황판</a>
     <a href="#check" data-t="check">전국 점검판 <em id="bCheck" class="z"></em></a>
     <a href="#stats" data-t="stats">이용 집계</a>
@@ -667,5 +672,7 @@ $('gg').onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch((e
 });
 $('out2').onclick = () => signOut(auth);
 </script>
+<script>/* 안드로이드 휴대폰이면 니즈콕 앱을 바로 열고, 앱이 없거나 PC면 웹 앱(/app/) */
+try{if(/Android/i.test(navigator.userAgent))document.getElementById('toapp').href='intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=kr.designfeel.dongne;S.browser_fallback_url='+encodeURIComponent(location.origin+'/app/')+';end'}catch(e){}</script>
 </body>
 </html>

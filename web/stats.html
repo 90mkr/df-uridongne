@@ -431,6 +431,6 @@ $('gg').onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch((e
 });
 $('out').onclick = () => signOut(auth);
 </script>
-<script>try{if(window.self!==window.top)document.getElementById('tocenter').remove()}catch(e){}</script>
+<script>try{if(window.self!==window.top){document.getElementById('tocenter').remove();document.querySelector('.pill').remove()}}catch(e){}/* 12-14 대표님: 관리센터 안에서는 뒤로 가기 알약 빼기 */</script>
 </body>
 </html>
