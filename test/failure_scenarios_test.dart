@@ -115,4 +115,32 @@ void main() {
     k.take(key2, const []);
     expect(k.hide(key2, k.take(key2, const [])), isTrue);
   });
+
+  test('지하철 ⑤ 코레일 노선(경의중앙)은 실시간 남은 초가 0 — 모든 열차가 「곧 도착」으로 굳으면 안 됨 (12-14 확인판 옥수역)', () async {
+    final f = _Fake({
+      'local/search/category.json': {
+        'documents': [
+          {'place_name': '옥수역 경의중앙선', 'y': '37.5406', 'x': '127.0187', 'category_name': '교통,수송 > 지하철,전철 > 경의중앙선'},
+        ],
+        'meta': {'is_end': true},
+      },
+      '/swn': ['옥수'],
+      '/sw/': {
+        'realtimeArrivalList': [
+          {'subwayId': '1063', 'updnLine': '상행', 'barvlDt': '0', 'arvlCd': '99', 'arvlMsg2': '[3]번째 전역 (왕십리)', 'bstatnNm': '문산행'},
+          {'subwayId': '1063', 'updnLine': '상행', 'barvlDt': '0', 'arvlCd': '99', 'arvlMsg2': '[7]번째 전역 (청량리)', 'bstatnNm': '문산행'},
+          {'subwayId': '1063', 'updnLine': '하행', 'barvlDt': '0', 'arvlCd': '1', 'arvlMsg2': '옥수 도착', 'bstatnNm': '지평행'},
+        ],
+      },
+    });
+    final c = Complex(id: 't-sub-okso', name: '시험 옥수', addr: '서울 성동구', areaId: '', lat: 37.5410, lng: 127.0180);
+    final l = await http.runWithClient(() => nearStations(c), () => f.client);
+    final s = l.firstWhere((x) => x.name == '옥수');
+    final now = DateTime.now();
+    final up = s.next('U', now);
+    expect(up.length, greaterThanOrEqualTo(2));
+    expect(up[0].secs, greaterThan(200), reason: '3번째 전역 열차가 「곧 도착」으로 나옴');
+    expect(up[1].secs, greaterThan(up[0].secs), reason: '두 열차가 같은 시각 — 둘 다 「곧 도착」');
+    expect(s.next('D', now).first.secs, lessThan(60), reason: '도착 중인 열차는 곧 도착이어야 함');
+  });
 }

@@ -270,8 +270,17 @@ Future<Map<String, List<(String, String)>>> _seoulLive(String name0, String line
       final ln = _swLine['${x['subwayId']}'] ?? '';
       if (line.isNotEmpty && ln.isNotEmpty && !_sameLine(ln, line)) continue;
       final ud = ('${x['updnLine']}'.contains('상') || '${x['updnLine']}'.contains('내')) ? 'U' : 'D';
-      final secs = int.tryParse('${x['barvlDt']}') ?? 0;
-      final t = now.add(Duration(seconds: secs > 0 ? secs : 60));
+      // 12-14 화면 확인판(옥수 경의중앙·압구정로데오 수인분당 「곧 도착 · 곧 도착」): 코레일 노선은 남은 초(barvlDt)를 0 으로 줌
+      //   → 예전엔 0 을 「1분 뒤」로 넣어 1분 뒤부터 모든 열차가 「곧 도착」으로 굳었음.
+      //   0 이면 도착 상태(arvlCd)·「[n]번째 전역」으로 어림하고, 그것도 없으면 빼서 하루 시간표가 채우게 함
+      var secs = int.tryParse('${x['barvlDt']}') ?? 0;
+      if (secs <= 0) {
+        final cd = '${x['arvlCd'] ?? ''}';
+        final n = int.tryParse(RegExp(r'\[(\d+)\]').firstMatch('${x['arvlMsg2'] ?? ''}')?.group(1) ?? '');
+        secs = cd == '0' || cd == '1' ? 20 : (cd == '3' || cd == '4' || cd == '5' ? 100 : (n != null ? n * 120 : 0));
+        if (secs <= 0) continue;
+      }
+      final t = now.add(Duration(seconds: secs));
       final dest = '${x['bstatnNm'] ?? ''}'.replaceAll('행', '').trim();
       // 실시간은 초까지 (hhmmss) — 남은 분을 정확히 내림하려고 (12-06)
       out.putIfAbsent(ud, () => []).add(('${t.hour.toString().padLeft(2, '0')}${t.minute.toString().padLeft(2, '0')}${t.second.toString().padLeft(2, '0')}', dest));
