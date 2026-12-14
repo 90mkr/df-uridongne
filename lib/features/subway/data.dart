@@ -137,7 +137,7 @@ Future<List<Station>> stationsOf(String areaId) async {
   if (areaId.isEmpty) return const [];
   final have = _cache[areaId];
   if (have != null) return have;
-  final j = await getJson('${dataBase}subway/st_$areaId.json');
+  final j = await getJsonKept('${dataBase}subway/st_$areaId.json', kKeepWeek);
   final out = <Station>[];
   for (final x in (j is Map ? (j['st'] as List? ?? const []) : const [])) {
     if (x is! Map) continue;
@@ -377,7 +377,7 @@ String _nmK(String s) {
 Future<Station> _withNb(Station s) async {
   if (s.prev.isNotEmpty || s.next2.isNotEmpty || !s.hasTable) return s;
   try {
-    _kric ??= (await getJson('${dataBase}subway/kric_routes.json')) as Map? ?? const {};
+    _kric ??= (await getJsonKept('${dataBase}subway/kric_routes.json', kKeepWeek)) as Map? ?? const {};
     final regs = (_kric!['regions'] as Map?)?[_kricCode[_capital(s.pos) ? '' : _metroCity(s.pos)] ?? '01'];
     if (regs is! List) return s;
     final me = _nmK(s.name);
@@ -434,7 +434,7 @@ Future<Map<String, List<(String, String)>>> _metroTT(String city, String name0, 
   try {
     var idx = _metroIdx[city];
     if (idx == null) {
-      final j = await getJson('${dataBase}subway/$city/idx.json');
+      final j = await getJsonKept('${dataBase}subway/$city/idx.json', kKeepWeek);
       idx = j is Map ? {for (final e in j.entries) '${e.key}': '${e.value}'} : <String, String>{};
       _metroIdx[city] = idx;
     }
@@ -468,7 +468,7 @@ Future<Map<String, List<(String, String)>>> _metroTT(String city, String name0, 
     final ck = '$city/$code';
     final had = _metroTTCache[ck];
     if (had != null) return had;
-    final j = await getJson('${dataBase}subway/$city/$code.json');
+    final j = await getJsonKept('${dataBase}subway/$city/$code.json', kKeepWeek);
     final raw = j is Map ? j['tt'] : null;
     if (raw is! Map) return const {};
     final tt = <String, List<(String, String)>>{};

@@ -15,6 +15,7 @@ dependencies:
   http: ^1.2.0
   url_launcher: ^6.3.0
   shared_preferences: ^2.3.0
+  path_provider: ^2.1.4 # 잘 안 바뀌는 자료를 휴대폰에 저장 (정류장·가게·시간표, 12-14)
   geolocator: ">=13.0.0 <16.0.0"
   flutter_svg: ^2.0.10
   firebase_core: any

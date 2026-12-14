@@ -245,7 +245,7 @@ Future<List<Shop>> shopsOf(String areaId, {Complex? at}) async {
   }
   final have = _cache[areaId];
   if (have != null) return have.isEmpty && at != null ? _liveShops(at) : _withPublic(have, at);
-  final r = await Future.wait([getJson('$storeBase$areaId.json'), getJson('$kKokpleDataUrl$areaId.json')]);
+  final r = await Future.wait([getJsonKept('$storeBase$areaId.json', kKeepDay), getJsonKept('$kKokpleDataUrl$areaId.json', kKeepDay)]);
   final j = r[0] is Map ? r[0] as Map : const {};
   final list = <Shop>[
     for (final s in (j['shops'] as List? ?? const []))
@@ -478,8 +478,15 @@ final recTick = ValueNotifier<int>(0); // 추천·사장님 표시가 새로 오
 
 Map<String, RecSum> recsOf(String areaId) => _recs[areaId] ?? const {};
 
-Future<void> loadRecs(String areaId) async {
+// 12-14 대표님(사용량): 추천 기록은 동네마다 많게는 3,000건 — 화면을 열 때마다 다시 읽지 않게 10분 동안 기억하고,
+// 내가 추천·취소한 것은 다시 읽지 않고 앱 안 합계만 고친다.
+final Map<String, DateTime> _recsAt = {};
+final Map<String, String> _recsUid = {};
+
+Future<void> loadRecs(String areaId, {bool fresh = false}) async {
   if (!await fbReady()) return;
+  final at = _recsAt[areaId];
+  if (!fresh && at != null && _recsUid[areaId] == (me?.uid ?? '') && DateTime.now().difference(at) < const Duration(minutes: 10)) return;
   try {
     final q = await db.collection('dn_recs').where('area', isEqualTo: areaId).limit(3000).get();
     final out = <String, RecSum>{};
@@ -500,8 +507,39 @@ Future<void> loadRecs(String areaId) async {
       }
     }
     _recs[areaId] = out;
+    _recsAt[areaId] = DateTime.now();
+    _recsUid[areaId] = uid ?? '';
     recTick.value++;
   } catch (_) {}
+}
+
+// 내 추천을 앱 안 합계에만 반영 (다시 읽지 않음)
+void _applyMine(String areaId, String sid, List<String>? stickers) {
+  final m = _recs.putIfAbsent(areaId, () => {});
+  final r = m.putIfAbsent(sid, () => RecSum());
+  if (r.mine) {
+    r.n--;
+    for (final x in r.myStickers) {
+      final v = (r.st[x] ?? 0) - 1;
+      if (v <= 0) {
+        r.st.remove(x);
+      } else {
+        r.st[x] = v;
+      }
+    }
+    r.mine = false;
+    r.myStickers = const [];
+  }
+  if (stickers != null) {
+    r.n++;
+    for (final x in stickers) {
+      r.st[x] = (r.st[x] ?? 0) + 1;
+    }
+    r.mine = true;
+    r.myStickers = stickers;
+  }
+  if (r.n <= 0 && !r.mine) m.remove(sid);
+  recTick.value++;
 }
 
 // 추천하기 · 고치기 (로그인 필요). 반환: 실패 이유 (성공이면 null)
@@ -516,7 +554,7 @@ Future<String?> saveRec(Shop s, String areaId, List<String> stickers) async {
       'st': stickers.take(3).toList(),
       'at': fs.FieldValue.serverTimestamp(),
     });
-    await loadRecs(areaId);
+    _applyMine(areaId, s.id, stickers.take(3).toList());
     return null;
   } catch (_) {
     return '저장하지 못했어요';
@@ -528,7 +566,7 @@ Future<String?> removeRec(Shop s, String areaId) async {
   if (u == null) return '로그인이 필요해요';
   try {
     await db.collection('dn_recs').doc('${s.id}_${u.uid}').delete();
-    await loadRecs(areaId);
+    _applyMine(areaId, s.id, null);
     return null;
   } catch (_) {
     return '지우지 못했어요';
@@ -555,7 +593,7 @@ Future<void> loadLotsAround(LatLng p) async {
   await Future.wait([
     for (final k in keys)
       if (!_lotTiles.containsKey(k))
-        getJson('${dataBase}parking/t/$k.json').then((j) {
+        getJsonKept('${dataBase}parking/t/$k.json', kKeepWeek).then((j) {
           _lotTiles[k] = [
             for (final x in (j is Map ? (j['p'] as List? ?? const []) : const []))
               if (x is Map && x['y'] != null && x['x'] != null)

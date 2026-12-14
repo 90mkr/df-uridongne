@@ -62,7 +62,7 @@ class _HomeCardState extends State<_HomeCard> {
 
   // 단지 글 + 동네 글을 함께 최신순 (주택이면 동네 글만) — 단지 글이 없어도 카드가 비지 않게
   Future<void> _load() async {
-    final r = kOneBoard ? [await postsOf(widget.c, nation: true)] : await Future.wait([if (!widget.c.isHome) postsOf(widget.c), postsOf(widget.c, town: true)]); // 12-11 게시판 하나로 모은 동안은 자유게시판 글
+    final r = kOneBoard ? [await postsOf(widget.c, nation: true, limit: 10)] : await Future.wait([if (!widget.c.isHome) postsOf(widget.c, limit: 10), postsOf(widget.c, town: true, limit: 10)]); // 홈 카드는 몇 줄만 보이니 10개씩 (12-14 사용량) // 12-11 게시판 하나로 모은 동안은 자유게시판 글
     final v = [for (final x in r) ...x]..sort((a, b) => b.at.compareTo(a.at));
     if (mounted) setState(() => l = v);
   }

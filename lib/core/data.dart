@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'jcache_stub.dart' if (dart.library.io) 'jcache_io.dart';
 import 'kk.dart';
 import 'remote.dart';
 
@@ -39,6 +40,60 @@ Future<dynamic> getJson(String url, {Duration timeout = const Duration(seconds: 
   }
 }
 
+// ---------------- 휴대폰에 저장해 두고 쓰는 자료 (대표님 12-14) ----------------
+// 정류장·가게·지하철 시간표·단지처럼 잘 안 바뀌는 자료는 한 번 받으면 휴대폰에 두고 maxAge 동안 다시 받지 않는다.
+// → 화면이 바로 뜨고, 서버(깃허브·중간 다리)·공공데이터 한도를 덜 쓴다.
+// 기간이 지나면 새로 받아 덮어쓴다. 새로 받기에 실패하면(인터넷 약함) 지난 자료라도 보여 준다.
+// 버스 도착·실시간 열차·날씨·게시판 글처럼 계속 바뀌는 것에는 쓰지 않는다.
+const kKeepDay = Duration(days: 1); // 동네 가게
+const kKeepWeek = Duration(days: 7); // 노선·역·지하철 시간표
+const kKeepMonth = Duration(days: 30); // 정류장 위치·단지·동네 목록
+
+// 주소 → 파일 이름 (32비트 FNV-1a 두 번, 앱을 다시 켜도 같은 값 · 웹 빌드에서도 넘치지 않는 수만 씀)
+String jcacheKey(String url) {
+  int f(int seed) {
+    var h = seed;
+    for (final c in utf8.encode(url)) {
+      h ^= c;
+      h = (h * 0x01000193) & 0xFFFFFFFF;
+    }
+    return h;
+  }
+  return '${f(0x811c9dc5).toRadixString(16).padLeft(8, '0')}${f(0x01234567).toRadixString(16).padLeft(8, '0')}';
+}
+
+bool _pruned = false;
+
+Future<dynamic> getJsonKept(String url, Duration maxAge, {Duration timeout = const Duration(seconds: 20)}) async {
+  if (kIsWeb) return getJson(url, timeout: timeout);
+  if (!_pruned) {
+    _pruned = true;
+    diskPrune(const Duration(days: 45)); // 다른 동네를 둘러본 자료가 쌓이지 않게 — 기다리지 않음
+  }
+  final key = jcacheKey(url);
+  final kept = await diskRead(key);
+  dynamic old;
+  if (kept != null) {
+    try {
+      old = jsonDecode(kept.$1);
+    } catch (_) {
+      old = null;
+    }
+    if (old != null && kept.$2 < maxAge) return old;
+  }
+  try {
+    final sep = url.contains('?') ? '&' : '?';
+    final r = await http.get(Uri.parse('$url${sep}t=${DateTime.now().millisecondsSinceEpoch ~/ 600000}')).timeout(timeout);
+    if (r.statusCode != 200) return old;
+    final body = utf8.decode(r.bodyBytes);
+    final j = jsonDecode(body);
+    diskWrite(key, body);
+    return j;
+  } catch (_) {
+    return old;
+  }
+}
+
 // ---------------- 거리 ----------------
 double meters(LatLng a, LatLng b) {
   const r = 6371000.0;
@@ -66,7 +121,7 @@ List<Area> areas = [];
 
 Future<void> loadAreas() async {
   if (areas.isNotEmpty) return;
-  final j = await getJson('${storeBase}regions.json') ?? await getJson('${dataBase}regions.json');
+  final j = await getJsonKept('${storeBase}regions.json', kKeepWeek) ?? await getJsonKept('${dataBase}regions.json', kKeepWeek);
   if (j is! Map) return;
   final out = <Area>[];
   for (final s in (j['sido'] as List? ?? const [])) {
@@ -141,8 +196,8 @@ List<Complex> _aptList(dynamic j, Area a) => <Complex>[
 Future<List<Complex>> complexesOf(Area a) async {
   final have = _apts[a.id];
   if (have != null) return have;
-  var list = _aptList(await getJson('${storeBase}apt_${a.id}.json'), a);
-  if (list.isEmpty) list = _aptList(await getJson('${dataBase}apt_${a.id}.json'), a);
+  var list = _aptList(await getJsonKept('${storeBase}apt_${a.id}.json', kKeepMonth), a);
+  if (list.isEmpty) list = _aptList(await getJsonKept('${dataBase}apt_${a.id}.json', kKeepMonth), a);
   if (list.isEmpty) {
     final live = await kkComplexes(near: a.center);
     return [for (final c in live) Complex(id: c.id, name: c.name, addr: c.addr, areaId: a.id, lat: c.lat, lng: c.lng)];

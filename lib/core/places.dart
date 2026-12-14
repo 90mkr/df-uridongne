@@ -115,7 +115,7 @@ Future<List<(Place, double)>> tilePlaces(String path, LatLng at, {double km = 5}
   final lists = await Future.wait([
     for (final k in keys)
       _tiles.putIfAbsent('$path/$k', () async {
-        final j = await getJson('$dataBase$path/t/$k.json');
+        final j = await getJsonKept('$dataBase$path/t/$k.json', kKeepWeek);
         final p = j is Map ? j['p'] : null;
         return [if (p is List) for (final e in p) if (e is Map) Place.fromJson(e)].whereType<Place>().toList();
       }),

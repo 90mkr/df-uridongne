@@ -142,12 +142,31 @@ final boardTick = ValueNotifier<int>(0);
 String boardKey(Complex c, bool town, {bool nation = false}) => nation ? 'all' : town ? 'a_${c.areaId}' : c.id;
 bool hasTownBoard(Complex c) => c.areaId.isNotEmpty;
 
-Future<List<Post>> postsOf(Complex c, {bool town = false, bool nation = false}) async {
+// 12-14 대표님(사용량): 한 번 열 때 글을 최대 300개 읽던 것 → 최신 kPostPage 개씩 나눠 읽고, 아래 「더 보기」로 다음 묶음
+// (파이어베이스는 꺼내 온 글 하나하나를 1번으로 셈 — 글이 쌓이면 열 때마다 300번씩 나가던 것)
+// 「cid + at 최신순」 색인이 없으면(만들기 전) 예전 방식으로 받아 화면이 비지 않게 한다.
+const kPostPage = 30;
+bool _noIndex = false;
+
+Future<List<Post>> postsOf(Complex c, {bool town = false, bool nation = false, int limit = kPostPage, DateTime? before}) async {
   if (!await fbReady()) return const [];
   if (town && !nation && !hasTownBoard(c)) return const [];
+  final key = boardKey(c, town, nation: nation);
+  if (!_noIndex) {
+    try {
+      fs.Query<Map<String, dynamic>> q = db.collection('dn_posts').where('cid', isEqualTo: key).orderBy('at', descending: true);
+      if (before != null) q = q.startAfter([fs.Timestamp.fromDate(before)]);
+      final r = await q.limit(limit).get();
+      return [for (final d in r.docs) Post.of(d.id, d.data())];
+    } catch (e) {
+      debugPrint('게시판 최신순 읽기 실패 (색인 없음?) → 예전 방식: $e');
+      _noIndex = true;
+    }
+  }
   try {
-    // 색인 없이: 단지(또는 동네)로만 거르고 시간 순은 앱에서
-    final q = await db.collection('dn_posts').where('cid', isEqualTo: boardKey(c, town, nation: nation)).limit(300).get();
+    // 색인 없이: 단지(또는 동네)로만 거르고 시간 순은 앱에서 (예전 방식 — 색인이 생기면 쓰지 않음)
+    if (before != null) return const [];
+    final q = await db.collection('dn_posts').where('cid', isEqualTo: key).limit(300).get();
     final l = [for (final d in q.docs) Post.of(d.id, d.data())]..sort((a, b) => b.at.compareTo(a.at));
     return l;
   } catch (e) {

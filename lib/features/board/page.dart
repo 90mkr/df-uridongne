@@ -38,6 +38,9 @@ class _BoardPageState extends State<BoardPage> {
   late int scope = kOneBoard ? 2 : widget.c.isHome || widget.town ? 1 : 0; // 0 단지 · 1 동네 · 2 전국
   List<Post>? all;
   List<Post> extra = const []; // 글이 적을 때 아래에 잇는 전국톡 인기 글
+  bool more = false; // 더 읽을 글이 남았는지 (12-14 나눠 읽기)
+  bool moreBusy = false;
+  DateTime? lastAt; // 지금까지 받은 글 중 가장 오래된 시각
   bool preview = true; // 본문 몇 줄 미리보기 (12-11 기본)
   List<Post> news = const []; // 니즈콕 소식 — 「전체」에 같이 (12-11 대표님)
   String dong = '';
@@ -95,8 +98,27 @@ class _BoardPageState extends State<BoardPage> {
         all = l.where((p) => !b.contains(p.uid)).toList();
         news = nw;
         extra = ex;
+        more = l.length >= kPostPage;
+        lastAt = l.isEmpty ? null : l.last.at;
       });
     }
+  }
+
+  // 아래 「더 보기」: 다음 묶음만 읽어 붙임 (12-14 사용량 — 처음부터 다 읽지 않게)
+  Future<void> _more() async {
+    if (moreBusy || lastAt == null) return;
+    final sc = scope;
+    setState(() => moreBusy = true);
+    final l = await postsOf(widget.c, town: sc == 1, nation: sc == 2, before: lastAt);
+    final b = await blockedUids();
+    if (!mounted || sc != scope) return;
+    setState(() {
+      final ids = {for (final p in all ?? const <Post>[]) p.id};
+      all = [...?all, ...l.where((p) => !b.contains(p.uid) && !ids.contains(p.id))];
+      more = l.length >= kPostPage;
+      if (l.isNotEmpty) lastAt = l.last.at;
+      moreBusy = false;
+    });
   }
 
   Future<void> _write() async {
@@ -292,6 +314,15 @@ class _BoardPageState extends State<BoardPage> {
                               style: const TextStyle(fontSize: 13.5, color: kSub, height: 1.5)),
                         ),
                       for (final p in l) _Row(p: p, preview: preview, showCat: cat.isEmpty, onTap: () => _open(p)),
+                      if (more)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(kPad, 14, kPad, 4),
+                          child: Center(
+                            child: moreBusy
+                                ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: kBlue))
+                                : _SmallBtn('이전 글 더 보기', _more),
+                          ),
+                        ),
                       if (extra.isNotEmpty && cat.isEmpty) ...[
                         Padding(
                           padding: const EdgeInsets.fromLTRB(kPad, 22, kPad, 4),
