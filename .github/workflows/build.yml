@@ -120,6 +120,7 @@ jobs:
         run: |
           flutter create --org kr.designfeel --project-name dongne --platforms android,web . > /dev/null
           flutter pub get > /dev/null
+          rm -f test/widget_test.dart  # flutter create 가 만드는 기본 숫자 세기 시험 (우리 앱과 무관)
           flutter test --reporter expanded test/
 
   # 크롬 미리보기 (휴대폰 없이 화면 확인용)

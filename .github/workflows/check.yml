@@ -27,7 +27,7 @@ jobs:
 
       # 12-14 대표님 「미리 확인할 방법」: 시간대·실패 상황 시험 (test/) — 틀리면 빨간불
       - name: 상황 시험
-        run: flutter test --reporter expanded test/
+        run: rm -f test/widget_test.dart && flutter test --reporter expanded test/
 
   # 커밋 글에 [화면] 이 있으면: 웹으로 만들어 휴대폰·태블릿 화면 사진을 shots-check 갈래에 올림
   shots:
