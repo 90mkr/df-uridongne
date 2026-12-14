@@ -30,7 +30,10 @@ BRIDGE = "https://dongne-dari.dfmail.workers.dev/dg/1613000/BusSttnInfoInqireSer
 def pick(prev, out):
     res, _ = tk.load_prev(prev)
     names = []
-    if res and res.get("at"):
+    if not 9 <= NOW.hour < 20:
+        # 12-14: 깃허브 예약이 몇 시간씩 늦게 돌아 새벽에 다시 열리던 일 — 밤엔 약국·열차 0 이 정상이라 거짓 빨강
+        print(f"지금 {NOW:%H:%M} — 밤이라 재점검 건너뜀 (오전 9시~저녁 8시만)")
+    elif res and res.get("at"):
         age = NOW - datetime.fromisoformat(res["at"])
         if age > timedelta(hours=20):
             print("지난 점검이 오래됨 — 아침 전국 점검이 안 돈 듯. 재점검 건너뜀")

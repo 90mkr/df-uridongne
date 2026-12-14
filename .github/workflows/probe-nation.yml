@@ -9,10 +9,25 @@ on:
   workflow_dispatch:
   schedule:
     - cron: '10 1 * * *'   # 매일 오전 10시 10분(한국)
-concurrency: { group: probe-nation, cancel-in-progress: true }
+# 12-14: 깃허브 예약이 하루 10시간 넘게 늦게 돌거나(12-13 밤 11시 47분) 아예 안 돎 → 밤 점검은 약국·열차 0 이라 거짓 빨강.
+#   예약으로 온 실행은 오전 9시~저녁 7시가 아니면 건너뛰고, 제때 안 돌면 「관제 이어 달리기」(watch-relay.yml)가 대신 띄운다.
+#   늦게 온 예약이 돌고 있는 점검을 끊지 않게 cancel-in-progress 는 끔 (뒤에서 기다렸다가 건너뜀).
+concurrency: { group: probe-nation, cancel-in-progress: false }
 permissions: { contents: write }
 jobs:
+  gate:
+    runs-on: ubuntu-latest
+    outputs: { go: '${{ steps.g.outputs.go }}' }
+    steps:
+      - id: g
+        run: |
+          h=$(TZ=Asia/Seoul date +%-H)
+          if [ "${{ github.event_name }}" = schedule ] && { [ "$h" -lt 9 ] || [ "$h" -ge 19 ]; }; then
+            echo "예약이 늦게 옴 (한국 ${h}시) — 밤 점검은 거짓 빨강이라 건너뜀"; echo go=0 >> "$GITHUB_OUTPUT"
+          else echo go=1 >> "$GITHUB_OUTPUT"; fi
   probe:
+    needs: gate
+    if: needs.gate.outputs.go == '1'
     runs-on: ubuntu-latest
     timeout-minutes: 150
     strategy:
@@ -39,7 +54,7 @@ jobs:
           retention-days: 3
   merge:
     needs: probe
-    if: always()
+    if: always() && needs.probe.result != 'skipped'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

@@ -25,8 +25,23 @@ jobs:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
           TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
         run: |
+          # 12-14: 전국 점검·다시 해 보기 예약이 깃허브에서 몇 시간씩 늦거나 안 돎 → 이어 달리는 김에 제때 대신 띄움
+          kick() {  # $1 워크플로 파일, $2 한국 시각(HHMM), $3 이 시각 넘으면 안 띄움
+            local now today since n
+            now=$(TZ=Asia/Seoul date +%H%M); today=$(TZ=Asia/Seoul date +%F)
+            [ "$now" -ge "$2" ] && [ "$now" -lt "$3" ] || return 0
+            since=$(date -u -d "$today ${2:0:2}:${2:2:2} +0900" +%FT%TZ)
+            [ "$1" = probe-nation.yml ] && since=$(date -u -d "$today 09:00 +0900" +%FT%TZ)
+            n=$(gh api "repos/$REPO/actions/workflows/$1/runs?created=>=$since&per_page=1" --jq .total_count) || return 0
+            [ "$n" = 0 ] && gh workflow run "$1" -R "$REPO" --ref main && echo "$1 — 예약이 안 와서 대신 띄움 ($now)"
+            return 0
+          }
           for i in $(seq 1 23); do
+            kick probe-nation.yml 1015 1800
+            kick probe-recheck.yml 1345 1930
+            kick probe-recheck.yml 1645 1930
             start=$(date +%s)
             rm -rf w
             git clone -q --depth 1 -b watch "https://x-access-token:${TOKEN}@github.com/${REPO}.git" w || (mkdir -p w && cd w && git init -q -b watch)
