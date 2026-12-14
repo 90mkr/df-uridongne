@@ -47,7 +47,7 @@ class Station {
   Station get asTable => full.isEmpty ? this : Station(name: name, line: line, id: 'swt', pos: pos, tt: full, prev: prev, next2: next2);
 
   // 이 역에서 떠나는 방향만 (끝역은 한 방향뿐 — 송도달빛축제공원·인천 등)
-  List<String> get dirs => [for (final ud in ['U', 'D']) if (tt.keys.any((k) => k.endsWith(ud))) ud];
+  List<String> get dirs => [for (final ud in ['U', 'D']) if (tt.keys.any((k) => k.endsWith(ud)) || full.keys.any((k) => k.endsWith(ud))) ud];
 
   // 오늘 요일 구분: 01 평일 · 02 토요일 · 03 일요일(공휴일도 일요일 시간표)
   static String dayCode(DateTime now) => now.weekday == DateTime.saturday ? '02' : (now.weekday == DateTime.sunday ? '03' : '01');
@@ -67,6 +67,21 @@ class Station {
       out.add(Departure(dep <= cur ? 0 : (dep - cur) ~/ 60, t.substring(0, 4), end, dep <= cur ? 0 : dep - cur));
       if (out.length >= n) break;
     }
+    // 12-14 대표님 (저녁 7시 압구정·한남 「오늘 열차 끝 · 막차 18:57」인데 전체 시간표엔 열차가 있음):
+    //   서울 실시간은 방향마다 곧 올 열차 한두 대뿐이고, 받아 둔 묶음이 지나면 비어 버림 → 모자라면 하루 시간표로 채움
+    if (out.length < n && full.isNotEmpty) {
+      final code = dayCode(now);
+      final fl = full['$code$ud'] ?? (code == '02' ? full['03$ud'] : null) ?? full['01$ud'] ?? const [];
+      final after = out.isEmpty ? cur : cur + out.last.secs + 90; // 실시간 열차와 겹치지 않게 그 뒤 열차부터
+      for (final (t, end) in fl) {
+        final h = int.tryParse(t.substring(0, 2)), mi = int.tryParse(t.substring(2, 4));
+        if (h == null || mi == null) continue;
+        final dep = h * 3600 + mi * 60;
+        if (dep + 30 < after) continue;
+        out.add(Departure(dep <= cur ? 0 : (dep - cur) ~/ 60, t.substring(0, 4), end, dep <= cur ? 0 : dep - cur));
+        if (out.length >= n) break;
+      }
+    }
     return out;
   }
 
@@ -78,7 +93,7 @@ class Station {
 
   /// 방향 이름: 그 방향 막차 종착역 기준 「계양 방면」
   String towards(String ud, DateTime now) {
-    final list = _of(dayCode(now), ud);
+    final list = full.isNotEmpty ? asTable._of(dayCode(now), ud) : _of(dayCode(now), ud); // 실시간 역은 하루 시간표로 방향 이름
     if (list.isEmpty) return ud == 'U' ? '상행' : '하행';
     final counts = <String, int>{};
     for (final (_, e) in list) {
@@ -108,7 +123,8 @@ class Station {
 
   /// 막차 시각
   String last(String ud, DateTime now) {
-    final list = tt['${dayCode(now)}$ud'] ?? const [];
+    if (full.isNotEmpty) return asTable.last(ud, now); // 12-14: 실시간 역의 막차는 실시간 마지막 열차가 아니라 하루 시간표 막차
+    final list = _of(dayCode(now), ud);
     if (list.isEmpty) return '';
     final t = list.last.$1;
     return '${t.substring(0, 2)}:${t.substring(2, 4)}';
@@ -290,7 +306,7 @@ Future<List<Station>> stationsLive(LatLng p, {double km = 2}) async {
     if (name.isEmpty || lat == null || lng == null || !seen.add('$name|$line')) continue;
     final i = out.length;
     out.add(Station(name: name, line: line, id: '', pos: LatLng(lat, lng), tt: const {}));
-    if (i >= 4) continue;
+    if (i >= 5) continue; // 12-14: 상세 화면이 5곳을 보여 주니 5곳 다 채움 (5번째 역만 「시간표를 준비하고 있어요」였음)
     // 12-14 전국 점검: 여주(경강선)·천안·아산(1호선)·춘천(경춘선)·전곡처럼 수도권 네모 밖 광역철도역은
     //   시간표가 수도권 자료(sw)에 있는데도 안 찾아 「다음 열차 없음」 — 다른 도시가 아니면 수도권 자료에서 찾음
     final city = cap ? '' : (_metroCity(p).isEmpty ? 'sw' : _metroCity(p));
