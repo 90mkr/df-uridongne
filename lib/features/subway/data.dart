@@ -296,9 +296,7 @@ Future<List<Station>> stationsLive(LatLng p, {double km = 2}) async {
   }, pages: 2);
   final seen = <String>{};
   final out = <Station>[];
-  final day = Station.dayCode(DateTime.now());
   final jobs = <Future<void>>[];
-  final cap = _capital(p);
   for (final d in docs) {
     final name = _shortName('${d['place_name'] ?? ''}');
     final line = _lineOf(d);
@@ -307,30 +305,105 @@ Future<List<Station>> stationsLive(LatLng p, {double km = 2}) async {
     final i = out.length;
     out.add(Station(name: name, line: line, id: '', pos: LatLng(lat, lng), tt: const {}));
     if (i >= 5) continue; // 12-14: 상세 화면이 5곳을 보여 주니 5곳 다 채움 (5번째 역만 「시간표를 준비하고 있어요」였음)
-    // 12-14 전국 점검: 여주(경강선)·천안·아산(1호선)·춘천(경춘선)·전곡처럼 수도권 네모 밖 광역철도역은
-    //   시간표가 수도권 자료(sw)에 있는데도 안 찾아 「다음 열차 없음」 — 다른 도시가 아니면 수도권 자료에서 찾음
-    final city = cap ? '' : (_metroCity(p).isEmpty ? 'sw' : _metroCity(p));
-    if (!cap) {
-      jobs.add(() async {
-        final tt = await _metroTT(city, name, line);
-        if (tt.isEmpty) return;
-        out[i] = Station(name: name, line: line, id: city == 'sw' ? 'swt' : city, pos: LatLng(lat, lng), tt: tt);
-      }());
-      continue;
-    }
     jobs.add(() async {
-      // 12-11 대표님: 실시간 숫자는 그대로, 하루 전체 시간표도 같이 (subway_sw.py 가 모아 둔 것)
-      final got = await Future.wait([_seoulLive(name, line), _metroTT('sw', name, line)]);
-      final live = got[0], table = got[1];
-      if (live.isNotEmpty) {
-        out[i] = Station(name: name, line: line, id: 'sw', pos: LatLng(lat, lng), tt: {for (final e in live.entries) '$day${e.key}': e.value}, full: table);
-      } else if (table.isNotEmpty) {
-        out[i] = Station(name: name, line: line, id: 'swt', pos: LatLng(lat, lng), tt: table); // 실시간이 안 올 때는 시간표로 계산
-      }
+      out[i] = await _fill(name, line, LatLng(lat, lng));
     }());
   }
   await Future.wait(jobs);
   return out;
+}
+
+// 역 하나에 시간표(·수도권 실시간)와 앞 역·뒤 역을 채움
+Future<Station> _fill(String name, String line, LatLng pos) async {
+  final day = Station.dayCode(DateTime.now());
+  var st = Station(name: name, line: line, id: '', pos: pos, tt: const {});
+  if (!_capital(pos)) {
+    // 12-14 전국 점검: 여주(경강선)·천안·아산(1호선)·춘천(경춘선)·전곡처럼 수도권 네모 밖 광역철도역은
+    //   시간표가 수도권 자료(sw)에 있는데도 안 찾아 「다음 열차 없음」 — 다른 도시가 아니면 수도권 자료에서 찾음
+    final city = _metroCity(pos).isEmpty ? 'sw' : _metroCity(pos);
+    final tt = await _metroTT(city, name, line);
+    if (tt.isNotEmpty) st = Station(name: name, line: line, id: city == 'sw' ? 'swt' : city, pos: pos, tt: tt);
+  } else {
+    // 12-11 대표님: 실시간 숫자는 그대로, 하루 전체 시간표도 같이 (subway_sw.py 가 모아 둔 것)
+    final got = await Future.wait([_seoulLive(name, line), _metroTT('sw', name, line)]);
+    final live = got[0], table = got[1];
+    if (live.isNotEmpty) {
+      st = Station(name: name, line: line, id: 'sw', pos: pos, tt: {for (final e in live.entries) '$day${e.key}': e.value}, full: table);
+    } else if (table.isNotEmpty) {
+      st = Station(name: name, line: line, id: 'swt', pos: pos, tt: table); // 실시간이 안 올 때는 시간표로 계산
+    }
+  }
+  return _withNb(st);
+}
+
+/// 옆 역으로 넘겨 볼 때 — 둘레 목록(2km)에 없는 역도 그 자리에서 찾아 채움 (12-14)
+Future<Station?> stationNamed(String name, String line, LatLng near) async {
+  try {
+    final docs = await kkAll('keyword', {'query': '$name역 $line', 'category_group_code': 'SW8', 'x': '${near.longitude}', 'y': '${near.latitude}', 'sort': 'distance'}, pages: 1);
+    for (final d in docs) {
+      if (_shortName('${d['place_name'] ?? ''}').replaceAll(RegExp(r'\(.*?\)'), '') != name.replaceAll(RegExp(r'\(.*?\)'), '')) continue;
+      if (!_sameLine(_lineOf(d), line)) continue;
+      final lat = double.tryParse('${d['y']}'), lng = double.tryParse('${d['x']}');
+      if (lat == null || lng == null) continue;
+      final s = await _fill(name, line, LatLng(lat, lng));
+      return s.hasTable ? s : null;
+    }
+  } catch (_) {}
+  return null;
+}
+
+// ---------------- 앞 역 · 뒤 역 (12-14 대표님 「이전역도 없고」) ----------------
+// 그 자리에서 찾은 역(서울·부산 등 전국)은 옆 역 자료가 없어 홈 카드가 「‹ 앞 역 · 이 역 · 뒤 역 ›」 띠 대신
+// 방면 두 줄로 바뀌어 보였다 → 철도산업정보센터 공식 역 순서(kric_routes.json)로 앞·뒤 역을 채움.
+// 앞 역 = U(상행·내선) 열차가 가는 쪽. 방향은 그 방면 열차의 종착역이 순서에서 어느 쪽인지로 정함
+Map? _kric;
+const _kricCode = {'': '01', 'sw': '01', 'bs': '02', 'dg': '03', 'gj': '04', 'dj': '05'};
+
+String _nmK(String s) {
+  var n = s.replaceAll(RegExp(r'\(.*?\)'), '').replaceAll(' ', '').trim();
+  if (n.length > 2 && n.endsWith('역')) n = n.substring(0, n.length - 1);
+  return n;
+}
+
+Future<Station> _withNb(Station s) async {
+  if (s.prev.isNotEmpty || s.next2.isNotEmpty || !s.hasTable) return s;
+  try {
+    _kric ??= (await getJson('${dataBase}subway/kric_routes.json')) as Map? ?? const {};
+    final regs = (_kric!['regions'] as Map?)?[_kricCode[_capital(s.pos) ? '' : _metroCity(s.pos)] ?? '01'];
+    if (regs is! List) return s;
+    final me = _nmK(s.name);
+    final dests = <String, Set<String>>{'U': {}, 'D': {}};
+    for (final m in [s.tt, s.full]) {
+      m.forEach((k, v) {
+        final ud = k.endsWith('U') ? 'U' : 'D';
+        for (final t in v) {
+          if (t.$2.isNotEmpty) dests[ud]!.add(_nmK(t.$2));
+        }
+      });
+    }
+    for (final ln in regs) {
+      if (ln is! Map || !_sameLine('${ln['name']}', s.line)) continue;
+      for (final r in (ln['routes'] as List? ?? const [])) {
+        if (r is! Map) continue;
+        final st = [for (final n in (r['st'] as List? ?? const [])) '$n'];
+        final i = st.indexWhere((n) => _nmK(n) == me);
+        if (i < 0) continue;
+        final lo = i > 0 ? _nmK(st[i - 1]) : '', hi = i + 1 < st.length ? _nmK(st[i + 1]) : '';
+        // U 열차 종착이 순서 앞쪽이면 앞 역 = lo
+        var vote = 0;
+        for (final ud in ['U', 'D']) {
+          for (final d in dests[ud]!) {
+            final j = st.indexWhere((n) => _nmK(n) == d);
+            if (j < 0 || j == i) continue;
+            vote += (j < i) == (ud == 'U') ? 1 : -1;
+          }
+        }
+        final uLow = vote >= 0;
+        return Station(name: s.name, line: s.line, id: s.id, pos: s.pos, tt: s.tt, full: s.full, prev: uLow ? lo : hi, next2: uLow ? hi : lo);
+      }
+    }
+  } catch (_) {}
+  return s;
 }
 
 // ---------------- 부산·광주: 공공 시간표 (collector/features/subway_metro.py 가 주 1회 받아 둠, 11-30) ----------------

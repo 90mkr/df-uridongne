@@ -106,6 +106,12 @@ class _HomeCardState extends State<_HomeCard> {
         final p = pick;
         if (p != null) pick = _find(p.name, p.line);
       });
+      // 넘겨 본 옆 역이 실시간 역이면 그 역 도착도 새로 받음 (12-14)
+      final q = pick;
+      if (q != null && q.id == 'sw' && _extra.containsKey('${q.name}|${q.line}')) {
+        final f = await stationNamed(q.name, q.line, q.pos);
+        if (f != null && mounted) setState(() => pick = _extra['${q.name}|${q.line}'] = f);
+      }
       _plan(l);
     } finally {
       if (mounted) {
@@ -118,18 +124,27 @@ class _HomeCardState extends State<_HomeCard> {
 
   Station? _find(String name, String line) {
     if (name.isEmpty) return null;
-    for (final x in [...all, ...(near ?? const <Station>[])]) {
-      if (x.name == name && x.line == line) return x;
+    Station? got;
+    for (final x in [..._extra.values, ...all, ...(near ?? const <Station>[])]) {
+      if (x.name == name && x.line == line && (got == null || (!got.hasTable && x.hasTable))) got = x;
     }
-    return null;
+    return got;
   }
 
   // 옆 역으로 (left: 앞 역 쪽). 동네 자료에 없는 역이면 그대로
-  void _go(bool left) {
+  // 12-14: 2km 둘레 목록에 없거나 시간표를 아직 안 채운 옆 역은 그 자리에서 찾아 채움 (서울 등 실시간 역)
+  final Map<String, Station> _extra = {};
+  Future<void> _go(bool left) async {
     final s = _shown;
     if (s == null) return;
-    final t = _find(left ? s.prev : s.next2, s.line);
-    if (t == null) return;
+    final name = left ? s.prev : s.next2;
+    var t = _find(name, s.line);
+    if (t == null || !t.hasTable) {
+      final k = '$name|${s.line}';
+      t = _extra[k] ?? await stationNamed(name, s.line, s.pos);
+      if (t == null || !mounted) return;
+      _extra[k] = t;
+    }
     final b = _base;
     setState(() => pick = (b != null && t.name == b.name && t.line == b.line) ? null : t);
   }
@@ -188,8 +203,8 @@ class _HomeCardState extends State<_HomeCard> {
               child: StationPeanut(
                 s: s,
                 now: now,
-                onPrev: _find(s.prev, s.line) == null ? null : () => _go(true),
-                onNext: _find(s.next2, s.line) == null ? null : () => _go(false),
+                onPrev: s.prev.isEmpty ? null : () => _go(true),
+                onNext: s.next2.isEmpty ? null : () => _go(false),
                 onCenter: moved ? () => setState(() => pick = null) : null,
               ),
             )
