@@ -62,10 +62,7 @@ class TrashRowCard extends StatelessWidget {
       sub = '오늘은 내놓지 말고 다음 배출일에 내 주세요';
     } else {
       // 12-14 대표님: 「오늘은 일반·음식물·재활용 배출일이에요」 글 두 줄 → 「오늘 배출」 + 종류 아이콘(아래 이름 작게)
-      title = const TextSpan(children: [
-        TextSpan(text: '오늘 ', style: TextStyle(fontWeight: FontWeight.w800, color: kBlue)),
-        TextSpan(text: '배출', style: TextStyle(fontWeight: FontWeight.w800, color: kBlue)),
-      ]);
+      title = const TextSpan(text: '');
       sub = h.isEmpty ? '정해진 장소에 내 주세요' : '$h 사이에 내 주세요';
     }
 
@@ -78,14 +75,22 @@ class TrashRowCard extends StatelessWidget {
           decoration: homeCardBox(shadow: false),
           padding: const EdgeInsets.fromLTRB(14, 13, 12, 12),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Padding(padding: EdgeInsets.only(top: 2), child: LineIcon('trash', size: 34)),
-            const SizedBox(width: 11),
+            // 12-14 대표님: 「오늘 배출」은 오른쪽 줄 대신 쓰레기통 아래 두 줄(문 연 약국처럼 「오늘」 굵게 · 「배출」 가늘게)
+            Column(mainAxisSize: MainAxisSize.min, children: [
+              const Padding(padding: EdgeInsets.only(top: 2), child: LineIcon('trash', size: 34)),
+              if (kinds.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                const Text('오늘', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: kInk, letterSpacing: -0.5, height: 1.15)),
+                const Text('배출', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w400, color: kInk, letterSpacing: -0.5, height: 1.15)),
+              ],
+            ]),
+            const SizedBox(width: 17), // 12-14 대표님: 아이콘과 글 사이 1.5배
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                Text.rich(title, style: const TextStyle(fontSize: 15.5, color: kInk, letterSpacing: -0.5, height: 1.3)),
-                // 오늘 내는 종류: 가는 회색 선 아이콘 + 아래 이름 (색은 「오늘 배출」 글자에만)
+                if (kinds.isEmpty) Text.rich(title, style: const TextStyle(fontSize: 15.5, color: kInk, letterSpacing: -0.5, height: 1.3)),
+                // 오늘 내는 종류: 가는 회색 선 아이콘 + 아래 이름
                 if (kinds.isNotEmpty) ...[
-                  const SizedBox(height: 7),
+                  const SizedBox(height: 2),
                   Wrap(spacing: 16, runSpacing: 6, children: [
                     for (final k in kinds)
                       Column(mainAxisSize: MainAxisSize.min, children: [
