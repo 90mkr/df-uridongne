@@ -120,7 +120,63 @@ String _nm(String s) {
   return n;
 }
 
+// ---------------- 빠른 환승 칸·문 (철도산업정보센터 「역사별 환승정보」, 대표님 12-14) ----------------
+// 서버가 주 1회 받아 둔 xfer.json: 역마다 「○호선 7번 칸 3번 문 → △호선(□□ 방면)」.
+// 경로 안내의 「○○역에서 갈아타기」 아래에 「빠른 환승 · 7번 칸 3번 문」으로 보여 준다.
+Map<String, List<Map>>? _xferAll;
+
+Future<void> _loadXfer() async {
+  if (_xferAll != null) return;
+  final out = <String, List<Map>>{};
+  try {
+    final d = await getJson('${dataBase}subway/xfer.json');
+    final st = (d is Map ? d['st'] : null) as Map?;
+    st?.forEach((k, v) {
+      for (final e in (v as List? ?? const [])) {
+        for (final r in ((e is Map ? e['rows'] : null) as List? ?? const [])) {
+          if (r is Map) (out[_nm('$k')] ??= []).add(r);
+        }
+      }
+    });
+  } catch (_) {}
+  _xferAll = out;
+}
+
+String _lnKey(String s) {
+  var n = s.replaceAll(' ', '').replaceAll(RegExp(r'[\(\[].*'), '').trim();
+  if (n.length > 2 && n.endsWith('선')) n = n.substring(0, n.length - 1);
+  return n;
+}
+
+/// [station] 에 [fromLine] 으로 와서 [toLine] 으로 갈아탈 때 가까운 칸·문 (없으면 null)
+/// [ahead] 다음 구간 처음 몇 역 — 「(○○ 방면)」과 맞춰 방향을 고름
+String? quickXfer(String station, String fromLine, String toLine, List<String> ahead) {
+  final rows = _xferAll?[_nm(station)];
+  if (rows == null || rows.isEmpty) return null;
+  final f = _lnKey(fromLine), t = _lnKey(toLine);
+  String head(Map r) => '${r['stLocCont'] ?? ''}'.split(RegExp(r'\s*\d+번\s*칸')).first;
+  bool same(String a, String b) => a == b;
+  bool loose(String a, String b) => a.endsWith(b) || b.endsWith(a);
+  for (final eq in [same, loose]) {
+    final hit = rows.where((r) => eq(_lnKey(head(r)), f) && eq(_lnKey('${r['clsLocCont'] ?? ''}'), t)).toList();
+    if (hit.isEmpty) continue;
+    final dir = hit.where((r) {
+      final c = '${r['clsLocCont'] ?? ''}'.replaceAll(' ', '');
+      return ahead.any((a) => a.isNotEmpty && c.contains(_nm(a)));
+    }).toList();
+    final use = dir.isNotEmpty ? dir : hit;
+    final doors = <String>[];
+    for (final r in use) {
+      final m = RegExp(r'(\d+)번\s*칸\s*(\d+)번\s*문').firstMatch('${r['stLocCont']}');
+      if (m != null && !doors.contains('${m[1]}번 칸 ${m[2]}번 문')) doors.add('${m[1]}번 칸 ${m[2]}번 문');
+    }
+    if (doors.isNotEmpty) return doors.take(2).join(' · ');
+  }
+  return null;
+}
+
 Future<List<SubLine>> _withKric(String region, List<SubLine> lines) async {
+  _loadXfer(); // 빠른 환승 칸·문 (기다리지 않음 — 받아지면 다음 경로부터 보임)
   final code = _kricRegion[region];
   if (code == null || lines.isEmpty) return lines;
   try {
@@ -1680,11 +1736,23 @@ class _RoutePanel extends StatelessWidget {
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                               decoration: BoxDecoration(color: const Color(0xFFF1FCF6), borderRadius: BorderRadius.circular(4)),
-                              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                                const Icon(Icons.sync_alt_rounded, size: 14, color: kBlue),
-                                const SizedBox(width: 6),
-                                Text('${r.legs[i].from}역에서 갈아타기', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: kBlue, letterSpacing: -0.3)),
-                              ]),
+                              child: Builder(builder: (_) {
+                                final q = quickXfer(r.legs[i].from, r.legs[i - 1].line.name, r.legs[i].line.name,
+                                    [for (final s in r.legs[i].stops.skip(1).take(3)) s.$1]);
+                                return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                                  Row(mainAxisSize: MainAxisSize.min, children: [
+                                    const Icon(Icons.sync_alt_rounded, size: 14, color: kBlue),
+                                    const SizedBox(width: 6),
+                                    Text('${r.legs[i].from}역에서 갈아타기', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: kBlue, letterSpacing: -0.3)),
+                                  ]),
+                                  // 12-14: 철도산업정보센터 빠른 환승 칸·문
+                                  if (q != null)
+                                    Padding(
+                                      padding: const EdgeInsets.only(left: 20, top: 2),
+                                      child: Text('빠른 환승 · $q', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: kSub, letterSpacing: -0.2, height: 1.3)),
+                                    ),
+                                ]);
+                              }),
                             ),
                           ),
                         ),
