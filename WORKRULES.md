@@ -8,6 +8,13 @@
 - 안드로이드 설치 파일: https://github.com/90mkr/df-uridongne/releases/tag/latest
 - 기획서: https://claude.ai/artifact/CejsWFXn4ZxFhfqgg6JC4R · 시안: https://claude.ai/artifact/6fbNkjEBNwGQ1rVx6TGNUg
 
+## 0. 올리기 전 시험 (대표님 12-14 「항상 일 터지고 보완하는 방식」)
+
+- main 에 올리면 깃허브가 먼저 `test/` 시험을 돌린다. **하나라도 틀리면 needzkok.com 과 설치 파일에 올라가지 않는다** (build.yml `test` → `web`·`apk`).
+- `check` 갈래에서도 같은 시험이 돈다 — 초록이 아니면 main 에 올리지 않는다.
+- **고장을 고칠 때는 그 고장을 다시 만드는 시험을 `test/` 에 하나 더한다** (예: 저녁 7시 「오늘 열차 끝」 → `test/subway_scenarios_test.dart` ①). 같은 고장이 두 번 나가지 않게.
+- 대표님께 「완료」는 화면을 직접 보거나(크롬·화면 사진) 시험이 통과한 뒤에만. 못 봤으면 「아직 확인 전」이라고 말한다.
+
 ## 1. 누가 어디를 고치나
 
 | 곳 | 고치는 방 |
