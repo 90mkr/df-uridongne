@@ -204,6 +204,14 @@ class _BusPageState extends State<BusPage> {
   }
 
   void _toggleMap() {
+    // 12-14 대표님: 지도에서 고른 정류장이 목록으로 돌아와도 그대로 이어지게
+    if (mapView && picked != null) {
+      final i = stops.indexWhere((x) => x.id == picked!.id);
+      if (i >= 0) {
+        _pick(i);
+        return;
+      }
+    }
     setState(() => mapView = !mapView);
     if (mapView) {
       for (final s in _shown) {
@@ -223,7 +231,7 @@ class _BusPageState extends State<BusPage> {
     final header = BusHeader(
       title: '단지 앞 버스',
       alignW: mapView ? 900 : 720,
-      trailing: stops.isEmpty ? null : BusPillBtn(mapView ? '도착 정보 보기' : '정류장 위치 보기', mapView ? Icons.view_list_outlined : Icons.map_outlined, _toggleMap, glass: true),
+      trailing: stops.isEmpty || !mapView ? null : BusPillBtn('도착 정보 보기', Icons.view_list_outlined, _toggleMap, glass: true), // 12-14 대표님: 목록 화면은 위 단추 대신 「정류장 고르기」 줄의 「지도에서 고르기」
     );
     if (wide && mapView && !loading && stops.isNotEmpty) {
       return Scaffold(backgroundColor: kBg, body: Column(children: [BusHeader(title: '단지 앞 버스', alignW: 900, art: false, trailing: header.trailing), Expanded(child: _mapPanelWide())])); // 12-11 화면 규칙: 흰 머리 줄
@@ -240,7 +248,7 @@ class _BusPageState extends State<BusPage> {
           icon: const LineIcon('bus', size: 26),
           title: '단지 앞 버스',
           // 12-11 대표님: 스크롤해도 위 단추와 같은 단추·같은 글 (오른쪽 끝도 내용 선에 맞춤)
-          actions: [if (stops.isNotEmpty) ...[BusPillBtn(mapView ? '도착 정보 보기' : '정류장 위치 보기', mapView ? Icons.view_list_outlined : Icons.map_outlined, _toggleMap, glass: true), const SizedBox(width: kPad - 8)]],
+          actions: [if (stops.isNotEmpty && mapView) ...[BusPillBtn('도착 정보 보기', Icons.view_list_outlined, _toggleMap, glass: true), const SizedBox(width: kPad - 8)]],
         ),
         map: ready && mapView ? _mapWidget() : null,
         maxWidth: mapView ? 900 : 720,
@@ -303,6 +311,56 @@ class _BusPageState extends State<BusPage> {
       return s.name;
     }
 
+    // 12-14 대표님: 이 줄이 무엇인지 몰라 헷갈림 → 위에 「정류장 고르기 · 가까운 순 N곳」 + 오른쪽 「지도에서 고르기」,
+    // 옆으로 더 있다는 것은 오른쪽 끝을 흐리게 + 작은 화살표로
+    final more = stops.length > 2;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(kPad + 2, 0, kPad - 6, 6),
+        child: Row(children: [
+          const Text('정류장 고르기', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: kInk, letterSpacing: -0.3)),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(more ? '가까운 순 ${stops.length}곳 · 옆으로 밀어 보기' : '가까운 순 ${stops.length}곳',
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: kSub)),
+          ),
+          const SizedBox(width: 4),
+          InkWell(
+            borderRadius: BorderRadius.circular(8),
+            onTap: _toggleMap,
+            child: const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.map_outlined, size: 16, color: kBlue),
+                SizedBox(width: 3),
+                Text('지도에서 고르기', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kBlue)),
+              ]),
+            ),
+          ),
+        ]),
+      ),
+      Stack(children: [
+        _chipRow(short),
+        if (more)
+          Positioned(
+            right: 0,
+            top: 0,
+            bottom: 0,
+            child: IgnorePointer(
+              child: Container(
+                width: 34,
+                alignment: Alignment.centerRight,
+                padding: const EdgeInsets.only(right: 4),
+                decoration: BoxDecoration(gradient: LinearGradient(colors: [kBg.withValues(alpha: 0), kBg])),
+                child: const Icon(Icons.chevron_right_rounded, size: 18, color: kSub),
+              ),
+            ),
+          ),
+      ]),
+    ]);
+  }
+
+  Widget _chipRow(String Function(Stop) short) {
     return SizedBox(
       height: 54,
       child: ListView.separated(
