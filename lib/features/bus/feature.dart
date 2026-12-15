@@ -96,6 +96,7 @@ class _HomeCard extends StatefulWidget {
 class _HomeCardState extends State<_HomeCard> {
   Stop? stop;
   List<Arrival>? arr;
+  var _stale = false; // 12-15: 지난 정보로 어림해 보여 주는 중
   var loading = true;
   // 즐겨찾기 버스 (대표님 11-25): 고정한 버스가 있으면 홈 카드엔 그 버스만 — (노선, 타는 정류장, 지금 도착)
   List<(Map, Stop, Arrival?)> favRows = [];
@@ -201,7 +202,23 @@ class _HomeCardState extends State<_HomeCard> {
       ]);
     } else {
       favRows = [];
-      if (s != null) arr = await arrivalsSteady(s);
+      if (s != null) {
+        // 12-15 대표님: 처음 열 때 기다리게 하지 말고 지난번 받은 정보(10분 안)를 「어림」으로 먼저
+        if (arr == null) {
+          final sv = await savedArrivals(s);
+          if (sv != null && mounted && stop?.id == s.id && arr == null) {
+            setState(() {
+              arr = sv.$1;
+              _stale = true;
+              loading = false;
+            });
+          }
+        }
+        final a = await arrivalsSteady(s);
+        _ok = a != null && lastArrOk;
+        if (a != null || !_stale) arr = a;
+        _stale = !_ok && arr != null;
+      }
       setWidgetPlan('bus', [
         if (s != null) {'s': s.toJson(), 'w': towardCached(s) ?? '', ..._wArr(arr)},
       ]);
@@ -209,15 +226,19 @@ class _HomeCardState extends State<_HomeCard> {
     if (!mounted) return;
     setState(() => loading = false);
     // 12-01 대표님: 못 불러와도 「못했어요」로 끝내지 말고 잠깐씩 다시 — 조금 있으면 나오니까
-    if (favRows.isEmpty && s != null && arr == null && lastErr != BusErr.noKey && _retry < 12) {
+    // 12-15 대표님: 늦거나 실패하면 30초를 기다리지 말고 2·4·8·15초 뒤 바로 다시 (그 뒤엔 15초 간격, 12번까지)
+    if (favRows.isEmpty && s != null && !_ok && lastErr != BusErr.noKey && _retry < 12) {
+      final d = _retry < kArrRetry.length ? kArrRetry[_retry] : 15;
       _retry++;
-      Future.delayed(const Duration(seconds: 5), () {
-        if (mounted && stop?.id == s.id && arr == null) _refresh();
+      Future.delayed(Duration(seconds: d), () {
+        if (mounted && stop?.id == s.id && !_ok) _refresh();
       });
-    } else if (arr != null) {
+    } else if (_ok) {
       _retry = 0;
     }
   }
+
+  var _ok = false;
 
   var _retry = 0;
 
@@ -249,12 +270,22 @@ class _HomeCardState extends State<_HomeCard> {
               ? _gov()
               : const BusSlow(child: _Wait('정류장 자료를 모으고 있어요'));
     } else if (arr == null) {
-      body = lastErr == BusErr.noKey ? _msg(errText(lastErr)) : lastErr == BusErr.gov && _retry >= 2 ? _gov() : _retry < 12 ? const BusSlow(after: Duration.zero, child: _Wait('버스 도착 정보를 불러오고 있어요')) : const BusGovNote(kBusSlowTitle, sub: kBusSlowSub, margin: EdgeInsets.fromLTRB(14, 14, 14, 14));
+      body = lastErr == BusErr.noKey ? _msg(errText(lastErr)) : lastErr == BusErr.gov && _retry >= 4 ? _gov() : _retry < 12 ? const BusSlow(after: Duration.zero, child: _Wait('버스 도착 정보를 불러오고 있어요')) : const BusGovNote(kBusSlowTitle, sub: kBusSlowSub, margin: EdgeInsets.fromLTRB(14, 14, 14, 14));
     } else if (arr!.isEmpty) {
       body = _msg(noArrTitle);
     } else {
       final rows = byRoute(arr!).take(4).toList();
       body = Column(children: [
+        // 12-15: 지난 정보로 어림해 보여 줄 때는 작게 알림 (새로 받으면 사라짐)
+        if (_stale)
+          const Padding(
+            padding: EdgeInsets.fromLTRB(14, 8, 14, 0),
+            child: Row(children: [
+              SizedBox(width: 11, height: 11, child: CircularProgressIndicator(strokeWidth: 1.3)),
+              SizedBox(width: 6),
+              Expanded(child: Text('지난 정보로 어림 · 새 정보 불러오는 중', style: TextStyle(fontSize: 11, color: kSub))),
+            ]),
+          ),
         for (var i = 0; i < rows.length; i++) ...[
           if (i > 0) const Divider(height: 1, thickness: 1, color: Color(0xFFEEF1F5), indent: 76),
           _Row(r: rows[i], hot: i == 0),

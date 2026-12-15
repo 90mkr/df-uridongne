@@ -46,6 +46,12 @@ class _BusPageState extends State<BusPage> {
   List<Arrival>? arr;
   var fetching = false;
   DateTime? at;
+  // 12-15 대표님: 늦거나 실패하면 30초를 멍하니 기다리지 말고 2·4·8·15초 뒤 바로 다시 (성공하면 그 순간 보여 줌)
+  var _fails = 0;
+  var _gap = _refreshSec; // 다음 불러오기까지 초
+  var _stale = false; // 지금 보이는 것이 지난 정보로 어림한 것
+  final Map<String, int> _failsOf = {};
+  final Map<String, DateTime> _nextOf = {};
   String toward = '';
   RouteInfo? firstInfo;
   Timer? _tick;
@@ -65,13 +71,14 @@ class _BusPageState extends State<BusPage> {
       if (!mounted) return;
       if (mapView) {
         for (final s in _shown) {
-          final t = atOf[s.id];
-          if (t != null && DateTime.now().difference(t).inSeconds >= _refreshSec && !busy.contains(s.id)) _fetchOne(s);
+          final t = atOf[s.id], nx = _nextOf[s.id];
+          final due = nx != null ? !DateTime.now().isBefore(nx) : (t != null && DateTime.now().difference(t).inSeconds >= _refreshSec);
+          if (due && !busy.contains(s.id)) _fetchOne(s);
         }
         setState(() {});
         return;
       }
-      if (at != null && _ago >= _refreshSec && !fetching) {
+      if (at != null && _ago >= _gap && !fetching) {
         _fetch();
       } else {
         setState(() {});
@@ -117,19 +124,27 @@ class _BusPageState extends State<BusPage> {
   Future<void> _fetchOne(Stop s) async {
     busy.add(s.id);
     if (mounted) setState(() {});
-    var a = await arrivalsSteady(s);
-    if (a == null) {
-      // 공공 자료가 잠깐 막히는 일(동시 접속 한도 등)이 잦아 — 2초 쉬고 한 번 더 (대표님 11-26 「불러오지 못했어요」)
-      await Future.delayed(const Duration(seconds: 2));
-      if (!mounted) return;
-      a = await arrivalsSteady(s);
+    if (arrOf[s.id] == null) {
+      final sv = await savedArrivals(s); // 12-15: 열자마자 지난 정보부터
+      if (sv != null && mounted && arrOf[s.id] == null) setState(() => arrOf[s.id] = sv.$1);
     }
+    final a = await arrivalsSteady(s);
+    final ok = a != null && lastArrOk;
     busy.remove(s.id);
     if (!mounted) return;
     setState(() {
-      // 그래도 못 받으면 직전에 받은 도착 정보를 그대로 둔다 (빈 오류 칸보다 낫게)
+      // 못 받으면 직전에 받은 도착 정보를 그대로 둔다 (빈 오류 칸보다 낫게)
       if (a != null || arrOf[s.id] == null) arrOf[s.id] = a;
-      if (a != null) atOf[s.id] = DateTime.now();
+      if (ok) {
+        atOf[s.id] = DateTime.now();
+        _failsOf.remove(s.id);
+        _nextOf.remove(s.id);
+      } else {
+        // 12-15: 실패하면 2·4·8·15초 뒤 다시 (그 뒤엔 30초마다)
+        final n = _failsOf[s.id] ?? 0;
+        _failsOf[s.id] = n + 1;
+        _nextOf[s.id] = DateTime.now().add(Duration(seconds: n < kArrRetry.length ? kArrRetry[n] : _refreshSec));
+      }
     });
   }
 
@@ -165,10 +180,35 @@ class _BusPageState extends State<BusPage> {
     }
     fetching = true;
     if (mounted) setState(() {});
+    // 12-15 대표님: 처음 열 때 빈 화면에 오래 두지 말고 지난번 받은 정보(10분 안)를 「어림」으로 먼저
+    if (arr == null) {
+      final sv = await savedArrivals(s);
+      if (sv != null && mounted && stop?.id == s.id && arr == null) {
+        arr = sv.$1;
+        _stale = true;
+        setState(() {});
+      }
+    }
     final a = await arrivalsSteady(s);
     if (!mounted || stop?.id != s.id) return;
+    final ok = a != null && lastArrOk;
     fetching = false;
-    arr = a;
+    if (ok) {
+      arr = a;
+      _stale = false;
+      _fails = 0;
+      _gap = _refreshSec;
+    } else {
+      // 실패: 30초를 기다리지 않고 2·4·8·15초 뒤 다시 → 그래도 안 되면 평소처럼 30초마다
+      if (a != null) {
+        arr = a; // 직전 정보에서 지난 시간을 뺀 어림
+        _stale = true;
+      } else if (!_stale) {
+        arr = null;
+      }
+      _gap = _fails < kArrRetry.length ? kArrRetry[_fails] : _refreshSec;
+      _fails++;
+    }
     at = DateTime.now();
     setState(() {});
     if (a != null && a.isNotEmpty) {
@@ -190,6 +230,9 @@ class _BusPageState extends State<BusPage> {
       sel = i;
       arr = null;
       at = null;
+      _fails = 0;
+      _gap = _refreshSec;
+      _stale = false;
       toward = '';
       firstInfo = null;
       mapView = false;
@@ -497,7 +540,7 @@ class _BusPageState extends State<BusPage> {
                 : const Icon(Icons.autorenew_rounded, size: 18, color: kBlue),
           ),
           const SizedBox(width: 8),
-          Expanded(child: RefreshTicks(ago: at == null ? 0 : _ago, total: _refreshSec, busy: fetching)),
+          Expanded(child: RefreshTicks(ago: at == null ? 0 : _ago, total: _gap, busy: fetching)),
           const SizedBox(width: 12),
           OutlinedButton.icon(
             onPressed: fetching ? null : _fetch,
@@ -517,15 +560,35 @@ class _BusPageState extends State<BusPage> {
 
   Widget _arrivals(Stop s) {
     final a = arr;
+    final retrying = _fails > 0 && _fails <= kArrRetry.length; // 12-15: 다시 묻는 중엔 오류 대신 「다시 불러오는 중」
     if (a == null) {
-      if (fetching || at == null && lastErr == BusErr.none) {
-        return const Padding(padding: EdgeInsets.all(26), child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))));
+      if (fetching || retrying || at == null && lastErr == BusErr.none) {
+        return Padding(
+          padding: const EdgeInsets.all(26),
+          child: Column(children: [
+            const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)),
+            if (_fails > 0) ...[
+              const SizedBox(height: 10),
+              const Text('정부 버스 서버가 늦게 답해서 다시 불러오고 있어요', textAlign: TextAlign.center, style: T.small),
+            ],
+          ]),
+        );
       }
       return _note(errText(lastErr), lastErr == BusErr.gov ? kGovNote : '잠시 뒤 새로고침해 주세요.');
     }
     if (a.isEmpty) return _note(noArrTitle, noArrSub);
     final rows = byRoute(a);
     return Column(children: [
+      // 12-15: 지난 정보로 어림해 보여 줄 때는 작게 알림 (새로 받으면 사라짐)
+      if (_stale)
+        const Padding(
+          padding: EdgeInsets.only(top: 4, bottom: 2),
+          child: Row(children: [
+            SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 1.4)),
+            SizedBox(width: 7),
+            Expanded(child: Text('지난 정보로 어림한 시간이에요 · 새 정보를 불러오는 중', style: TextStyle(fontSize: 11.5, color: kSub))),
+          ]),
+        ),
       for (var i = 0; i < rows.length; i++) ...[
         if (i > 0) Container(height: 1, color: kLine), // 12-11: 줄마다 박스 대신 가는 선
         _ArrCard(r: rows[i], gone: _ago, onTap: () => openRoute(context, s, rows[i].first)),

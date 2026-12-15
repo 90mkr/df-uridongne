@@ -10,7 +10,9 @@
 // 단지 둘레 정류장은 collector/features/bus.py 가 매주 미리 모아 web/data/bus/near_<동네>.json 에 둔다
 // (크롬 미리보기에서도 정류장은 보이게). 없으면 앱이 바로 부른다.
 // 실시간 자료는 같은 주소를 30초 안에 다시 부르지 않는다.
+import 'dart:async';
 import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:flutter/widgets.dart';
 import 'dart:math' as math;
@@ -286,9 +288,105 @@ Future<List<Arrival>?> arrivalsSteady(Stop s) async {
   final a = await arrivals(s);
   if (a != null) {
     _goodArr[s.id] = (a, DateTime.now());
+    if (lastArrOk) _saveArr(s.id, a);
     return a;
   }
   return heldArrivals(s.id);
+}
+
+/// 방금 받은 도착이 서버에서 새로 온 것인지 (false = 실패해서 직전 것을 어림한 것)
+bool lastArrOk = false;
+
+/// 12-15 대표님: 서버가 늦거나 한 번 거절하면 30초 동안 멍하니 기다리던 것 → 실패하면 이 간격으로 바로 다시 물음 (그 뒤엔 평소 30초)
+const kArrRetry = [2, 4, 8, 15];
+
+// ---- 앱을 다시 열었을 때 바로 보여 줄 지난 도착 (휴대폰에 저장, 12-15) ----
+const _arrSaveKey = 'bus_arr_last_v1';
+const kArrSavedMax = Duration(minutes: 10);
+Map<String, dynamic>? _saved;
+
+Future<Map<String, dynamic>> _savedMap() async {
+  if (_saved != null) return _saved!;
+  try {
+    final p = await SharedPreferences.getInstance();
+    final raw = p.getString(_arrSaveKey);
+    final j = raw == null ? null : jsonDecode(raw);
+    _saved = j is Map ? Map<String, dynamic>.from(j) : {};
+  } catch (_) {
+    _saved = {};
+  }
+  return _saved!;
+}
+
+Future<void> _saveArr(String stopId, List<Arrival> l) async {
+  try {
+    final m = await _savedMap();
+    m[stopId] = {
+      't': DateTime.now().millisecondsSinceEpoch,
+      'a': [for (final a in l) {'r': a.routeId, 'n': a.routeNo, 'y': a.type, 's': a.secs, 'l': a.left, 'v': a.vehicle}],
+    };
+    // 정류장 20곳까지만 (오래된 것부터 지움)
+    if (m.length > 20) {
+      final ks = m.keys.toList()..sort((a, b) => ((m[a] as Map)['t'] as int).compareTo((m[b] as Map)['t'] as int));
+      for (final k in ks.take(m.length - 20)) {
+        m.remove(k);
+      }
+    }
+    final p = await SharedPreferences.getInstance();
+    await p.setString(_arrSaveKey, jsonEncode(m));
+  } catch (_) {}
+}
+
+/// 지난번에 받아 둔 도착에서 지난 시간을 뺀 어림값 (10분 넘었으면 null) — 화면엔 「어림」 표시와 함께
+Future<(List<Arrival>, DateTime)?> savedArrivals(Stop s) async {
+  final held = _goodArr[s.id];
+  if (held != null) return (heldArrivals(s.id) ?? const <Arrival>[], held.$2);
+  final m = await _savedMap();
+  final e = m[s.id];
+  if (e is! Map) return null;
+  final t = DateTime.fromMillisecondsSinceEpoch((e['t'] as num?)?.toInt() ?? 0);
+  final gone = DateTime.now().difference(t);
+  if (gone > kArrSavedMax || gone.isNegative) return null;
+  final sec = gone.inSeconds;
+  final out = <Arrival>[];
+  for (final x in (e['a'] as List? ?? const [])) {
+    if (x is! Map) continue;
+    final secs = ((x['s'] as num?) ?? 0).toInt() - sec;
+    if (secs <= -30) continue; // 이미 지나간 버스
+    out.add(Arrival(
+      routeId: '${x['r']}',
+      routeNo: '${x['n']}',
+      type: '${x['y']}',
+      secs: secs.clamp(0, 1 << 30),
+      left: (((x['l'] as num?) ?? 0).toInt() - sec ~/ 90).clamp(0, 1 << 30),
+      vehicle: '${x['v'] ?? ''}',
+    ));
+  }
+  if (out.isEmpty) return null;
+  return (out, t);
+}
+
+/// 12-15: 3.5초 안에 답이 없으면 같은 요청을 하나 더 보내 먼저 온 답을 씀 (몰린 서버가 한 요청만 붙잡고 있을 때)
+Future<T?> _hedged<T>(Future<T?> Function() f, {Duration after = const Duration(milliseconds: 3500)}) {
+  final c = Completer<T?>();
+  var pending = 1;
+  void take(T? v) {
+    if (c.isCompleted) return;
+    if (v != null) {
+      c.complete(v);
+      return;
+    }
+    pending--;
+    if (pending == 0) c.complete(null);
+  }
+
+  f().then(take, onError: (_) => take(null));
+  Timer(after, () {
+    if (c.isCompleted) return;
+    pending++;
+    f().then(take, onError: (_) => take(null));
+  });
+  return c.future;
 }
 
 /// 직전에 받은 도착에서 지난 시간을 뺀 것 (없거나 오래됐으면 null)
@@ -317,11 +415,12 @@ void debugHoldArrivals(String stopId, List<Arrival> l, DateTime at) => _goodArr[
 
 Future<List<Arrival>?> arrivals(Stop s) async {
   final k = '${s.city}/${s.id}';
-  final got = await _arrivalsRaw(s);
+  final got = await _hedged(() => _arrivalsRaw(s));
   final prev = _lastArr[k];
   final age = prev == null ? 1 << 30 : DateTime.now().difference(prev.$1).inSeconds;
   // 빈 결과도 직전에 버스가 있었고 1분 안이면 서버가 잠깐 비운 것으로 봄
   final bad = got == null || (got.isEmpty && prev != null && prev.$2.isNotEmpty && age <= 60);
+  lastArrOk = !bad;
   if (!bad) {
     _lastArr[k] = (DateTime.now(), got);
     return got;
