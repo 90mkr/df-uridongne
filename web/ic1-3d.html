@@ -10,7 +10,7 @@
 <style>
 /* 니즈콕 「인천1호선 3D 지도」 (대표님 12-15) — 오픈프리맵(오픈스트리트맵) 3D 건물 지도 위에 인천1호선 열차를 시간표대로.
    대표님: 빙글빙글 돌지 말고, 축소했을 때 우리 동네가 한눈에 파악되는 게 먼저 → 회전 끔, 기울기 고정, 처음은 송도 전체 */
-:root{--bg:#07150f;--ink:#eaf6ef;--sub:#93b8a3;--l1:#7ca8d5;--g:#22b36b;--card:rgba(9,27,19,.92);--ln:#1f4a35;--sh:#0b1f16;--gr:#2e5a44;--nt:#6f9a83}
+:root{--bg:#08140f;--ink:#ebf5ef;--sub:#97b4a3;--l1:#7ca8d5;--g:#22b36b;--card:rgba(11,26,20,.92);--ln:#234635;--sh:#0d1d16;--gr:#325644;--nt:#739683}
 body.day{--bg:#f1efe9;--ink:#17181c;--sub:#6b6f7a;--g:#17924f;--card:rgba(255,255,255,.94);--ln:#dfe3e8;--sh:#ffffff;--gr:#cfd5dc;--nt:#9a9ea8}
 body.day .ttl b,body.day .side button.on{color:#17924f}body.day .maplibregl-ctrl-attrib{background:rgba(255,255,255,.7)!important}body.day .maplibregl-ctrl-attrib a{color:#5b6470!important}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -139,8 +139,8 @@ const HOME={center:[126.6435,37.3935],zoom:13.45,pitch:58,bearing:-28};
 // 12-15 대표님 「건물만 있으니 어디가 어딘지 모름 — 사람은 길·물길·다리로 기억」: 수로·큰길·공원을 은은하게 살리고, 건물은 반투명 색면으로
 // 12-15 2차: 밤 지도가 모니터에 따라 안 보일 만큼 어두움 → 땅·물·길 한 단계 밝게, 물길은 더 또렷하게(물가 선)
 // 12-16 대표님 「밤은 녹색 계열 우리 컬러(니즈콕 #17924F)」: 땅·길·건물은 짙은 숲 녹색, 물은 청록으로 땅과 갈림, 인천1호선 선로는 하늘색 그대로라 더 튐
-// 12-16 대표님: 밤 건물 밝기·테두리 선 각각 90%로
-const NIGHT={bg:'#07150f',land:'#0b2118',water:'#0a3340',park:'#113a26',road:'#163b2b',road2:'#235a40',lab:'#b4dcc4',wlab:'#7fcbd8',rlab:'#6f9c84',halo:'#06120c',shore:'#3eb6b0',b0:'#154c32',b1:'#1c6e44',b2:'#37a86c',edge:'#86f0b2',sky:'#06120c',hor:'#174a33',fog:'#0a1f16',light:'#d4ffe6',l1:'#a9d4ff',l1g:'#6fb6ff'};
+// 12-16 대표님: 밤 건물 밝기·테두리 선 각각 90%로, 녹색 채도 살짝 낮춤(80%)
+const NIGHT={bg:'#08140f',land:'#0d1f18',water:'#0a3340',park:'#153626',road:'#1a372b',road2:'#285540',lab:'#b8d8c5',wlab:'#7fcbd8',rlab:'#739884',halo:'#07110c',shore:'#3eb6b0',b0:'#1a4632',b1:'#246644',b2:'#429d6d',edge:'#91e5b4',sky:'#07110c',hor:'#1c4533',fog:'#0c1d16',light:'#d8fbe7',l1:'#a9d4ff',l1g:'#6fb6ff'};
 // 12-16 대표님 「낮 지도 별로 — 상가 정보를 넣을 테니 실감 나게」: 실제 거리처럼 — 따뜻한 회백 땅, 흰 길·노르스름한 큰길, 푸른 물, 연두 공원, 밝은 석조색 건물, 길 이름 표시
 const DAY={bg:'#f1efe9',land:'#eeece5',water:'#9fd0ea',park:'#cde8bf',road:'#ffffff',road2:'#fff1c4',lab:'#3c4249',wlab:'#3a7fae',rlab:'#7a7f87',halo:'#ffffff',shore:'#7fb8da',b0:'#e6e2da',b1:'#dcd6cc',b2:'#cdc5b8',edge:'#9a9488',sky:'#cfe4f5',hor:'#f2f5f7',fog:'#eef1f2',light:'#ffffff',l1:'#2a7fd0',l1g:'#8cc4f2'};
 function paint(P){const L=map.getStyle().layers;
