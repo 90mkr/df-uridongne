@@ -39,14 +39,28 @@ class _HomeTabState extends State<HomeTab> {
   int gen = 0; // 새로고침마다 카드들을 새로 만든다
   bool editing = false; // 「홈 편집」: 카드들을 작은 막대로 줄여 끌어 옮기기 · 끄기 · 켜기
 
+  Timer? _when; // 12-15: 저녁 6시가 되면 문 연 약국 카드가 앱을 다시 안 열어도 나타나게 (1분마다 확인)
+  String _showSig = '';
+
+  String _sig() {
+    final now = DateTime.now();
+    return [for (final f in features) if (!f.showOnHome(now)) f.id].join(',');
+  }
+
   @override
   void initState() {
     super.initState();
     homeEditAsk.addListener(_askEdit);
+    _showSig = _sig();
+    _when = Timer.periodic(const Duration(minutes: 1), (_) {
+      final s = _sig();
+      if (s != _showSig && mounted) setState(() => _showSig = s);
+    });
   }
 
   @override
   void dispose() {
+    _when?.cancel();
     homeEditAsk.removeListener(_askEdit);
     super.dispose();
   }
@@ -114,7 +128,9 @@ class _HomeTabState extends State<HomeTab> {
     if (editing) return Column(children: [_Header(c: c), Expanded(child: _editor(context, base))]);
     final all = arrange(base);
     // 11-26 홈 두 단계: 위 큰 카드(크게 보기) · 아래 아이콘 한 줄
-    final blocks = all.where((b) => isBig(b.id)).toList();
+    // 12-15 대표님: 때에 따라 의미 없는 카드(낮의 문 연 약국)는 그때만 자리 없이 빠짐 — 설정으로 껐다 켤 필요 없게
+    final now = DateTime.now();
+    final blocks = all.where((b) => isBig(b.id) && (featureById(b.fid)?.showOnHome(now) ?? true)).toList();
     final seen = <String>{};
     final icons = [for (final b in all) if (!isBig(b.id) && seen.add(b.fid) && featureById(b.fid) != null) b];
     Widget hold(HomeBlock b, Widget child) => GestureDetector(onLongPress: () => _sizeMenu(context, b, big: true), child: child);

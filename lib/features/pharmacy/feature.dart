@@ -23,7 +23,7 @@ class PharmacyFeature extends Feature {
   @override
   int get order => 20;
   @override
-  String get version => '0.3.2';
+  String get version => '0.3.3';
   @override
   bool get ready => true;
   @override
@@ -33,6 +33,10 @@ class PharmacyFeature extends Feature {
   Widget? mainCard(BuildContext context, Complex c) => _RowCard(f: this, c: c);
   @override
   int get mainOrder => 4;
+
+  // 12-15 대표님: 낮엔 약국이 다 열려 있어 홈 카드가 자리만 차지 → 저녁 6시~아침 9시, 토·일·공휴일에만 홈에 나옴 (생활 도구에는 늘 있음)
+  @override
+  bool showOnHome(DateTime now) => now.hour >= 18 || now.hour < 9 || isOff(now);
 
   // 밤(9시~아침 9시)·주말엔 「지금 우리 단지」 맨 위 카드에 지금 연 약국을 띄운다
   @override
