@@ -34,6 +34,7 @@ export default {
     if (req.method === 'POST' && url.pathname === '/notify') return notify(req, url, env, h);
     if (req.method === 'GET' && url.pathname.startsWith('/sw/')) return seoulSubway(req, url, env, ctx, h);
     if (req.method === 'GET' && url.pathname === '/swn') return seoulNames(req, env, ctx, h);
+    if (req.method === 'GET' && url.pathname.startsWith('/swp/')) return seoulPosition(req, url, env, ctx, h);
     const sb = url.pathname.startsWith('/sb/');
     if (req.method !== 'GET' || !(sb || url.pathname.startsWith('/dg/'))) return new Response('not found', { status: 404, headers: h });
 
@@ -116,6 +117,26 @@ async function seoulSubway(req, url, env, ctx, h) {
   let res = await cache.match(ckey);
   if (!res) {
     const up = await fetch(`http://swopenapi.seoul.go.kr/api/subway/${env.SEOUL_KEY}/json/realtimeStationArrival/0/40/${encodeURIComponent(name)}`);
+    res = new Response(await up.arrayBuffer(), { status: up.status, headers: { 'content-type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=20' } });
+    if (up.ok) ctx.waitUntil(cache.put(ckey, res.clone()));
+  }
+  const out = new Response(res.body, res);
+  for (const [k, v] of Object.entries(h)) out.headers.set(k, v);
+  return out;
+}
+
+// 서울 지하철 실시간 열차 위치 (realtimePosition) — /swp/<호선 이름, 예: 2호선> · 20초 묶음 (대표님 12-15 「2호선 3D 실시간」)
+async function seoulPosition(req, url, env, ctx, h) {
+  const origin = req.headers.get('Origin') || '';
+  if (!ORIGINS.some((o) => origin.startsWith(o)) && req.headers.get('X-App') !== 'dongne') return new Response('forbidden', { status: 403, headers: h });
+  if (!env.SEOUL_KEY) return new Response('no key', { status: 500, headers: h });
+  const line = decodeURIComponent(url.pathname.slice(5)).replace(/[^가-힣0-9]/g, '').slice(0, 10);
+  if (!line) return new Response('bad', { status: 400, headers: h });
+  const cache = caches.default;
+  const ckey = new Request(`https://dari.cache/swp/${encodeURIComponent(line)}`);
+  let res = await cache.match(ckey);
+  if (!res) {
+    const up = await fetch(`http://swopenapi.seoul.go.kr/api/subway/${env.SEOUL_KEY}/json/realtimePosition/0/150/${encodeURIComponent(line)}`);
     res = new Response(await up.arrayBuffer(), { status: up.status, headers: { 'content-type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=20' } });
     if (up.ok) ctx.waitUntil(cache.put(ckey, res.clone()));
   }

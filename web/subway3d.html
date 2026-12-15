@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>2호선 3D 실시간 – 니즈콕</title>
+<meta name="description" content="서울 지하철 2호선 열차가 지금 어디를 달리는지 3D 지도로 보여 줍니다. 열차를 누르면 행선지와 다음 역, 역을 고르면 다가오는 열차를 알려 줍니다. 니즈콕 생활정보.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable.min.css">
+<style>
+/* 니즈콕 「2호선 3D 실시간」 (대표님 12-15) — 서울열린데이터 실시간 열차 위치(다리 /swp/2호선)로 열차를 땅속 3D 선로 위에 올린다 */
+:root{--bg:#0b1428;--ink:#eef3ff;--sub:#93a3c4;--l2:#00a84d;--g:#22b36b;--card:rgba(15,25,47,.92);--ln:#2a3b60}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Pretendard Variable",Pretendard,sans-serif;overflow:hidden;overscroll-behavior:none}
+button,select{font:inherit;color:inherit;cursor:pointer}
+#cv{position:fixed;inset:0;touch-action:none}
+.top{position:fixed;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;display:flex;gap:8px;z-index:5}
+.ttl{flex:1;display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--ln);border-radius:8px;padding:8px 11px;font-size:14px;font-weight:700;letter-spacing:-.3px}
+.ttl .n2{width:22px;height:22px;border-radius:50%;border:1.4px solid var(--l2);color:#5fd38f;display:grid;place-items:center;font-size:12px;font-weight:800}
+.ttl b{margin-left:auto;font-size:11.5px;font-weight:600;color:#7fe0aa;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.ttl b::before{content:"";width:6px;height:6px;border-radius:50%;background:#3ddc84}
+.ttl b.off{color:#f0b35a}.ttl b.off::before{background:#f0b35a}
+.pick{position:fixed;top:calc(58px + env(safe-area-inset-top));left:10px;z-index:5}
+.pick select{appearance:none;background:var(--card);border:1px solid var(--ln);border-radius:8px;padding:8px 28px 8px 11px;font-size:13px;font-weight:600;background-image:linear-gradient(45deg,transparent 50%,#93a3c4 50%),linear-gradient(135deg,#93a3c4 50%,transparent 50%);background-position:calc(100% - 14px) 52%,calc(100% - 9px) 52%;background-size:5px 5px;background-repeat:no-repeat}
+.side{position:fixed;right:10px;top:calc(58px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:7px;z-index:5}
+.side button{width:56px;padding:7px 0;background:var(--card);border:1px solid var(--ln);border-radius:8px;font-size:10.5px;line-height:1.25}
+.side button.on{border-color:var(--g);color:#7fe0aa}
+.side svg{display:block;margin:0 auto 3px;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.3}
+#lbl{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+.st{position:absolute;transform:translate(-50%,-120%);font-size:11.5px;font-weight:600;white-space:nowrap;color:#dfe8ff;text-shadow:0 1px 3px #000,0 0 6px #000}
+.st::before{content:"";display:inline-block;width:7px;height:7px;border:1.5px solid var(--l2);background:#fff;border-radius:2px;margin-right:4px}
+.st.on{color:#7fe0aa;font-size:13px}
+.tr{position:absolute;transform:translate(-50%,-150%);font-size:11px;font-weight:700;white-space:nowrap;background:#bfeed4;color:#0d4a2b;border-radius:20px;padding:3px 10px}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#101b33;border-top:1px solid var(--ln);border-radius:14px 14px 0 0;padding:9px 18px calc(14px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
+.grip{width:40px;height:4px;border-radius:4px;background:#3a4b72;margin:0 auto 11px}
+.hd{display:flex;align-items:center;gap:10px}
+.badge{flex:none;width:38px;height:38px;border-radius:50%;background:var(--l2);color:#fff;display:grid;place-items:center;font-size:15px;font-weight:800}
+.hd h2{margin:0;font-size:17px;line-height:1.2;letter-spacing:-.4px}
+.hd p{margin:2px 0 0;font-size:12px;color:var(--sub)}
+.fol{margin-left:auto;flex:none;border:1px solid #3a4b72;background:none;border-radius:20px;padding:7px 14px;font-size:13px;font-weight:600}
+.fol.on{border-color:var(--g);background:var(--g);color:#fff}
+.now{margin:11px 0 2px;font-size:20px;font-weight:800;letter-spacing:-.4px}
+.meta{font-size:12px;color:var(--sub)}
+.steps{display:flex;margin:11px 0 0;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.steps::-webkit-scrollbar{display:none}
+.steps div{flex:none;text-align:center;width:74px;font-size:10.5px;color:var(--sub);position:relative;white-space:nowrap;letter-spacing:-.4px}
+.steps div::before{content:"";display:block;width:12px;height:12px;margin:0 auto 4px;border-radius:50%;border:1.4px solid #4a5b82;background:#101b33;position:relative;z-index:1}
+.steps div::after{content:"";position:absolute;top:6px;left:-50%;width:100%;height:1px;background:#3a4b72}
+.steps div:first-child::after{display:none}
+.steps .c::before{border-color:#fff;background:var(--g)}
+.steps .c{color:#fff;font-weight:700}
+.arr{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:11px}
+.arr div{border:1px solid var(--ln);border-radius:8px;padding:9px 11px}
+.arr small{display:block;font-size:11px;color:var(--sub)}
+.arr strong{font-size:17px;letter-spacing:-.3px}
+.arr span{display:block;font-size:11px;color:var(--sub);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.note{margin-top:10px;font-size:10.5px;color:#6f7fa3;line-height:1.45}
+.load{position:fixed;inset:0;display:grid;place-items:center;z-index:9;background:var(--bg);font-size:14px;color:var(--sub);transition:opacity .4s}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="load" id="load">2호선 열차 위치를 불러오는 중…</div>
+<canvas id="cv"></canvas>
+<div id="lbl"></div>
+<div class="top"><div class="ttl"><span class="n2">2</span>2호선 3D 실시간<b id="clk">연결 중</b></div></div>
+<div class="pick"><select id="sel" aria-label="역 고르기"><option value="">역 고르기</option></select></div>
+<div class="side">
+ <button id="bSee"><svg viewBox="0 0 20 20"><path d="M3 6h14M5 9h10M7 12h6M9 15h2"/></svg>지하 투시</button>
+ <button id="bAll"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5"/><path d="M10 2v3M10 15v3M2 10h3M15 10h3"/></svg>전체 보기</button>
+</div>
+<div class="sheet">
+ <div class="grip"></div>
+ <div class="hd"><div class="badge">2</div><div><h2 id="h2">2호선 순환선</h2><p id="dir">열차나 역을 눌러 보세요</p></div><button class="fol" id="bFol">따라가기</button></div>
+ <div class="now" id="now">&nbsp;</div>
+ <div class="meta" id="meta">&nbsp;</div>
+ <div id="body"></div>
+ <div class="note" id="note">서울열린데이터광장 실시간 열차 위치 기준이에요. 역과 역 사이 위치는 어림이라 실제와 조금 다를 수 있어요. 지성·신정 지선은 빠져 있어요.</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+// 2호선 본선 43역 — 외선순환 방향 순서 (시청 → 을지로입구 → … → 충정로). 좌표는 니즈콕 노선 자료(lines_capital) 기준. 높이: 지하 -1, 고가(지상) +1
+const ST=[["시청",37.56368,126.9756,-1],["을지로입구",37.56604,126.9822,-1],["을지로3가",37.56629,126.99098,-1],["을지로4가",37.56664,126.99763,-1],["동대문역사문화공원",37.56566,127.009,-1],["신당",37.56567,127.01948,-1],["상왕십리",37.56444,127.02927,-1],["왕십리",37.56127,127.0371,-1],["한양대",37.55572,127.04364,1],["뚝섬",37.54706,127.04740,1],["성수",37.54456,127.05599,1],["건대입구",37.54041,127.06920,1],["구의",37.53720,127.08588,1],["강변",37.53531,127.09464,1],["잠실나루",37.52072,127.10363,1],["잠실",37.51329,127.10011,-1],["잠실새내",37.51176,127.08621,-1],["종합운동장",37.51099,127.07390,-1],["삼성",37.50888,127.06318,-1],["선릉",37.50451,127.04906,-1],["역삼",37.50064,127.03643,-1],["강남",37.49795,127.02764,-1],["교대",37.49340,127.01418,-1],["서초",37.49188,127.00751,-1],["방배",37.48144,126.99759,-1],["사당",37.47653,126.98163,-1],["낙성대",37.47693,126.96367,-1],["서울대입구",37.48121,126.95278,-1],["봉천",37.48246,126.94188,-1],["신림",37.48422,126.92972,-1],["신대방",37.48743,126.91334,1],["구로디지털단지",37.48526,126.90147,1],["대림",37.49331,126.89493,1],["신도림",37.50822,126.89161,1],["문래",37.51798,126.89478,-1],["영등포구청",37.52583,126.89668,-1],["당산",37.53478,126.90261,1],["합정",37.54991,126.91445,-1],["홍대입구",37.55687,126.92378,-1],["신촌",37.5552,126.93698,-1],["이대",37.55681,126.94643,-1],["아현",37.55741,126.95615,-1],["충정로",37.55976,126.96449,-1]];
+const NS=ST.length,IDX=Object.fromEntries(ST.map((s,i)=>[s[0],i]));
+const BIG=new Set(["시청","왕십리","건대입구","잠실","삼성","강남","사당","서울대입구","신림","신도림","당산","합정","홍대입구","신촌","동대문역사문화공원","성수","교대"]);
+const LA0=37.525,LO0=126.995,K=25,UD=2.2; // 1칸 = 25m, 높이는 보기 좋게 과장
+const P=(la,lo,y=0)=>new THREE.Vector3((lo-LO0)*88300/K,y,-(la-LA0)*111000/K);
+const pts=ST.map(s=>P(s[1],s[2],s[3]>0?1.6:-UD));
+const curve=new THREE.CatmullRomCurve3(pts,true,'centripetal',.5);
+const N=6000,SP=curve.getSpacedPoints(N),LEN=curve.getLength();
+const sd=pts.map(p=>{let b=0,bd=1e18;for(let i=0;i<N;i++){const d=SP[i].distanceToSquared(p);if(d<bd){bd=d;b=i}}return b/N*LEN});
+const wrap=d=>((d%LEN)+LEN)%LEN;
+const fwd=(a,b)=>wrap(b-a); // 외선(+) 방향 a→b 거리
+const segOut=i=>fwd(sd[i],sd[(i+1)%NS]),segIn=i=>fwd(sd[(i-1+NS)%NS],sd[i]);
+
+const cv=document.getElementById('cv'),$=id=>document.getElementById(id);
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
+const S=new THREE.Scene();S.background=new THREE.Color(0x0b1428);S.fog=new THREE.Fog(0x0b1428,500,1500);
+const C=new THREE.PerspectiveCamera(48,1,2,5000);
+const O=new THREE.OrbitControls(C,cv);O.enableDamping=true;O.dampingFactor=.09;O.maxPolarAngle=1.42;O.minDistance=12;O.maxDistance=1400;O.screenSpacePanning=false;
+S.add(new THREE.AmbientLight(0x8899cc,.75));const dl=new THREE.DirectionalLight(0xffffff,.55);dl.position.set(200,400,150);S.add(dl);
+
+// 땅 · 격자
+const gMat=new THREE.MeshBasicMaterial({color:0x13203d,transparent:true,opacity:.55,depthWrite:false});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(3000,3000),gMat);ground.rotation.x=-Math.PI/2;ground.renderOrder=2;S.add(ground);
+const grid=new THREE.GridHelper(3000,100,0x1f3158,0x182747);grid.position.y=.05;S.add(grid);
+
+// 한강 (어림 중심선, 폭 약 1km)
+const HAN=[[37.5640,126.8200],[37.5560,126.8650],[37.5470,126.8950],[37.5380,126.9180],[37.5290,126.9380],[37.5200,126.9600],[37.5150,126.9850],[37.5170,127.0050],[37.5260,127.0200],[37.5320,127.0420],[37.5350,127.0700],[37.5260,127.0880],[37.5240,127.1050],[37.5360,127.1250],[37.5480,127.1450]].map(a=>P(a[0],a[1],.02));
+const han=new THREE.CatmullRomCurve3(HAN),HS=han.getSpacedPoints(300);
+{const pos=[];for(let i=0;i<HS.length-1;i++){const a=HS[i],b=HS[i+1],t=b.clone().sub(a).normalize(),n=new THREE.Vector3(-t.z,0,t.x).multiplyScalar(20);const a1=a.clone().add(n),a2=a.clone().sub(n),b1=b.clone().add(n),b2=b.clone().sub(n);pos.push(...a1.toArray(),...a2.toArray(),...b1.toArray(),...b1.toArray(),...a2.toArray(),...b2.toArray())}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x1d3f73,transparent:true,opacity:.75,side:THREE.DoubleSide,depthWrite:false}));m.position.y=.08;m.renderOrder=1;S.add(m)}
+
+// 선로 (터널 · 두 가닥) · 역 승강장 · 역 기둥
+const tunMat=new THREE.MeshBasicMaterial({color:0x4fbf7f,transparent:true,opacity:.22,depthWrite:false});
+S.add(new THREE.Mesh(new THREE.TubeGeometry(curve,1400,1.5,8,true),tunMat));
+[-.65,.65].forEach(o=>{const a=[];for(let i=0;i<=N;i+=2){const t=curve.getTangentAt(i/N);a.push(SP[i%N].clone().add(new THREE.Vector3(-t.z,0,t.x).setLength(o)).add(new THREE.Vector3(0,-.7,0)))}
+ S.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(a),new THREE.LineBasicMaterial({color:0x8fe0b0,transparent:true,opacity:.55})))});
+const platMat=new THREE.MeshBasicMaterial({color:0x8fe0b0,transparent:true,opacity:.3}),poleMat=new THREE.LineBasicMaterial({color:0x8fe0b0,transparent:true,opacity:.35});
+pts.forEach((p,i)=>{const t=curve.getTangentAt(sd[i]/LEN);const m=new THREE.Mesh(new THREE.BoxGeometry(3.6,.25,18),platMat);m.position.copy(p).setY(p.y-.85);m.rotation.y=Math.atan2(t.x,t.z);S.add(m);
+ S.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([p.clone(),p.clone().setY(8)]),poleMat))});
+
+// 건물 (한 번에 그리기 — 휴대폰 부담 줄이기)
+let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const bb=new THREE.Box3().setFromPoints(pts).expandByScalar(90);
+const bl=[];const near=(x,z,r,arr,step)=>{for(let i=0;i<arr.length;i+=step){const p=arr[i];if((p.x-x)**2+(p.z-z)**2<r*r)return true}return false};
+for(let k=0;k<5000&&bl.length<520;k++){const x=bb.min.x+rnd()*(bb.max.x-bb.min.x),z=bb.min.z+rnd()*(bb.max.z-bb.min.z),w=5+rnd()*9,d=5+rnd()*9;
+ if(near(x,z,Math.max(w,d)*.75+5,SP,12)||near(x,z,30,HS,2))continue;const h=rnd()<.18?16+rnd()*22:3+rnd()*10;bl.push([x,z,w,d,h])}
+const bFace=new THREE.MeshBasicMaterial({color:0x1a2b52,transparent:true,opacity:.4,depthWrite:false});
+const inst=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),bFace,bl.length);inst.renderOrder=3;
+const mx=new THREE.Matrix4(),q0=new THREE.Quaternion(),v3=new THREE.Vector3();
+bl.forEach((b,i)=>{mx.compose(v3.set(b[0],b[4]/2,b[1]),q0,new THREE.Vector3(b[2],b[4],b[3]));inst.setMatrixAt(i,mx)});S.add(inst);
+{const e=[];bl.forEach(([x,z,w,d,h])=>{const X=[x-w/2,x+w/2],Z=[z-d/2,z+d/2];const c=[];for(const yy of [0,h])for(const zz of Z)for(const xx of X)c.push([xx,yy,zz]);
+ [[0,1],[2,3],[0,2],[1,3],[4,5],[6,7],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]].forEach(([a,b])=>e.push(...c[a],...c[b]))});
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(e,3));S.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0x6f93d6,transparent:true,opacity:.45})))}
+const bEdge=S.children[S.children.length-1].material;
+
+// 열차 (10량, 모든 열차를 한 번에)
+const CARS=10,CL=1.55,MAXT=120;
+const carMat=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0x2a3a55,roughness:.45,metalness:.3});
+const cars=new THREE.InstancedMesh(new THREE.BoxGeometry(.95,.95,1.45),carMat,MAXT*CARS);cars.frustumCulled=false;cars.setColorAt(0,new THREE.Color(1,1,1));cars.count=0;S.add(cars);
+const heads=new THREE.InstancedMesh(new THREE.SphereGeometry(.28,8,8),new THREE.MeshBasicMaterial({color:0xfff4cc}),MAXT);heads.frustumCulled=false;heads.count=0;S.add(heads);
+const beam=new THREE.Mesh(new THREE.ConeGeometry(1.4,9,16,1,true),new THREE.MeshBasicMaterial({color:0xfff3d0,transparent:true,opacity:.2,depthWrite:false,side:THREE.DoubleSide}));beam.visible=false;S.add(beam);
+const cOut=new THREE.Color(0xd5dde9),cIn=new THREE.Color(0xc3d0e2),cSel=new THREE.Color(0x5fe09a);
+
+// 실시간 자료
+const DARI='https://dongne-dari.dfmail.workers.dev';
+let trains=new Map(),live=false,lastOk=0,sim=false,selT=null,selS=null,follow=false,see=false;
+const kstNow=()=>Date.now();
+const kst=s=>{const m=/(\d+)-(\d+)-(\d+)[ T](\d+):(\d+):(\d+)/.exec(s||'');return m?Date.UTC(+m[1],m[2]-1,+m[3],m[4]-9,+m[5],+m[6]):Date.now()};
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+function target(t){ // 지금 어림 위치 (외선 기준 거리)
+ const e=(kstNow()-t.at)/1000,i=t.i,dir=t.dir;
+ const nxt=dir>0?segOut(i):segIn(i),prv=dir>0?segIn(i):segOut(i);
+ let d=sd[i];
+ if(t.st==1)d+=dir*nxt*clamp((e-35)/130,0,.2);
+ else if(t.st==2)d+=dir*nxt*clamp(.05+e/110,.05,.85);
+ else if(t.st==0)d-=dir*prv*(1-clamp(.72+e/70*.25,.72,.97));
+ else d-=dir*prv*(1-clamp(.12+e/110,.12,.7));
+ return wrap(d)}
+async function pull(){
+ try{const r=await fetch(DARI+'/swp/'+encodeURIComponent('2호선'),{headers:{'X-App':'dongne'},cache:'no-store'});
+  if(!r.ok)throw 0;const j=await r.json();const l=j.realtimePositionList;if(!Array.isArray(l))throw 0;
+  const seen=new Set();
+  for(const x of l){const i=IDX[x.statnNm];if(i==null)continue;const id=x.trainNo;seen.add(id);
+   const dir=String(x.updnLine)==='1'?1:-1,at=kst(x.recptnDt),st=+x.trainSttus;
+   const o=trains.get(id)||{id,cur:null};Object.assign(o,{i,dir,st,at,dest:x.statnTnm||'',name:x.statnNm,exp:x.directAt==='1',last:x.lstcarAt==='1'});trains.set(id,o)}
+  for(const k of [...trains.keys()])if(!seen.has(k))trains.delete(k);
+  live=true;sim=false;lastOk=Date.now();
+ }catch(e){if(!live||Date.now()-lastOk>120000)simulate()}
+ status()}
+function simulate(){ // 실시간을 못 받을 때: 4분 간격 · 역 사이 2분 어림 (화면에 「예시」로 표시)
+ sim=true;live=false;trains.clear();const T=NS*2*60,now=Date.now()/1000;
+ for(const dir of [1,-1])for(let k=0;k<22;k++){const ph=((now/T)+k/22)%1,pos=ph*NS,i0=Math.floor(pos),f=pos-i0;
+  const i=dir>0?i0%NS:(NS-i0)%NS;trains.set((dir>0?'O':'I')+k,{id:(dir>0?'2':'3')+String(100+k*7),i,dir,st:f<.2?1:2,at:Date.now()-(f<.2?f:f-.2)*120000,dest:dir>0?'외선순환':'내선순환',name:ST[i][0],cur:null})}}
+function status(){const b=$('clk');if(sim){b.textContent='예시 화면';b.className='off';$('note').textContent='지금은 실시간 위치를 받지 못해 「예시」로 움직이는 화면이에요. 잠시 뒤 자동으로 다시 연결해요.'}
+ else{const d=new Date();b.className='';b.textContent=`실시간 ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`}}
+
+// 이름표
+const lbl=$('lbl');const stEl=ST.map(s=>{const d=document.createElement('div');d.className='st';d.textContent=s[0];lbl.appendChild(d);return d});
+const trEl=document.createElement('div');trEl.className='tr';trEl.style.display='none';lbl.appendChild(trEl);
+const sel=$('sel');ST.map(s=>s[0]).slice().sort((a,b)=>a.localeCompare(b,'ko')).forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n+'역';sel.appendChild(o)});
+
+const dirName=t=>t.dir>0?'외선순환':'내선순환';
+const stName=i=>ST[(i+NS)%NS][0];
+const destTxt=t=>t.dest&&t.dest!==t.name&&!/순환/.test(t.dest)?`${t.dest}행`:dirName(t);
+function curIdx(t){ // 화면 위치 기준 다음 역
+ const d=t.cur??target(t);let best=0,bd=1e9;for(let i=0;i<NS;i++){const g=t.dir>0?fwd(d,sd[i]):fwd(sd[i],d);if(g>.5&&g<bd){bd=g;best=i}}return{next:best,gap:bd}}
+const MPS=LEN/(NS*2.05*60); // 한 바퀴 약 88분 어림
+function sheet(){
+ const body=$('body');
+ if(selT&&trains.has(selT)){const t=trains.get(selT);
+  $('h2').textContent=`${String(t.id).replace(/^0+/,'')}열차 · ${destTxt(t)}`;$('dir').textContent=`${dirName(t)}${t.exp?' · 급행':''}${t.last?' · 막차':''} · 10량`;
+  const s=t.name;$('now').textContent=t.st==1?`${s} 도착`:t.st==2?`${s} 출발`:t.st==0?`${s} 진입 중`:`${s} 전역 출발`;
+  const {next,gap}=curIdx(t);$('meta').textContent=`다음 ${stName(next)} 약 ${Math.max(1,Math.round(gap/MPS/60))}분 · ${ST[next][3]>0?'지상(고가)':'지하'} 구간`;
+  let h='<div class="steps">';for(let k=0;k<8;k++){const i=(next+t.dir*k+NS*2)%NS;h+=`<div class="${k==0?'c':''}">${ST[i][0]}</div>`}body.innerHTML=h+'</div>';return}
+ if(selS!=null){const i=selS;$('h2').textContent=`${ST[i][0]}역`;$('dir').textContent='2호선 · 다가오는 열차 (어림)';
+  const arr=[1,-1].map(dir=>{let best=null,bd=1e9;trains.forEach(t=>{if(t.dir!==dir)return;const d=t.cur??target(t);const g=dir>0?fwd(d,sd[i]):fwd(sd[i],d);if(g<bd){bd=g;best=t}});return{dir,t:best,min:best?Math.round(bd/MPS/60):null}});
+  $('now').textContent='곧 오는 열차';$('meta').textContent=ST[i][3]>0?'지상(고가) 역':'지하 역';
+  body.innerHTML='<div class="arr">'+arr.map(a=>`<div><small>${a.dir>0?'외선 · '+stName(i+1)+' 방면':'내선 · '+stName(i-1)+' 방면'}</small><strong>${a.min==null?'-':a.min<1?'곧 도착':'약 '+a.min+'분'}</strong><span>${a.t?destTxt(a.t)+' · 지금 '+a.t.name:''}</span></div>`).join('')+'</div>';return}
+ $('h2').textContent='2호선 순환선';let o=0,n=0;trains.forEach(t=>t.dir>0?o++:n++);$('dir').textContent=`지금 외선 ${o}대 · 내선 ${n}대 운행 중`;
+ $('now').textContent='열차나 역을 눌러 보세요';$('meta').textContent='위 「역 고르기」로 우리 역 열차도 볼 수 있어요';body.innerHTML=''}
+
+function pickTrain(id){selT=id;selS=null;follow=true;$('bFol').classList.add('on');sheet()}
+$('bFol').onclick=()=>{if(!selT&&selS==null)return;follow=!follow;$('bFol').classList.toggle('on',follow)};
+$('bSee').onclick=()=>{see=!see;$('bSee').classList.toggle('on',see);gMat.opacity=see?.12:.55;bFace.opacity=see?.08:.4;bEdge.opacity=see?.15:.45};
+let fly=null;
+const CEN=new THREE.Box3().setFromPoints(pts).getCenter(new THREE.Vector3()).setY(0);
+const home=()=>({p:CEN.clone().add(new THREE.Vector3(0,860,620)),t:CEN.clone()});
+$('bAll').onclick=()=>{selT=null;selS=null;follow=false;$('bFol').classList.remove('on');sel.value='';fly=home();sheet()};
+sel.onchange=()=>{const i=IDX[sel.value];if(i==null)return;selS=i;selT=null;follow=false;$('bFol').classList.remove('on');const p=pts[i];fly={p:p.clone().add(new THREE.Vector3(45,70,90)),t:p.clone()};sheet()};
+
+const ray=new THREE.Raycaster(),mp=new THREE.Vector2();let down0=null;
+cv.addEventListener('pointerdown',e=>{down0=[e.clientX,e.clientY];fly=null});
+cv.addEventListener('pointerup',e=>{if(!down0||Math.hypot(e.clientX-down0[0],e.clientY-down0[1])>7)return;
+ const W=innerWidth,H=innerHeight;let best=null,bd=46;
+ trains.forEach(t=>{if(!t.hp)return;v3.copy(t.hp).project(C);if(v3.z>1)return;const d=Math.hypot((v3.x+1)/2*W-e.clientX,(1-v3.y)/2*H-e.clientY);if(d<bd){bd=d;best=t.id}});
+ if(best!=null){pickTrain(best);return}
+ let bs=null,bsd=40;pts.forEach((p,i)=>{v3.copy(p).project(C);if(v3.z>1)return;const d=Math.hypot((v3.x+1)/2*W-e.clientX,(1-v3.y)/2*H-e.clientY);if(d<bsd){bsd=d;bs=i}});
+ if(bs!=null){sel.value=ST[bs][0];sel.onchange()}});
+
+function size(){R.setSize(innerWidth,innerHeight,false);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()}
+addEventListener('resize',size);size();
+C.position.copy(home().p);O.target.copy(home().t);
+// 처음: 시청 둘레로 천천히 내려감
+fly={p:pts[0].clone().add(new THREE.Vector3(70,120,170)),t:pts[0].clone()};
+
+const tmpQ=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0),fz=new THREE.Vector3(0,0,1),sc=new THREE.Vector3(1,1,1),mm=new THREE.Matrix4();
+let lastUI=0;
+function loop(){requestAnimationFrame(loop);
+ let n=0,h=0;
+ trains.forEach(t=>{const tg=target(t);if(t.cur==null)t.cur=tg;else{let df=tg-t.cur;if(df>LEN/2)df-=LEN;if(df<-LEN/2)df+=LEN;
+   if(t.dir*df<0&&Math.abs(df)<40)df*=.02; // 뒤로 가는 건 아주 천천히 (어림 보정)
+   t.cur=wrap(t.cur+df*.05)}
+  const off=t.dir>0?.65:-.65,isSel=t.id===selT;
+  for(let c=0;c<CARS;c++){const d=wrap(t.cur-t.dir*c*CL),u=d/LEN,p=curve.getPointAt(u),tg2=curve.getTangentAt(u).multiplyScalar(t.dir);
+   p.add(new THREE.Vector3(-tg2.z,0,tg2.x).setLength(Math.abs(off))).y-=.25;tmpQ.setFromUnitVectors(fz,tg2.setY(0).normalize());
+   mm.compose(p,tmpQ,sc);cars.setMatrixAt(n,mm);cars.setColorAt(n,isSel?cSel:t.dir>0?cOut:cIn);n++;
+   if(c==0){const hp=p.clone().addScaledVector(tg2,.8);t.hp=hp;mm.compose(hp,q0,sc);heads.setMatrixAt(h++,mm);
+    if(isSel){beam.visible=true;beam.position.copy(p).addScaledVector(tg2,5.3);beam.quaternion.setFromUnitVectors(new THREE.Vector3(0,-1,0),tg2)}}}});
+ cars.count=n;heads.count=h;cars.instanceMatrix.needsUpdate=true;heads.instanceMatrix.needsUpdate=true;if(cars.instanceColor)cars.instanceColor.needsUpdate=true;
+ if(!selT||!trains.has(selT))beam.visible=false;
+ if(fly){C.position.lerp(fly.p,.045);O.target.lerp(fly.t,.045);if(C.position.distanceTo(fly.p)<1)fly=null}
+ if(follow&&selT&&trains.has(selT)&&trains.get(selT).hp){const p=trains.get(selT).hp;const d=p.clone().sub(O.target);O.target.addScaledVector(d,.08);C.position.addScaledVector(d,.08)}
+ if(follow&&selS!=null&&!selT){/* 역은 고정 */}
+ O.update();R.render(S,C);
+ const W=innerWidth,H=innerHeight,cd=C.position.distanceTo(O.target);
+ pts.forEach((p,i)=>{const el=stEl[i];v3.copy(p).setY(8).project(C);const dist=C.position.distanceTo(p);
+  const show=v3.z<1&&(i===selS||(cd<300&&dist<cd*1.8)||(BIG.has(ST[i][0])&&cd<1100));
+  el.style.display=show?'':'none';if(show){el.style.left=((v3.x+1)/2*W).toFixed(1)+'px';el.style.top=((1-v3.y)/2*H).toFixed(1)+'px';el.classList.toggle('on',i===selS)}});
+ if(selT&&trains.has(selT)&&trains.get(selT).hp){const t=trains.get(selT);v3.copy(t.hp).setY(t.hp.y+2.5).project(C);trEl.style.display=v3.z>1?'none':'';trEl.textContent=destTxt(t);trEl.style.left=((v3.x+1)/2*W)+'px';trEl.style.top=((1-v3.y)/2*H)+'px'}else trEl.style.display='none';
+ if(performance.now()-lastUI>700){lastUI=performance.now();if(selT&&!trains.has(selT)){selT=null;follow=false;$('bFol').classList.remove('on')}sheet();if(!sim)status()}}
+
+pull().then(()=>{const L=$('load');L.style.opacity=0;setTimeout(()=>L.remove(),450);loop()});
+setInterval(()=>{if(!document.hidden)pull()},15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
+}
+</script>
+</body>
+</html>
