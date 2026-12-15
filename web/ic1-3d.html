@@ -171,11 +171,11 @@ function model3d(src){
     pl.position.copy(p).setY(DEPTH-1);pl.rotation.y=Math.atan2(-dir.z,dir.x);scene.add(pl)});
    // 열차: 몸통·창문 띠·전조등·빛줄기 (한 번에 그리기)
    const MAX=40*8;
-   cars=new THREE.InstancedMesh(new THREE.BoxGeometry(19,5.2,5.6),new THREE.MeshStandardMaterial({color:0xefe2c8,emissive:0x3a2a12,roughness:.5,metalness:.2}),MAX);
-   wins=new THREE.InstancedMesh(new THREE.BoxGeometry(16.5,1.6,5.9),new THREE.MeshBasicMaterial({color:0xffc864}),MAX);
+   cars=new THREE.InstancedMesh(new THREE.BoxGeometry(19,4.6,5.4),new THREE.MeshStandardMaterial({color:0x9aa8bd,emissive:0x1b2436,roughness:.35,metalness:.6}),MAX);
+   const wg=new THREE.BoxGeometry(16,1.9,5.7);wg.translate(0,.5,0);wins=new THREE.InstancedMesh(wg,new THREE.MeshBasicMaterial({color:0xffd27e}),MAX);
    heads=new THREE.InstancedMesh(new THREE.SphereGeometry(1.4,10,10),new THREE.MeshBasicMaterial({color:0xffffff}),40);
-   const cg=new THREE.ConeGeometry(7,46,18,1,true);cg.rotateZ(Math.PI/2);cg.translate(-23,0,0);
-   beams=new THREE.InstancedMesh(cg,new THREE.MeshBasicMaterial({color:0xfff0c0,transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}),40);
+   const cg=new THREE.ConeGeometry(4.5,40,18,1,true);cg.rotateZ(Math.PI/2);cg.translate(-23,0,0);
+   beams=new THREE.InstancedMesh(cg,new THREE.MeshBasicMaterial({color:0xfff0c0,transparent:true,opacity:.12,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}),40);
    [cars,wins,heads,beams].forEach(o=>{o.frustumCulled=false;o.count=0;scene.add(o)});
    const em=new THREE.LineBasicMaterial({color:0x7aa6f0,transparent:true,opacity:.5,depthWrite:false});
    let edges=null,busy=false;
