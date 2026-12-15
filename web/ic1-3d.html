@@ -47,11 +47,18 @@ body.day .stm{color:#1f2b44;text-shadow:0 0 3px #fff,0 0 6px #fff}body.day .stm.
 .maplibregl-ctrl-attrib{background:rgba(6,18,12,.6)!important;font-size:10px}
 .maplibregl-ctrl-attrib a{color:#8fbfa4!important}
 .maplibregl-ctrl-bottom-right{bottom:96px}
+.chips{position:fixed;top:calc(58px + env(safe-area-inset-top));left:10px;right:74px;display:flex;gap:5px;overflow-x:auto;z-index:5;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;height:28px;padding:0 11px;border-radius:14px;background:var(--card);border:1px solid var(--ln);font-size:12px;font-weight:600;display:flex;align-items:center;gap:5px}
+.chips button i{width:7px;height:7px;border-radius:50%;flex:none}
+.chips button.on{background:var(--g);border-color:var(--g);color:#fff}
+.shop p{margin:9px 0 0;font-size:12.5px;color:var(--sub)}.acts{display:flex;gap:6px;margin-top:9px}
+.act{height:34px;padding:0 14px;border-radius:17px;border:1px solid var(--ln);display:flex;align-items:center;font-size:13px;font-weight:600;color:var(--ink);text-decoration:none}.act:first-child{background:var(--g);border-color:var(--g);color:#fff}
 </style>
 </head>
 <body>
 <div id="map"></div>
 <div class="top"><div class="ttl"><span class="n1">인천1</span>송도 3D 지도<b id="clk">시간표 기준</b></div></div>
+<div class="chips" id="chips"></div>
 <div class="side">
  <button id="bSee"><svg viewBox="0 0 20 20"><path d="M3 6h14M5 9h10M7 12h6M9 15h2"/></svg>지하 투시</button>
  <button id="bDay"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="3.5"/><path d="M10 2v2M10 16v2M2 10h2M16 10h2M4.3 4.3l1.4 1.4M14.3 14.3l1.4 1.4M4.3 15.7l1.4-1.4M14.3 5.7l1.4-1.4"/></svg>밝은 지도</button>
@@ -74,7 +81,7 @@ const NM=['검단호수공원','신검단중앙','아라','계양','귤현','박
 const FILE=n=>'IC_I1_'+(107+n);
 const DATA=(location.hostname.endsWith('needzkok.com')?'':'https://needzkok.com')+'/data/subway/';
 const $=id=>document.getElementById(id);
-let ST=[],CUM=[],TT=[],trains=[],selS=null,selT=null,follow=false,see=false,day=false;
+let ST=[],CUM=[],TT=[],trains=[],selS=null,selT=null,selShop=null,shopCat='all',follow=false,see=false,day=false;
 const hav=(a,b)=>{const R=6371000,r=Math.PI/180,dl=(b[0]-a[0])*r,dn=(b[1]-a[1])*r;const x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
 // 12-15 대표님 「역에서 90도로 꺾여 칸이 밖으로 튐 — 실제는 둥글게」: 역과 역을 직선 대신 부드러운 곡선(역을 지나는 캣멀롬)으로 잇고,
 // 양 끝 종착역은 열차가 다 들어갈 만큼 선로를 조금 더 뻗음. PT=촘촘한 선로 점[lat,lng], PD=처음부터 거리(m)
@@ -106,6 +113,22 @@ async function lowBuildings(src){try{
  map.addLayer({id:'nk-b0',type:'fill-extrusion',source:'nk-sd',maxzoom:14,paint:pt||{}},'nk-b');
  map.setLayerZoomRange('nk-b',14,24);paint(day?DAY:NIGHT);
 }catch(e){}}
+const SCAT={food:['음식점','#f08a24'],cafe:['카페','#9a6b4b'],hosp:['병원','#e5484d'],pharm:['약국','#17924f'],cvs:['편의점','#8e5bd6'],mart:['마트','#d9a400'],acad:['학원','#3e7be0'],hair:['미용실','#e05fa0'],realty:['부동산','#6b7785'],bank:['은행','#2b6cb0'],gym:['운동','#12a3a3'],kids:['어린이집','#f2b705'],laundry:['세탁','#4aa3df'],pet:['반려동물','#b7791f'],flower:['꽃집','#e86f9c'],ricecake:['반찬·떡','#c56b3c'],hardware:['철물·설비','#7a8796'],car:['자동차','#4a5568'],repair:['수선·열쇠','#8b8b8b'],stationery:['문구','#5a67d8'],public:['공공기관','#2f855a'],daiso:['다이소','#c53030'],olive:['올리브영','#68a33a']};
+const CHIPS=['all','food','cafe','hosp','pharm','cvs','mart','acad','hair','realty','bank','gym'];
+async function loadShops(){try{
+ const j=await (await fetch((location.hostname.endsWith('needzkok.com')?'':'https://needzkok.com')+'/data/songdo.json')).json();
+ const fs=[];for(const x of j.shops||[]){if(!x.x||!x.y)continue;const c=(x.c||[])[0]||'';const k=SCAT[c]?c:'';fs.push({type:'Feature',properties:{id:x.id,n:x.n,s:x.s||'',a:x.a||'',t:x.t||'',c:k,cs:(x.c||[]).join(' ')},geometry:{type:'Point',coordinates:[x.x,x.y]}})}
+ map.addSource('shop',{type:'geojson',data:{type:'FeatureCollection',features:fs}});
+ const col=['match',['get','c'],...Object.entries(SCAT).flatMap(([k,v])=>[k,v[1]]),'#7a8796'];
+ const bf=map.getLayer('tr')?'tr':undefined;
+ const TF=((map.getStyle().layers.find(l=>l.type==='symbol'&&l.layout&&l.layout['text-font'])||{}).layout||{})['text-font'];
+ map.addLayer({id:'shop-dot',type:'circle',source:'shop',minzoom:14.6,paint:{'circle-radius':['interpolate',['linear'],['zoom'],14.6,2.2,17,5],'circle-color':col,'circle-stroke-color':'#ffffff','circle-stroke-width':['interpolate',['linear'],['zoom'],14.6,.6,17,1.4],'circle-opacity':['interpolate',['linear'],['zoom'],14.6,0,15,1],'circle-stroke-opacity':['interpolate',['linear'],['zoom'],14.6,0,15,1]}},bf);
+ map.addLayer({id:'shop-lb',type:'symbol',source:'shop',minzoom:16.2,layout:{...(TF?{'text-font':TF}:{}),'text-field':['get','n'],'text-size':['interpolate',['linear'],['zoom'],16.2,10,18,12],'text-offset':[0,.9],'text-anchor':'top','text-max-width':7,'text-optional':true,'text-padding':3,'symbol-sort-key':['match',['get','c'],['hosp','pharm','cvs','mart','public','bank'],0,['food','cafe'],1,2]},paint:{'text-color':['match',['get','c'],...Object.entries(SCAT).flatMap(([k,v])=>[k,v[1]]),'#5b6470'],'text-halo-color':day?'#ffffff':'#06120c','text-halo-width':1.4}},bf);
+ for(const id of ['shop-dot','shop-lb'])map.on('click',id,e=>{const f=e.features[0];if(!f)return;e.preventDefault();selShop=f.properties;selT=null;selS=null;follow=false;ST.forEach(s=>s.el&&s.el.classList.remove('on'));sheet()});
+ setShopCat(shopCat);paint(day?DAY:NIGHT)}catch(e){}}
+function setShopCat(k){shopCat=k;const f=k==='all'?null:['in',k,['get','cs']];for(const id of ['shop-dot','shop-lb'])if(map.getLayer(id))map.setFilter(id,f);
+ document.querySelectorAll('.chips button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+ if(k!=='all'&&map.getZoom()<15)map.easeTo({zoom:15.4,duration:700})}
 function at(d){ // 노선 위 거리(m) → [lng,lat], 방향각
  d=Math.max(0,Math.min(PD[PD.length-1],d));let lo=1,hi=PD.length-1;while(lo<hi){const m=(lo+hi)>>1;if(PD[m]<d)lo=m+1;else hi=m}
  const a=PT[lo-1],b=PT[lo],f=(d-PD[lo-1])/((PD[lo]-PD[lo-1])||1);
@@ -140,14 +163,21 @@ const HOME={center:[126.6435,37.3935],zoom:13.45,pitch:58,bearing:-28};
 // 12-15 2차: 밤 지도가 모니터에 따라 안 보일 만큼 어두움 → 땅·물·길 한 단계 밝게, 물길은 더 또렷하게(물가 선)
 // 12-16 대표님 「밤은 녹색 계열 우리 컬러(니즈콕 #17924F)」: 땅·길·건물은 짙은 숲 녹색, 물은 청록으로 땅과 갈림, 인천1호선 선로는 하늘색 그대로라 더 튐
 // 12-16 대표님: 밤 건물 밝기·테두리 선 각각 90%로, 녹색 채도 살짝 낮춤(80%)
-const NIGHT={bg:'#08140f',land:'#0d1f18',water:'#0a3340',park:'#153626',road:'#1a372b',road2:'#285540',lab:'#b8d8c5',wlab:'#7fcbd8',rlab:'#739884',halo:'#07110c',shore:'#3eb6b0',b0:'#1a4632',b1:'#246644',b2:'#429d6d',edge:'#91e5b4',sky:'#07110c',hor:'#1c4533',fog:'#0c1d16',light:'#d8fbe7',l1:'#a9d4ff',l1g:'#6fb6ff'};
+const NIGHT={bg:'#08140f',land:'#0d1f18',water:'#0a3340',park:'#153626',road:'#1a372b',road2:'#285540',lab:'#b8d8c5',wlab:'#7fcbd8',rlab:'#739884',halo:'#07110c',shore:'#3eb6b0',b0:'#1a4632',b1:'#246644',b2:'#429d6d',edge:'#91e5b4',sky:'#07110c',hor:'#1c4533',fog:'#0c1d16',light:'#d8fbe7',wood:'#143a28',grass:'#132f22',sand:'#1a2a22',com:'#11231b',ind:'#0f1d19',edu:'#13261c',hosp:'#16231d',sport:'#14301f',l1:'#a9d4ff',l1g:'#6fb6ff'};
 // 12-16 대표님 「낮 지도 별로 — 상가 정보를 넣을 테니 실감 나게」: 실제 거리처럼 — 따뜻한 회백 땅, 흰 길·노르스름한 큰길, 푸른 물, 연두 공원, 밝은 석조색 건물, 길 이름 표시
-const DAY={bg:'#f1efe9',land:'#eeece5',water:'#9fd0ea',park:'#cde8bf',road:'#ffffff',road2:'#fff1c4',lab:'#3c4249',wlab:'#3a7fae',rlab:'#7a7f87',halo:'#ffffff',shore:'#7fb8da',b0:'#e6e2da',b1:'#dcd6cc',b2:'#cdc5b8',edge:'#9a9488',sky:'#cfe4f5',hor:'#f2f5f7',fog:'#eef1f2',light:'#ffffff',l1:'#2a7fd0',l1g:'#8cc4f2'};
+// 12-16 대표님 「공원은 더 녹색, 건물은 회색보다 푸르스름하게, 규칙 있게 색 변화 — 네이버 지도를 대신할 바탕」
+// 규칙: 땅 쓰임새(공원·숲·잔디 / 상업 / 공업 / 학교 / 병원 / 운동장)마다 옅은 색, 건물은 높을수록 짙은 청회색
+const DAY={bg:'#eeefeb',land:'#eeefeb',water:'#9fd0ea',park:'#bfe3a8',wood:'#b2da98',grass:'#d0eabd',sand:'#f2ead2',com:'#f6ece7',ind:'#e8e8ef',edu:'#f4efd8',hosp:'#f7e5e5',sport:'#d4ecca',road:'#ffffff',road2:'#fff1c4',lab:'#3c4249',wlab:'#3a7fae',rlab:'#7a7f87',halo:'#ffffff',shore:'#7fb8da',b0:'#dde4ec',b1:'#c8d3e0',b2:'#a9bbd0',edge:'#8a9bb0',sky:'#cfe4f5',hor:'#f2f5f7',fog:'#eef1f2',light:'#ffffff',l1:'#2a7fd0',l1g:'#8cc4f2'};
 function paint(P){const L=map.getStyle().layers;
  for(const l of L){const id=l.id;if(id.startsWith('nk-'))continue;try{
   if(l.paint&&(l.paint['fill-pattern']||l.paint['line-pattern'])){map.setLayoutProperty(id,'visibility','none');continue}
   if(l.type==='background')map.setPaintProperty(id,'background-color',P.bg);
-  else if(l.type==='fill'){if(/water/.test(id))map.setPaintProperty(id,'fill-color',P.water);else if(/park|wood|grass|landcover|landuse/.test(id))map.setPaintProperty(id,'fill-color',P.park);else if(/building/.test(id))map.setLayoutProperty(id,'visibility','none');else map.setPaintProperty(id,'fill-color',P.land)}
+  else if(l.type==='fill'){const C=x=>map.setPaintProperty(id,'fill-color',x);
+   if(/water/.test(id))C(P.water);else if(/building/.test(id))map.setLayoutProperty(id,'visibility','none');
+   else if(/park/.test(id))C(P.park);
+   else if(/landcover|wood|grass/.test(id))C(['match',['get','class'],['wood','forest'],P.wood,['grass','meadow','scrub','farmland'],P.grass,['wetland'],P.park,['sand','beach'],P.sand,P.land]);
+   else if(/landuse/.test(id))C(['match',['get','class'],['commercial','retail'],P.com,['industrial','railway','garages'],P.ind,['school','university','kindergarten','college','library'],P.edu,['hospital'],P.hosp,['cemetery','park','grass'],P.grass,['stadium','pitch','playground','track','theme_park','zoo'],P.sport,P.land]);
+   else C(P.land)}
   else if(l.type==='line'){if(/rail|transit|ferry|aeroway|hatch|tunnel_path|path|pier/.test(id))map.setLayoutProperty(id,'visibility','none');else if(/water|river/.test(id))map.setPaintProperty(id,'line-color',P.water);else if(/boundary|admin/.test(id))map.setLayoutProperty(id,'visibility','none');else{map.setPaintProperty(id,'line-color',/motorway|trunk|primary|major/.test(id)?P.road2:P.road);if(P===NIGHT&&!/motorway|trunk|primary|major/.test(id))map.setPaintProperty(id,'line-opacity',['interpolate',['linear'],['zoom'],12,0,15,.7]);else map.setPaintProperty(id,'line-opacity',1)}}
   else if(l.type==='fill-extrusion'||l.type==='raster'||l.type==='hillshade')map.setLayoutProperty(id,'visibility','none');
   else if(l.type==='symbol'){if(/water_name|waterway/.test(id)){map.setPaintProperty(id,'text-color',P.wlab);map.setPaintProperty(id,'text-halo-color',P.halo);map.setLayoutProperty(id,'text-field',['coalesce',['get','name:ko'],['get','name']])}
@@ -155,6 +185,7 @@ function paint(P){const L=map.getStyle().layers;
   else if(/place|label_(city|town|village|other)/.test(id)||/poi/.test(id)&&false){map.setPaintProperty(id,'text-color',P.lab);map.setPaintProperty(id,'text-halo-color',P.halo);map.setLayoutProperty(id,'text-field',['coalesce',['get','name:ko'],['get','name']])}else map.setLayoutProperty(id,'visibility','none')}
  }catch(e){}}
  try{map.setSky({'sky-color':P.sky,'horizon-color':P.hor,'fog-color':P.fog,'sky-horizon-blend':.6,'horizon-fog-blend':.6,'fog-ground-blend':.35});map.setLight({anchor:'viewport',color:P.light,intensity:P===NIGHT?.32:.45,position:[1.4,200,35]});window.__nkEdgeC&&window.__nkEdgeC(P.edge)}catch(e){}
+ try{if(map.getLayer('shop-lb'))map.setPaintProperty('shop-lb','text-halo-color',P.halo)}catch(e){}
  try{for(const B of ['nk-b','nk-b0'])if(map.getLayer(B)){map.setPaintProperty(B,'fill-extrusion-color',['interpolate',['linear'],['coalesce',['get','render_height'],8],0,P.b0,40,P.b1,140,P.b2]);map.setPaintProperty(B,'fill-extrusion-opacity',see?.08:(day?.9:.55))};map.setPaintProperty('nk-shore','line-color',P.shore);map.setPaintProperty('nk-bo','line-color',P.edge);if(map.getLayer('line')){map.setPaintProperty('line','line-color',P.l1);map.setPaintProperty('line-glow','line-color',P.l1g)}}catch(e){}}
 
 map.on('load',async()=>{
@@ -185,6 +216,8 @@ map.on('load',async()=>{
  map.addLayer({id:'line-glow',type:'line',source:'line',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#6fb6ff','line-width':['interpolate',['linear'],['zoom'],11,10,16,30],'line-opacity':['interpolate',['linear'],['zoom'],13.6,.28,14.6,0],'line-blur':8}});
  map.addLayer({id:'line',type:'line',source:'line',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#a9d4ff','line-width':['interpolate',['linear'],['zoom'],11,2.5,16,6],'line-opacity':['interpolate',['linear'],['zoom'],13.6,.95,14.6,.3]}});
  map.addSource('tr',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+ // 12-16 대표님 「네이버 지도를 대신할 수 있게 — 전화번호부 가게를 이 지도에 찍어 보자」: 니즈콕 송도 가게 자료(web/data/songdo.json)를 업종 색 점 + 이름으로
+ loadShops();
  map.addSource('tp',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
  map.addLayer({id:'tr',type:'fill-extrusion',source:'tr',minzoom:14,paint:{'fill-extrusion-color':'#ffffff','fill-extrusion-height':4,'fill-extrusion-base':0,'fill-extrusion-opacity':.01}}); // 누르기용 (보이는 열차는 3D 모형)
  // 12-15 대표님 「큰 동그라미는 역 점과 구분 안 되고 방향도 모름 — 기차는 안 보여도 앞 불빛이 퍼지면 어느 쪽으로 가는지 바로 앎」:
@@ -332,6 +365,10 @@ function tick(){if(!CUM.length)return;const t=compute();t.forEach(x=>x.key=x.dir
 const dirName=d=>d==='D'?'송도달빛축제공원행':'검단호수공원행';
 function nextAt(i,dir,n=2){const {s,code}=kst();return list(i,dir,code).filter(x=>x[1]!==NM[i]).map(x=>mins(x[0])*60).filter(t=>t>=s-10).slice(0,n).map(t=>Math.max(0,Math.floor((t-s)/60)))}
 function sheet(){const body=$('body'),bf=$('bFol');
+ if(!selShop)delete body.dataset.shop;
+ if(selShop){const x=selShop,c=SCAT[x.c];if(body.dataset.shop===x.id)return;body.dataset.shop=x.id;$('h2').textContent=x.n;$('dir').textContent=(c?c[0]+' · ':'')+(x.s||'');bf.hidden=true;
+  const tel=x.t?`<a class="act" href="tel:${x.t}">전화 ${x.t}</a>`:'';
+  body.innerHTML=`<div class="shop"><p>${x.a}</p><div class="acts">${tel}<a class="act" href="https://place.map.kakao.com/${x.id}" target="_blank" rel="noopener">자세히</a></div></div>`;return}
  if(selT){const x=trains.find(y=>y.key===selT);if(!x){selT=null;follow=false;return sheet()}
   $('h2').textContent=dirName(x.dir);$('dir').textContent=x.stop?`${NM[x.from]}역 정차 중`:`${NM[x.from]} → ${NM[x.to]} 이동 중`;bf.hidden=false;bf.classList.toggle('on',follow);
   body.innerHTML=`<div class="arr"><div><small>다음 역</small><strong>${NM[x.to]}</strong></div><div><small>도착까지</small><strong>${x.stop?'곧 출발':x.eta<60?'곧 도착':Math.floor(x.eta/60)+'분'}</strong></div></div>`;return}
@@ -339,12 +376,15 @@ function sheet(){const body=$('body'),bf=$('bFol');
   const cell=(dir,lab)=>{const a=nextAt(i,dir);return`<div><small>${lab}</small><strong>${a.length?(a[0]<1?'곧 도착':a[0]+'분 뒤'):'오늘 끝'}</strong><span>${a[1]!=null?'다음 '+a[1]+'분 뒤':''}</span></div>`};
   body.innerHTML='<div class="arr">'+(i<NM.length-1?cell('D','송도달빛축제공원 방면'):'')+(i>0?cell('U','검단호수공원 방면'):'')+'</div>';return}
  const n=trains.length;$('h2').textContent='인천1호선 · 송도';$('dir').textContent=n?`지금 ${n}대 운행 중 · 열차나 역을 눌러 보세요`:'지금은 운행하는 열차가 없어요';bf.hidden=true;body.innerHTML=''}
-function pickTrain(k){selT=k;selS=null;follow=true;ST.forEach(s=>s.el.classList.remove('on'));const x=trains.find(y=>y.key===k);if(x)map.easeTo({center:at(x.d).p,zoom:Math.max(map.getZoom(),15),duration:900});sheet();tick()}
-function pickStation(i){selS=i;selT=null;follow=false;ST.forEach((s,j)=>s.el.classList.toggle('on',j===i));map.easeTo({center:at(CUM[i]).p,zoom:Math.max(map.getZoom(),15),duration:900});sheet();tick()}
-map.on('click',e=>{if(!e.defaultPrevented&&!map.queryRenderedFeatures(e.point,{layers:['tr','tp'].filter(l=>map.getLayer(l))}).length){selT=null;selS=null;follow=false;ST.forEach(s=>s.el&&s.el.classList.remove('on'));sheet();tick()}});
+function pickTrain(k){selShop=null;selT=k;selS=null;follow=true;ST.forEach(s=>s.el.classList.remove('on'));const x=trains.find(y=>y.key===k);if(x)map.easeTo({center:at(x.d).p,zoom:Math.max(map.getZoom(),15),duration:900});sheet();tick()}
+function pickStation(i){selShop=null;selS=i;selT=null;follow=false;ST.forEach((s,j)=>s.el.classList.toggle('on',j===i));map.easeTo({center:at(CUM[i]).p,zoom:Math.max(map.getZoom(),15),duration:900});sheet();tick()}
+map.on('click',e=>{if(!e.defaultPrevented&&!map.queryRenderedFeatures(e.point,{layers:['tr','tp'].filter(l=>map.getLayer(l))}).length){selShop=null;selT=null;selS=null;follow=false;ST.forEach(s=>s.el&&s.el.classList.remove('on'));sheet();tick()}});
 map.on('dragstart',()=>{if(follow){follow=false;sheet()}});
 $('bFol').onclick=()=>{follow=!follow;sheet()};
-$('bAll').onclick=()=>{selT=null;selS=null;follow=false;ST.forEach(s=>s.el&&s.el.classList.remove('on'));map.easeTo({...HOME,duration:1100});sheet()};
+$('chips').innerHTML=CHIPS.map(k=>`<button data-k="${k}">${k==='all'?'':`<i style="background:${SCAT[k][1]}"></i>`}${k==='all'?'가게 전체':SCAT[k][0]}</button>`).join('');
+document.querySelectorAll('.chips button').forEach(b=>b.onclick=()=>setShopCat(shopCat===b.dataset.k&&b.dataset.k!=='all'?'all':b.dataset.k));
+document.querySelector('.chips button[data-k="all"]').classList.add('on');
+$('bAll').onclick=()=>{selShop=null;selT=null;selS=null;follow=false;ST.forEach(s=>s.el&&s.el.classList.remove('on'));map.easeTo({...HOME,duration:1100});sheet()};
 $('bSee').onclick=()=>{see=!see;$('bSee').classList.toggle('on',see);paint(day?DAY:NIGHT);window.__nkEdge&&window.__nkEdge(see?.4:(day?.22:.72),day)};
 $('bDay').onclick=()=>{day=!day;$('bDay').classList.toggle('on',day);document.body.classList.toggle('day',day);window.__nkEdge&&window.__nkEdge(day?.22:.72,day);$('bDay').lastChild.textContent=day?'밤 지도':'밝은 지도';paint(day?DAY:NIGHT)};
 }
