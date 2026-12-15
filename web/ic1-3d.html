@@ -387,6 +387,10 @@ function pickStation(i){selShop=null;selS=i;selT=null;follow=false;ST.forEach((s
 map.on('click',e=>{if(!e.defaultPrevented&&!map.queryRenderedFeatures(e.point,{layers:['tr','tp'].filter(l=>map.getLayer(l))}).length){selShop=null;selT=null;selS=null;follow=false;ST.forEach(s=>s.el&&s.el.classList.remove('on'));sheet();tick()}});
 map.on('dragstart',()=>{if(follow){follow=false;sheet()}});
 $('bFol').onclick=()=>{follow=!follow;sheet()};
+// 12-16 대표님 「상가를 보려면 옆에서 보면 건물이 가려 — 보통 지도처럼 위에서 70~80도로 내려다보게」:
+// 멀리서(동네 전체)는 지금처럼 비스듬한 3D, 확대할수록 위에서 내려다보는 각도로 (열차 따라가기 중엔 비스듬히 그대로)
+const pitchFor=z=>follow?58:z<=14.4?58:z>=16?22:58-(z-14.4)/1.6*36;
+map.on('zoom',()=>{const p=pitchFor(map.getZoom());if(Math.abs(map.getPitch()-p)>.3)map.setPitch(p)});
 $('chips').innerHTML=CHIPS.map(k=>`<button data-k="${k}">${k==='all'?'':`<i style="background:${SCAT[k][1]}"></i>`}${k==='all'?'가게 전체':SCAT[k][0]}</button>`).join('');
 document.querySelectorAll('.chips button').forEach(b=>b.onclick=()=>setShopCat(shopCat===b.dataset.k&&b.dataset.k!=='all'?'all':b.dataset.k));
 document.querySelector('.chips button[data-k="all"]').classList.add('on');
