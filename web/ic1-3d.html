@@ -98,8 +98,8 @@ const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.o
 // 12-15 대표님: 손으로 360도 돌리기는 되게 (저절로 돌지는 않음, 기울기는 고정)
 const HOME={center:[126.6435,37.3935],zoom:13.15,pitch:52,bearing:-28};
 
-const NIGHT={bg:'#0b1428',land:'#0e1a33',water:'#0f2a4f',park:'#0f2236',road:'#1d2c4f',road2:'#2a3f6b',lab:'#9fb2d8',halo:'#0b1428',b0:'#22386b',b1:'#3763b4',b2:'#79a8f2'};
-const DAY={bg:'#dfe4ea',land:'#dae0e7',water:'#b3c9df',park:'#cddbd2',road:'#eef1f5',road2:'#f4f6f9',lab:'#3d4a5f',halo:'#e4e9ef',b0:'#c4ccd8',b1:'#a9b7ca',b2:'#8ea2bd'}; // 12-15 대표님 「너무 밝은 듯」 → 한 톤 낮춘 회청색
+const NIGHT={bg:'#0b1428',land:'#0e1a33',water:'#0f2a4f',park:'#0f2236',road:'#1d2c4f',road2:'#2a3f6b',lab:'#9fb2d8',halo:'#0b1428',b0:'#16264a',b1:'#1f3766',b2:'#2c4c8c'};
+const DAY={bg:'#dfe4ea',land:'#dae0e7',water:'#b3c9df',park:'#cddbd2',road:'#eef1f5',road2:'#f4f6f9',lab:'#3d4a5f',halo:'#e4e9ef',b0:'#e6eaef',b1:'#d8dee6',b2:'#c9d1dc'}; // 12-15 대표님 「너무 밝은 듯」 → 한 톤 낮춘 회청색
 function paint(P){const L=map.getStyle().layers;
  for(const l of L){const id=l.id;if(id.startsWith('nk-'))continue;try{
   if(l.type==='background')map.setPaintProperty(id,'background-color',P.bg);
@@ -108,12 +108,12 @@ function paint(P){const L=map.getStyle().layers;
   else if(l.type==='fill-extrusion'||l.type==='raster'||l.type==='hillshade')map.setLayoutProperty(id,'visibility','none');
   else if(l.type==='symbol'){if(/place|label_(city|town|village|other)/.test(id)||/poi/.test(id)&&false){map.setPaintProperty(id,'text-color',P.lab);map.setPaintProperty(id,'text-halo-color',P.halo);map.setLayoutProperty(id,'text-field',['coalesce',['get','name:ko'],['get','name']])}else map.setLayoutProperty(id,'visibility','none')}
  }catch(e){}}
- try{map.setPaintProperty('nk-b','fill-extrusion-color',['interpolate',['linear'],['coalesce',['get','render_height'],8],0,P.b0,40,P.b1,140,P.b2]);map.setPaintProperty('nk-b','fill-extrusion-opacity',see?.25:.9)}catch(e){}}
+ try{map.setPaintProperty('nk-b','fill-extrusion-color',['interpolate',['linear'],['coalesce',['get','render_height'],8],0,P.b0,40,P.b1,140,P.b2]);map.setPaintProperty('nk-b','fill-extrusion-opacity',['interpolate',['linear'],['zoom'],12,0,13.2,see?.2:(day?.8:.78)])}catch(e){}}
 
 map.on('load',async()=>{
  // 우리 3D 건물 (오픈스트리트맵 건물 높이)
  const src=Object.keys(map.getStyle().sources).find(k=>map.getStyle().sources[k].type==='vector')||'openmaptiles';
- map.addLayer({id:'nk-b',type:'fill-extrusion',source:src,'source-layer':'building',minzoom:12,paint:{'fill-extrusion-color':NIGHT.b0,'fill-extrusion-vertical-gradient':true,'fill-extrusion-height':['coalesce',['get','render_height'],8],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':.88}});
+ map.addLayer({id:'nk-b',type:'fill-extrusion',source:src,'source-layer':'building',minzoom:12,paint:{'fill-extrusion-color':NIGHT.b0,'fill-extrusion-vertical-gradient':true,'fill-extrusion-height':['interpolate',['linear'],['zoom'],12,0,14,['coalesce',['get','render_height'],8]],'fill-extrusion-base':['interpolate',['linear'],['zoom'],12,0,14,['coalesce',['get','render_min_height'],0]],'fill-extrusion-opacity':.78}});
  paint(NIGHT);
  // 노선 자료 + 시간표
  try{const j=await (await fetch(DATA+'lines_capital.json')).json();const l=j.lines.find(x=>x.l==='인천1호선');ST=l.p[0].slice().reverse()}catch(e){}
