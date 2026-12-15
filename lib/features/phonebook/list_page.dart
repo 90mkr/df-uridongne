@@ -16,7 +16,7 @@ import 'data.dart';
 import 'missing_page.dart';
 import '../../core/back_nav.dart';
 
-enum Sort { rec, near }
+enum Sort { rec, near, name } // 12-15 대표님: 이름 순 추가
 
 const _gap = 10.0;
 
@@ -100,6 +100,10 @@ class _ShopListPageState extends State<ShopListPage> {
     int n(Shop s) => r[s.id]?.n ?? 0;
     return [...list]
       ..sort((a, b) {
+        if (sort == Sort.name) {
+          final k = a.name.trim().compareTo(b.name.trim()); // 가나다 순 (같은 이름은 가까운 순)
+          if (k != 0) return k;
+        }
         if (sort == Sort.rec) {
           final k = n(b).compareTo(n(a));
           if (k != 0) return k;
@@ -193,16 +197,18 @@ class _ShopListPageState extends State<ShopListPage> {
   Widget _bar(int n, bool wide) {
     final ss = subs;
     // 12-12 대표님: 정렬은 동네이야기처럼 상자 탭 — 아래 종류 칩과 모양이 달라 구분됨
+    // 12-15 대표님: 「이름 순」 추가 — 탭이 셋이라 좁은 휴대폰(340)에서는 글자를 줄여 한 줄에 맞춤
+    final narrow = MediaQuery.sizeOf(context).width < 400;
     final top = Padding(
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
       child: BoxTabs(
-        labels: const ['이웃 추천 순', '가까운 순'],
-        on: sort == Sort.near ? 1 : 0,
+        labels: narrow ? const ['추천 순', '가까운 순', '이름 순'] : const ['이웃 추천 순', '가까운 순', '이름 순'],
+        on: sort == Sort.near ? 1 : (sort == Sort.name ? 2 : 0),
         height: 38,
-        fontSize: 13.5,
-        tabWidth: 104,
+        fontSize: narrow ? 13 : 13.5,
+        tabWidth: narrow ? 70 : 96,
         onTap: (i) => setState(() {
-          sort = i == 1 ? Sort.near : Sort.rec;
+          sort = i == 1 ? Sort.near : (i == 2 ? Sort.name : Sort.rec);
           _changed();
         }),
         trailing: InkWell(
@@ -216,7 +222,7 @@ class _ShopListPageState extends State<ShopListPage> {
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Icon(openOnly ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded, size: 19, color: openOnly ? kBlue : kMute),
               const SizedBox(width: 4),
-              Text('지금 영업 중', style: TextStyle(fontSize: 13, fontWeight: openOnly ? FontWeight.w700 : FontWeight.w500, color: openOnly ? kInk : kSub)),
+              Text(narrow ? '영업 중' : '지금 영업 중', style: TextStyle(fontSize: 13, fontWeight: openOnly ? FontWeight.w700 : FontWeight.w500, color: openOnly ? kInk : kSub)),
             ]),
           ),
         ),
