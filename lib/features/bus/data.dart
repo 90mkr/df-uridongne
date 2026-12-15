@@ -189,6 +189,9 @@ Future<List<Stop>> stopsNear(Complex c) async {
   }
   final grid = await _gridNear(c.pos);
   if (grid.isNotEmpty) return grid;
+  // 12-15 전국 점검(양구·영월·산청·강진 군청 둘레 「정부 서버 응답 지연」 지속): 전국 정류장 한 벌을 빠짐없이 받았는데
+  //   2km 안에 정류장이 없으면, 나라 서버가 그때 거부해도 어차피 정류장이 없는 곳 → 「서버 지연」 대신 「정류장 없음 + 길찾기」 안내
+  final gridAll = _gridAllOk && !inSeoul(c.pos);
   // 3) 바로 부르기
   // 서울은 TAGO 에 없어 서울시 버스정보시스템으로 (대표님 11-29)
   if (inSeoul(c.pos)) {
@@ -216,7 +219,10 @@ Future<List<Stop>> stopsNear(Complex c) async {
     return true;
   }
 
-  if (!await grab(c.lat, c.lng)) return const [];
+  if (!await grab(c.lat, c.lng)) {
+    if (gridAll && lastErr == BusErr.gov) lastErr = BusErr.none;
+    return const [];
+  }
   if (out.where((s) => meters(c.pos, s.pos) <= kStopRange).length < 3) {
     for (var k = 0; k < 6; k++) {
       final a = k * 3.14159265 / 3;
@@ -225,10 +231,12 @@ Future<List<Stop>> stopsNear(Complex c) async {
   }
   final list = _sorted(out, c.pos).where((s) => meters(c.pos, s.pos) <= kStopRange).take(20).toList();
   if (list.isNotEmpty) _nearLive[c.id] = list; // 빈 결과는 기억하지 않음 (한 번 실패로 계속 빈칸 방지, 12-14)
+  if (list.isEmpty && gridAll && lastErr == BusErr.gov) lastErr = BusErr.none;
   return list;
 }
 
 final Map<String, List<Stop>?> _gridCells = {};
+bool _gridAllOk = false; // 마지막 _gridNear 가 걸치는 칸을 하나도 빠짐없이 받았나
 String _cellKey(double v) => ((v / 0.1).floor() * 0.1).toStringAsFixed(1);
 Future<List<Stop>> _gridNear(LatLng p) async {
   // 2km 둘레가 걸치는 0.1도 칸(최대 4칸)만 받는다
@@ -239,13 +247,17 @@ Future<List<Stop>> _gridNear(LatLng p) async {
     }
   }
   final out = <Stop>[];
+  _gridAllOk = true;
   for (final k in keys) {
     if (!_gridCells.containsKey(k)) {
       final j = await getJsonKept('${storeBase}bus/grid/$k.json', kKeepMonth);
       final l = j is Map ? j['stops'] : null;
       // 12-13 대표님 화면(앱 · 현위치): 한 번 못 받으면 빈칸을 기억해 앱을 껐다 켜기 전까지 「정류장 자료를 모으고 있어요」에 멈춤
       // → 받기에 실패한 것(j == null)은 기억하지 않고 다음에 다시 받음. 파일은 있는데 정류장이 없는 칸만 빈칸으로 기억
-      if (j == null) continue;
+      if (j == null) {
+        _gridAllOk = false;
+        continue;
+      }
       _gridCells[k] = l is List ? [for (final x in l) Stop.fromJson(x)].whereType<Stop>().toList() : null;
     }
     out.addAll(_gridCells[k] ?? const []);

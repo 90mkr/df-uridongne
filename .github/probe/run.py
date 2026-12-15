@@ -79,25 +79,27 @@ _TAGO = {}
 
 
 def tago_has(lat, lng):
-    """전국 정류장 한 벌(store bus/grid, 0.1도 칸)에 이 자리 둘레 칸이 하나라도 있나 — 모르면 True(빨강 판정 유지)"""
+    """전국 정류장 한 벌(store bus/grid, 0.1도 칸)에 이 자리 2km 안 정류장이 하나라도 있나 — 모르면 True(빨강 판정 유지)
+    12-15: 예전엔 둘레 3x3 칸(약 30km)에 파일만 있으면 「있음」으로 봐서, 양구·영월·산청·강진처럼 군청 둘레 2km 에
+      나라 버스 정보(TAGO) 정류장이 하나도 없는 곳이 「정부 서버 응답 거부」 빨강 지속으로 떴음. 앱(stopsNear)과 같은 2km 로 본다."""
     if lat is None or lng is None:
         return True
     import math
     import urllib.request
-    for dy in (-1, 0, 1):
-        for dx in (-1, 0, 1):
-            k = f"{math.floor(lat / 0.1 + dy) * 0.1:.1f}_{math.floor(lng / 0.1 + dx) * 0.1:.1f}"
+    for dy in (-0.02, 0.02):
+        for dx in (-0.025, 0.025):
+            k = f"{math.floor((lat + dy) / 0.1) * 0.1:.1f}_{math.floor((lng + dx) / 0.1) * 0.1:.1f}"
             if k not in _TAGO:
                 try:
-                    req = urllib.request.Request(f"https://raw.githubusercontent.com/90mkr/df-uridongne/store/bus/grid/{k}.json", method="HEAD")
-                    with urllib.request.urlopen(req, timeout=20):
-                        _TAGO[k] = True
+                    with urllib.request.urlopen(f"https://raw.githubusercontent.com/90mkr/df-uridongne/store/bus/grid/{k}.json", timeout=30) as r:
+                        _TAGO[k] = [(s["y"], s["x"]) for s in json.loads(r.read().decode("utf-8")).get("stops", []) if s.get("y") and s.get("x")]
                 except Exception as e:  # noqa: BLE001
-                    _TAGO[k] = None if "404" not in str(e) else False
+                    _TAGO[k] = None if "404" not in str(e) else []
             if _TAGO[k] is None:
                 return True
-            if _TAGO[k]:
-                return True
+            for y, x in _TAGO[k]:
+                if math.hypot((y - lat) * 111000, (x - lng) * 111000 * math.cos(math.radians(lat))) <= 2000:
+                    return True
     return False
 
 
@@ -126,7 +128,7 @@ def judge(name, kind, r, lat=None, lng=None):
         # 12-13: 시 전체가 TAGO 에 없는 곳(강릉 등)은 서버가 거부해도 어차피 정류장이 없음 → 거부보다 먼저 회색 (강릉 「응답 거부」 지속 9번)
         # 12-13: 강릉·동해·삼척·속초처럼 나라 버스 정보(TAGO)에 시 전체가 빠진 곳 — 고칠 수 있는 고장이 아니라 회색.
         # 앱은 「이 지역은 버스 실시간 정보가 아직 없어요」 + 길찾기로 안내함. (정류장 한 벌에 그 둘레 칸이 생기면 저절로 다시 점검 대상)
-        cells["버스"] = ("gray", "나라 버스 정보(TAGO)에 이 지역 정류장 자료 없음 — 앱은 길찾기로 안내")
+        cells["버스"] = ("gray", "나라 버스 정보(TAGO)에 점검 위치 2km 안 정류장 자료 없음 — 앱은 길찾기로 안내")
     elif b.get("stops", 0) == 0 and b.get("srv") == "gov":  # 12-12 정부 서버(TAGO) 거부 — 앱은 안내 문구를 띄움
         cells["버스"] = ("red", "정부 버스 서버 응답 거부 (공공데이터 서버)")
     elif b.get("stops", 0) == 0:

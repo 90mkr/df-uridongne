@@ -44,7 +44,9 @@ class GasFeature extends Feature {
     if (d == null) return const [];
     final fuel = await prefGet('gas.fuel') ?? 'B027';
     final f = kFuels.any((x) => x.$1 == fuel) ? fuel : 'B027';
-    final list = d.around(c.pos, f, 5000);
+    // 12-15 전국 점검(김해시 내외 「근처 주유소 0곳」 지속): 자료가 시군구별 최저가 20곳뿐이라 5km 안이 빌 수 있음 → 그땐 10km 까지
+    var list = d.around(c.pos, f, 5000);
+    if (list.isEmpty) list = d.around(c.pos, f, kRadii.last);
     return [
       for (final s in list)
         MapPoint(
@@ -64,27 +66,33 @@ class _CheapCard extends StatelessWidget {
   final Complex c;
   const _CheapCard({required this.f, required this.c});
 
-  Future<(GasStation, String)?> _load() async {
+  Future<(GasStation, String, int)?> _load() async {
     final d = await loadGas(c.pos);
     if (d == null) return null;
     final p = await prefGet('gas.fuel') ?? 'B027';
     final fuel = kFuels.any((x) => x.$1 == p) ? p : 'B027';
-    final l = d.around(c.pos, fuel, 5000);
-    return l.isEmpty ? null : (l.first, fuel);
+    var l = d.around(c.pos, fuel, 5000);
+    var km = 5;
+    if (l.isEmpty) {
+      // 5km 안이 비면 10km 까지 (12-15)
+      l = d.around(c.pos, fuel, kRadii.last);
+      km = kRadii.last ~/ 1000;
+    }
+    return l.isEmpty ? null : (l.first, fuel, km);
   }
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<(GasStation, String)?>(
+  Widget build(BuildContext context) => FutureBuilder<(GasStation, String, int)?>(
         future: _load(),
         builder: (_, snap) {
           final r = snap.data;
           if (r == null) return const SizedBox.shrink();
-          final (s, fuel) = r;
+          final (s, fuel, km) = r;
           return MainRowCard(
               icon: 'gas',
               bold: '제일 싼',
               thin: '주유소',
-              sub: '5km 안 최저 · ${s.name}',
+              sub: '${km}km 안 최저 · ${s.name}',
               subLines: 1,
               trailing: MainValue('${won(s.price(fuel)!)}원', '${fuelName(fuel)} · ${distText(s.dist)}'),
               onTap: () => openFeature(context, f),
