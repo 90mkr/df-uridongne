@@ -92,8 +92,22 @@ class _ArtScrollPageState extends State<ArtScrollPage> {
         // 12-14 대표님: 설치 앱(네이버 지도)에서 지도가 손으로 안 움직이고 단추로만 됨 — 손가락이 지도 위에 있는 동안은 화면 스크롤을 멈춰 지도가 손동작을 다 받게
         physics: _onMap > 0 ? const NeverScrollableScrollPhysics() : const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
         slivers: [
-          // 12-12 대표님: 머리 줄은 위에 떠 있고 처음엔 투명 → 그림이 맨 위까지 보임. 내리면 흰 바탕
-          SliverToBoxAdapter(
+          // 12-15 대표님 화면: 그림 머리에 겹쳐 올린 칸(길찾기)이 그림 밑으로 깔림 — 스크롤 칸은 앞 칸이 위에 그려지므로,
+          // 지도가 없는 화면은 그림 머리와 내용을 한 목록에 넣어 내용이 그림 위에 그려지게
+          if (widget.map == null)
+            SliverList(
+              delegate: SliverChildListDelegate([
+                SizedBox(
+              height: widget.fullH + 10,
+              child: ClipRect(child: OverflowBox(alignment: Alignment.topCenter, minHeight: widget.fullH, maxHeight: widget.fullH, child: PillHide(child: widget.header))),
+            ),
+                SizedBox(height: widget.padding.top),
+                for (final c in widget.children) Padding(padding: EdgeInsets.only(left: widget.padding.left, right: widget.padding.right), child: inner(c, widget.padding.horizontal)),
+                SizedBox(height: widget.padding.bottom),
+              ]),
+            ),
+          if (widget.map != null)
+            SliverToBoxAdapter(
             child: SizedBox(
               height: widget.fullH + 10,
               child: ClipRect(child: OverflowBox(alignment: Alignment.topCenter, minHeight: widget.fullH, maxHeight: widget.fullH, child: PillHide(child: widget.header))),
@@ -134,7 +148,8 @@ class _ArtScrollPageState extends State<ArtScrollPage> {
                 ),
               ]), 0),
             ),
-          SliverPadding(
+          if (widget.map != null)
+            SliverPadding(
             padding: widget.padding,
             sliver: SliverList(delegate: SliverChildListDelegate([for (final c in widget.children) inner(c, widget.padding.horizontal)])),
           ),
