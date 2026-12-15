@@ -155,7 +155,8 @@ map.on('load',async()=>{
 function model3d(src){
  const O0=[126.6435,37.3935],mc=maplibregl.MercatorCoordinate.fromLngLat(O0,0),S=mc.meterInMercatorCoordinateUnits();
  const KX=111320*Math.cos(O0[1]*Math.PI/180),KY=110540;
- const loc=(ll,alt)=>new THREE.Vector3((ll[0]-O0[0])*KX,alt,-(ll[1]-O0[1])*KY);
+ // 12-15 대표님 「건물 선 핀트가 맞다 안 맞다」: 위경도→미터 어림 대신 지도와 같은 메르카토르 좌표로 바로 계산
+ const loc=(ll,alt)=>{const p=maplibregl.MercatorCoordinate.fromLngLat(ll,0);return new THREE.Vector3((p.x-mc.x)/S,alt,(p.y-mc.y)/S)};
  const DEPTH=-16,L=18.4,W=5.4,H=4.6;let scene,cam,ren,cars,wins,heads,beams,ready=false;
  return{id:'nk-3d',type:'custom',renderingMode:'3d',
   onAdd(m,gl){scene=new THREE.Scene();cam=new THREE.Camera();
