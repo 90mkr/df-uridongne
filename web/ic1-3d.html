@@ -176,25 +176,37 @@ function model3d(src){
    const C=(g,hex)=>{g=g.index?g.toNonIndexed():g;const c=new THREE.Color(hex),n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++)c.toArray(a,i*3);g.setAttribute('color',new THREE.BufferAttribute(a,3));if(!g.attributes.uv)g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(n*2),2));return g};
    const B=(x,y,z,w,h,d,hex)=>{const g=new THREE.BoxGeometry(w,h,d);g.translate(x,y,z);return C(g,hex)};
    const merge=gs=>THREE.BufferGeometryUtils.mergeBufferGeometries(gs);
-   const shp=new THREE.Shape(),r=1.1,hw=W/2,hh=H/2;shp.moveTo(-hw+r,-hh);shp.lineTo(hw-r,-hh);shp.quadraticCurveTo(hw,-hh,hw,-hh+r);shp.lineTo(hw,hh-r);shp.quadraticCurveTo(hw,hh,hw-r,hh);shp.lineTo(-hw+r,hh);shp.quadraticCurveTo(-hw,hh,-hw,hh-r);shp.lineTo(-hw,-hh+r);shp.quadraticCurveTo(-hw,-hh,-hw+r,-hh);
-   const shell=new THREE.ExtrudeGeometry(shp,{depth:L,bevelEnabled:true,bevelThickness:.25,bevelSize:.2,bevelSegments:2,curveSegments:6});shell.translate(0,0,-L/2);shell.rotateY(Math.PI/2);
-   const body=[C(shell,0xc3ccd8),B(0,-1.1,hw+.03,L-.4,.55,.06,0x5aa2e6),B(0,-1.1,-hw-.03,L-.4,.55,.06,0x5aa2e6),B(0,-hh-.35,0,L-2,.7,W-1,0x1f2633),B(-4.5,hh+.15,0,3.4,.45,2.6,0x8a94a3),B(4.5,hh+.15,0,3.4,.45,2.6,0x8a94a3)];
-   // 옆면: 문 4짝(어두운 문짝+문 창 2개)과 문 사이 창문 2개씩, 창틀은 어둡게 — 칸칸이 나뉜 실제 전동차 옆모습
+   // 12-15 대표님 「창문이 없다·앞이 깜깜하게 막혔다」: 차체를 둥글게 부풀린 만큼(.2) 창·문·앞유리를 겉면 밖으로 꺼냄 (전엔 겉면 안에 묻혀 안 보였음)
+   const hw=W/2,hh=H/2,rt=1.0,rb=.35,shp=new THREE.Shape();shp.moveTo(-hw+rb,-hh);shp.lineTo(hw-rb,-hh);shp.quadraticCurveTo(hw,-hh,hw,-hh+rb);shp.lineTo(hw,hh-rt);shp.quadraticCurveTo(hw,hh,hw-rt,hh);shp.lineTo(-hw+rt,hh);shp.quadraticCurveTo(-hw,hh,-hw,hh-rt);shp.lineTo(-hw,-hh+rb);shp.quadraticCurveTo(-hw,-hh,-hw+rb,-hh);
+   const BV=.2,SZ=hw+BV,TOP=hh+BV;
+   const shell=new THREE.ExtrudeGeometry(shp,{depth:L,bevelEnabled:true,bevelThickness:.25,bevelSize:BV,bevelSegments:2,curveSegments:6});shell.translate(0,0,-L/2);shell.rotateY(Math.PI/2);
+   const body=[C(shell,0xc9d1dc),B(0,-1.35,SZ+.03,L-.2,.42,.05,0x5aa2e6),B(0,-1.35,-SZ-.03,L-.2,.42,.05,0x5aa2e6),B(0,-hh-.4,0,L-2,.7,W-1,0x1b222e),
+     B(-4.5,TOP+.18,0,3.4,.4,2.6,0x8a94a3),B(4.5,TOP+.18,0,3.4,.4,2.6,0x8a94a3),B(0,TOP+.05,0,L-1,.1,.5,0x9aa4b2)];
+   // 옆면: 문 4짝(문짝+문 창 2개)·문 사이 큰 창 2개씩·양 끝 작은 창 — 창은 객실 불빛(따뜻한 흰색), 창틀은 어둡게
    const lit=[],frame=[];const DX=[-L/2+2.3,-L/2+6.95,L/2-6.95,L/2-2.3];
-   for(const sd of [1,-1]){const z=sd*(hw+.04),z2=sd*(hw+.07);
-    for(const x of DX){frame.push(B(x,.1,z,1.5,3.5,.06,0x4b5566));lit.push(B(x-.36,.85,z2,.5,1.35,.04,0xffe2a6),B(x+.36,.85,z2,.5,1.35,.04,0xffe2a6))}
-    for(let k=0;k<3;k++){const c=(DX[k]+DX[k+1])/2;frame.push(B(c,.85,z,3.7,1.9,.06,0x222b38));for(const dx of [-.92,.92])lit.push(B(c+dx,.85,z2,1.6,1.5,.04,0xffd27e))}
-    for(const x of [-L/2+.75,L/2-.75]){frame.push(B(x,.85,z,1,1.9,.06,0x222b38));lit.push(B(x,.85,z2,.7,1.5,.04,0xffd27e))}}
+   for(const sd of [1,-1]){const z=sd*(SZ+.025),z2=sd*(SZ+.05);
+    for(const x of DX){frame.push(B(x,-.3,z,1.55,3.15,.04,0x55606f),B(x,-.3,z+sd*.01,.05,3.1,.04,0x2a313c));lit.push(B(x-.38,.5,z2,.52,1.25,.03,0xfff1d0),B(x+.38,.5,z2,.52,1.25,.03,0xfff1d0))}
+    for(let k=0;k<3;k++){const c=(DX[k]+DX[k+1])/2;frame.push(B(c,.45,z,3.75,1.6,.04,0x1d2430));for(const dx of [-.93,.93])lit.push(B(c+dx,.45,z2,1.7,1.3,.03,0xffeec4))}
+    for(const x of [-L/2+.8,L/2-.8]){frame.push(B(x,.45,z,1.05,1.6,.04,0x1d2430));lit.push(B(x,.45,z2,.75,1.3,.03,0xffeec4))}}
    const bodyG=merge([...body,...frame]),litG=merge(lit);
-   // 앞머리: 옆에서 본 모양(아래는 곧고 위로 갈수록 뒤로 눕는 유리창 얼굴)을 폭만큼 밀어 만든 운전실
-   const pf=new THREE.Shape();pf.moveTo(0,-hh);pf.lineTo(2.3,-hh);pf.lineTo(2.55,-hh+.6);pf.lineTo(2.55,-.5);pf.quadraticCurveTo(2.45,.4,2.0,hh-.55);pf.quadraticCurveTo(1.7,hh,1.0,hh);pf.lineTo(0,hh);pf.lineTo(0,-hh);
-   const cab=new THREE.ExtrudeGeometry(pf,{depth:W-.5,bevelEnabled:true,bevelThickness:.25,bevelSize:.22,bevelSegments:3,curveSegments:10});cab.translate(0,0,-(W-.5)/2);
-   const noseG=merge([C(cab,0xc3ccd8),B(1.9,-1.1,0,1.4,.55,W+.06,0x5aa2e6),B(2.62,-1.1,0,.06,.55,W-.9,0x5aa2e6)]);
-   // 앞 유리(짙은 유리, 비스듬히)·행선 표시(주황 글자판)·전조등/미등
-   const glass=new THREE.PlaneGeometry(W-1.2,1.9);glass.rotateY(Math.PI/2);glass.rotateZ(0.24);glass.translate(2.36,.45,0);
-   const sign=new THREE.BoxGeometry(.05,.42,2.2);sign.rotateZ(0.24);sign.translate(2.12,1.38,0);
-   const hl=(hex)=>{const a=new THREE.BoxGeometry(.08,.34,.7);a.translate(2.6,-1.55,1.6);const b=new THREE.BoxGeometry(.08,.34,.7);b.translate(2.6,-1.55,-1.6);return [C(a,hex),C(b,hex)]};
-   const frontG=merge([C(glass,0x0b121d),C(sign,0xffa63d),...hl(0xffffff)]),tailG=merge([C(glass.clone(),0x0b121d),C(sign.clone(),0x3a4458),...hl(0xff3b3b)]);
+   // 앞머리(운전실): 아래는 곧게, 위는 뒤로 살짝 눕는 큰 앞유리 — 겉면(+bevel) 바깥에 유리·표시판·등을 붙임
+   const CB=.12,FX=2.4,TX=1.9,YB=-.3,YT=hh-.45,TILT=Math.atan((FX-TX)/(YT-YB));
+   const pf=new THREE.Shape();pf.moveTo(0,-hh);pf.lineTo(FX-.25,-hh);pf.lineTo(FX,-hh+.45);pf.lineTo(FX,YB);pf.lineTo(TX,YT);pf.quadraticCurveTo(TX-.15,hh,TX-.7,hh);pf.lineTo(0,hh);pf.lineTo(0,-hh);
+   const CW=W-.1,cab=new THREE.ExtrudeGeometry(pf,{depth:CW,bevelEnabled:true,bevelThickness:.25,bevelSize:CB,bevelSegments:3,curveSegments:8});cab.translate(0,0,-CW/2);
+   const CZ=CW/2+.25;
+   const noseG=merge([C(cab,0xc9d1dc),B(1.0,-1.35,CZ+.03,2.0,.42,.05,0x5aa2e6),B(1.0,-1.35,-CZ-.03,2.0,.42,.05,0x5aa2e6),B(FX+CB+.03,-1.35,0,.05,.42,W-.6,0x5aa2e6),
+     B(.9,.6,CZ+.02,1.0,1.2,.04,0x7f9cbd),B(.9,.6,-CZ-.02,1.0,1.2,.04,0x7f9cbd)]);
+   // 경사면 위 한 점 (y높이) → 겉면 x
+   const sx=y=>FX-(FX-TX)*(y-YB)/(YT-YB)+CB;
+   const slant=(w,h,y,z,off,hex,hex2)=>{let g=new THREE.PlaneGeometry(w,h);g.rotateY(Math.PI/2);g.rotateZ(TILT);g.translate(sx(y)+off,y,z);g=g.toNonIndexed();
+     const n=g.attributes.position.count,a=new Float32Array(n*3),c1=new THREE.Color(hex),c2=new THREE.Color(hex2||hex);
+     for(let i=0;i<n;i++){const t=(g.attributes.position.getY(i)-(y-h/2))/h;c1.clone().lerp(c2,t).toArray(a,i*3)}g.setAttribute('color',new THREE.BufferAttribute(a,3));g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(n*2),2));return g};
+   const fz=(x,y,z,w,h,hex)=>B(x,y,z,.05,h,w,hex);
+   // 앞유리: 테두리(검정) + 좌우 두 장(운전실 불빛 비치는 푸른 유리, 아래 밝고 위 어둡게) + 가운데 비상문 기둥
+   const shield=hex=>[slant(W-.5,2.05,.75,0,.03,0x10161f),slant(2.05,1.55,.62,-1.2,.05,0x9fc0e0,0x2e4766),slant(2.05,1.55,.62,1.2,.05,0x9fc0e0,0x2e4766),
+     slant(.22,1.9,.7,0,.06,0x3a4556),slant(W-.9,.36,1.55,0,.06,hex)];
+   const hl=hex=>[B(FX+CB+.04,-.85,1.75,.06,.3,.75,hex),B(FX+CB+.04,-.85,-1.75,.06,.3,.75,hex),B(FX+CB+.04,-.85,1.0,.06,.22,.32,hex===0xffffff?0xffcf7a:0x8a1d1d),B(FX+CB+.04,-.85,-1.0,.06,.22,.32,hex===0xffffff?0xffcf7a:0x8a1d1d)];
+   const frontG=merge([...shield(0xffa63d),...hl(0xffffff)]),tailG=merge([...shield(0x3a4458),...hl(0xff3b3b)]);
    const smat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.32,metalness:.55,emissive:0x141c2a}),bmat=new THREE.MeshBasicMaterial({vertexColors:true});
    cars=new THREE.InstancedMesh(bodyG,smat,MAX);wins=new THREE.InstancedMesh(litG,bmat,MAX);
    const noses=new THREE.InstancedMesh(noseG,smat,80),fronts=new THREE.InstancedMesh(frontG,bmat,40),tails=new THREE.InstancedMesh(tailG,bmat,40);
