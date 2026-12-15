@@ -187,8 +187,8 @@ map.on('load',async()=>{
   c.filter='blur(3px)';c.fillStyle=g;c.beginPath();c.moveTo(cx-5,cy);c.lineTo(cx-34,8);c.quadraticCurveTo(cx,-6,cx+34,8);c.lineTo(cx+5,cy);c.closePath();c.fill();
   c.filter='blur(6px)';const r=c.createRadialGradient(cx,cy,0,cx,cy,22);r.addColorStop(0,'rgba(190,224,255,.9)');r.addColorStop(1,'rgba(190,224,255,0)');c.fillStyle=r;c.fillRect(cx-24,cy-24,48,48);
   c.filter='none';const im=c.getImageData(0,0,128,256);map.addImage('nk-beam',{width:128,height:256,data:new Uint8Array(im.data.buffer)})}
- map.addLayer({id:'tp-glow',type:'symbol',source:'tp',maxzoom:14.3,layout:{'icon-image':'nk-beam','icon-rotate':['get','b'],'icon-rotation-alignment':'map','icon-pitch-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true,
-  'icon-size':['interpolate',['linear'],['zoom'],10,.3,12,.45,14,.8]},paint:{'icon-opacity':.95}});
+ map.addLayer({id:'tp-glow',type:'symbol',source:'tp',maxzoom:16.6,layout:{'icon-image':'nk-beam','icon-rotate':['get','b'],'icon-rotation-alignment':'map','icon-pitch-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true,
+  'icon-size':['interpolate',['linear'],['zoom'],10,.3,12,.45,14,.8,16,1.5]},paint:{'icon-opacity':['interpolate',['linear'],['zoom'],15.6,.95,16.5,0]}});
  map.addLayer({id:'tp',type:'circle',source:'tp',maxzoom:14,paint:{'circle-radius':['interpolate',['linear'],['zoom'],11,3.2,15,5],'circle-color':['case',['==',['get','sel'],1],'#5fe09a','#fff3d2'],'circle-stroke-color':'#ffd98a','circle-stroke-width':1}});
  // 역 이름표 (송도 구간은 늘, 그 밖은 확대했을 때만)
  NM.forEach((n,i)=>{const el=document.createElement('div');el.className='stm';el.innerHTML='<i></i><span></span>';el.querySelector('span').textContent=n;el.onclick=e=>{e.stopPropagation();pickStation(i)};
@@ -318,7 +318,7 @@ function tick(){if(!CUM.length)return;const t=compute();t.forEach(x=>x.key=x.dir
  if(selT){const old=trains.find(x=>x.key===selT);if(old){let best=null,bd=400;t.forEach(x=>{if(x.dir===old.dir){const dd=Math.abs(x.d-old.d);if(dd<bd){bd=dd;best=x}}});if(best){best.key=selT}else selT=null}}
  trains=t;
  map.getSource('tr').setData({type:'FeatureCollection',features:t.flatMap(cars)});
- map.getSource('tp').setData({type:'FeatureCollection',features:t.map(x=>({type:'Feature',properties:{id:x.key,sel:x.key===selT?1:0,b:at(x.d).h*180/Math.PI+(x.dir==='U'?180:0)},geometry:{type:'Point',coordinates:at(x.d).p}}))});
+ map.getSource('tp').setData({type:'FeatureCollection',features:t.map(x=>({type:'Feature',properties:{id:x.key,sel:x.key===selT?1:0,b:at(x.d).h*180/Math.PI+(x.dir==='U'?180:0)},geometry:{type:'Point',coordinates:at(x.d+(x.dir==='D'?1:-1)*(HALF+10)).p}}))});
  if(follow&&selT){const x=trains.find(y=>y.key===selT);if(x)map.easeTo({center:at(x.d).p,duration:240,easing:t=>t})}}
 
 const dirName=d=>d==='D'?'송도달빛축제공원행':'검단호수공원행';
