@@ -306,32 +306,8 @@ class _BusBadge extends StatelessWidget {
   final String no;
   final Color col;
   const _BusBadge(this.no, this.col);
-  // 12-11 대표님: 색을 꽉 채우면 톡톡 튀어서 — 흰 바탕 + 1px 종류 색 선으로 버스 모양만 단순하게,
-  // 바퀴 빼고 앞 유리 세로선 하나, 글자는 선과 같은 색
   @override
-  Widget build(BuildContext context) => SizedBox(
-        width: 50,
-        height: 21,
-        child: Stack(children: [
-          Positioned.fill(
-            child: Container(
-              alignment: Alignment.center,
-              padding: const EdgeInsets.only(left: 3, right: 9), // 오른쪽 앞 유리 자리만큼
-              decoration: BoxDecoration(
-                color: Colors.white,
-                border: Border.all(color: col, width: 1),
-                borderRadius: const BorderRadius.only(topLeft: Radius.circular(4), bottomLeft: Radius.circular(4), topRight: Radius.circular(8), bottomRight: Radius.circular(4)),
-              ),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(no, maxLines: 1, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: col, letterSpacing: -0.3, height: 1.1)),
-              ),
-            ),
-          ),
-          // 앞 유리: 위 테두리에서 내려오는 세로선 + 가로선 (글자 끝 「|」로 안 보이게 위쪽 절반만)
-          Positioned(right: 0, top: 0, width: 8, height: 11, child: DecoratedBox(decoration: BoxDecoration(border: Border(left: BorderSide(color: col), bottom: BorderSide(color: col))))),
-        ]),
-      );
+  Widget build(BuildContext context) => BusNoBadge(no, col); // 모양은 widgets.dart 한 곳 (상세 화면과 같게)
 }
 
 class _Row extends StatelessWidget {

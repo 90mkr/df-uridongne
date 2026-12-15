@@ -18,6 +18,7 @@ import 'route_page.dart';
 import 'widgets.dart';
 
 const _refreshSec = 30;
+const _goLift = 46.0; // 길찾기 칸을 위 그림에 겹쳐 올리는 만큼 (12-15)
 
 class BusPage extends StatefulWidget {
   final Complex complex;
@@ -288,10 +289,14 @@ class _BusPageState extends State<BusPage> {
 
   List<Widget> _listItems() {
     final s = stop!;
+    // 12-15 대표님: 길찾기 칸이 위 그림과 떨어져 보임 → 그림 아래쪽에 겹쳐 올림 (조금 덮어도 됨),
+    //  길찾기와 정류장 고르기는 내용이 달라 사이를 두 배로 (14 → 28)
     return [
-        // 12-15 대표님: 도착 정보 목록 화면에도 맨 위에 「어디로 가세요?」 길찾기 — 지하철 화면처럼
+      Transform.translate(
+        offset: const Offset(0, -_goLift),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
         Padding(padding: const EdgeInsets.symmetric(horizontal: kPad), child: GoBar(c: c)),
-        const SizedBox(height: 14),
+        const SizedBox(height: 28),
         _tabs(),
         const SizedBox(height: 14),
         Padding(padding: const EdgeInsets.symmetric(horizontal: kPad), child: _stopCard(s)),
@@ -301,6 +306,8 @@ class _BusPageState extends State<BusPage> {
           const SizedBox(height: 12),
           Padding(padding: const EdgeInsets.symmetric(horizontal: kPad), child: _routeCard(s, byRoute(arr!).first.first, firstInfo!)),
         ],
+        ]),
+      ),
     ];
   }
 
@@ -328,16 +335,21 @@ class _BusPageState extends State<BusPage> {
                 maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: kSub)),
           ),
           const SizedBox(width: 4),
-          InkWell(
-            borderRadius: BorderRadius.circular(8),
-            onTap: _toggleMap,
-            child: const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(Icons.map_outlined, size: 16, color: kBlue),
-                SizedBox(width: 3),
-                Text('지도에서 고르기', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kBlue)),
-              ]),
+          // 12-15 대표님: 눈에 띄게 녹색 바탕 단추로
+          Material(
+            color: kBlue,
+            borderRadius: BorderRadius.circular(5),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(5),
+              onTap: _toggleMap,
+              child: const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.map_outlined, size: 15, color: Colors.white),
+                  SizedBox(width: 4),
+                  Text('지도에서 고르기', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white)),
+                ]),
+              ),
             ),
           ),
         ]),
@@ -433,11 +445,17 @@ class _BusPageState extends State<BusPage> {
             Expanded(
               child: Text(s.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.7, height: 1.25)),
             ),
-            IconButton(
-              tooltip: pins.contains(s.id) ? '고정 풀기' : '자주 타는 정류장으로 고정',
-              visualDensity: VisualDensity.compact,
-              onPressed: () => _pin(s),
-              icon: Icon(pins.contains(s.id) ? Icons.star_rounded : Icons.star_outline_rounded, size: 26, color: pins.contains(s.id) ? kBlue : kSub),
+            // 12-15 대표님 「별표가 뭔지 알까?」 → 별 밑에 작은 이름표 (누르면 이 정류장이 늘 먼저 나옴)
+            InkWell(
+              borderRadius: BorderRadius.circular(6),
+              onTap: () => _pin(s),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(6, 0, 6, 2),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(pins.contains(s.id) ? Icons.star_rounded : Icons.star_outline_rounded, size: 24, color: pins.contains(s.id) ? kBlue : kSub),
+                  Text(pins.contains(s.id) ? '고정됨' : '자주 타요', style: TextStyle(fontSize: 10, height: 1.2, fontWeight: FontWeight.w600, color: pins.contains(s.id) ? kBlue : kSub)),
+                ]),
+              ),
             ),
           ]),
           const SizedBox(height: 6),
@@ -467,41 +485,35 @@ class _BusPageState extends State<BusPage> {
         ]),
       );
 
-  Widget _refreshRow() {
-    final left = at == null ? _refreshSec : (_refreshSec - _ago).clamp(0, _refreshSec);
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: Row(children: [
-        Container(
-          width: 30,
-          height: 30,
-          decoration: const BoxDecoration(color: kBusTint, shape: BoxShape.circle),
-          child: fetching
-              ? const Padding(padding: EdgeInsets.all(8), child: CircularProgressIndicator(strokeWidth: 1.6))
-              : const Icon(Icons.refresh_rounded, size: 18, color: kBlue),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: at == null
-              ? Text(fetching ? '불러오는 중…' : '', style: T.small)
-              : BusDotLine([TextSpan(text: _ago < 5 ? '방금 갱신' : '$_ago초 전 갱신'), TextSpan(text: '$left초 뒤 새로고침')], size: 12),
-        ),
-        OutlinedButton.icon(
-          onPressed: fetching ? null : _fetch,
-          icon: const Icon(Icons.refresh_rounded, size: 17),
-          label: const Text('새로고침'),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: kBlue,
-            side: const BorderSide(color: Color(0xFFC8F2DA)),
-            shape: const StadiumBorder(),
-            minimumSize: const Size(0, 34),
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+  // 12-15 대표님: 「27초 전 갱신 | 3초 뒤 새로고침」 글자가 계속 바뀌어 복잡 → 글자 없이 칸이 착착 차오르는 막대 + 새로고침 단추
+  Widget _refreshRow() => Padding(
+        padding: const EdgeInsets.only(right: 8),
+        child: Row(children: [
+          SizedBox(
+            width: 18,
+            height: 18,
+            child: fetching
+                ? const Padding(padding: EdgeInsets.all(2), child: CircularProgressIndicator(strokeWidth: 1.6))
+                : const Icon(Icons.autorenew_rounded, size: 18, color: kBlue),
           ),
-        ),
-      ]),
-    );
-  }
+          const SizedBox(width: 8),
+          Expanded(child: RefreshTicks(ago: at == null ? 0 : _ago, total: _refreshSec, busy: fetching)),
+          const SizedBox(width: 12),
+          OutlinedButton.icon(
+            onPressed: fetching ? null : _fetch,
+            icon: const Icon(Icons.refresh_rounded, size: 17),
+            label: const Text('새로고침'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: kBlue,
+              side: const BorderSide(color: Color(0xFFC8F2DA)),
+              shape: const StadiumBorder(),
+              minimumSize: const Size(0, 34),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+            ),
+          ),
+        ]),
+      );
 
   Widget _arrivals(Stop s) {
     final a = arr;
@@ -694,7 +706,7 @@ class _BusPageState extends State<BusPage> {
           if (anyBusy)
             const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 1.5))
           else
-            Text('$left초 뒤 새로 고침', style: const TextStyle(fontSize: 11.5, color: kSub)),
+            SizedBox(width: 70, child: RefreshTicks(ago: _refreshSec - left, total: _refreshSec, h: 5)), // 12-15 글자 대신 막대
         ]),
         const SizedBox(height: 8),
         AnimatedSwitcher(
@@ -858,13 +870,8 @@ class _ArrCard extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(0, 12, 0, 12),
         child: Row(children: [
           Column(mainAxisSize: MainAxisSize.min, children: [
-            Container(
-              constraints: const BoxConstraints(minWidth: 64),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-              // 12-11 대표님: 노선 번호는 색 꽉 채우지 말고 흰 바탕 + 1px 선, 글자만 버스 색 (홈 카드와 같게)
-              decoration: BoxDecoration(color: Colors.white, border: Border.all(color: col), borderRadius: BorderRadius.circular(7)),
-              child: Text(a.routeNo, maxLines: 1, textAlign: TextAlign.center, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: col, letterSpacing: -0.3, height: 1.2)),
-            ),
+            // 12-15 대표님: 홈과 같은 버스 모양, 번호 길이와 상관없이 크기 같게 (긴 번호는 글자가 줄어듦)
+            BusNoBadge(a.routeNo, col, scale: 1.3),
             const SizedBox(height: 3),
             Text(routeTypeShort(a.type) + (a.lowFloor ? '·저상' : ''), style: const TextStyle(fontSize: 10.5, color: kSub)),
           ]),

@@ -175,6 +175,72 @@ class StopNoTag extends StatelessWidget {
 InlineSpan stopNoSpan(String no, {double size = 11.5}) =>
     WidgetSpan(alignment: PlaceholderAlignment.middle, child: StopNoTag(no, size: size));
 
+// 노선 번호 버스 모양 꼬리표 — 홈 카드와 같은 모양 (12-11: 흰 바탕 + 1px 종류 색 선, 바퀴 없이 앞 유리 선 하나)
+// 12-15 대표님: 상세 화면도 같은 버스 모양, 크기는 글자와 상관없이 늘 같게 — 긴 번호는 글자를 줄여 안에 맞춤
+class BusNoBadge extends StatelessWidget {
+  final String no;
+  final Color col;
+  final double scale;
+  const BusNoBadge(this.no, this.col, {super.key, this.scale = 1});
+  @override
+  Widget build(BuildContext context) {
+    final k = scale;
+    return SizedBox(
+      width: 50 * k,
+      height: 21 * k,
+      child: Stack(children: [
+        Positioned.fill(
+          child: Container(
+            alignment: Alignment.center,
+            padding: EdgeInsets.only(left: 3 * k, right: 9 * k), // 오른쪽 앞 유리 자리만큼
+            decoration: BoxDecoration(
+              color: Colors.white,
+              border: Border.all(color: col, width: 1),
+              borderRadius: BorderRadius.only(topLeft: Radius.circular(4 * k), bottomLeft: Radius.circular(4 * k), topRight: Radius.circular(8 * k), bottomRight: Radius.circular(4 * k)),
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(no, maxLines: 1, style: TextStyle(fontSize: 11.5 * k, fontWeight: FontWeight.w800, color: col, letterSpacing: -0.3, height: 1.1)),
+            ),
+          ),
+        ),
+        // 앞 유리: 위 테두리에서 내려오는 세로선 + 가로선 (위쪽 절반만)
+        Positioned(right: 0, top: 0, width: 8 * k, height: 11 * k, child: DecoratedBox(decoration: BoxDecoration(border: Border(left: BorderSide(color: col), bottom: BorderSide(color: col))))),
+      ]),
+    );
+  }
+}
+
+// 자동 새로고침 진행 막대 — 12-15 대표님: 「몇 초 전 갱신 · 몇 초 뒤 새로고침」 글자가 바뀌며 복잡 →
+// 칸이 왼쪽부터 착착 하나씩 차오르다 다 차면 새로 불러옴 (글자 없이 그림으로)
+class RefreshTicks extends StatelessWidget {
+  final int ago, total; // 지난 초 · 한 바퀴 초
+  final bool busy;
+  final int n;
+  final double h;
+  const RefreshTicks({super.key, required this.ago, required this.total, this.busy = false, this.n = 10, this.h = 6});
+  @override
+  Widget build(BuildContext context) {
+    final on = busy ? n : ((ago / total) * n).floor().clamp(0, n);
+    return Row(children: [
+      for (var i = 0; i < n; i++) ...[
+        if (i > 0) const SizedBox(width: 3),
+        Expanded(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 280),
+            curve: Curves.easeOut,
+            height: h,
+            decoration: BoxDecoration(
+              color: i < on ? (busy ? kBlue.withValues(alpha: 0.35) : kBlue) : const Color(0xFFE3E8E5),
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+        ),
+      ],
+    ]);
+  }
+}
+
 // 노선 종류 색 (광역 빨강 · 간선 파랑 · 지선·마을 초록) — 12-11 홈 카드와 같은 색 (선·글자에만 씀)
 Color busTypeColor(String t) {
   if (t.contains('광역') || t.contains('급행') || t.contains('좌석')) return const Color(0xFFD9474B);
