@@ -158,6 +158,23 @@ class BusDotLine extends StatelessWidget {
   }
 }
 
+// 정류장 번호 꼬리표 — 12-15 대표님: 글자 줄 속에 묻혀 표가 안 나서, 바탕색 없이 둥근 사각 테두리만
+class StopNoTag extends StatelessWidget {
+  final String no;
+  final double size;
+  const StopNoTag(this.no, {super.key, this.size = 11.5});
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(4), border: Border.all(color: const Color(0xFFB9C0CB), width: 1)),
+        child: Text(no, style: TextStyle(fontSize: size, height: 1.3, fontWeight: FontWeight.w600, color: const Color(0xFF4A5260), letterSpacing: 0)),
+      );
+}
+
+/// 글자 줄 속에 넣을 때
+InlineSpan stopNoSpan(String no, {double size = 11.5}) =>
+    WidgetSpan(alignment: PlaceholderAlignment.middle, child: StopNoTag(no, size: size));
+
 // 노선 종류 색 (광역 빨강 · 간선 파랑 · 지선·마을 초록) — 12-11 홈 카드와 같은 색 (선·글자에만 씀)
 Color busTypeColor(String t) {
   if (t.contains('광역') || t.contains('급행') || t.contains('좌석')) return const Color(0xFFD9474B);

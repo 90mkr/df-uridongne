@@ -405,8 +405,12 @@ class _BusPageState extends State<BusPage> {
                   },
                 ),
                 const SizedBox(height: 2),
-                Text(
-                  '${pins.contains(s.id) ? '★ ' : ''}${s.no.isEmpty ? '' : '${s.no} · '}${distText(meters(c.pos, s.pos))}',
+                Text.rich(
+                  TextSpan(children: [
+                    if (pins.contains(s.id)) const TextSpan(text: '★ '),
+                    if (s.no.isNotEmpty) ...[stopNoSpan(s.no, size: 10.5), const TextSpan(text: '  ')],
+                    TextSpan(text: distText(meters(c.pos, s.pos))),
+                  ]),
                   maxLines: 1,
                   style: const TextStyle(fontSize: 11, color: kSub),
                 ),
@@ -441,7 +445,7 @@ class _BusPageState extends State<BusPage> {
             padding: const EdgeInsets.only(right: 8),
             child: BusDotLine([
               if (toward.isNotEmpty) TextSpan(text: '$toward 방면'),
-              TextSpan(text: '정류장 번호 ${s.no.isEmpty ? '-' : s.no}'),
+              if (s.no.isNotEmpty) TextSpan(children: [const TextSpan(text: '정류장 번호 '), stopNoSpan(s.no, size: 12)]),
               TextSpan(children: [
                 TextSpan(text: '$_from '),
                 TextSpan(text: distText(meters(c.pos, s.pos)), style: const TextStyle(color: kBlue, fontWeight: FontWeight.w800)),
@@ -752,7 +756,7 @@ class _BusPageState extends State<BusPage> {
                   if (tw.isNotEmpty) TextSpan(text: '$tw 방면', style: const TextStyle(color: kInk, fontWeight: FontWeight.w700)),
                   if (tw.isNotEmpty) const TextSpan(text: '  ·  '),
                   TextSpan(text: '$_from ${distText(meters(c.pos, s.pos))}'),
-                  if (s.no.isNotEmpty) TextSpan(text: '  ·  ${s.no}'),
+                  if (s.no.isNotEmpty) ...[const TextSpan(text: '  '), stopNoSpan(s.no)],
                 ]),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
