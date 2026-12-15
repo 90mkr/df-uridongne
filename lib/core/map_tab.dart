@@ -5,6 +5,7 @@ import 'package:flutter_map/flutter_map.dart';
 import '../features/registry.dart';
 import 'data.dart';
 import 'feature.dart';
+import 'here.dart' show baseFor, baseTick;
 import 'icons.dart';
 import 'map.dart';
 import 'theme.dart';
@@ -73,8 +74,10 @@ class _MapTabState extends State<MapTab> {
 
   // 다른 화면에서 넘어온 요청: 그 기능·업종을 골라서 연다
   void _ask() {
-    final a = mapAsk.value, c = complex.value;
-    if (a == null || c == null || !mounted) return;
+    final a = mapAsk.value, h = complex.value;
+    if (a == null || h == null || !mounted) return;
+    final c = baseFor(h, 'phonebook'); // 12-15: 「지금 내 위치」 기준이면 지도도 지금 위치
+
     mapAsk.value = null;
     final f = mapFeatures.where((x) => x.id == a.feature).firstOrNull;
     if (f == null) return;
@@ -128,10 +131,15 @@ class _MapTabState extends State<MapTab> {
 
   @override
   Widget build(BuildContext context) {
+    // 12-15 대표님(양산 덕계): 가게 목록은 「지금 내 위치」 기준인데 지도로 보면 집 단지(산 넘어 다른 동) 둘레가 나왔음
+    //   → 지도도 앱 전체 기준(우리 단지 / 지금 내 위치)을 따름
     return ValueListenableBuilder(
       valueListenable: complex,
-      builder: (context, c, _) {
-        if (c == null) return const Scaffold(body: Center(child: Text('먼저 우리 단지를 골라 주세요', style: T.small)));
+      builder: (context, home, _) => ValueListenableBuilder(
+      valueListenable: baseTick,
+      builder: (context, _, __) {
+        if (home == null) return const Scaffold(body: Center(child: Text('먼저 우리 단지를 골라 주세요', style: T.small)));
+        final c = baseFor(home, 'phonebook');
         final cs = chips;
         if (forComplex != c.id) {
           forComplex = c.id;
@@ -181,6 +189,7 @@ class _MapTabState extends State<MapTab> {
           ]),
         );
       },
+      ),
     );
   }
 }
