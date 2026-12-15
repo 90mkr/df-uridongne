@@ -326,8 +326,24 @@ def main_national():
             with open(os.path.join(OUT, f"sc_{a['id']}.json"), "w", encoding="utf-8") as f:
                 json.dump({"area_id": a["id"], "updated": stamp, "sc": sc}, f, ensure_ascii=False, separators=(",", ":"))
             n_files += 1
+    write_names(schools.values(), reg)
     print(f"전국 학교 {len(schools)}곳 · 동네 파일 {n_files}개 · 새 좌표 {new_geo}곳 · 부른 횟수 {calls}번")
     return 0
+
+
+def write_names(schools, reg):
+    """12-15 대표님: 단지 3km 밖 학교(다른 지역 아이·손주 학교)도 이름으로 찾게 — 전국 학교 이름 목록
+    [이름, 초중고, 학교코드, 교육청코드, 위도, 경도, 「부산 동래구」]"""
+    areas = [(f"{s['name']} {a['name']}".strip(), a["lat"], a["lng"]) for s in reg["sido"] for a in s["areas"] if a.get("lat")]
+    out = []
+    for x in schools:
+        if x.get("y") is None or x.get("x") is None:
+            continue
+        lab = min(areas, key=lambda t: (t[1] - x["y"]) ** 2 + ((t[2] - x["x"]) * 0.82) ** 2)[0] if areas else ""
+        out.append([x.get("n", ""), x.get("k", ""), x.get("c", ""), x.get("a", ""), round(x["y"], 6), round(x["x"], 6), lab])
+    out.sort(key=lambda r: r[0])
+    with open(os.path.join(OUT, "_names.json"), "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
 
 
 if __name__ == "__main__":

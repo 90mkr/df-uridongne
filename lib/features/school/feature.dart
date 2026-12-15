@@ -135,8 +135,12 @@ class _Page extends StatefulWidget {
 
 class _PageState extends State<_Page> {
   var pick = 0; // 학교가 둘 이상일 때 보고 있는 학교 (12-09)
+  Map<String, School> far = const {}; // 12-15: 전국 검색으로 고른 다른 지역 학교
+  Future<List<School>>? farQ; // 3km 밖 이름 검색 결과
   late final Future<List<School>> near = nearSchools(widget.c).then((v) async {
     await loadMySchools();
+    far = await farSchools();
+    await Future.wait([for (final id in mySchools.value) if (!v.any((s) => s.id == id) && far[id] != null) loadLive(far[id]!)]);
     await Future.wait([for (final s in v) if (mySchools.value.contains(s.id)) loadLive(s)]);
     return v;
   });
@@ -155,6 +159,10 @@ class _PageState extends State<_Page> {
       ids.remove(s.id);
     } else {
       ids.add(s.id);
+      if (s.area.isNotEmpty) {
+        await rememberFar(s); // 다른 지역 학교 — 이 휴대폰에 적어 둠
+        far = await farSchools();
+      }
       await loadLive(s); // 고르자마자 급식·학사일정을 나이스에서 바로
       await setHomeCardOn('m:school'); // 등록하면 홈에 학교 카드가 보이게
     }
@@ -210,7 +218,10 @@ class _PageState extends State<_Page> {
           future: near,
           builder: (context, snap) {
             final all = snap.data ?? const <School>[];
-            final mine = [for (final id in mySchools.value) ...all.where((s) => s.id == id)];
+            final mine = [
+              for (final id in mySchools.value)
+                if (all.any((s) => s.id == id)) all.firstWhere((s) => s.id == id) else if (far[id] != null) far[id]!,
+            ];
             final others = all.where((s) => !mine.contains(s) && (q.isEmpty || s.name.contains(q))).toList();
             return Center(
               child: ConstrainedBox(
@@ -247,7 +258,10 @@ class _PageState extends State<_Page> {
                       OutlinedButton.icon(
                         onPressed: () => setState(() {
                           searching = !searching;
-                          if (!searching) q = '';
+                          if (!searching) {
+                            q = '';
+                            farQ = null;
+                          }
                         }),
                         icon: Icon(searching ? Icons.close_rounded : Icons.search_rounded, size: 17),
                         label: Text(searching ? '닫기' : '학교 검색'),
@@ -266,10 +280,13 @@ class _PageState extends State<_Page> {
                       const SizedBox(height: 10),
                       TextField(
                         autofocus: true,
-                        onChanged: (v) => setState(() => q = v.trim()),
+                        onChanged: (v) => setState(() {
+                          q = v.trim();
+                          farQ = q.replaceAll(' ', '').length >= 2 ? searchSchools(q) : null; // 12-15: 3km 밖은 전국에서
+                        }),
                         style: const TextStyle(fontSize: 14),
                         decoration: InputDecoration(
-                          hintText: '학교 이름 (단지 3km 안)',
+                          hintText: '학교 이름 (전국 어디든 · 예: 대명여고)',
                           isDense: true,
                           filled: true,
                           fillColor: Colors.white,
@@ -284,8 +301,50 @@ class _PageState extends State<_Page> {
                     const SizedBox(height: 12),
                     if (all.isEmpty)
                       const Padding(padding: EdgeInsets.symmetric(vertical: 20), child: Text('단지 3km 안 학교 자료를 모으고 있어요', style: T.small, textAlign: TextAlign.center)),
-                    if (all.isNotEmpty && others.isEmpty)
+                    if (all.isNotEmpty && others.isEmpty && farQ == null)
                       const Padding(padding: EdgeInsets.symmetric(vertical: 20), child: Text('찾는 학교가 없어요', style: T.small, textAlign: TextAlign.center)),
+                    // 12-15 대표님: 단지 3km 밖 학교(다른 지역 자녀·손주 학교)도 이름으로 — 전국 검색 결과
+                    if (searching && farQ != null)
+                      FutureBuilder<List<School>>(
+                        future: farQ,
+                        builder: (context, fs) {
+                          final ids = {for (final s in all) s.id, for (final s in mine) s.id};
+                          final list = (fs.data ?? const <School>[]).where((s) => !ids.contains(s.id)).toList();
+                          if (fs.connectionState != ConnectionState.done) {
+                            return const Padding(padding: EdgeInsets.all(18), child: Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: kBlue, strokeWidth: 2))));
+                          }
+                          if (list.isEmpty) {
+                            return others.isNotEmpty ? const SizedBox.shrink() : const Padding(padding: EdgeInsets.symmetric(vertical: 20), child: Text('찾는 학교가 없어요', style: T.small, textAlign: TextAlign.center));
+                          }
+                          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                            const Padding(
+                              padding: EdgeInsets.fromLTRB(4, 14, 0, 6),
+                              child: Text('다른 지역 학교', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: kSub)),
+                            ),
+                            const Divider(height: 1, color: kLine),
+                            for (final (i, s) in list.indexed) ...[
+                              if (i > 0) const Divider(height: 1, color: kLine),
+                              InkWell(
+                                onTap: () => _toggle(s),
+                                child: SizedBox(
+                                  height: 54,
+                                  child: Row(children: [
+                                    const SizedBox(width: 4),
+                                    const LineIcon('school', size: 26),
+                                    const SizedBox(width: 12),
+                                    Expanded(child: Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, letterSpacing: -0.3))),
+                                    Text(s.area, style: const TextStyle(fontSize: 12, color: kSub)),
+                                    const SizedBox(width: 12),
+                                    const Icon(Icons.add_circle_outline_rounded, color: kBlue, size: 24),
+                                    const SizedBox(width: 4),
+                                  ]),
+                                ),
+                              ),
+                            ],
+                            const Divider(height: 1, color: kLine),
+                          ]);
+                        },
+                      ),
                     // 12-12 대표님: 초·중·고를 한 줄로 길게 늘어놓지 말고 탭으로 나눔 (동네이야기 상자 탭)
                     if (others.isNotEmpty)
                       Builder(builder: (_) {
