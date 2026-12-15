@@ -15,6 +15,7 @@ import 'package:latlong2/latlong.dart' hide Path;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/here.dart';
+import '../../core/nav.dart';
 import '../../core/data.dart';
 import '../../core/dnmap.dart';
 import '../../core/icons.dart';
@@ -1587,7 +1588,8 @@ class _StationCard extends StatelessWidget {
 Future<void> _openStation(String name, String line, LatLng p) async {
   final q = Uri.encodeComponent('$name역 $line');
   if (!kIsWeb) {
-    final pick = await prefGet('bus.goApp') ?? '';
+    final pick = await prefGet('bus.goApp') ?? (isIOS ? 'apple' : '');
+    if (pick == 'apple' && await openAppleMaps(appleMapsSearch('$name역 $line', lat: p.latitude, lng: p.longitude))) return;
     final kakao = 'kakaomap://search?q=$q&p=${p.latitude},${p.longitude}';
     final naver = 'nmap://search?query=$q&appname=kr.designfeel.dongne';
     for (final u in pick == 'naver' ? [naver, kakao] : [kakao, naver]) {
@@ -1616,6 +1618,13 @@ Future<void> _openRouteApp(String app, SubRoute r) async {
   final kakaoWeb = 'https://map.kakao.com/link/by/traffic/$sn,${s.latitude},${s.longitude}/$dn,${d.latitude},${d.longitude}';
   final naverWeb = 'https://map.naver.com/p/directions/${s.longitude},${s.latitude},$sn/${d.longitude},${d.latitude},$dn/-/transit';
   if (!kIsWeb) {
+    // 아이폰: 고른 지도가 없거나 애플 지도면 애플 지도 대중교통 길찾기 (12-15 애플 심사)
+    final pick = await prefGet('bus.goApp') ?? (isIOS ? 'apple' : app);
+    if (pick == 'apple' &&
+        await openAppleMaps(appleMapsRoute(dLat: d.latitude, dLng: d.longitude, dName: '${r.to}역', sLat: s.latitude, sLng: s.longitude, mode: 'r'))) {
+      return;
+    }
+    if (isIOS && (pick == 'naver' || pick == 'kakao')) app = pick;
     final u = app == 'naver'
         ? 'nmap://route/public?slat=${s.latitude}&slng=${s.longitude}&sname=$sn&dlat=${d.latitude}&dlng=${d.longitude}&dname=$dn&appname=kr.designfeel.dongne'
         : 'kakaomap://route?sp=${s.latitude},${s.longitude}&ep=${d.latitude},${d.longitude}&by=PUBLICTRANSIT';

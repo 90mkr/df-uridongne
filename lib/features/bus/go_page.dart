@@ -15,6 +15,7 @@ import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../../core/icons.dart';
 import '../../core/back_nav.dart';
+import '../../core/nav.dart';
 import 'route_find.dart';
 
 class GoPlace {
@@ -57,7 +58,7 @@ String _dist(double km) => km < 1 ? '${(km * 1000).round()}m' : '${km < 10 ? km.
 Future<void> openTransit(BuildContext context, Complex c, GoPlace to, {bool fromHere = false, bool reverse = false}) async {
   final saved = await prefGet(_appKey) ?? '';
   if (!context.mounted) return;
-  if (saved.isNotEmpty) return _launchTransit(saved, c, to, fromHere: fromHere, reverse: reverse);
+  if (saved.isNotEmpty && (saved != 'apple' || isIOS)) return _launchTransit(saved, c, to, fromHere: fromHere, reverse: reverse);
   var keep = true;
   await showSheet(
     context,
@@ -70,7 +71,11 @@ Future<void> openTransit(BuildContext context, Complex c, GoPlace to, {bool from
           Text('버스·지하철 길찾기 · 도착 ${reverse ? c.name : to.name}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: kSub)),
           const SizedBox(height: 16),
           Row(children: [
-            for (final (i, a) in [('kakao', '카카오맵', const Color(0xFFFFCD00)), ('naver', '네이버 지도', const Color(0xFF03C75A))].indexed) ...[
+            for (final (i, a) in [
+              if (isIOS) ('apple', '지도', const Color(0xFF34AADC)),
+              ('kakao', '카카오맵', const Color(0xFFFFCD00)),
+              ('naver', '네이버 지도', const Color(0xFF03C75A)),
+            ].indexed) ...[
               if (i > 0) const SizedBox(width: 10),
               Expanded(
                 child: InkWell(
@@ -124,6 +129,10 @@ Future<void> _launchTransit(String app, Complex c, GoPlace to, {bool fromHere = 
       ? 'https://map.kakao.com/link/by/traffic/$sn,$sLat,$sLng/$dn,$dLat,$dLng'
       : 'https://map.kakao.com/link/by/traffic/$dn,$dLat,$dLng'; // 출발을 모르면 도착만 — 그래도 대중교통으로
   if (kIsWeb) return openUrl(web);
+  if (app == 'apple' &&
+      await openAppleMaps(appleMapsRoute(dLat: dLat, dLng: dLng, dName: dName, sLat: useStart ? sLat : null, sLng: useStart ? sLng : null, mode: 'r'))) {
+    return;
+  }
   final scheme = app == 'naver'
       ? 'nmap://route/public?${useStart ? 'slat=$sLat&slng=$sLng&sname=$sn&' : ''}dlat=$dLat&dlng=$dLng&dname=$dn&appname=kr.designfeel.dongne'
       : 'kakaomap://route?${useStart ? 'sp=$sLat,$sLng&' : ''}ep=$dLat,$dLng&by=PUBLICTRANSIT';
@@ -139,6 +148,7 @@ Future<void> _mapSearch(String q) async {
   final enc = Uri.encodeComponent(q);
   final web = 'https://map.kakao.com/link/search/$enc';
   if (kIsWeb) return openUrl(web);
+  if ((await prefGet(_appKey) ?? (isIOS ? 'apple' : '')) == 'apple' && await openAppleMaps(appleMapsSearch(q))) return;
   try {
     if (await launchUrl(Uri.parse('kakaomap://search?q=$enc'), mode: LaunchMode.externalApplication)) return;
   } catch (_) {}

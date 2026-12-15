@@ -9,6 +9,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/data.dart';
+import '../../core/nav.dart';
 import '../../core/dg.dart';
 import '../../core/keys.dart';
 import '../../core/kk.dart';
@@ -186,7 +187,8 @@ String naverStationUrl(Station s) => 'https://map.kakao.com/link/search/${Uri.en
 Future<void> openNaverStation(Station s) async {
   final q = Uri.encodeComponent('${s.name}역 ${s.line}');
   if (!kIsWeb) {
-    final pick = await prefGet('bus.goApp') ?? '';
+    final pick = await prefGet('bus.goApp') ?? (isIOS ? 'apple' : '');
+    if (pick == 'apple' && await openAppleMaps(appleMapsSearch('${s.name}역 ${s.line}', lat: s.pos.latitude, lng: s.pos.longitude))) return;
     final kakao = 'kakaomap://search?q=$q&p=${s.pos.latitude},${s.pos.longitude}';
     final naver = 'nmap://search?query=$q&appname=kr.designfeel.dongne';
     for (final u in pick == 'naver' ? [naver, kakao] : [kakao, naver]) {

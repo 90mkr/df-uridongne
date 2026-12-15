@@ -8,12 +8,39 @@ import 'data.dart';
 import 'theme.dart';
 import 'ui.dart';
 
+// 아이폰: 기본 「지도」(애플 지도) 앱도 고를 수 있게 — 애플 심사 지침 4 (12-15)
+bool get isIOS => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+
+/// 애플 지도 주소. mode: d 자동차 · w 걸어서 · r 대중교통. 출발을 모르면 현재 위치에서.
+String appleMapsRoute({required double dLat, required double dLng, required String dName, double? sLat, double? sLng, String mode = 'd'}) {
+  final s = (sLat != null && sLng != null) ? '&saddr=$sLat,$sLng' : '';
+  return 'maps://?daddr=$dLat,$dLng&q=${Uri.encodeComponent(dName)}$s&dirflg=$mode';
+}
+
+/// 애플 지도에서 이름으로 찾기 (좌표가 있으면 그 근처)
+String appleMapsSearch(String q, {double? lat, double? lng}) =>
+    'maps://?q=${Uri.encodeComponent(q)}${lat != null && lng != null ? '&sll=$lat,$lng' : ''}';
+
+/// 애플 지도 열기 — 안 열리면 false
+Future<bool> openAppleMaps(String url) async {
+  if (!isIOS) return false;
+  try {
+    return await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+  } catch (_) {
+    return false;
+  }
+}
+
 Future<void> startNav(BuildContext context, {required String name, required double lat, required double lng, bool walk = false}) async {
   final key = walk ? 'core.navAppWalk' : 'core.navApp';
   final saved = await prefGet(key) ?? '';
   if (!context.mounted) return;
-  if (saved.isNotEmpty && (!walk || saved != 'tmap')) return _launch(saved, name, lat, lng, walk: walk);
-  final apps = walk ? _apps.where((a) => a.id != 'tmap').toList() : _apps;
+  if (saved.isNotEmpty && (!walk || saved != 'tmap') && (saved != 'apple' || isIOS)) return _launch(saved, name, lat, lng, walk: walk);
+  final apps = [
+    if (isIOS) _appleApp,
+    for (final a in _apps)
+      if (!walk || a.id != 'tmap') a,
+  ];
   var keep = false;
   await showSheet(
     context,
@@ -61,6 +88,8 @@ class _NavApp {
   final Color bg, fg;
   const _NavApp(this.id, this.name, this.glyph, this.bg, this.fg);
 }
+
+const _appleApp = _NavApp('apple', '지도', 'apple', Color(0xFF34AADC), Colors.white);
 
 const _apps = [
   _NavApp('kakao', '카카오맵', 'pin', Color(0xFFFFE14A), Color(0xFF3A2A12)),
@@ -134,6 +163,15 @@ class _Glyph extends CustomPainter {
         ..close();
       cv.drawPath(path, p);
       cv.drawCircle(Offset(w * .5, w * .38), w * .14, Paint()..color = const Color(0xFFFFE14A));
+    } else if (kind == 'apple') {
+      // 길안내 화살표 (애플 지도)
+      final path = Path()
+        ..moveTo(w * .82, w * .14)
+        ..lineTo(w * .52, w * .88)
+        ..lineTo(w * .44, w * .56)
+        ..lineTo(w * .14, w * .46)
+        ..close();
+      cv.drawPath(path, p);
     } else if (kind == 'map') {
       final path = Path()
         ..moveTo(w * .06, w * .2)
@@ -175,6 +213,7 @@ class _Glyph extends CustomPainter {
 }
 
 Future<void> _launch(String app, String name, double lat, double lng, {bool walk = false}) async {
+  if (app == 'apple' && await openAppleMaps(appleMapsRoute(dLat: lat, dLng: lng, dName: name, mode: walk ? 'w' : 'd'))) return;
   final n = Uri.encodeComponent(name);
   final web = app == 'naver' ? 'https://map.naver.com/p/search/$n' : 'https://map.kakao.com/link/to/$n,$lat,$lng';
   if (kIsWeb) return openUrl(web);
