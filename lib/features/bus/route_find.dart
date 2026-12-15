@@ -15,6 +15,7 @@ import '../../core/kk.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import 'data.dart';
+import 'widgets.dart' show StopNoTag;
 import 'go_page.dart';
 import 'route_page.dart' show BusRoutePage;
 import '../../core/dnmap.dart';
