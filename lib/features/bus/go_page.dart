@@ -15,6 +15,7 @@ import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../../core/icons.dart';
 import '../../core/back_nav.dart';
+import '../../core/nav.dart';
 import 'route_find.dart';
 
 class GoPlace {
@@ -57,7 +58,7 @@ String _dist(double km) => km < 1 ? '${(km * 1000).round()}m' : '${km < 10 ? km.
 Future<void> openTransit(BuildContext context, Complex c, GoPlace to, {bool fromHere = false, bool reverse = false}) async {
   final saved = await prefGet(_appKey) ?? '';
   if (!context.mounted) return;
-  if (saved.isNotEmpty) return _launchTransit(saved, c, to, fromHere: fromHere, reverse: reverse);
+  if (saved.isNotEmpty && (saved != 'apple' || isIOS)) return _launchTransit(saved, c, to, fromHere: fromHere, reverse: reverse);
   var keep = true;
   await showSheet(
     context,
@@ -70,7 +71,11 @@ Future<void> openTransit(BuildContext context, Complex c, GoPlace to, {bool from
           Text('버스·지하철 길찾기 · 도착 ${reverse ? c.name : to.name}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: kSub)),
           const SizedBox(height: 16),
           Row(children: [
-            for (final (i, a) in [('kakao', '카카오맵', const Color(0xFFFFCD00)), ('naver', '네이버 지도', const Color(0xFF03C75A))].indexed) ...[
+            for (final (i, a) in [
+              if (isIOS) ('apple', '지도', const Color(0xFF34AADC)),
+              ('kakao', '카카오맵', const Color(0xFFFFCD00)),
+              ('naver', '네이버 지도', const Color(0xFF03C75A)),
+            ].indexed) ...[
               if (i > 0) const SizedBox(width: 10),
               Expanded(
                 child: InkWell(
@@ -124,6 +129,10 @@ Future<void> _launchTransit(String app, Complex c, GoPlace to, {bool fromHere = 
       ? 'https://map.kakao.com/link/by/traffic/$sn,$sLat,$sLng/$dn,$dLat,$dLng'
       : 'https://map.kakao.com/link/by/traffic/$dn,$dLat,$dLng'; // 출발을 모르면 도착만 — 그래도 대중교통으로
   if (kIsWeb) return openUrl(web);
+  if (app == 'apple' &&
+      await openAppleMaps(appleMapsRoute(dLat: dLat, dLng: dLng, dName: dName, sLat: useStart ? sLat : null, sLng: useStart ? sLng : null, mode: 'r'))) {
+    return;
+  }
   final scheme = app == 'naver'
       ? 'nmap://route/public?${useStart ? 'slat=$sLat&slng=$sLng&sname=$sn&' : ''}dlat=$dLat&dlng=$dLng&dname=$dn&appname=kr.designfeel.dongne'
       : 'kakaomap://route?${useStart ? 'sp=$sLat,$sLng&' : ''}ep=$dLat,$dLng&by=PUBLICTRANSIT';
@@ -139,6 +148,7 @@ Future<void> _mapSearch(String q) async {
   final enc = Uri.encodeComponent(q);
   final web = 'https://map.kakao.com/link/search/$enc';
   if (kIsWeb) return openUrl(web);
+  if ((await prefGet(_appKey) ?? (isIOS ? 'apple' : '')) == 'apple' && await openAppleMaps(appleMapsSearch(q))) return;
   try {
     if (await launchUrl(Uri.parse('kakaomap://search?q=$enc'), mode: LaunchMode.externalApplication)) return;
   } catch (_) {}
@@ -385,6 +395,20 @@ class _GoPageState extends State<GoPage> {
     );
   }
 
+  // 「집으로」: 출발은 지금 내 위치, 도착은 우리 집(저장한 단지)
+  Future<void> _goHome() async {
+    final h = complex.value;
+    if (h == null) return;
+    setState(() => fromHere = true);
+    final p = await myLocation() ?? myPos.value; // 내 위치를 아직 못 잡았으면 이때 잡음
+    if (!mounted) return;
+    if (p == null) {
+      toast(context, '지금 내 위치를 찾지 못했어요. 휴대폰 위치 사용을 켜 주세요');
+      return;
+    }
+    await findRoute(context, widget.c, GoPlace(h.name, h.addr, h.lat, h.lng), fromHere: true);
+  }
+
   // 출발 · 도착 카드
   Widget _routeCard() => Container(
         decoration: BoxDecoration(
@@ -455,6 +479,27 @@ class _GoPageState extends State<GoPage> {
               ),
               if (busy)
                 const Padding(padding: EdgeInsets.all(10), child: SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 1.6)))
+              else if (q.text.isEmpty && complex.value != null)
+                // 12-15 대표님: 어디 갔다가 집으로 갈 때 — 도착칸에 「집으로」 한 번에 (지금 내 위치 → 우리 집 단지)
+                Padding(
+                  padding: const EdgeInsets.only(left: 4, right: 4),
+                  child: Material(
+                    color: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5), side: BorderSide(color: kBlue.withValues(alpha: 0.7))),
+                    child: InkWell(
+                      customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+                      onTap: _goHome,
+                      child: const Padding(
+                        padding: EdgeInsets.fromLTRB(11, 7, 14, 7),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          Icon(Icons.home_rounded, size: 16, color: kBlue),
+                          SizedBox(width: 5),
+                          Text('집으로', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: kBlue, letterSpacing: -0.2)),
+                        ]),
+                      ),
+                    ),
+                  ),
+                )
               else if (q.text.isNotEmpty)
                 IconButton(
                   onPressed: () {

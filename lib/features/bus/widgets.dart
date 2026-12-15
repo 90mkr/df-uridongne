@@ -158,6 +158,89 @@ class BusDotLine extends StatelessWidget {
   }
 }
 
+// 정류장 번호 꼬리표 — 12-15 대표님: 글자 줄 속에 묻혀 표가 안 나서, 바탕색 없이 둥근 사각 테두리만
+class StopNoTag extends StatelessWidget {
+  final String no;
+  final double size;
+  const StopNoTag(this.no, {super.key, this.size = 11.5});
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(4), border: Border.all(color: const Color(0xFFB9C0CB), width: 1)),
+        child: Text(no, style: TextStyle(fontSize: size, height: 1.3, fontWeight: FontWeight.w600, color: const Color(0xFF4A5260), letterSpacing: 0)),
+      );
+}
+
+/// 글자 줄 속에 넣을 때
+InlineSpan stopNoSpan(String no, {double size = 11.5}) =>
+    WidgetSpan(alignment: PlaceholderAlignment.middle, child: StopNoTag(no, size: size));
+
+// 노선 번호 버스 모양 꼬리표 — 홈 카드와 같은 모양 (12-11: 흰 바탕 + 1px 종류 색 선, 바퀴 없이 앞 유리 선 하나)
+// 12-15 대표님: 상세 화면도 같은 버스 모양, 크기는 글자와 상관없이 늘 같게 — 긴 번호는 글자를 줄여 안에 맞춤
+class BusNoBadge extends StatelessWidget {
+  final String no;
+  final Color col;
+  final double scale;
+  const BusNoBadge(this.no, this.col, {super.key, this.scale = 1});
+  @override
+  Widget build(BuildContext context) {
+    final k = scale;
+    return SizedBox(
+      width: 50 * k,
+      height: 21 * k,
+      child: Stack(children: [
+        Positioned.fill(
+          child: Container(
+            alignment: Alignment.center,
+            padding: EdgeInsets.only(left: 3 * k, right: 9 * k), // 오른쪽 앞 유리 자리만큼
+            decoration: BoxDecoration(
+              color: Colors.white,
+              border: Border.all(color: col, width: 1),
+              borderRadius: BorderRadius.only(topLeft: Radius.circular(4 * k), bottomLeft: Radius.circular(4 * k), topRight: Radius.circular(8 * k), bottomRight: Radius.circular(4 * k)),
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(no, maxLines: 1, style: TextStyle(fontSize: 11.5 * k, fontWeight: FontWeight.w800, color: col, letterSpacing: -0.3, height: 1.1)),
+            ),
+          ),
+        ),
+        // 앞 유리: 위 테두리에서 내려오는 세로선 + 가로선 (위쪽 절반만)
+        Positioned(right: 0, top: 0, width: 8 * k, height: 11 * k, child: DecoratedBox(decoration: BoxDecoration(border: Border(left: BorderSide(color: col), bottom: BorderSide(color: col))))),
+      ]),
+    );
+  }
+}
+
+// 자동 새로고침 진행 막대 — 12-15 대표님: 「몇 초 전 갱신 · 몇 초 뒤 새로고침」 글자가 바뀌며 복잡 →
+// 칸이 왼쪽부터 착착 하나씩 차오르다 다 차면 새로 불러옴 (글자 없이 그림으로)
+class RefreshTicks extends StatelessWidget {
+  final int ago, total; // 지난 초 · 한 바퀴 초
+  final bool busy;
+  final int n;
+  final double h;
+  const RefreshTicks({super.key, required this.ago, required this.total, this.busy = false, this.n = 10, this.h = 6});
+  @override
+  Widget build(BuildContext context) {
+    final on = busy ? n : ((ago / total) * n).floor().clamp(0, n);
+    return Row(children: [
+      for (var i = 0; i < n; i++) ...[
+        if (i > 0) const SizedBox(width: 3),
+        Expanded(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 280),
+            curve: Curves.easeOut,
+            height: h,
+            decoration: BoxDecoration(
+              color: i < on ? (busy ? kBlue.withValues(alpha: 0.35) : kBlue) : const Color(0xFFE3E8E5),
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+        ),
+      ],
+    ]);
+  }
+}
+
 // 노선 종류 색 (광역 빨강 · 간선 파랑 · 지선·마을 초록) — 12-11 홈 카드와 같은 색 (선·글자에만 씀)
 Color busTypeColor(String t) {
   if (t.contains('광역') || t.contains('급행') || t.contains('좌석')) return const Color(0xFFD9474B);
@@ -271,4 +354,53 @@ class _BusSlowState extends State<BusSlow> {
         if (slow) const BusGovNote(kBusSlowTitle, sub: kBusSlowSub),
         widget.child,
       ]);
+}
+
+/// 정류장 표지판 — 세로로 긴 버스 정류장 팻말 (12-15 대표님: 위치 핀보다 「정류장」이 바로 전달되게, 자리 아끼게 세로형)
+/// 위: 둥근 네모 팻말 안에 흰 버스 · 아래: 기둥 + 받침
+class BusStopSign extends StatelessWidget {
+  final double height;
+  final Color color;
+  const BusStopSign({super.key, this.height = 24, this.color = kBlue});
+
+  @override
+  Widget build(BuildContext context) =>
+      SizedBox(width: height * 0.5, height: height, child: CustomPaint(painter: _StopSignPainter(color)));
+}
+
+class _StopSignPainter extends CustomPainter {
+  final Color color;
+  _StopSignPainter(this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final fill = Paint()..color = color..isAntiAlias = true;
+    final line = Paint()
+      ..color = color
+      ..strokeWidth = (w * 0.13).clamp(1.2, 2.2)
+      ..strokeCap = StrokeCap.round
+      ..isAntiAlias = true;
+    // 팻말 (위쪽 58%)
+    final sign = RRect.fromRectAndRadius(Rect.fromLTWH(0, 0, w, h * 0.58), Radius.circular(w * 0.22));
+    canvas.drawRRect(sign, fill);
+    // 팻말 안 흰 버스 (앞모습)
+    final white = Paint()..color = Colors.white..isAntiAlias = true;
+    final bx = w * 0.22, by = h * 0.11, bw = w * 0.56, bh = h * 0.34;
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(bx, by, bw, bh), Radius.circular(bw * 0.22)), white);
+    // 앞 유리 (팻말 색으로 비움)
+    canvas.drawRRect(
+        RRect.fromRectAndRadius(Rect.fromLTWH(bx + bw * 0.16, by + bh * 0.16, bw * 0.68, bh * 0.36), Radius.circular(bw * 0.08)), fill);
+    // 전조등 두 점
+    final r = bw * 0.08;
+    canvas.drawCircle(Offset(bx + bw * 0.27, by + bh * 0.76), r, fill);
+    canvas.drawCircle(Offset(bx + bw * 0.73, by + bh * 0.76), r, fill);
+    // 기둥 + 받침
+    final cx = w / 2;
+    canvas.drawLine(Offset(cx, h * 0.58), Offset(cx, h - line.strokeWidth / 2), line);
+    canvas.drawLine(Offset(cx - w * 0.28, h - line.strokeWidth / 2), Offset(cx + w * 0.28, h - line.strokeWidth / 2), line);
+  }
+
+  @override
+  bool shouldRepaint(_StopSignPainter o) => o.color != color;
 }

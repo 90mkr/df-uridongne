@@ -271,7 +271,7 @@ class _RouteDetailState extends State<_RouteDetail> {
       const SizedBox(height: 5),
       // 길 양쪽 같은 이름 정류장 / 지하철 방면 — 어느 쪽에서 타는지
       Wrap(spacing: 6, runSpacing: 4, children: [
-        if (!sub && st != null && st.no.isNotEmpty) _tag('정류장 번호 ${st.no}'),
+        if (!sub && st != null && st.no.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 1), child: StopNoTag(st.no, size: 12)), // 12-15: 버스 화면과 같은 테두리 꼬리표
         if (s.stops.length > 1) _tag('다음 ${s.stops[1]} 방면'),
       ]),
       const SizedBox(height: 8),

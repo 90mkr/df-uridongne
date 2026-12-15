@@ -12,9 +12,11 @@ import 'package:latlong2/latlong.dart';
 import '../../core/data.dart';
 import '../../core/here.dart';
 import '../../core/kk.dart';
+import '../../core/nav.dart' show startNav;
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import 'data.dart';
+import 'widgets.dart' show StopNoTag;
 import 'go_page.dart';
 import 'route_page.dart' show BusRoutePage;
 import '../../core/dnmap.dart';
@@ -173,6 +175,11 @@ class _RoutePageState extends State<_RoutePage> {
   DateTime? liveAt; // 실시간 도착을 마지막으로 불러온 때
   List<Stop> _near = [];
   Timer? _t;
+  // 12-15 대표님: 한 정거장도 안 되는 거리에 억지로 버스를 끼워 넣던 것 — 걸어갈 만하면 「걸어서」를 먼저
+  int walkSecs = 0, walkM = 0; // 직선 거리 × 1.3(실제 길) ÷ 분속 67m
+  LatLng? _dest;
+  static const _walkOnlyM = 350; // 직선 이만큼 안이면 대중교통을 아예 찾지 않음 (걸어서 약 7분)
+  static const _walkTopSecs = 15 * 60; // 걸어서 15분 안이면 맨 위에 「걸어서」
 
   @override
   void initState() {
@@ -210,6 +217,16 @@ class _RoutePageState extends State<_RoutePage> {
     final d = widget.reverse ? c.pos : LatLng(to.lat, to.lng);
     sName = fp?.name ?? (widget.reverse ? to.name : (widget.fromHere ? '지금 내 위치' : c.name));
     dName = widget.reverse ? c.name : to.name;
+    _dest = d;
+    final straight = const Distance().as(LengthUnit.Meter, s, d);
+    walkM = (straight * 1.3).round();
+    walkSecs = (walkM / 67 * 60).round();
+    if (straight <= _walkOnlyM) {
+      // 아주 가까움 — 카카오 조회 없이 걸어가기만 (조회 한도도 아낌)
+      at = DateTime.now();
+      setState(() => routes = []);
+      return;
+    }
     final j = await kkGet('v2/routing/publictraffic', {
       'start_x': '${s.longitude}',
       'start_y': '${s.latitude}',
@@ -233,6 +250,10 @@ class _RoutePageState extends State<_RoutePage> {
       final nav = Navigator.of(context);
       nav.pop();
       await openTransit(nav.context, c, to, fromHere: widget.fromHere, reverse: widget.reverse);
+      return;
+    }
+    if (st == 'NO_RESULTS' && walkSecs > 0 && walkSecs <= 40 * 60) {
+      setState(() => routes = []); // 대중교통이 없어도 걸어갈 만하면 「걸어서」 카드
       return;
     }
     if (st != 'OK') {
@@ -307,12 +328,15 @@ class _RoutePageState extends State<_RoutePage> {
     } else {
       final kinds = [rs.length, rs.where((r) => _kind(r) == 1).length, rs.where((r) => _kind(r) == 2).length];
       final shown = [for (final r in rs) if (tab == 0 || _kind(r) == tab) r];
+      final fastest = rs.isEmpty ? 1 << 30 : rs.map((r) => r.secs).reduce(math.min);
+      final showWalk = walkSecs > 0 && (rs.isEmpty || walkSecs <= _walkTopSecs || walkSecs <= fastest);
+      final walkFaster = rs.isNotEmpty && walkSecs <= fastest;
       body = ListView(padding: const EdgeInsets.fromLTRB(0, 4, 0, 30), children: [
         Padding(padding: const EdgeInsets.symmetric(horizontal: kPad), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         // 출발 → 도착
         Text('$sName → $dName', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: kSub, height: 1.35)),
         const SizedBox(height: 10),
-        Row(children: [
+        if (rs.isNotEmpty) Row(children: [
           for (final (i, t) in ['전체', '버스', '지하철'].indexed) ...[
             if (i > 0) const SizedBox(width: 6),
             _pill('$t ${kinds[i]}', tab == i, () => setState(() => tab = i)),
@@ -320,21 +344,27 @@ class _RoutePageState extends State<_RoutePage> {
           const Spacer(),
           Text('${_hm(at)} 출발', style: const TextStyle(fontSize: 11.5, color: kSub)),
         ]),
-        const SizedBox(height: 6),
-        Row(children: [
+        if (rs.isNotEmpty) const SizedBox(height: 6),
+        if (rs.isNotEmpty) Row(children: [
           const Icon(Icons.refresh_rounded, size: 14, color: kMute),
           const SizedBox(width: 4),
           Text(liveAt == null ? '버스 도착 시간 불러오는 중' : '버스 도착 ${_hm(liveAt!)}:${liveAt!.second.toString().padLeft(2, '0')} 기준 · 30초마다 새로', style: const TextStyle(fontSize: 11, color: kSub)),
         ]),
         const SizedBox(height: 4),
         ])),
-        if (shown.isEmpty) const Padding(padding: EdgeInsets.all(30), child: Text('이 종류의 경로는 없어요', textAlign: TextAlign.center, style: TextStyle(color: kMute))),
+        if (showWalk) ...[_gap(), _walkCard(rs.isEmpty, walkFaster)],
+        if (rs.isEmpty)
+          const Padding(
+            padding: EdgeInsets.fromLTRB(kPad, 6, kPad, 0),
+            child: Text('걸어갈 만한 가까운 거리라 대중교통은 찾지 않았어요.', style: TextStyle(fontSize: 12, color: kSub, height: 1.4)),
+          ),
+        if (shown.isEmpty && rs.isNotEmpty) const Padding(padding: EdgeInsets.all(30), child: Text('이 종류의 경로는 없어요', textAlign: TextAlign.center, style: TextStyle(color: kMute))),
         for (final r in shown.take(6)) ...[_gap(), _card(r)],
         _gap(),
         const SizedBox(height: 16),
         Center(child: _mapBtn()),
         const SizedBox(height: 10),
-        const Text('경로: 카카오맵 · 실시간 도착: 국토교통부 버스 정보', textAlign: TextAlign.center, style: TextStyle(fontSize: 10, color: kSub)),
+        if (rs.isNotEmpty) const Text('경로: 카카오맵 · 실시간 도착: 국토교통부 버스 정보', textAlign: TextAlign.center, style: TextStyle(fontSize: 10, color: kSub)),
       ]);
     }
     return DetailPage(title: widget.reverse ? '집으로 가는 길' : '대중교통 길찾기', body: body);
@@ -419,6 +449,52 @@ class _RoutePageState extends State<_RoutePage> {
           ),
         ]),
       ),
+    );
+  }
+
+  // 「걸어서」 카드 — 대중교통 카드와 같은 숫자 크기, 아래 「걸어서 길안내」(지도 앱 도보)
+  Widget _walkCard(bool only, bool faster) {
+    final mins = math.max(1, (walkSecs / 60).round());
+    final end = at.add(Duration(seconds: walkSecs));
+    final dist = walkM < 1000 ? '약 ${(walkM / 10).round() * 10}m' : '약 ${(walkM / 1000).toStringAsFixed(1)}km';
+    const big = TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: kInk, letterSpacing: -0.5, height: 1.1);
+    const unit = TextStyle(fontSize: 16, fontWeight: FontWeight.w400, color: kInk, height: 1.1);
+    final d = _dest;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(kPad, 18, kPad, 16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          const Icon(Icons.directions_walk_rounded, size: 22, color: kInk),
+          const SizedBox(width: 4),
+          const Text('걸어서 ', style: unit),
+          Text('$mins', style: big),
+          const Text('분', style: unit),
+          if (faster || only) ...[
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(color: const Color(0xFFEAF6EF), borderRadius: BorderRadius.circular(99)),
+              child: Text(only ? '가까워요' : '걷는 게 더 빨라요', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: kBlue)),
+            ),
+          ],
+        ]),
+        const SizedBox(height: 4),
+        Text('${_hm(at)} - ${_hm(end)} · $dist', style: const TextStyle(fontSize: 12, color: kSub)),
+        const SizedBox(height: 14),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: d == null ? null : () => startNav(context, name: dName, lat: d.latitude, lng: d.longitude, walk: true),
+            icon: const Icon(Icons.navigation_rounded, size: 17, color: kInk),
+            label: const Text('걸어서 길안내', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: kInk)),
+            style: OutlinedButton.styleFrom(
+              side: const BorderSide(color: Color(0xFFDDE2DF)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              padding: const EdgeInsets.symmetric(vertical: 11),
+            ),
+          ),
+        ),
+      ]),
     );
   }
 

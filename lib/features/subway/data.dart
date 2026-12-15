@@ -9,6 +9,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/data.dart';
+import '../../core/nav.dart';
 import '../../core/dg.dart';
 import '../../core/keys.dart';
 import '../../core/kk.dart';
@@ -115,7 +116,7 @@ class Station {
 
   /// 첫차 시각
   String first(String ud, DateTime now) {
-    final list = tt['${dayCode(now)}$ud'] ?? const [];
+    final list = _of(dayCode(now), ud); // 12-15: 토요일 표가 없는 노선(동해선·서울 대부분)도 휴일 표로 첫차
     if (list.isEmpty) return '';
     final t = list.first.$1;
     return '${t.substring(0, 2)}:${t.substring(2, 4)}';
@@ -186,7 +187,8 @@ String naverStationUrl(Station s) => 'https://map.kakao.com/link/search/${Uri.en
 Future<void> openNaverStation(Station s) async {
   final q = Uri.encodeComponent('${s.name}역 ${s.line}');
   if (!kIsWeb) {
-    final pick = await prefGet('bus.goApp') ?? '';
+    final pick = await prefGet('bus.goApp') ?? (isIOS ? 'apple' : '');
+    if (pick == 'apple' && await openAppleMaps(appleMapsSearch('${s.name}역 ${s.line}', lat: s.pos.latitude, lng: s.pos.longitude))) return;
     final kakao = 'kakaomap://search?q=$q&p=${s.pos.latitude},${s.pos.longitude}';
     final naver = 'nmap://search?query=$q&appname=kr.designfeel.dongne';
     for (final u in pick == 'naver' ? [naver, kakao] : [kakao, naver]) {

@@ -88,16 +88,24 @@ class TrashRowCard extends StatelessWidget {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                 if (kinds.isEmpty) Text.rich(title, style: const TextStyle(fontSize: 15.5, color: kInk, letterSpacing: -0.5, height: 1.3)),
-                // 오늘 내는 종류: 가는 회색 선 아이콘 + 아래 이름
+                // 12-15 대표님: 오늘 내는 것만 보이면 오른쪽이 비어 허전함 → 종류 아이콘은 늘 다 한 줄로 두고,
+                //   오늘 내는 것만 진하게 · 나머지는 아주 옅게 (한눈에 「오늘은 이것」이 보이게)
                 if (kinds.isNotEmpty) ...[
                   const SizedBox(height: 2),
                   Wrap(spacing: 16, runSpacing: 6, children: [
-                    for (final k in kinds)
-                      Column(mainAxisSize: MainAxisSize.min, children: [
-                        TrashIcon(k, size: 30, line: const Color(0xFF59616B), fill: kSoft, weight: 1.5),
-                        const SizedBox(height: 2),
-                        Text(kKindShort[k] ?? '', style: const TextStyle(fontSize: 11.5, color: kInk, fontWeight: FontWeight.w600, letterSpacing: -0.3, height: 1.1)),
-                      ]),
+                    for (final k in kKinds)
+                      if (kinds.contains(k))
+                        Column(mainAxisSize: MainAxisSize.min, children: [
+                          TrashIcon(k, size: 30, line: const Color(0xFF3F464E), fill: kSoft, weight: 1.6),
+                          const SizedBox(height: 2),
+                          Text(kKindShort[k] ?? '', style: const TextStyle(fontSize: 11.5, color: kInk, fontWeight: FontWeight.w700, letterSpacing: -0.3, height: 1.1)),
+                        ])
+                      else
+                        Column(mainAxisSize: MainAxisSize.min, children: [
+                          TrashIcon(k, size: 30, line: const Color(0xFFD5D9DE), fill: Colors.white, weight: 1.3),
+                          const SizedBox(height: 2),
+                          Text(kKindShort[k] ?? '', style: const TextStyle(fontSize: 11.5, color: Color(0xFFC3C8CE), fontWeight: FontWeight.w400, letterSpacing: -0.3, height: 1.1)),
+                        ]),
                   ]),
                   const SizedBox(height: 3),
                 ],

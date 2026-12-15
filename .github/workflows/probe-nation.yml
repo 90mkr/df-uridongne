@@ -13,7 +13,7 @@ on:
 #   예약으로 온 실행은 오전 9시~저녁 7시가 아니면 건너뛰고, 제때 안 돌면 「관제 이어 달리기」(watch-relay.yml)가 대신 띄운다.
 #   늦게 온 예약이 돌고 있는 점검을 끊지 않게 cancel-in-progress 는 끔 (뒤에서 기다렸다가 건너뜀).
 concurrency: { group: probe-nation, cancel-in-progress: false }
-permissions: { contents: write }
+permissions: { contents: write, actions: write }
 jobs:
   gate:
     runs-on: ubuntu-latest
@@ -79,3 +79,9 @@ jobs:
           git add -A
           git -c user.name="전국 점검" -c user.email="probe@users.noreply.github.com" commit -qm "전국 249곳 점검 ${{ github.run_id }}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" checkup-nation
+      # 12-15: 관제 이어 달리기가 대신 띄운 점검(깃허브 자체 열쇠로 띄움)은 「끝나면 다시 해 보기」 연결(workflow_run)이 안 걸림
+      #   → 이 날 다시 해 보기가 한 번도 안 돌았음. 그런 때는 여기서 직접 띄움 (사람·예약이 띄운 때는 원래 연결이 걸리니 건너뜀).
+      - name: 다시 해 보기 띄우기 (대신 띄운 점검일 때)
+        if: github.triggering_actor == 'github-actions[bot]'
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh workflow run probe-recheck.yml -R "${{ github.repository }}" --ref main

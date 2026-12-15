@@ -15,6 +15,7 @@ import 'package:latlong2/latlong.dart' hide Path;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/here.dart';
+import '../../core/nav.dart';
 import '../../core/data.dart';
 import '../../core/dnmap.dart';
 import '../../core/icons.dart';
@@ -952,9 +953,10 @@ class _LinesPageState extends State<LinesPage> {
         // 12-12 대표님: 옆으로 한없이 넘기지 않게 — 줄바꿈해서 아래로 쭉
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: kPad),
+          // 12-15 대표님: 「부산 ▾」만으론 다른 지역 노선도를 고르는 곳인지 한참 뒤에 앎 → 지역 단추는 따로 한 줄, 「다른 지역 노선도 보기」 문구
           child: Wrap(runSpacing: 6, children: [
+            SizedBox(width: double.infinity, child: Align(alignment: Alignment.centerLeft, child: SizedBox(height: 34, child: _RegionChip(label: kRegionNames[region] ?? region, onTap: _pickRegion)))),
             for (final w in [
-              _RegionChip(label: kRegionNames[region] ?? region, onTap: _pickRegion),
               if (near.isNotEmpty) _Chip(label: '우리 동네', color: kInk, on: !routeMode && pick == null && !showAll, onTap: () => _choose(null)),
               _Chip(label: '전체', color: kInk, on: pick == null && showAll, onTap: () => _choose(null, all: true)),
               for (final l in [...near, ...a.where((x) => !near.contains(x))])
@@ -1587,7 +1589,8 @@ class _StationCard extends StatelessWidget {
 Future<void> _openStation(String name, String line, LatLng p) async {
   final q = Uri.encodeComponent('$name역 $line');
   if (!kIsWeb) {
-    final pick = await prefGet('bus.goApp') ?? '';
+    final pick = await prefGet('bus.goApp') ?? (isIOS ? 'apple' : '');
+    if (pick == 'apple' && await openAppleMaps(appleMapsSearch('$name역 $line', lat: p.latitude, lng: p.longitude))) return;
     final kakao = 'kakaomap://search?q=$q&p=${p.latitude},${p.longitude}';
     final naver = 'nmap://search?query=$q&appname=kr.designfeel.dongne';
     for (final u in pick == 'naver' ? [naver, kakao] : [kakao, naver]) {
@@ -1616,6 +1619,13 @@ Future<void> _openRouteApp(String app, SubRoute r) async {
   final kakaoWeb = 'https://map.kakao.com/link/by/traffic/$sn,${s.latitude},${s.longitude}/$dn,${d.latitude},${d.longitude}';
   final naverWeb = 'https://map.naver.com/p/directions/${s.longitude},${s.latitude},$sn/${d.longitude},${d.latitude},$dn/-/transit';
   if (!kIsWeb) {
+    // 아이폰: 고른 지도가 없거나 애플 지도면 애플 지도 대중교통 길찾기 (12-15 애플 심사)
+    final pick = await prefGet('bus.goApp') ?? (isIOS ? 'apple' : app);
+    if (pick == 'apple' &&
+        await openAppleMaps(appleMapsRoute(dLat: d.latitude, dLng: d.longitude, dName: '${r.to}역', sLat: s.latitude, sLng: s.longitude, mode: 'r'))) {
+      return;
+    }
+    if (isIOS && (pick == 'naver' || pick == 'kakao')) app = pick;
     final u = app == 'naver'
         ? 'nmap://route/public?slat=${s.latitude}&slng=${s.longitude}&sname=$sn&dlat=${d.latitude}&dlng=${d.longitude}&dname=$dn&appname=kr.designfeel.dongne'
         : 'kakaomap://route?sp=${s.latitude},${s.longitude}&ep=${d.latitude},${d.longitude}&by=PUBLICTRANSIT';
@@ -2070,7 +2080,7 @@ class _Pill extends StatelessWidget {
       );
 }
 
-// 권역 고르기 단추 「수도권 ▾」
+// 권역 고르기 단추 「🗺 수도권 노선도 | 다른 지역 노선도 보기 ▾」 (12-15)
 class _RegionChip extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
@@ -2087,8 +2097,12 @@ class _RegionChip extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.only(left: 14, right: 8),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: kInk)),
-                const Icon(Icons.expand_more_rounded, size: 18, color: kSub),
+                const Icon(Icons.map_outlined, size: 15, color: kBlue),
+                const SizedBox(width: 5),
+                Text('$label 노선도', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: kInk)),
+                Container(width: 1, height: 12, margin: const EdgeInsets.symmetric(horizontal: 9), color: const Color(0xFFD5DBD8)),
+                const Text('다른 지역 노선도 보기', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: kBlue)),
+                const Icon(Icons.expand_more_rounded, size: 18, color: kBlue),
               ]),
             ),
           ),

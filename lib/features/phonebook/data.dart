@@ -237,6 +237,21 @@ Future<String> livePhone(Shop s) async {
   return s.phone;
 }
 
+// 12-15 대표님(양산 덕계): 모아 둔 동네 자료가 시·군 가운데 쪽만 덮어 넓은 시의 끝 동네(덕계·웅상 등)는 비어 있음
+//   → 투썸이 200m 앞에 있는데 9.6km 밖 가게만 나옴. 그 자리 1.5km 안에 모아 둔 가게가 적으면 그 자리 둘레를 바로 불러 합침
+//   (동네 묶음 자료는 건드리지 않고 이 자리에만)
+Future<List<Shop>> _coverGap(List<Shop> list, Complex? at) async {
+  if (at == null) return list;
+  var near = 0;
+  for (final s in list) {
+    if (meters(at.pos, LatLng(s.lat, s.lng)) < 1500 && ++near >= 30) return list;
+  }
+  final live = await _liveShops(at);
+  if (live.isEmpty) return list;
+  final ids = {for (final s in list) s.id};
+  return [...list, ...live.where((s) => !ids.contains(s.id))];
+}
+
 // at: 이 단지(또는 「지금 내 위치」) 둘레 — 모아 둔 동네 자료가 없으면 그 자리에서 바로 부른다 (대표님 11-29 신사동: 집 둘레로 불러 아무것도 안 나오던 것)
 Future<List<Shop>> shopsOf(String areaId, {Complex? at}) async {
   if (areaId.isEmpty) {
@@ -244,7 +259,7 @@ Future<List<Shop>> shopsOf(String areaId, {Complex? at}) async {
     return c == null ? const [] : _liveShops(c);
   }
   final have = _cache[areaId];
-  if (have != null) return have.isEmpty && at != null ? _liveShops(at) : _withPublic(have, at);
+  if (have != null) return have.isEmpty && at != null ? _liveShops(at) : _withPublic(await _coverGap(have, at), at);
   final r = await Future.wait([getJsonKept('$storeBase$areaId.json', kKeepDay), getJsonKept('$kKokpleDataUrl$areaId.json', kKeepDay)]);
   final j = r[0] is Map ? r[0] as Map : const {};
   final list = <Shop>[
@@ -297,7 +312,7 @@ Future<List<Shop>> shopsOf(String areaId, {Complex? at}) async {
   _cache[areaId] = list;
   // 사장님 직접 관리 표시 (있으면)
   _loadOwned(areaId, byId);
-  return _withPublic(list, at);
+  return _withPublic(await _coverGap(list, at), at);
 }
 
 // 전국 자료(소상공인 상가정보)에는 주민센터·구청·우체국 같은 공공기관이 없다 → 그 자리 둘레 공공기관만 카카오에서 바로 붙임 (대표님 11-29 신사동 주민센터)

@@ -74,6 +74,9 @@ abstract class Feature {
   // 단지 홈 본문 큰 카드 (slot 과 별개, 「생활 도구」 위) — 예: 주차장의 「내 차 어디 댔지」. null 이면 없음
   Widget? mainCard(BuildContext context, Complex c) => null;
 
+  /// 지금 홈 큰 카드로 보일 때인가 — false 면 홈 편집에서 켜 둬도 그때만 자리 없이 빠짐 (12-15 대표님: 문 연 약국은 저녁·주말에만)
+  bool showOnHome(DateTime now) => true;
+
   /// 단지 홈 맨 위 고정 띠 (12-06 대표님: 날씨 하늘 배경). 지금은 날씨 기능만 씀.
   /// [place] 단지 이름 줄 · [message] 알림판 한 줄 — 둘 다 본부가 만들어 넘김 (글자 색은 띠가 DefaultTextStyle 로 정함)
   Widget? homeTop(BuildContext context, Complex c, {required Widget place, required Widget message}) => null;

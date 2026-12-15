@@ -701,8 +701,11 @@ class _BandPainter extends CustomPainter {
               const Color(0x00FFAA6E),
             ], [0, 0.45, 1]));
     }
-    if (dl > 0.02 && vis > 0.02) {
-      final a = math.min(dl * 1.5, 1.0) * vis;
+    // 12-15 대표님 「해가 졌는데 해가 떠 있고, 해하고 달이 같이 떠 있다」: 해는 해 뜬 시각~해 진 시각 사이에만 보이고
+    //  (해 지는 순간 지평선으로 내려가며 사라짐), 달은 해가 완전히 진 뒤부터 해 뜨기 전까지만 — 둘이 함께 있는 때가 없음
+    final sunUp = _sm(6.6, 6.9, m.canon) * (1 - _sm(18.0, 18.3, m.canon));
+    if (sunUp > 0.02 && vis > 0.02) {
+      final a = sunUp * vis;
       final warm = _cl(ss) > 0.3;
       canvas.drawRect(full, Paint()..shader = ui.Gradient.radial(Offset(sx, sy), 38 + 30 * _cl(ss), [warm ? Color.fromRGBO(255, 150, 90, 0.6 * a) : Color.fromRGBO(255, 236, 170, 0.5 * a), const Color(0x00FFECAA)]));
       canvas.drawCircle(
@@ -716,7 +719,8 @@ class _BandPainter extends CustomPainter {
             ], [0, 0.45, 1]));
     }
     // 달 (오른쪽 하늘에서만 — 글자와 겹치지 않게)
-    final ma = nt * _cl(1 - g * 1.4);
+    final moonUp = m.canon >= 12 ? _sm(18.4, 19.0, m.canon) : 1 - _sm(5.9, 6.4, m.canon);
+    final ma = moonUp * nt * _cl(1 - g * 1.4);
     if (ma > 0.02) {
       final hh = m.canon < 12 ? m.canon + 24 : m.canon;
       final mp = _cl((hh - 18.8) / 11.4);
