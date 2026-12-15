@@ -395,6 +395,20 @@ class _GoPageState extends State<GoPage> {
     );
   }
 
+  // 「집으로」: 출발은 지금 내 위치, 도착은 우리 집(저장한 단지)
+  Future<void> _goHome() async {
+    final h = complex.value;
+    if (h == null) return;
+    setState(() => fromHere = true);
+    final p = await myLocation() ?? myPos.value; // 내 위치를 아직 못 잡았으면 이때 잡음
+    if (!mounted) return;
+    if (p == null) {
+      toast(context, '지금 내 위치를 찾지 못했어요. 휴대폰 위치 사용을 켜 주세요');
+      return;
+    }
+    await findRoute(context, widget.c, GoPlace(h.name, h.addr, h.lat, h.lng), fromHere: true);
+  }
+
   // 출발 · 도착 카드
   Widget _routeCard() => Container(
         decoration: BoxDecoration(
@@ -465,6 +479,27 @@ class _GoPageState extends State<GoPage> {
               ),
               if (busy)
                 const Padding(padding: EdgeInsets.all(10), child: SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 1.6)))
+              else if (q.text.isEmpty && complex.value != null)
+                // 12-15 대표님: 어디 갔다가 집으로 갈 때 — 도착칸에 「집으로」 한 번에 (지금 내 위치 → 우리 집 단지)
+                Padding(
+                  padding: const EdgeInsets.only(left: 4, right: 4),
+                  child: Material(
+                    color: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5), side: BorderSide(color: kBlue.withValues(alpha: 0.7))),
+                    child: InkWell(
+                      customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+                      onTap: _goHome,
+                      child: const Padding(
+                        padding: EdgeInsets.fromLTRB(11, 7, 14, 7),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          Icon(Icons.home_rounded, size: 16, color: kBlue),
+                          SizedBox(width: 5),
+                          Text('집으로', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: kBlue, letterSpacing: -0.2)),
+                        ]),
+                      ),
+                    ),
+                  ),
+                )
               else if (q.text.isNotEmpty)
                 IconButton(
                   onPressed: () {
