@@ -272,3 +272,52 @@ class _BusSlowState extends State<BusSlow> {
         widget.child,
       ]);
 }
+
+/// 정류장 표지판 — 세로로 긴 버스 정류장 팻말 (12-15 대표님: 위치 핀보다 「정류장」이 바로 전달되게, 자리 아끼게 세로형)
+/// 위: 둥근 네모 팻말 안에 흰 버스 · 아래: 기둥 + 받침
+class BusStopSign extends StatelessWidget {
+  final double height;
+  final Color color;
+  const BusStopSign({super.key, this.height = 24, this.color = kBlue});
+
+  @override
+  Widget build(BuildContext context) =>
+      SizedBox(width: height * 0.5, height: height, child: CustomPaint(painter: _StopSignPainter(color)));
+}
+
+class _StopSignPainter extends CustomPainter {
+  final Color color;
+  _StopSignPainter(this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final fill = Paint()..color = color..isAntiAlias = true;
+    final line = Paint()
+      ..color = color
+      ..strokeWidth = (w * 0.13).clamp(1.2, 2.2)
+      ..strokeCap = StrokeCap.round
+      ..isAntiAlias = true;
+    // 팻말 (위쪽 58%)
+    final sign = RRect.fromRectAndRadius(Rect.fromLTWH(0, 0, w, h * 0.58), Radius.circular(w * 0.22));
+    canvas.drawRRect(sign, fill);
+    // 팻말 안 흰 버스 (앞모습)
+    final white = Paint()..color = Colors.white..isAntiAlias = true;
+    final bx = w * 0.22, by = h * 0.11, bw = w * 0.56, bh = h * 0.34;
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(bx, by, bw, bh), Radius.circular(bw * 0.22)), white);
+    // 앞 유리 (팻말 색으로 비움)
+    canvas.drawRRect(
+        RRect.fromRectAndRadius(Rect.fromLTWH(bx + bw * 0.16, by + bh * 0.16, bw * 0.68, bh * 0.36), Radius.circular(bw * 0.08)), fill);
+    // 전조등 두 점
+    final r = bw * 0.08;
+    canvas.drawCircle(Offset(bx + bw * 0.27, by + bh * 0.76), r, fill);
+    canvas.drawCircle(Offset(bx + bw * 0.73, by + bh * 0.76), r, fill);
+    // 기둥 + 받침
+    final cx = w / 2;
+    canvas.drawLine(Offset(cx, h * 0.58), Offset(cx, h - line.strokeWidth / 2), line);
+    canvas.drawLine(Offset(cx - w * 0.28, h - line.strokeWidth / 2), Offset(cx + w * 0.28, h - line.strokeWidth / 2), line);
+  }
+
+  @override
+  bool shouldRepaint(_StopSignPainter o) => o.color != color;
+}
