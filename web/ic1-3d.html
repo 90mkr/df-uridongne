@@ -258,7 +258,8 @@ function model3d(src){
    [cars,wins,beams,noses,fronts,tails].forEach(o=>o.instanceMatrix.needsUpdate=true);
    const tf=new THREE.Matrix4().makeTranslation(mc.x,mc.y,mc.z).scale(new THREE.Vector3(S,-S,S)).multiply(new THREE.Matrix4().makeRotationX(Math.PI/2));
    cam.projectionMatrix=new THREE.Matrix4().fromArray(matrix).multiply(tf);
-   ren.resetState();ren.render(scene,cam);if(vis)map.triggerRepaint()}}}
+   ren.resetState();if(see)ren.clearDepth(); // 12-15 투시: 건물이 깊이를 막아 땅속 열차가 가려지던 것 → 투시 땐 건물 뒤·아래 열차까지 비쳐 보이게
+   ren.render(scene,cam);if(vis)map.triggerRepaint()}}}
 
 function tick(){if(!CUM.length)return;const t=compute();t.forEach(x=>x.key=x.dir+Math.round(x.d/60));
  // 고른 열차는 같은 방향의 가장 가까운 열차로 이어 따라감
