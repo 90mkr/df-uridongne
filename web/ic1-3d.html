@@ -156,7 +156,7 @@ function cars(t){const fs=[];const sgn=t.dir==='D'?1:-1;for(let c=0;c<8;c++){con
   const m=(u,v)=>[p[0]+((dx*u)+(dy*(v+off)))/(111320*cl),p[1]+((dy*u)-(dx*(v+off)))/110540];
   fs.push({type:'Feature',properties:{id:t.key,sel:t.key===selT?1:0},geometry:{type:'Polygon',coordinates:[[m(-L,-W/2),m(L,-W/2),m(L,W/2),m(-L,W/2),m(-L,-W/2)]]}})}return fs}
 
-const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center:[126.6435,37.3935],zoom:13.45,pitch:58,bearing:-28,maxPitch:65,
+const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center:[126.6435,37.3935],zoom:13.45,pitch:58,bearing:-28,maxPitch:65,maxZoom:19.5,
  attributionControl:{compact:false,customAttribution:'니즈콕'},pitchWithRotate:false,touchPitch:false});
 // 12-15 대표님: 손으로 360도 돌리기는 되게 (저절로 돌지는 않음, 기울기는 고정)
 const HOME={center:[126.6435,37.3935],zoom:13.45,pitch:58,bearing:-28};
@@ -391,7 +391,8 @@ $('bFol').onclick=()=>{follow=!follow;sheet()};
 // 멀리서(동네 전체)는 지금처럼 비스듬한 3D, 확대할수록 위에서 내려다보는 각도로 (열차 따라가기 중엔 비스듬히 그대로)
 // 12-16 대표님 「완전 확대할 때 85도까지」: 16에서 22, 18 이상은 거의 수직(5)
 const pitchFor=z=>follow?58:z<=14.4?58:z>=18?5:z>=16?22-(z-16)/2*17:58-(z-14.4)/1.6*36;
-map.on('zoom',()=>{const p=pitchFor(map.getZoom());if(Math.abs(map.getPitch()-p)>.3)map.setPitch(p)});
+// 12-16 대표님 「85도가 안 되고 줌인·줌아웃도 잘 안 됨」: setPitch 가 손가락 확대 동작을 그때마다 끊어 버렸음 → 동작을 끊지 않고 각도만 바로 바꿈
+map.on('zoom',()=>{const p=pitchFor(map.getZoom());if(Math.abs(map.getPitch()-p)>.3){try{map.transform.pitch=p}catch(e){}}});
 $('chips').innerHTML=CHIPS.map(k=>`<button data-k="${k}">${k==='all'?'':`<i style="background:${SCAT[k][1]}"></i>`}${k==='all'?'가게 전체':SCAT[k][0]}</button>`).join('');
 document.querySelectorAll('.chips button').forEach(b=>b.onclick=()=>setShopCat(shopCat===b.dataset.k&&b.dataset.k!=='all'?'all':b.dataset.k));
 document.querySelector('.chips button[data-k="all"]').classList.add('on');
