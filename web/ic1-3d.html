@@ -211,7 +211,8 @@ function model3d(src){
    const rebuild=()=>{if(busy)return;busy=true;try{
      if(edges){scene.remove(edges);edges.geometry.dispose();edges=null}
      if(m.getZoom()<13.2)return;
-     const fs=m.querySourceFeatures(src,{sourceLayer:'building'});const v=[];const c=m.getCenter();let n=0;
+     // 12-15 핀트: 저장된 모든 조각(축소 단계의 거친 모양 포함) 대신, 지금 화면에 그려진 건물 모양 그대로 가져옴
+     const fs=m.getLayer('nk-b')?m.queryRenderedFeatures({layers:['nk-b']}):[];const v=[];const c=m.getCenter();let n=0;
      fs.sort((a,b)=>{const pa=a.geometry.coordinates[0][0],pb=b.geometry.coordinates[0][0];if(!Array.isArray(pa)||!Array.isArray(pb))return 0;return Math.hypot(pa[0]-c.lng,pa[1]-c.lat)-Math.hypot(pb[0]-c.lng,pb[1]-c.lat)});
      for(const f of fs){if(n>9000)break;const h=+f.properties.render_height||8,b=+f.properties.render_min_height||0;
       const polys=f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.type==='MultiPolygon'?f.geometry.coordinates:[];
