@@ -384,7 +384,11 @@ class _BusPageState extends State<BusPage> {
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: on ? kBlue : const Color(0xFFDDE2DF)),
               ),
-              child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              // 12-15 대표님: 칸 왼쪽에 세로 정류장 표지판 — 「정류장」이 한눈에
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+               BusStopSign(height: 26, color: on ? kBlue : const Color(0xFFB4BBB7)),
+               const SizedBox(width: 9),
+               Flexible(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                 FutureBuilder<String>(
                   future: towardOf(s),
                   initialData: towardCached(s),
@@ -406,6 +410,7 @@ class _BusPageState extends State<BusPage> {
                   maxLines: 1,
                   style: const TextStyle(fontSize: 11, color: kSub),
                 ),
+              ])),
               ]),
             ),
           );
@@ -419,8 +424,8 @@ class _BusPageState extends State<BusPage> {
         padding: const EdgeInsets.fromLTRB(2, 6, 0, 4),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Padding(padding: EdgeInsets.only(top: 2), child: Icon(Icons.location_on_rounded, size: 24, color: kBlue)),
-            const SizedBox(width: 6),
+            const Padding(padding: EdgeInsets.only(top: 1, left: 2), child: BusStopSign(height: 26)), // 12-15 대표님: 위치 핀 대신 정류장 표지판
+            const SizedBox(width: 9),
             Expanded(
               child: Text(s.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.7, height: 1.25)),
             ),
