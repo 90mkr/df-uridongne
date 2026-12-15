@@ -110,8 +110,29 @@ Future<List<School>> searchSchools(String q) async {
       return const [];
     }
   }
-  bool hit(School s) => s.name.replaceAll(' ', '').contains(k) || '${s.area.replaceAll(' ', '')}${s.name}'.contains(k);
-  return _names!.where(hit).take(40).toList();
+  return _names!.where((s) => schoolMatch(s, q)).take(40).toList();
+}
+
+/// 학교 이름 찾기 — 줄임말도 (12-15 대표님: 「대명여고」로 찾으면 「대명여자고등학교」가 안 나옴)
+/// 대명여자고등학교 → 대명여고 · 동래중학교 → 동래중 · 내성초등학교 → 내성초 · 부산○○ → ○○ 도
+String schoolShort(String n) => n
+    .replaceAll(' ', '')
+    .replaceAll('여자고등학교', '여고')
+    .replaceAll('여자중학교', '여중')
+    .replaceAll('남자고등학교', '남고')
+    .replaceAll('남자중학교', '남중')
+    .replaceAll('초등학교', '초')
+    .replaceAll('중학교', '중')
+    .replaceAll('고등학교', '고');
+
+bool schoolMatch(School s, String q) {
+  final k = q.replaceAll(' ', '');
+  if (k.isEmpty) return true;
+  final full = s.name.replaceAll(' ', '');
+  final short = schoolShort(s.name);
+  final ks = schoolShort(k); // 「대명여자고」처럼 반쯤 줄여 써도
+  final area = s.area.replaceAll(' ', '');
+  return full.contains(k) || short.contains(k) || short.contains(ks) || (area.isNotEmpty && '$area$short'.contains(ks));
 }
 
 // 다른 지역에서 고른 학교는 그 학교 자료를 이 휴대폰에 따로 적어 둠 (동네 파일엔 없으니)

@@ -222,7 +222,7 @@ class _PageState extends State<_Page> {
               for (final id in mySchools.value)
                 if (all.any((s) => s.id == id)) all.firstWhere((s) => s.id == id) else if (far[id] != null) far[id]!,
             ];
-            final others = all.where((s) => !mine.contains(s) && (q.isEmpty || s.name.contains(q))).toList();
+            final others = all.where((s) => !mine.contains(s) && (q.isEmpty || schoolMatch(s, q))).toList();
             return Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 720),
