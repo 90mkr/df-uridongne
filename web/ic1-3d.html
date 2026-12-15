@@ -62,6 +62,7 @@ body.day .stm{color:#1f2b44;text-shadow:0 0 3px #fff,0 0 6px #fff}body.day .stm.
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script>
 {
 // 인천1호선 33역 (검단호수공원 → 송도달빛축제공원). 좌표는 니즈콕 노선 자료(lines_capital), 파일 번호는 시간표(sw)
@@ -125,20 +126,63 @@ map.on('load',async()=>{
  CUM=[0];for(let i=1;i<ST.length;i++)CUM.push(CUM[i-1]+hav(ST[i-1],ST[i]));
  TT=await Promise.all(NM.map((_,i)=>fetch(DATA+'sw/'+FILE(i)+'.json').then(r=>r.json()).then(j=>j.tt).catch(()=>null)));
  map.addSource('line',{type:'geojson',data:{type:'Feature',geometry:{type:'LineString',coordinates:ST.map(p=>[p[1],p[0]])}}});
- map.addLayer({id:'line-glow',type:'line',source:'line',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#6fb6ff','line-width':['interpolate',['linear'],['zoom'],11,10,16,30],'line-opacity':.28,'line-blur':8}});
- map.addLayer({id:'line',type:'line',source:'line',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#a9d4ff','line-width':['interpolate',['linear'],['zoom'],11,2.5,16,6],'line-opacity':.95}});
+ map.addLayer({id:'line-glow',type:'line',source:'line',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#6fb6ff','line-width':['interpolate',['linear'],['zoom'],11,10,16,30],'line-opacity':['interpolate',['linear'],['zoom'],13.6,.28,14.6,0],'line-blur':8}});
+ map.addLayer({id:'line',type:'line',source:'line',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#a9d4ff','line-width':['interpolate',['linear'],['zoom'],11,2.5,16,6],'line-opacity':['interpolate',['linear'],['zoom'],13.6,.95,14.6,.3]}});
  map.addSource('tr',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
  map.addSource('tp',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
- map.addLayer({id:'tr',type:'fill-extrusion',source:'tr',minzoom:14.3,paint:{'fill-extrusion-color':['case',['==',['get','sel'],1],'#5fe09a','#fff6d8'],'fill-extrusion-height':9,'fill-extrusion-base':0,'fill-extrusion-opacity':.95}});
- map.addLayer({id:'tp-glow',type:'circle',source:'tp',paint:{'circle-radius':['interpolate',['linear'],['zoom'],11,12,16,26],'circle-pitch-alignment':'map','circle-color':['case',['==',['get','sel'],1],'#5fe09a','#bfe0ff'],'circle-opacity':.45,'circle-blur':.9}});
- map.addLayer({id:'tp',type:'circle',source:'tp',maxzoom:15.2,paint:{'circle-radius':['interpolate',['linear'],['zoom'],11,5,15,7],'circle-color':['case',['==',['get','sel'],1],'#5fe09a','#ffffff'],'circle-stroke-color':'#7ca8d5','circle-stroke-width':1.5}});
+ map.addLayer({id:'tr',type:'fill-extrusion',source:'tr',minzoom:14,paint:{'fill-extrusion-color':'#ffffff','fill-extrusion-height':4,'fill-extrusion-base':0,'fill-extrusion-opacity':.01}}); // 누르기용 (보이는 열차는 3D 모형)
+ map.addLayer({id:'tp-glow',type:'circle',source:'tp',maxzoom:14.4,paint:{'circle-radius':['interpolate',['linear'],['zoom'],11,12,16,26],'circle-pitch-alignment':'map','circle-color':['case',['==',['get','sel'],1],'#5fe09a','#bfe0ff'],'circle-opacity':.45,'circle-blur':.9}});
+ map.addLayer({id:'tp',type:'circle',source:'tp',maxzoom:14,paint:{'circle-radius':['interpolate',['linear'],['zoom'],11,5,15,7],'circle-color':['case',['==',['get','sel'],1],'#5fe09a','#ffffff'],'circle-stroke-color':'#7ca8d5','circle-stroke-width':1.5}});
  // 역 이름표 (송도 구간은 늘, 그 밖은 확대했을 때만)
  NM.forEach((n,i)=>{const el=document.createElement('div');el.className='stm';el.innerHTML='<i></i><span></span>';el.querySelector('span').textContent=n;el.onclick=e=>{e.stopPropagation();pickStation(i)};
   new maplibregl.Marker({element:el,anchor:'left'}).setLngLat([ST[i][1],ST[i][0]]).addTo(map);ST[i].el=el});
  const zoomLbl=()=>{const z=map.getZoom();ST.forEach((s,i)=>s.el.classList.toggle('small',!(i>=24||z>=13.6)))};map.on('zoom',zoomLbl);zoomLbl();
  for(const id of ['tr','tp'])map.on('click',id,e=>{const f=e.features[0];if(f)pickTrain(f.properties.id)});
+ try{if(window.THREE)map.addLayer(model3d())}catch(e){}
  tick();setInterval(tick,250);setInterval(sheet,1000);sheet();
 });
+
+// ── 3D 모형 층 (12-15 대표님: 그 앱처럼 창문 불빛 열차·땅속 선로를 지도 위에) — 지도는 오픈프리맵, 모형은 니즈콕이 직접 그림
+function model3d(){
+ const O0=[126.6435,37.3935],mc=maplibregl.MercatorCoordinate.fromLngLat(O0,0),S=mc.meterInMercatorCoordinateUnits();
+ const KX=111320*Math.cos(O0[1]*Math.PI/180),KY=110540;
+ const loc=(ll,alt)=>new THREE.Vector3((ll[0]-O0[0])*KX,alt,-(ll[1]-O0[1])*KY);
+ const DEPTH=-16;let scene,cam,ren,cars,wins,heads,beams,ready=false;
+ return{id:'nk-3d',type:'custom',renderingMode:'3d',
+  onAdd(m,gl){scene=new THREE.Scene();cam=new THREE.Camera();
+   scene.add(new THREE.AmbientLight(0xaab8ff,.75));const dl=new THREE.DirectionalLight(0xfff1d6,.8);dl.position.set(-60,120,80);scene.add(dl);
+   // 땅속 선로 띠 (빛나는 반투명) + 역 기둥·승강장
+   const P=ST.map(p=>loc([p[1],p[0]],DEPTH));const pos=[];
+   for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],t=b.clone().sub(a).normalize(),n=new THREE.Vector3(-t.z,0,t.x).multiplyScalar(9);
+    const q=[a.clone().add(n),a.clone().sub(n),b.clone().add(n),b.clone().sub(n)];pos.push(...q[0].toArray(),...q[1].toArray(),...q[2].toArray(),...q[2].toArray(),...q[1].toArray(),...q[3].toArray())}
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+   scene.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x4f9bff,transparent:true,opacity:.42,side:THREE.DoubleSide,depthWrite:false})));
+   const pm=new THREE.LineBasicMaterial({color:0xcfe6ff,transparent:true,opacity:.7});
+   P.forEach((p,i)=>{scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([p,p.clone().setY(2)]),pm));
+    const nx=P[Math.min(i+1,P.length-1)],pv=P[Math.max(i-1,0)],dir=nx.clone().sub(pv);const pl=new THREE.Mesh(new THREE.BoxGeometry(170,1.5,26),new THREE.MeshBasicMaterial({color:0x9cc8ff,transparent:true,opacity:.35,depthWrite:false}));
+    pl.position.copy(p).setY(DEPTH-1);pl.rotation.y=Math.atan2(-dir.z,dir.x);scene.add(pl)});
+   // 열차: 몸통·창문 띠·전조등·빛줄기 (한 번에 그리기)
+   const MAX=40*8;
+   cars=new THREE.InstancedMesh(new THREE.BoxGeometry(19,5.2,5.6),new THREE.MeshStandardMaterial({color:0xefe2c8,emissive:0x3a2a12,roughness:.5,metalness:.2}),MAX);
+   wins=new THREE.InstancedMesh(new THREE.BoxGeometry(16.5,1.6,5.9),new THREE.MeshBasicMaterial({color:0xffc864}),MAX);
+   heads=new THREE.InstancedMesh(new THREE.SphereGeometry(1.4,10,10),new THREE.MeshBasicMaterial({color:0xffffff}),40);
+   const cg=new THREE.ConeGeometry(7,46,18,1,true);cg.rotateZ(Math.PI/2);cg.translate(-23,0,0);
+   beams=new THREE.InstancedMesh(cg,new THREE.MeshBasicMaterial({color:0xfff0c0,transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}),40);
+   [cars,wins,heads,beams].forEach(o=>{o.frustumCulled=false;o.count=0;scene.add(o)});
+   ren=new THREE.WebGLRenderer({canvas:m.getCanvas(),context:gl,antialias:true});ren.autoClear=false;ready=true},
+  render(gl,matrix){if(!ready||!CUM.length)return;const z=map.getZoom();const vis=z>=13.9;
+   const t=vis?compute():[];const mm=new THREE.Matrix4(),q=new THREE.Quaternion(),sc=new THREE.Vector3(1,1,1),up=new THREE.Vector3(0,1,0);let n=0,h=0;
+   for(const tr of t){const sg=tr.dir==='D'?1:-1;
+    for(let c=0;c<8;c++){const dd=tr.d-sg*c*20.5;if(dd<0||dd>CUM[CUM.length-1])continue;const A=at(dd),p=loc(A.p,DEPTH+3);
+     const ang=Math.atan2(Math.cos(A.h)*sg,Math.sin(A.h)*sg); // 진행 방향 (동=x, 북=-z)
+     p.add(new THREE.Vector3(Math.sin(ang)*-3.5,0,Math.cos(ang)*-3.5));
+     q.setFromAxisAngle(up,ang);mm.compose(p,q,sc);cars.setMatrixAt(n,mm);wins.setMatrixAt(n,mm);n++;
+     if(c===0&&h<40){const f=new THREE.Vector3(Math.cos(ang),0,-Math.sin(ang));const hp=p.clone().addScaledVector(f,9.6);hp.y-=1;mm.compose(hp,q,sc);heads.setMatrixAt(h,mm);
+      const bq=new THREE.Quaternion().setFromAxisAngle(up,ang+Math.PI);mm.compose(hp.clone().setY(hp.y-1),bq,sc);beams.setMatrixAt(h,mm);h++}}}
+   cars.count=wins.count=n;heads.count=beams.count=h;[cars,wins,heads,beams].forEach(o=>o.instanceMatrix.needsUpdate=true);
+   const tf=new THREE.Matrix4().makeTranslation(mc.x,mc.y,mc.z).scale(new THREE.Vector3(S,-S,S)).multiply(new THREE.Matrix4().makeRotationX(Math.PI/2));
+   cam.projectionMatrix=new THREE.Matrix4().fromArray(matrix).multiply(tf);
+   ren.resetState();ren.render(scene,cam);if(vis)map.triggerRepaint()}}}
 
 function tick(){if(!CUM.length)return;const t=compute();t.forEach(x=>x.key=x.dir+Math.round(x.d/60));
  // 고른 열차는 같은 방향의 가장 가까운 열차로 이어 따라감
