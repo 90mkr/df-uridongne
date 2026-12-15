@@ -122,9 +122,11 @@ async function loadShops(){try{
  const col=['match',['get','c'],...Object.entries(SCAT).flatMap(([k,v])=>[k,v[1]]),'#7a8796'];
  const bf=map.getLayer('tr')?'tr':undefined;
  const TF=((map.getStyle().layers.find(l=>l.type==='symbol'&&l.layout&&l.layout['text-font'])||{}).layout||{})['text-font'];
- map.addLayer({id:'shop-dot',type:'circle',source:'shop',minzoom:14.6,paint:{'circle-radius':['interpolate',['linear'],['zoom'],14.6,2.2,17,5],'circle-color':col,'circle-stroke-color':'#ffffff','circle-stroke-width':['interpolate',['linear'],['zoom'],14.6,.6,17,1.4],'circle-opacity':['interpolate',['linear'],['zoom'],14.6,0,15,1],'circle-stroke-opacity':['interpolate',['linear'],['zoom'],14.6,0,15,1]}},bf);
+ // 12-16 대표님 「점이 건물 옥상에 있는 것처럼 보임」: 점을 땅에 눕혀(지도면 정렬) 건물보다 아래에 깔고, 건물은 반투명 → 건물 너머로 비쳐 보임
+ map.addLayer({id:'shop-dot',type:'circle',source:'shop',minzoom:14.6,paint:{'circle-pitch-alignment':'map','circle-radius':['interpolate',['linear'],['zoom'],14.6,2.2,17,5],'circle-color':col,'circle-stroke-color':'#ffffff','circle-stroke-width':['interpolate',['linear'],['zoom'],14.6,.6,17,1.4],'circle-opacity':['interpolate',['linear'],['zoom'],14.6,0,15,1],'circle-stroke-opacity':['interpolate',['linear'],['zoom'],14.6,0,15,1]}},map.getLayer('nk-b0')?'nk-b0':'nk-b');
+ map.addLayer({id:'shop-sel',type:'circle',source:'shop',filter:['==',['get','id'],''],paint:{'circle-pitch-alignment':'map','circle-radius':11,'circle-color':'rgba(23,146,79,.25)','circle-stroke-color':'#17924f','circle-stroke-width':2.5}});
  map.addLayer({id:'shop-lb',type:'symbol',source:'shop',minzoom:16.2,layout:{...(TF?{'text-font':TF}:{}),'text-field':['get','n'],'text-size':['interpolate',['linear'],['zoom'],16.2,10,18,12],'text-offset':[0,.9],'text-anchor':'top','text-max-width':7,'text-optional':true,'text-padding':3,'symbol-sort-key':['match',['get','c'],['hosp','pharm','cvs','mart','public','bank'],0,['food','cafe'],1,2]},paint:{'text-color':['match',['get','c'],...Object.entries(SCAT).flatMap(([k,v])=>[k,v[1]]),'#5b6470'],'text-halo-color':day?'#ffffff':'#06120c','text-halo-width':1.4}},bf);
- for(const id of ['shop-dot','shop-lb'])map.on('click',id,e=>{const f=e.features[0];if(!f)return;e.preventDefault();selShop=f.properties;selT=null;selS=null;follow=false;ST.forEach(s=>s.el&&s.el.classList.remove('on'));sheet()});
+ for(const id of ['shop-dot','shop-lb'])map.on('click',id,e=>{const f=e.features[0];if(!f)return;e.preventDefault();selShop=f.properties;map.setFilter('shop-sel',['==',['get','id'],f.properties.id]);selT=null;selS=null;follow=false;ST.forEach(s=>s.el&&s.el.classList.remove('on'));sheet()});
  setShopCat(shopCat);paint(day?DAY:NIGHT)}catch(e){}}
 function setShopCat(k){shopCat=k;const f=k==='all'?null:['in',k,['get','cs']];for(const id of ['shop-dot','shop-lb'])if(map.getLayer(id))map.setFilter(id,f);
  document.querySelectorAll('.chips button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
@@ -186,7 +188,7 @@ function paint(P){const L=map.getStyle().layers;
  }catch(e){}}
  try{map.setSky({'sky-color':P.sky,'horizon-color':P.hor,'fog-color':P.fog,'sky-horizon-blend':.6,'horizon-fog-blend':.6,'fog-ground-blend':.35});map.setLight({anchor:'viewport',color:P.light,intensity:P===NIGHT?.32:.45,position:[1.4,200,35]});window.__nkEdgeC&&window.__nkEdgeC(P.edge)}catch(e){}
  try{if(map.getLayer('shop-lb'))map.setPaintProperty('shop-lb','text-halo-color',P.halo)}catch(e){}
- try{for(const B of ['nk-b','nk-b0'])if(map.getLayer(B)){map.setPaintProperty(B,'fill-extrusion-color',['interpolate',['linear'],['coalesce',['get','render_height'],8],0,P.b0,40,P.b1,140,P.b2]);map.setPaintProperty(B,'fill-extrusion-opacity',see?.08:(day?.9:.55))};map.setPaintProperty('nk-shore','line-color',P.shore);map.setPaintProperty('nk-bo','line-color',P.edge);if(map.getLayer('line')){map.setPaintProperty('line','line-color',P.l1);map.setPaintProperty('line-glow','line-color',P.l1g)}}catch(e){}}
+ try{for(const B of ['nk-b','nk-b0'])if(map.getLayer(B)){map.setPaintProperty(B,'fill-extrusion-color',['interpolate',['linear'],['coalesce',['get','render_height'],8],0,P.b0,40,P.b1,140,P.b2]);map.setPaintProperty(B,'fill-extrusion-opacity',see?.08:(day?.6:.55))};map.setPaintProperty('nk-shore','line-color',P.shore);map.setPaintProperty('nk-bo','line-color',P.edge);if(map.getLayer('line')){map.setPaintProperty('line','line-color',P.l1);map.setPaintProperty('line-glow','line-color',P.l1g)}}catch(e){}}
 
 map.on('load',async()=>{
  // 우리 3D 건물 (오픈스트리트맵 건물 높이)
@@ -369,7 +371,7 @@ function tick(){if(!CUM.length)return;const t=compute();t.forEach(x=>x.key=x.dir
 const dirName=d=>d==='D'?'송도달빛축제공원행':'검단호수공원행';
 function nextAt(i,dir,n=2){const {s,code}=kst();return list(i,dir,code).filter(x=>x[1]!==NM[i]).map(x=>mins(x[0])*60).filter(t=>t>=s-10).slice(0,n).map(t=>Math.max(0,Math.floor((t-s)/60)))}
 function sheet(){const body=$('body'),bf=$('bFol');
- if(!selShop)delete body.dataset.shop;
+ if(!selShop){delete body.dataset.shop;if(map.getLayer('shop-sel'))map.setFilter('shop-sel',['==',['get','id'],''])}
  if(selShop){const x=selShop,c=SCAT[x.c];if(body.dataset.shop===x.id)return;body.dataset.shop=x.id;$('h2').textContent=x.n;$('dir').textContent=(c?c[0]+' · ':'')+(x.s||'');bf.hidden=true;
   const tel=x.t?`<a class="act" href="tel:${x.t}">전화 ${x.t}</a>`:'';
   body.innerHTML=`<div class="shop"><p>${x.a}</p><div class="acts">${tel}<a class="act" href="https://place.map.kakao.com/${x.id}" target="_blank" rel="noopener">자세히</a></div></div>`;return}
