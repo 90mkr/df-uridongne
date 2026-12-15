@@ -445,7 +445,7 @@ class _BusPageState extends State<BusPage> {
             padding: const EdgeInsets.only(right: 8),
             child: BusDotLine([
               if (toward.isNotEmpty) TextSpan(text: '$toward 방면'),
-              if (s.no.isNotEmpty) TextSpan(children: [const TextSpan(text: '정류장 번호 '), stopNoSpan(s.no, size: 12)]),
+              if (s.no.isNotEmpty) stopNoSpan(s.no, size: 12), // 12-15 대표님: 위 정류장 고르기와 똑같이 「정류장 번호」 글자 없이 테두리만
               TextSpan(children: [
                 TextSpan(text: '$_from '),
                 TextSpan(text: distText(meters(c.pos, s.pos)), style: const TextStyle(color: kBlue, fontWeight: FontWeight.w800)),
