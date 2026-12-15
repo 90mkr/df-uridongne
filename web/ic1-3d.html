@@ -25,7 +25,8 @@ button,select{font:inherit;color:inherit;cursor:pointer}
 .side svg{display:block;margin:0 auto 3px;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.3}
 .stm{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:#e6eeff;text-shadow:0 1px 3px #000,0 0 6px #000;white-space:nowrap;cursor:pointer;transform:translateX(calc(50% - 6px))}
 .stm i{width:11px;height:11px;border-radius:50%;background:#fff;border:2.5px solid var(--l1);flex:none}
-.stm.on{color:#7fe0aa}.stm.on i{border-color:var(--g)}
+.stm.on{color:#7fe0aa}
+body.day .stm{color:#1f2b44;text-shadow:0 0 3px #fff,0 0 6px #fff}body.day .stm.on{color:#11804a}.stm.on i{border-color:var(--g)}
 .stm.small span{display:none}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#101b33;border-top:1px solid var(--ln);border-radius:14px 14px 0 0;padding:9px 16px calc(12px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
 .grip{width:36px;height:4px;border-radius:4px;background:#3a4b72;margin:0 auto 9px}
@@ -98,7 +99,7 @@ const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.o
 const HOME={center:[126.6435,37.3935],zoom:13.15,pitch:52,bearing:-28};
 
 const NIGHT={bg:'#0b1428',land:'#0e1a33',water:'#0f2a4f',park:'#0f2236',road:'#1d2c4f',road2:'#2a3f6b',lab:'#9fb2d8',halo:'#0b1428',b0:'#22386b',b1:'#3763b4',b2:'#79a8f2'};
-const DAY={bg:'#f4f6f5',land:'#eef1ef',water:'#cfe3f2',park:'#dcefe0',road:'#ffffff',road2:'#ffffff',lab:'#45534c',halo:'#ffffff',b0:'#e3e7ec',b1:'#d3dae3',b2:'#b9c6d6'};
+const DAY={bg:'#dfe4ea',land:'#dae0e7',water:'#b3c9df',park:'#cddbd2',road:'#eef1f5',road2:'#f4f6f9',lab:'#3d4a5f',halo:'#e4e9ef',b0:'#c4ccd8',b1:'#a9b7ca',b2:'#8ea2bd'}; // 12-15 대표님 「너무 밝은 듯」 → 한 톤 낮춘 회청색
 function paint(P){const L=map.getStyle().layers;
  for(const l of L){const id=l.id;if(id.startsWith('nk-'))continue;try{
   if(l.type==='background')map.setPaintProperty(id,'background-color',P.bg);
@@ -160,7 +161,7 @@ map.on('dragstart',()=>{if(follow){follow=false;sheet()}});
 $('bFol').onclick=()=>{follow=!follow;sheet()};
 $('bAll').onclick=()=>{selT=null;selS=null;follow=false;ST.forEach(s=>s.el&&s.el.classList.remove('on'));map.easeTo({...HOME,duration:1100});sheet()};
 $('bSee').onclick=()=>{see=!see;$('bSee').classList.toggle('on',see);paint(day?DAY:NIGHT)};
-$('bDay').onclick=()=>{day=!day;$('bDay').classList.toggle('on',day);$('bDay').lastChild.textContent=day?'밤 지도':'밝은 지도';paint(day?DAY:NIGHT)};
+$('bDay').onclick=()=>{day=!day;$('bDay').classList.toggle('on',day);document.body.classList.toggle('day',day);$('bDay').lastChild.textContent=day?'밤 지도':'밝은 지도';paint(day?DAY:NIGHT)};
 }
 </script>
 </body>
