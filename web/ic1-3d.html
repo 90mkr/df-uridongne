@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>인천1호선 3D 지도 – 니즈콕</title>
+<meta name="description" content="송도 동네를 실제 3D 건물 지도로 한눈에 보고, 인천1호선 열차가 지금 어디를 지나는지 시간표 기준으로 보여 줍니다. 역을 누르면 다음 열차 시각이 나옵니다. 니즈콕 생활정보.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<style>
+/* 니즈콕 「인천1호선 3D 지도」 (대표님 12-15) — 오픈프리맵(오픈스트리트맵) 3D 건물 지도 위에 인천1호선 열차를 시간표대로.
+   대표님: 빙글빙글 돌지 말고, 축소했을 때 우리 동네가 한눈에 파악되는 게 먼저 → 회전 끔, 기울기 고정, 처음은 송도 전체 */
+:root{--bg:#0b1428;--ink:#eef3ff;--sub:#93a3c4;--l1:#7ca8d5;--g:#22b36b;--card:rgba(15,25,47,.92);--ln:#2a3b60}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Pretendard Variable",Pretendard,sans-serif;overflow:hidden}
+button,select{font:inherit;color:inherit;cursor:pointer}
+#map{position:fixed;inset:0}
+.top{position:fixed;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;display:flex;gap:8px;z-index:5}
+.ttl{flex:1;display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--ln);border-radius:8px;padding:8px 11px;font-size:14px;font-weight:700;letter-spacing:-.3px}
+.ttl .n1{height:22px;padding:0 6px;border-radius:11px;border:1.4px solid var(--l1);color:#a9c8ea;display:grid;place-items:center;font-size:11px;font-weight:800}
+.ttl b{margin-left:auto;font-size:11.5px;font-weight:600;color:#7fe0aa;white-space:nowrap}
+.side{position:fixed;right:10px;top:calc(58px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:7px;z-index:5}
+.side button{width:56px;padding:7px 0;background:var(--card);border:1px solid var(--ln);border-radius:8px;font-size:10.5px;line-height:1.25}
+.side button.on{border-color:var(--g);color:#7fe0aa}
+.side svg{display:block;margin:0 auto 3px;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.3}
+.stm{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:#e6eeff;text-shadow:0 1px 3px #000,0 0 6px #000;white-space:nowrap;cursor:pointer;transform:translateX(calc(50% - 6px))}
+.stm i{width:11px;height:11px;border-radius:50%;background:#fff;border:2.5px solid var(--l1);flex:none}
+.stm.on{color:#7fe0aa}.stm.on i{border-color:var(--g)}
+.stm.small span{display:none}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#101b33;border-top:1px solid var(--ln);border-radius:14px 14px 0 0;padding:9px 16px calc(12px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
+.grip{width:36px;height:4px;border-radius:4px;background:#3a4b72;margin:0 auto 9px}
+.hd{display:flex;align-items:center;gap:10px}
+.hd h2{margin:0;font-size:16px;letter-spacing:-.4px}
+.hd p{margin:1px 0 0;font-size:11.5px;color:var(--sub)}
+.x{margin-left:auto;border:1px solid #3a4b72;background:none;border-radius:20px;padding:6px 13px;font-size:12.5px;font-weight:600;flex:none}
+.x.on{border-color:var(--g);background:var(--g);color:#fff}
+.arr{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.arr div{border:1px solid var(--ln);border-radius:8px;padding:8px 10px}
+.arr small{display:block;font-size:11px;color:var(--sub)}
+.arr strong{font-size:16px;letter-spacing:-.3px}
+.arr span{display:block;font-size:11px;color:var(--sub);margin-top:1px}
+.note{margin-top:8px;font-size:10.5px;color:#6f7fa3}
+.maplibregl-ctrl-attrib{background:rgba(11,20,40,.6)!important;font-size:10px}
+.maplibregl-ctrl-attrib a{color:#8da0c8!important}
+.maplibregl-ctrl-bottom-right{bottom:96px}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="top"><div class="ttl"><span class="n1">인천1</span>송도 3D 지도<b id="clk">시간표 기준</b></div></div>
+<div class="side">
+ <button id="bSee"><svg viewBox="0 0 20 20"><path d="M3 6h14M5 9h10M7 12h6M9 15h2"/></svg>지하 투시</button>
+ <button id="bDay"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="3.5"/><path d="M10 2v2M10 16v2M2 10h2M16 10h2M4.3 4.3l1.4 1.4M14.3 14.3l1.4 1.4M4.3 15.7l1.4-1.4M14.3 5.7l1.4-1.4"/></svg>밝은 지도</button>
+ <button id="bAll"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5"/><path d="M10 2v3M10 15v3M2 10h3M15 10h3"/></svg>송도 전체</button>
+</div>
+<div class="sheet">
+ <div class="grip"></div>
+ <div class="hd"><div><h2 id="h2">인천1호선 · 송도</h2><p id="dir">열차나 역을 눌러 보세요</p></div><button class="x" id="bFol" hidden>따라가기</button></div>
+ <div id="body"></div>
+ <div class="note">인천1호선은 실시간 위치가 공개되지 않아 시간표 기준으로 움직여요.</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+{
+// 인천1호선 33역 (검단호수공원 → 송도달빛축제공원). 좌표는 니즈콕 노선 자료(lines_capital), 파일 번호는 시간표(sw)
+const NM=['검단호수공원','신검단중앙','아라','계양','귤현','박촌','임학','계산','경인교대입구','작전','갈산','부평구청','부평시장','부평','동수','부평삼거리','간석오거리','인천시청','예술회관','인천터미널','문학경기장','선학','신연수','원인재','동춘','동막','캠퍼스타운','테크노파크','지식정보단지','인천대입구','센트럴파크','국제업무지구','송도달빛축제공원'];
+const FILE=n=>'IC_I1_'+(107+n);
+const DATA=(location.hostname.endsWith('needzkok.com')?'':'https://needzkok.com')+'/data/subway/';
+const $=id=>document.getElementById(id);
+let ST=[],CUM=[],TT=[],trains=[],selS=null,selT=null,follow=false,see=false,day=false;
+const hav=(a,b)=>{const R=6371000,r=Math.PI/180,dl=(b[0]-a[0])*r,dn=(b[1]-a[1])*r;const x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+function at(d){ // 노선 위 거리(m) → [lng,lat], 방향각
+ let k=1;while(k<CUM.length-1&&CUM[k]<d)k++;const a=ST[k-1],b=ST[k],f=Math.max(0,Math.min(1,(d-CUM[k-1])/((CUM[k]-CUM[k-1])||1)));
+ return{p:[a[1]+(b[1]-a[1])*f,a[0]+(b[0]-a[0])*f],h:Math.atan2((b[1]-a[1])*Math.cos(a[0]*Math.PI/180),b[0]-a[0])}}
+const kst=()=>{const d=new Date(Date.now()+9*3600e3);let s=d.getUTCHours()*3600+d.getUTCMinutes()*60+d.getUTCSeconds()+(Date.now()%1000)/1000;const wd=d.getUTCDay();if(s<4*3600)s+=86400;return{s,code:wd===0?'03':wd===6?'02':'01'}};
+const mins=t=>{let h=+t.slice(0,2),m=+t.slice(2);if(h<4)h+=24;return h*60+m};
+function list(i,dir,code){const t=TT[i];if(!t)return[];return t[code+dir]||t['03'+dir]||t['01'+dir]||[]}
+
+// 지금 열차 위치 (시간표: 역마다 출발 시각 → 다음 역 시각 사이를 이어 움직임)
+function compute(){const {s,code}=kst();const out=[];
+ for(const dir of ['D','U']){const ord=dir==='D'?NM.map((_,i)=>i):NM.map((_,i)=>NM.length-1-i);
+  for(let k=0;k<ord.length-1;k++){const a=ord[k],b=ord[k+1];const LA=list(a,dir,code).map(x=>mins(x[0])),LB=list(b,dir,code).map(x=>mins(x[0]));
+   for(const ta of LA){const t0=ta*60+20;if(t0>s||s-t0>600)continue;let tb=LB.find(x=>x>ta&&x-ta<=6);const t1=(tb!=null?tb:ta+2.5)*60;if(s>=t1)continue;
+    const f=(s-t0)/(t1-t0),d=CUM[a]+(CUM[b]-CUM[a])*f;out.push({dir,d,from:a,to:b,eta:t1-s})}}
+  for(let k=0;k<ord.length;k++){const i=ord[k];for(const x of list(i,dir,code)){const t=mins(x[0])*60;if(s>=t&&s<t+20&&x[1]!==NM[i])out.push({dir,d:CUM[i],from:i,to:ord[k+1]??i,eta:0,stop:true})}}}
+ return out}
+
+// 열차 모양 (8량) — 확대하면 입체 상자, 축소하면 빛나는 점
+function cars(t){const fs=[];const sgn=t.dir==='D'?1:-1;for(let c=0;c<8;c++){const dd=t.d-sgn*c*21;if(dd<0||dd>CUM[CUM.length-1])continue;const {p,h}=at(dd);
+  const L=9.5,W=6,cl=Math.cos(p[1]*Math.PI/180),dx=Math.sin(h),dy=Math.cos(h),off=sgn*5;
+  const m=(u,v)=>[p[0]+((dx*u)+(dy*(v+off)))/(111320*cl),p[1]+((dy*u)-(dx*(v+off)))/110540];
+  fs.push({type:'Feature',properties:{id:t.key,sel:t.key===selT?1:0},geometry:{type:'Polygon',coordinates:[[m(-L,-W/2),m(L,-W/2),m(L,W/2),m(-L,W/2),m(-L,-W/2)]]}})}return fs}
+
+const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center:[126.6435,37.3935],zoom:13.15,pitch:52,bearing:-28,maxPitch:60,
+ attributionControl:{compact:false,customAttribution:'니즈콕'},dragRotate:false,pitchWithRotate:false,touchPitch:false});
+map.touchZoomRotate.disableRotation();map.keyboard.disableRotation();
+const HOME={center:[126.6435,37.3935],zoom:13.15,pitch:52,bearing:-28};
+
+const NIGHT={bg:'#0b1428',land:'#0e1a33',water:'#0f2a4f',park:'#0f2236',road:'#1d2c4f',road2:'#2a3f6b',lab:'#9fb2d8',halo:'#0b1428',b0:'#1a2d57',b1:'#2b4d93',b2:'#5c8fe0'};
+const DAY={bg:'#f4f6f5',land:'#eef1ef',water:'#cfe3f2',park:'#dcefe0',road:'#ffffff',road2:'#ffffff',lab:'#45534c',halo:'#ffffff',b0:'#e3e7ec',b1:'#d3dae3',b2:'#b9c6d6'};
+function paint(P){const L=map.getStyle().layers;
+ for(const l of L){const id=l.id;try{
+  if(l.type==='background')map.setPaintProperty(id,'background-color',P.bg);
+  else if(l.type==='fill'){if(/water/.test(id))map.setPaintProperty(id,'fill-color',P.water);else if(/park|wood|grass|landcover|landuse/.test(id))map.setPaintProperty(id,'fill-color',P.park);else if(/building/.test(id))map.setLayoutProperty(id,'visibility','none');else map.setPaintProperty(id,'fill-color',P.land)}
+  else if(l.type==='line'){if(/water|river/.test(id))map.setPaintProperty(id,'line-color',P.water);else if(/boundary|admin/.test(id))map.setLayoutProperty(id,'visibility','none');else map.setPaintProperty(id,'line-color',/motorway|trunk|primary|major/.test(id)?P.road2:P.road)}
+  else if(l.type==='fill-extrusion')map.setLayoutProperty(id,'visibility','none');
+  else if(l.type==='symbol'){if(/place|label_(city|town|village|other)/.test(id)||/poi/.test(id)&&false){map.setPaintProperty(id,'text-color',P.lab);map.setPaintProperty(id,'text-halo-color',P.halo);map.setLayoutProperty(id,'text-field',['coalesce',['get','name:ko'],['get','name']])}else map.setLayoutProperty(id,'visibility','none')}
+ }catch(e){}}
+ try{map.setPaintProperty('nk-b','fill-extrusion-color',['interpolate',['linear'],['coalesce',['get','render_height'],8],0,P.b0,40,P.b1,140,P.b2]);map.setPaintProperty('nk-b','fill-extrusion-opacity',see?.35:(day?.95:.88))}catch(e){}}
+
+map.on('load',async()=>{
+ // 우리 3D 건물 (오픈스트리트맵 건물 높이)
+ const src=Object.keys(map.getStyle().sources).find(k=>map.getStyle().sources[k].type==='vector')||'openmaptiles';
+ map.addLayer({id:'nk-b',type:'fill-extrusion',source:src,'source-layer':'building',minzoom:12.5,paint:{'fill-extrusion-color':NIGHT.b0,'fill-extrusion-height':['coalesce',['get','render_height'],8],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':.88}});
+ paint(NIGHT);
+ // 노선 자료 + 시간표
+ try{const j=await (await fetch(DATA+'lines_capital.json')).json();const l=j.lines.find(x=>x.l==='인천1호선');ST=l.p[0].slice().reverse()}catch(e){}
+ if(ST.length!==NM.length)return;
+ CUM=[0];for(let i=1;i<ST.length;i++)CUM.push(CUM[i-1]+hav(ST[i-1],ST[i]));
+ TT=await Promise.all(NM.map((_,i)=>fetch(DATA+'sw/'+FILE(i)+'.json').then(r=>r.json()).then(j=>j.tt).catch(()=>null)));
+ map.addSource('line',{type:'geojson',data:{type:'Feature',geometry:{type:'LineString',coordinates:ST.map(p=>[p[1],p[0]])}}});
+ map.addLayer({id:'line-glow',type:'line',source:'line',paint:{'line-color':'#7ca8d5','line-width':['interpolate',['linear'],['zoom'],11,4,16,14],'line-opacity':.18,'line-blur':6}});
+ map.addLayer({id:'line',type:'line',source:'line',paint:{'line-color':'#9cc2ea','line-width':['interpolate',['linear'],['zoom'],11,1.5,16,3.5],'line-opacity':.85,'line-dasharray':[2,1.2]}});
+ map.addSource('tr',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+ map.addSource('tp',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+ map.addLayer({id:'tr',type:'fill-extrusion',source:'tr',minzoom:14.3,paint:{'fill-extrusion-color':['case',['==',['get','sel'],1],'#5fe09a','#e9f1ff'],'fill-extrusion-height':7,'fill-extrusion-base':0,'fill-extrusion-opacity':.95}});
+ map.addLayer({id:'tp-glow',type:'circle',source:'tp',maxzoom:14.6,paint:{'circle-radius':12,'circle-color':['case',['==',['get','sel'],1],'#5fe09a','#bfe0ff'],'circle-opacity':.25,'circle-blur':.8}});
+ map.addLayer({id:'tp',type:'circle',source:'tp',maxzoom:14.6,paint:{'circle-radius':4.5,'circle-color':['case',['==',['get','sel'],1],'#5fe09a','#ffffff'],'circle-stroke-color':'#7ca8d5','circle-stroke-width':1.5}});
+ // 역 이름표 (송도 구간은 늘, 그 밖은 확대했을 때만)
+ NM.forEach((n,i)=>{const el=document.createElement('div');el.className='stm';el.innerHTML='<i></i><span></span>';el.querySelector('span').textContent=n;el.onclick=e=>{e.stopPropagation();pickStation(i)};
+  new maplibregl.Marker({element:el,anchor:'left'}).setLngLat([ST[i][1],ST[i][0]]).addTo(map);ST[i].el=el});
+ const zoomLbl=()=>{const z=map.getZoom();ST.forEach((s,i)=>s.el.classList.toggle('small',!(i>=24||z>=13.6)))};map.on('zoom',zoomLbl);zoomLbl();
+ for(const id of ['tr','tp'])map.on('click',id,e=>{const f=e.features[0];if(f)pickTrain(f.properties.id)});
+ tick();setInterval(tick,250);setInterval(sheet,1000);sheet();
+});
+
+function tick(){if(!CUM.length)return;const t=compute();t.forEach(x=>x.key=x.dir+Math.round(x.d/60));
+ // 고른 열차는 같은 방향의 가장 가까운 열차로 이어 따라감
+ if(selT){const old=trains.find(x=>x.key===selT);if(old){let best=null,bd=400;t.forEach(x=>{if(x.dir===old.dir){const dd=Math.abs(x.d-old.d);if(dd<bd){bd=dd;best=x}}});if(best){best.key=selT}else selT=null}}
+ trains=t;
+ map.getSource('tr').setData({type:'FeatureCollection',features:t.flatMap(cars)});
+ map.getSource('tp').setData({type:'FeatureCollection',features:t.map(x=>({type:'Feature',properties:{id:x.key,sel:x.key===selT?1:0},geometry:{type:'Point',coordinates:at(x.d).p}}))});
+ if(follow&&selT){const x=trains.find(y=>y.key===selT);if(x)map.easeTo({center:at(x.d).p,duration:240,easing:t=>t})}}
+
+const dirName=d=>d==='D'?'송도달빛축제공원행':'검단호수공원행';
+function nextAt(i,dir,n=2){const {s,code}=kst();return list(i,dir,code).filter(x=>x[1]!==NM[i]).map(x=>mins(x[0])*60).filter(t=>t>=s-10).slice(0,n).map(t=>Math.max(0,Math.floor((t-s)/60)))}
+function sheet(){const body=$('body'),bf=$('bFol');
+ if(selT){const x=trains.find(y=>y.key===selT);if(!x){selT=null;follow=false;return sheet()}
+  $('h2').textContent=dirName(x.dir);$('dir').textContent=x.stop?`${NM[x.from]}역 정차 중`:`${NM[x.from]} → ${NM[x.to]} 이동 중`;bf.hidden=false;bf.classList.toggle('on',follow);
+  body.innerHTML=`<div class="arr"><div><small>다음 역</small><strong>${NM[x.to]}</strong></div><div><small>도착까지</small><strong>${x.stop?'곧 출발':x.eta<60?'곧 도착':Math.floor(x.eta/60)+'분'}</strong></div></div>`;return}
+ if(selS!=null){const i=selS;$('h2').textContent=NM[i]+'역';$('dir').textContent='인천1호선 · 다음 열차 (시간표 기준)';bf.hidden=true;
+  const cell=(dir,lab)=>{const a=nextAt(i,dir);return`<div><small>${lab}</small><strong>${a.length?(a[0]<1?'곧 도착':a[0]+'분 뒤'):'오늘 끝'}</strong><span>${a[1]!=null?'다음 '+a[1]+'분 뒤':''}</span></div>`};
+  body.innerHTML='<div class="arr">'+(i<NM.length-1?cell('D','송도달빛축제공원 방면'):'')+(i>0?cell('U','검단호수공원 방면'):'')+'</div>';return}
+ const n=trains.length;$('h2').textContent='인천1호선 · 송도';$('dir').textContent=n?`지금 ${n}대 운행 중 · 열차나 역을 눌러 보세요`:'지금은 운행하는 열차가 없어요';bf.hidden=true;body.innerHTML=''}
+function pickTrain(k){selT=k;selS=null;follow=true;ST.forEach(s=>s.el.classList.remove('on'));const x=trains.find(y=>y.key===k);if(x)map.easeTo({center:at(x.d).p,zoom:Math.max(map.getZoom(),15),duration:900});sheet();tick()}
+function pickStation(i){selS=i;selT=null;follow=false;ST.forEach((s,j)=>s.el.classList.toggle('on',j===i));map.easeTo({center:[ST[i][1],ST[i][0]],zoom:Math.max(map.getZoom(),15),duration:900});sheet();tick()}
+map.on('click',e=>{if(!e.defaultPrevented&&!map.queryRenderedFeatures(e.point,{layers:['tr','tp'].filter(l=>map.getLayer(l))}).length){selT=null;selS=null;follow=false;ST.forEach(s=>s.el&&s.el.classList.remove('on'));sheet();tick()}});
+map.on('dragstart',()=>{if(follow){follow=false;sheet()}});
+$('bFol').onclick=()=>{follow=!follow;sheet()};
+$('bAll').onclick=()=>{selT=null;selS=null;follow=false;ST.forEach(s=>s.el&&s.el.classList.remove('on'));map.easeTo({...HOME,duration:1100});sheet()};
+$('bSee').onclick=()=>{see=!see;$('bSee').classList.toggle('on',see);paint(day?DAY:NIGHT)};
+$('bDay').onclick=()=>{day=!day;$('bDay').classList.toggle('on',day);$('bDay').lastChild.textContent=day?'밤 지도':'밝은 지도';paint(day?DAY:NIGHT)};
+}
+</script>
+</body>
+</html>
