@@ -180,8 +180,16 @@ map.on('load',async()=>{
  map.addSource('tr',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
  map.addSource('tp',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
  map.addLayer({id:'tr',type:'fill-extrusion',source:'tr',minzoom:14,paint:{'fill-extrusion-color':'#ffffff','fill-extrusion-height':4,'fill-extrusion-base':0,'fill-extrusion-opacity':.01}}); // 누르기용 (보이는 열차는 3D 모형)
- map.addLayer({id:'tp-glow',type:'circle',source:'tp',maxzoom:14.4,paint:{'circle-radius':['interpolate',['linear'],['zoom'],11,12,16,26],'circle-pitch-alignment':'map','circle-color':['case',['==',['get','sel'],1],'#5fe09a','#bfe0ff'],'circle-opacity':.45,'circle-blur':.9}});
- map.addLayer({id:'tp',type:'circle',source:'tp',maxzoom:14,paint:{'circle-radius':['interpolate',['linear'],['zoom'],11,5,15,7],'circle-color':['case',['==',['get','sel'],1],'#5fe09a','#ffffff'],'circle-stroke-color':'#7ca8d5','circle-stroke-width':1.5}});
+ // 12-15 대표님 「큰 동그라미는 역 점과 구분 안 되고 방향도 모름 — 기차는 안 보여도 앞 불빛이 퍼지면 어느 쪽으로 가는지 바로 앎」:
+ // 작은 점 + 진행 방향으로 부채꼴로 퍼지는 전조등 불빛
+ {const cv=document.createElement('canvas');cv.width=128;cv.height=256;const c=cv.getContext('2d'),cx=64,cy=128;
+  const g=c.createLinearGradient(0,cy,0,0);g.addColorStop(0,'rgba(255,244,214,.95)');g.addColorStop(.35,'rgba(255,236,190,.45)');g.addColorStop(1,'rgba(255,236,190,0)');
+  c.filter='blur(3px)';c.fillStyle=g;c.beginPath();c.moveTo(cx-5,cy);c.lineTo(cx-34,8);c.quadraticCurveTo(cx,-6,cx+34,8);c.lineTo(cx+5,cy);c.closePath();c.fill();
+  c.filter='blur(6px)';const r=c.createRadialGradient(cx,cy,0,cx,cy,22);r.addColorStop(0,'rgba(190,224,255,.9)');r.addColorStop(1,'rgba(190,224,255,0)');c.fillStyle=r;c.fillRect(cx-24,cy-24,48,48);
+  c.filter='none';const im=c.getImageData(0,0,128,256);map.addImage('nk-beam',{width:128,height:256,data:new Uint8Array(im.data.buffer)})}
+ map.addLayer({id:'tp-glow',type:'symbol',source:'tp',maxzoom:14.3,layout:{'icon-image':'nk-beam','icon-rotate':['get','b'],'icon-rotation-alignment':'map','icon-pitch-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true,
+  'icon-size':['interpolate',['linear'],['zoom'],10,.3,12,.45,14,.8]},paint:{'icon-opacity':.95}});
+ map.addLayer({id:'tp',type:'circle',source:'tp',maxzoom:14,paint:{'circle-radius':['interpolate',['linear'],['zoom'],11,3.2,15,5],'circle-color':['case',['==',['get','sel'],1],'#5fe09a','#fff3d2'],'circle-stroke-color':'#ffd98a','circle-stroke-width':1}});
  // 역 이름표 (송도 구간은 늘, 그 밖은 확대했을 때만)
  NM.forEach((n,i)=>{const el=document.createElement('div');el.className='stm';el.innerHTML='<i></i><span></span>';el.querySelector('span').textContent=n;el.onclick=e=>{e.stopPropagation();pickStation(i)};
   new maplibregl.Marker({element:el,anchor:'left'}).setLngLat(at(CUM[i]).p).addTo(map);ST[i].el=el});
@@ -310,7 +318,7 @@ function tick(){if(!CUM.length)return;const t=compute();t.forEach(x=>x.key=x.dir
  if(selT){const old=trains.find(x=>x.key===selT);if(old){let best=null,bd=400;t.forEach(x=>{if(x.dir===old.dir){const dd=Math.abs(x.d-old.d);if(dd<bd){bd=dd;best=x}}});if(best){best.key=selT}else selT=null}}
  trains=t;
  map.getSource('tr').setData({type:'FeatureCollection',features:t.flatMap(cars)});
- map.getSource('tp').setData({type:'FeatureCollection',features:t.map(x=>({type:'Feature',properties:{id:x.key,sel:x.key===selT?1:0},geometry:{type:'Point',coordinates:at(x.d).p}}))});
+ map.getSource('tp').setData({type:'FeatureCollection',features:t.map(x=>({type:'Feature',properties:{id:x.key,sel:x.key===selT?1:0,b:at(x.d).h*180/Math.PI+(x.dir==='U'?180:0)},geometry:{type:'Point',coordinates:at(x.d).p}}))});
  if(follow&&selT){const x=trains.find(y=>y.key===selT);if(x)map.easeTo({center:at(x.d).p,duration:240,easing:t=>t})}}
 
 const dirName=d=>d==='D'?'송도달빛축제공원행':'검단호수공원행';
