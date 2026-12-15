@@ -97,9 +97,9 @@ const segOut=i=>fwd(sd[i],sd[(i+1)%NS]),segIn=i=>fwd(sd[(i-1+NS)%NS],sd[i]);
 
 const cv=document.getElementById('cv'),$=id=>document.getElementById(id);
 const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
-const S=new THREE.Scene();S.background=new THREE.Color(0x0b1428);S.fog=new THREE.Fog(0x0b1428,500,1500);
+const S=new THREE.Scene();S.background=new THREE.Color(0x0b1428);S.fog=new THREE.Fog(0x0b1428,900,3200);
 const C=new THREE.PerspectiveCamera(48,1,2,5000);
-const O=new THREE.OrbitControls(C,cv);O.enableDamping=true;O.dampingFactor=.09;O.maxPolarAngle=1.42;O.minDistance=12;O.maxDistance=1400;O.screenSpacePanning=false;
+const O=new THREE.OrbitControls(C,cv);O.enableDamping=true;O.dampingFactor=.09;O.maxPolarAngle=1.42;O.minDistance=12;O.maxDistance=2600;O.screenSpacePanning=false;
 S.add(new THREE.AmbientLight(0x8899cc,.75));const dl=new THREE.DirectionalLight(0xffffff,.55);dl.position.set(200,400,150);S.add(dl);
 
 // 땅 · 격자
@@ -213,7 +213,7 @@ $('bFol').onclick=()=>{if(!selT&&selS==null)return;follow=!follow;$('bFol').clas
 $('bSee').onclick=()=>{see=!see;$('bSee').classList.toggle('on',see);gMat.opacity=see?.12:.55;bFace.opacity=see?.08:.4;bEdge.opacity=see?.15:.45};
 let fly=null;
 const CEN=new THREE.Box3().setFromPoints(pts).getCenter(new THREE.Vector3()).setY(0);
-const home=()=>{const k=Math.min(2,Math.max(1,.8/(innerWidth/innerHeight)));return{p:CEN.clone().add(new THREE.Vector3(0,860*k,620*k)),t:CEN.clone()}};
+const home=()=>{const k=Math.min(2,Math.max(1,.8/(innerWidth/innerHeight)));return{p:CEN.clone().add(new THREE.Vector3(0,900*k,520*k)),t:CEN.clone()}};
 $('bAll').onclick=()=>{selT=null;selS=null;follow=false;$('bFol').classList.remove('on');sel.value='';fly=home();sheet()};
 sel.onchange=()=>{const i=IDX[sel.value];if(i==null)return;selS=i;selT=null;follow=false;$('bFol').classList.remove('on');const p=pts[i];fly={p:p.clone().add(new THREE.Vector3(45,70,90)),t:p.clone()};sheet()};
 
