@@ -111,7 +111,7 @@ function paint(P){const L=map.getStyle().layers;
   else if(l.type==='symbol'){if(/place|label_(city|town|village|other)/.test(id)||/poi/.test(id)&&false){map.setPaintProperty(id,'text-color',P.lab);map.setPaintProperty(id,'text-halo-color',P.halo);map.setLayoutProperty(id,'text-field',['coalesce',['get','name:ko'],['get','name']])}else map.setLayoutProperty(id,'visibility','none')}
  }catch(e){}}
  try{const n=P===NIGHT;map.setSky(n?{'sky-color':'#0b1428','horizon-color':'#1c3566','fog-color':'#0e1b36','sky-horizon-blend':.6,'horizon-fog-blend':.6,'fog-ground-blend':.35}:{'sky-color':'#dfe7f0','horizon-color':'#eef2f6','fog-color':'#e6ebf1','sky-horizon-blend':.5,'horizon-fog-blend':.5,'fog-ground-blend':.3})}catch(e){}
- try{map.setPaintProperty('nk-b','fill-extrusion-color',['interpolate',['linear'],['coalesce',['get','render_height'],8],0,P.b0,40,P.b1,140,P.b2]);map.setPaintProperty('nk-b','fill-extrusion-opacity',see?.15:(day?.75:.5))}catch(e){}}
+ try{map.setPaintProperty('nk-b','fill-extrusion-color',['interpolate',['linear'],['coalesce',['get','render_height'],8],0,P.b0,40,P.b1,140,P.b2]);map.setPaintProperty('nk-b','fill-extrusion-opacity',see?.08:(day?.7:.32))}catch(e){}}
 
 map.on('load',async()=>{
  // 우리 3D 건물 (오픈스트리트맵 건물 높이)
@@ -146,12 +146,12 @@ map.on('load',async()=>{
   new maplibregl.Marker({element:el,anchor:'left'}).setLngLat([ST[i][1],ST[i][0]]).addTo(map);ST[i].el=el});
  const zoomLbl=()=>{const z=map.getZoom();ST.forEach((s,i)=>s.el.classList.toggle('small',!(i>=24||z>=13.6)))};map.on('zoom',zoomLbl);zoomLbl();
  for(const id of ['tr','tp'])map.on('click',id,e=>{const f=e.features[0];if(f)pickTrain(f.properties.id)});
- try{if(window.THREE)map.addLayer(model3d())}catch(e){}
+ try{if(window.THREE)map.addLayer(model3d(src),'nk-bo')}catch(e){try{map.addLayer(model3d(src))}catch(_){}}
  tick();setInterval(tick,250);setInterval(sheet,1000);sheet();
 });
 
 // ── 3D 모형 층 (12-15 대표님: 그 앱처럼 창문 불빛 열차·땅속 선로를 지도 위에) — 지도는 오픈프리맵, 모형은 니즈콕이 직접 그림
-function model3d(){
+function model3d(src){
  const O0=[126.6435,37.3935],mc=maplibregl.MercatorCoordinate.fromLngLat(O0,0),S=mc.meterInMercatorCoordinateUnits();
  const KX=111320*Math.cos(O0[1]*Math.PI/180),KY=110540;
  const loc=(ll,alt)=>new THREE.Vector3((ll[0]-O0[0])*KX,alt,-(ll[1]-O0[1])*KY);
@@ -177,6 +177,22 @@ function model3d(){
    const cg=new THREE.ConeGeometry(7,46,18,1,true);cg.rotateZ(Math.PI/2);cg.translate(-23,0,0);
    beams=new THREE.InstancedMesh(cg,new THREE.MeshBasicMaterial({color:0xfff0c0,transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}),40);
    [cars,wins,heads,beams].forEach(o=>{o.frustumCulled=false;o.count=0;scene.add(o)});
+   const em=new THREE.LineBasicMaterial({color:0x7aa6f0,transparent:true,opacity:.5,depthWrite:false});
+   let edges=null,busy=false;
+   const rebuild=()=>{if(busy)return;busy=true;try{
+     if(edges){scene.remove(edges);edges.geometry.dispose();edges=null}
+     if(m.getZoom()<13.2)return;
+     const fs=m.querySourceFeatures(src,{sourceLayer:'building'});const v=[];const c=m.getCenter();let n=0;
+     fs.sort((a,b)=>{const pa=a.geometry.coordinates[0][0],pb=b.geometry.coordinates[0][0];if(!Array.isArray(pa)||!Array.isArray(pb))return 0;return Math.hypot(pa[0]-c.lng,pa[1]-c.lat)-Math.hypot(pb[0]-c.lng,pb[1]-c.lat)});
+     for(const f of fs){if(n>9000)break;const h=+f.properties.render_height||8,b=+f.properties.render_min_height||0;
+      const polys=f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.type==='MultiPolygon'?f.geometry.coordinates:[];
+      for(const poly of polys){const ring=poly[0];if(!ring||ring.length<4)continue;n++;
+       for(let i=0;i<ring.length-1;i++){const a=loc(ring[i],0),d=loc(ring[i+1],0);
+        v.push(a.x,b,a.z,d.x,b,d.z, a.x,h,a.z,d.x,h,d.z, a.x,b,a.z,a.x,h,a.z)}}}
+     if(v.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));edges=new THREE.LineSegments(g,em);edges.frustumCulled=false;scene.add(edges)}
+    }finally{busy=false;m.triggerRepaint()}};
+   let tmr=null;m.on('idle',()=>{clearTimeout(tmr);tmr=setTimeout(rebuild,150)});
+   window.__nkEdge=o=>{em.opacity=o;m.triggerRepaint()};
    ren=new THREE.WebGLRenderer({canvas:m.getCanvas(),context:gl,antialias:true});ren.autoClear=false;ready=true},
   render(gl,matrix){if(!ready||!CUM.length)return;const z=map.getZoom();const vis=z>=13.9;
    const t=vis?compute():[];const mm=new THREE.Matrix4(),q=new THREE.Quaternion(),sc=new THREE.Vector3(1,1,1),up=new THREE.Vector3(0,1,0);let n=0,h=0;
@@ -216,8 +232,8 @@ map.on('click',e=>{if(!e.defaultPrevented&&!map.queryRenderedFeatures(e.point,{l
 map.on('dragstart',()=>{if(follow){follow=false;sheet()}});
 $('bFol').onclick=()=>{follow=!follow;sheet()};
 $('bAll').onclick=()=>{selT=null;selS=null;follow=false;ST.forEach(s=>s.el&&s.el.classList.remove('on'));map.easeTo({...HOME,duration:1100});sheet()};
-$('bSee').onclick=()=>{see=!see;$('bSee').classList.toggle('on',see);paint(day?DAY:NIGHT)};
-$('bDay').onclick=()=>{day=!day;$('bDay').classList.toggle('on',day);document.body.classList.toggle('day',day);$('bDay').lastChild.textContent=day?'밤 지도':'밝은 지도';paint(day?DAY:NIGHT)};
+$('bSee').onclick=()=>{see=!see;$('bSee').classList.toggle('on',see);paint(day?DAY:NIGHT);window.__nkEdge&&window.__nkEdge(see?.22:(day?.25:.5))};
+$('bDay').onclick=()=>{day=!day;$('bDay').classList.toggle('on',day);document.body.classList.toggle('day',day);window.__nkEdge&&window.__nkEdge(day?.25:.5);$('bDay').lastChild.textContent=day?'밤 지도':'밝은 지도';paint(day?DAY:NIGHT)};
 }
 </script>
 </body>
