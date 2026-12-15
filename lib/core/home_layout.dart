@@ -80,13 +80,17 @@ Future<void> applyHomeLayout(Map j) async {
 const _defaultOff = <String>{'m:subway'}; // 12-07 대표님: 지하철 노선도는 처음엔 안 나오게 (홈 편집에서 켤 수 있음) // 예전: 처음엔 꺼 둘 것 (학교: 아이 학교를 등록하면 저절로 켜짐 · 반려동물: 테마 첫 화면에서 켜거나 우리 아이를 등록하면 켜짐)
 /// 홈 맨 위 날씨 하늘 띠 켜고 끄기 칸 (12-07 대표님) — 순서 목록에는 없고 맨 위 고정
 const kWeatherTopId = 'top:weather';
-bool isHidden(String id) => _hide.contains(id) || (_defaultOff.contains(id) && !_on.contains(id));
+/// 12-15 대표님: 홈 편집(위젯 설정)에서 아예 빠지는 칸 — 알아서 나오고 빠짐 (문 연 약국: 저녁·주말에만)
+const kAutoHome = {'m:pharmacy'};
+// 12-15 대표님: 날씨 하늘 띠는 늘 맨 위 (켜고 끄기 없앰 — 예전에 꺼 둔 사람도 다시 보임) · 자동 칸은 끌 수 없음
+bool isHidden(String id) => id != kWeatherTopId && !kAutoHome.contains(id) && (_hide.contains(id) || (_defaultOff.contains(id) && !_on.contains(id)));
 
 // ---- 크게 보기 / 아이콘으로 (11-26) ----
 // 기본값은 기능 등록부(registry.dart 의 kHomeBig)가 정함: 오늘 바뀌는 정보만 큰 카드, 나머지는 아이콘
 bool canBeBig(String id) => !id.startsWith('i:');
 bool isBig(String id) {
   if (!canBeBig(id)) return false;
+  if (kAutoHome.contains(id)) return true; // 아이콘으로 줄여 둔 적이 있어도 큰 카드로
   final u = _size[id];
   if (u != null) return u == 'big';
   return true; // 12-05 대표님: 크게 볼 수 있는 칸은 처음부터 전부 크게(위젯으로) — 아이콘만 되는 칸(i:)은 아이콘 줄에

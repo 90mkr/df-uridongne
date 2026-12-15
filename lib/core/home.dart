@@ -123,9 +123,13 @@ class _HomeTabState extends State<HomeTab> {
     final top = TodayHero(key: ValueKey('today${tc.id}$gen'), c: tc, bare: true);
     base.removeWhere((b) => b.id == 'today');
     // 12-06 대표님: 맨 위 고정 칸 = 날씨 하늘 띠. 머리 줄은 흰 바탕에 단추만, 단지 이름은 띠 안으로. 「오늘 날씨」 카드는 뺌
-    final band = isHidden(kWeatherTopId) ? null : featureById('weather')?.homeTop(context, tc, place: const SizedBox.shrink(), message: const SizedBox.shrink());
-    if (band != null) base.removeWhere((b) => b.id == 'r:weather');
-    if (editing) return Column(children: [_Header(c: c), Expanded(child: _editor(context, base))]);
+    // 12-15 대표님: 날씨 하늘 띠는 늘 맨 위 고정 — 켜고 끄기·「오늘 날씨」 카드·아이콘 모두 홈 편집에서 뺌
+    //   (아래 단지 그림 칸은 서버에서 날씨 기능을 급히 껐을 때만 쓰임)
+    final band = featureById('weather')?.homeTop(context, tc, place: const SizedBox.shrink(), message: const SizedBox.shrink());
+    if (band != null) base.removeWhere((b) => b.fid == 'weather');
+    // 12-15 대표님: 문 연 약국은 홈 편집에 안 보임 — 저녁·주말에 저절로 나옴
+    final editBase = [for (final b in base) if (!kAutoHome.contains(b.id)) b];
+    if (editing) return Column(children: [_Header(c: c), Expanded(child: _editor(context, editBase))]);
     final all = arrange(base);
     // 11-26 홈 두 단계: 위 큰 카드(크게 보기) · 아래 아이콘 한 줄
     // 12-15 대표님: 때에 따라 의미 없는 카드(낮의 문 연 약국)는 그때만 자리 없이 빠짐 — 설정으로 껐다 켤 필요 없게
