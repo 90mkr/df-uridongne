@@ -21,7 +21,8 @@ class School {
   final LatLng pos;
   final Map<String, Meal> meals; // YYYYMMDD
   final List<(String, String)> events; // (YYYYMMDD, 행사)
-  const School({required this.name, required this.kind, required this.code, this.atpt = '', required this.pos, required this.meals, required this.events});
+  final String area; // 「부산 동래구」 — 전국 검색으로 고른 다른 지역 학교만 (12-15)
+  const School({required this.name, required this.kind, required this.code, this.atpt = '', required this.pos, required this.meals, required this.events, this.area = ''});
 
   String get id => code.isEmpty ? name : code;
   bool get hasData => meals.isNotEmpty || events.isNotEmpty;
@@ -84,6 +85,75 @@ Future<List<School>> nearSchools(Complex c, {double km = 3}) async {
   return all.where((s) => meters(c.pos, s.pos) <= km * 1000).toList()..sort((a, b) => meters(c.pos, a.pos).compareTo(meters(c.pos, b.pos)));
 }
 
+// ---- 전국 학교 이름 검색 (12-15 대표님: 부산 대명여고처럼 단지 3km 밖 학교가 검색에도 안 나옴) ----
+// 손주·자녀가 다른 지역 학교에 다니는 집도 고를 수 있게. 목록은 검색할 때만 한 번 받음.
+List<School>? _names;
+School _fromRow(List r) => School(
+      name: '${r[0]}',
+      kind: '${r[1]}',
+      code: '${r[2]}',
+      atpt: '${r[3]}',
+      pos: LatLng((r[4] as num).toDouble(), (r[5] as num).toDouble()),
+      meals: <String, Meal>{}, // 나이스에서 바로 받아 채움 (const 이면 안 됨)
+      events: <(String, String)>[],
+      area: r.length > 6 ? '${r[6]}' : '',
+    );
+
+Future<List<School>> searchSchools(String q) async {
+  final k = q.replaceAll(' ', '');
+  if (k.length < 2) return const [];
+  if (_names == null) {
+    try {
+      final j = await getJson('${dataBase}school/_names.json');
+      _names = [for (final r in (j is List ? j : const [])) if (r is List && r.length > 5) _fromRow(r)];
+    } catch (_) {
+      return const [];
+    }
+  }
+  return _names!.where((s) => schoolMatch(s, q)).take(40).toList();
+}
+
+/// 학교 이름 찾기 — 줄임말도 (12-15 대표님: 「대명여고」로 찾으면 「대명여자고등학교」가 안 나옴)
+/// 대명여자고등학교 → 대명여고 · 동래중학교 → 동래중 · 내성초등학교 → 내성초 · 부산○○ → ○○ 도
+String schoolShort(String n) => n
+    .replaceAll(' ', '')
+    .replaceAll('여자고등학교', '여고')
+    .replaceAll('여자중학교', '여중')
+    .replaceAll('남자고등학교', '남고')
+    .replaceAll('남자중학교', '남중')
+    .replaceAll('초등학교', '초')
+    .replaceAll('중학교', '중')
+    .replaceAll('고등학교', '고');
+
+bool schoolMatch(School s, String q) {
+  final k = q.replaceAll(' ', '');
+  if (k.isEmpty) return true;
+  final full = s.name.replaceAll(' ', '');
+  final short = schoolShort(s.name);
+  final ks = schoolShort(k); // 「대명여자고」처럼 반쯤 줄여 써도
+  final area = s.area.replaceAll(' ', '');
+  return full.contains(k) || short.contains(k) || short.contains(ks) || (area.isNotEmpty && '$area$short'.contains(ks));
+}
+
+// 다른 지역에서 고른 학교는 그 학교 자료를 이 휴대폰에 따로 적어 둠 (동네 파일엔 없으니)
+Future<Map<String, School>> farSchools() async {
+  try {
+    final s = await prefGet('school.far');
+    if (s == null || s.isEmpty) return {};
+    final m = jsonDecode(s);
+    if (m is! Map) return {};
+    return {for (final e in m.entries) if (e.value is List) '${e.key}': _fromRow(e.value as List)};
+  } catch (_) {
+    return {};
+  }
+}
+
+Future<void> rememberFar(School s) async {
+  final all = await farSchools();
+  all[s.id] = s;
+  await prefSet('school.far', jsonEncode({for (final x in all.values) x.id: [x.name, x.kind, x.code, x.atpt, x.pos.latitude, x.pos.longitude, x.area]}));
+}
+
 // 우리 아이 학교 (여러 곳 가능)
 final mySchools = ValueNotifier<List<String>>(const []);
 bool _loaded = false;
@@ -107,7 +177,8 @@ Future<List<School>> mySchoolList(Complex c) async {
   final ids = await loadMySchools();
   if (ids.isEmpty) return const [];
   final all = await schoolsOf(c.areaId);
-  final out = [for (final id in ids) ...all.where((s) => s.id == id)];
+  final far = await farSchools(); // 12-15: 다른 지역 학교도 홈 카드에
+  final out = [for (final id in ids) ...all.where((s) => s.id == id).followedBy([if (!all.any((s) => s.id == id) && far[id] != null) far[id]!]).take(1)];
   await Future.wait([for (final s in out) loadLive(s)]);
   return out;
 }
