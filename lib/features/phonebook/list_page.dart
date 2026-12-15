@@ -198,7 +198,8 @@ class _ShopListPageState extends State<ShopListPage> {
     final ss = subs;
     // 12-12 대표님: 정렬은 동네이야기처럼 상자 탭 — 아래 종류 칩과 모양이 달라 구분됨
     // 12-15 대표님: 「이름 순」 추가 — 탭이 셋이라 좁은 휴대폰(340)에서는 글자를 줄여 한 줄에 맞춤
-    final narrow = MediaQuery.sizeOf(context).width < 400;
+    final sw = MediaQuery.sizeOf(context).width;
+    final narrow = sw < 430, tiny = sw < 380; // 갤럭시(약 412)도 셋이 들어가게 짧은 글자
     final top = Padding(
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
       child: BoxTabs(
@@ -222,7 +223,7 @@ class _ShopListPageState extends State<ShopListPage> {
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Icon(openOnly ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded, size: 19, color: openOnly ? kBlue : kMute),
               const SizedBox(width: 4),
-              Text(narrow ? '영업 중' : '지금 영업 중', style: TextStyle(fontSize: 13, fontWeight: openOnly ? FontWeight.w700 : FontWeight.w500, color: openOnly ? kInk : kSub)),
+              Text(tiny ? '영업 중' : '지금 영업 중', style: TextStyle(fontSize: 13, fontWeight: openOnly ? FontWeight.w700 : FontWeight.w500, color: openOnly ? kInk : kSub)),
             ]),
           ),
         ),
