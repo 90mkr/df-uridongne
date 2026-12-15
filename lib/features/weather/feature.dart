@@ -365,9 +365,7 @@ class _WeatherPageState extends State<_WeatherPage> {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: kPad),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      // 12-07 대표님: 반려동물처럼 홈 맨 위 날씨 하늘을 켜고 끄기 — 켜면 늘 맨 위, 끄면 아파트 단지 그림 한 장면
-                      const _HomeTopToggle(),
-                      const SizedBox(height: 6),
+                      // 12-15 대표님: 「홈 맨 위에 날씨 하늘」 켜고 끄기 없앰 — 날씨 하늘은 늘 홈 맨 위
                       if (w!.alert != null) ...[_AlertBar(a: w!.alert!), const SizedBox(height: 14)],
                       // 12-05 대표님: 생활 지수를 위로 — 홈 알림판처럼 한마디 + 지수
                       _LifeBoard(w: w!),
@@ -751,41 +749,3 @@ class _AlarmCardState extends State<_AlarmCard> {
 
 
 
-// 「홈 맨 위에 날씨 하늘」 켜고 끄기 (12-07 대표님) — 꺼도 홈 아래 날씨 카드는 그대로
-class _HomeTopToggle extends StatefulWidget {
-  const _HomeTopToggle();
-  @override
-  State<_HomeTopToggle> createState() => _HomeTopToggleState();
-}
-
-class _HomeTopToggleState extends State<_HomeTopToggle> {
-  @override
-  Widget build(BuildContext context) {
-    final on = !isHidden(kWeatherTopId);
-    return InkWell(
-      borderRadius: BorderRadius.circular(6),
-      onTap: () => _set(!on),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(6, 2, 0, 2),
-        child: Row(children: [
-          Expanded(
-            child: Text(on ? '홈 맨 위에 날씨 하늘이 보여요' : '홈 맨 위에 날씨 하늘 띄우기',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: on ? kInk : kSub, letterSpacing: -0.3)),
-          ),
-          Switch.adaptive(value: on, onChanged: _set),
-        ]),
-      ),
-    );
-  }
-
-  Future<void> _set(bool v) async {
-    if (v) {
-      await setHomeCardOn(kWeatherTopId);
-    } else {
-      await setHomeCardOff(kWeatherTopId);
-    }
-    if (!mounted) return;
-    setState(() {});
-    toast(context, v ? '홈 맨 위에 날씨 하늘을 띄웠어요' : '홈 맨 위는 우리 단지 그림으로 바꿨어요');
-  }
-}

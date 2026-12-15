@@ -289,6 +289,9 @@ class _BusPageState extends State<BusPage> {
   List<Widget> _listItems() {
     final s = stop!;
     return [
+        // 12-15 대표님: 도착 정보 목록 화면에도 맨 위에 「어디로 가세요?」 길찾기 — 지하철 화면처럼
+        Padding(padding: const EdgeInsets.symmetric(horizontal: kPad), child: GoBar(c: c)),
+        const SizedBox(height: 14),
         _tabs(),
         const SizedBox(height: 14),
         Padding(padding: const EdgeInsets.symmetric(horizontal: kPad), child: _stopCard(s)),
