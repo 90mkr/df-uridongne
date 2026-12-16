@@ -6,7 +6,8 @@ import '../../core/data.dart';
 import '../../core/ui.dart';
 
 // 12-16 대표님 「전국으로 확대」: 동네(areaId)가 없는 곳(지금 내 위치 등)도 새 지도로 — 지도 쪽이 그 자리 가게를 카카오에서 채움
-bool shop3dOn(Complex c) => true;
+// 12-17 대표님 「기존 정보가 훨씬 나음 — 지도만 바꾸면 됨」: 웹 지도 화면으로 넘기지 않고 앱 안 기존 지도 화면으로 되돌림 (바탕만 새 지도로 바꾸는 일은 따로)
+bool shop3dOn(Complex c) => false;
 
 // 제목에 쓸 동네 이름: 송도는 「송도」, 그 밖엔 주소의 시·군·구 (예: 「기장군」)
 String shop3dName(Complex c) {
