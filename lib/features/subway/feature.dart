@@ -231,8 +231,8 @@ class _HomeCardState extends State<_HomeCard> {
       sub: s == null ? '역을 찾고 있어요' : '${s.name}역 · ${s.line} · ${distText(meters(widget.c.pos, s.pos))}',
       action: '시간표',
       onTap: () => openFeature(context, widget.f),
-      // 12-16 대표님: 인천1호선 역이면 머리줄 「시간표」 단추를 「3D로 보기」 바로가기로 (그 역이 골라진 채 열림)
-      actionWidget: s != null && s.line.contains('인천1') ? _ThreeDBtn(station: s.name) : null,
+      // 12-16 대표님: 머리줄 「시간표」 단추를 「3D로 보기」 바로가기로 (그 역이 골라진 채 열림) — 처음엔 인천1호선만, 같은 날 모든 호선으로
+      actionWidget: s != null ? _ThreeDBtn(s: s) : null,
       body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const SizedBox(height: 6),
                     if (s != null)
@@ -584,11 +584,9 @@ class _PageState extends State<_Page> {
               // 「어디로 가세요?」 길찾기 — 버스 화면과 같은 칸 (대표님 11-26: 버스에 있으면 지하철에도)
               GoBar(c: c),
               const SizedBox(height: 14),
-              // 12-16 대표님: 3D 줄은 2호선 대신 「인천1호선 3D」(needzkok.com/ic1-3d.html) — 인천1호선 근처에서만
-              if (c.pos.latitude > 37.35 && c.pos.latitude < 37.62 && c.pos.longitude > 126.6 && c.pos.longitude < 126.8) ...[
-                const _ThreeD(),
-                const SizedBox(height: 14),
-              ],
+              // 12-16 대표님: 3D 줄 — 처음엔 인천1호선 근처에서만, 같은 날 「호선 모두 확산」으로 가장 가까운 역의 노선 3D
+              _ThreeD(s: l.first),
+              const SizedBox(height: 14),
                     for (final (si, s) in l.indexed) ...[
                       if (si > 0) const SectionBand(gap: 14), // 12-14: 역과 역 사이도 다른 화면과 같은 종이 그림자 띠
                       Padding(
@@ -681,13 +679,21 @@ class _PageState extends State<_Page> {
 }
 
 // 홈 카드 머리줄 「3D로 보기」 단추 — 기본 「시간표」 단추와 같은 모양, 누르면 그 역이 골라진 3D 지도 (12-16)
+// 3D 지도 주소 — 노선·역·역 자리(부산 1호선과 수도권 1호선을 가르려고)를 넘김. 화면은 웹이라 앱 업데이트 없이 고칠 수 있음
+String threeDUrl(Station s) => 'https://needzkok.com/ic1-3d.html?${Uri(queryParameters: {
+      'st': s.name,
+      'l': s.line,
+      'y': s.pos.latitude.toStringAsFixed(5),
+      'x': s.pos.longitude.toStringAsFixed(5),
+    }).query}';
+
 class _ThreeDBtn extends StatelessWidget {
-  final String station;
-  const _ThreeDBtn({required this.station});
+  final Station s;
+  const _ThreeDBtn({required this.s});
   @override
   Widget build(BuildContext context) => GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () => openUrl('https://needzkok.com/ic1-3d.html?st=${Uri.encodeComponent(station)}', inApp: true),
+        onTap: () => openUrl(threeDUrl(s), inApp: true),
         child: Container(
           padding: const EdgeInsets.fromLTRB(11, 6, 5, 6),
           decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(5), border: Border.all(color: kCardLine)),
@@ -699,13 +705,14 @@ class _ThreeDBtn extends StatelessWidget {
       );
 }
 
-// 「인천1호선 3D」 줄 — needzkok.com/ic1-3d.html 을 앱 안 창으로 연다 (12-16 대표님: 2호선 줄은 안 씀)
+// 「○호선 3D」 줄 — 가장 가까운 역의 노선 3D 지도를 앱 안 창으로 (12-16 대표님: 인천1호선 → 모든 호선)
 class _ThreeD extends StatelessWidget {
-  const _ThreeD();
+  final Station s;
+  const _ThreeD({required this.s});
   @override
   Widget build(BuildContext context) => InkWell(
         borderRadius: BorderRadius.circular(8),
-        onTap: () => openUrl('https://needzkok.com/ic1-3d.html', inApp: true),
+        onTap: () => openUrl(threeDUrl(s), inApp: true),
         child: Container(
           padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
           decoration: BoxDecoration(color: const Color(0xFF0F1A33), borderRadius: BorderRadius.circular(8)),
@@ -714,18 +721,18 @@ class _ThreeD extends StatelessWidget {
               width: 22,
               height: 22,
               alignment: Alignment.center,
-              decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0xFF7CA8D5), width: 1.4)),
-              child: const Text('1', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF9CC2EA))),
+              decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Color.lerp(lineColor(s.line), Colors.white, .25)!, width: 1.4)),
+              child: Text(RegExp(r'\d').firstMatch(s.line)?.group(0) ?? 'M', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color.lerp(lineColor(s.line), Colors.white, .45))),
             ),
             const SizedBox(width: 10),
-            const Expanded(
+            Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text.rich(TextSpan(children: [
-                  TextSpan(text: '인천1호선 열차 ', style: TextStyle(fontWeight: FontWeight.w400)),
-                  TextSpan(text: '지금 어디?', style: TextStyle(fontWeight: FontWeight.w800)),
-                ]), style: TextStyle(fontSize: 14, color: Colors.white, letterSpacing: -0.4)),
-                SizedBox(height: 1),
-                Text('우리 동네 3D 지도 위 열차 위치', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: Color(0xFF93A3C4))),
+                  TextSpan(text: '${s.line} 열차 ', style: const TextStyle(fontWeight: FontWeight.w400)),
+                  const TextSpan(text: '지금 어디?', style: TextStyle(fontWeight: FontWeight.w800)),
+                ]), style: const TextStyle(fontSize: 14, color: Colors.white, letterSpacing: -0.4)),
+                const SizedBox(height: 1),
+                const Text('우리 동네 3D 지도 위 열차 위치', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: Color(0xFF93A3C4))),
               ]),
             ),
             const Text('3D로 보기', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF7FE0AA))),
