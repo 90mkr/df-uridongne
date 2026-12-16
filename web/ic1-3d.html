@@ -262,7 +262,7 @@ const NIGHT={bg:'#08140f',land:'#0d1f18',water:'#0a3340',park:'#153626',road:'#1
 // 12-16 대표님 「낮 지도 별로 — 상가 정보를 넣을 테니 실감 나게」: 실제 거리처럼 — 따뜻한 회백 땅, 흰 길·노르스름한 큰길, 푸른 물, 연두 공원, 밝은 석조색 건물, 길 이름 표시
 // 12-16 대표님 「공원은 더 녹색, 건물은 회색보다 푸르스름하게, 규칙 있게 색 변화 — 네이버 지도를 대신할 바탕」
 // 규칙: 땅 쓰임새(공원·숲·잔디 / 상업 / 공업 / 학교 / 병원 / 운동장)마다 옅은 색, 건물은 높을수록 짙은 청회색
-const DAY={bg:'#eeefeb',land:'#eeefeb',water:'#9fd0ea',park:'#a6dc86',wood:'#97d276',grass:'#c0e6a4',sand:'#f2ead2',com:'#f6ece7',ind:'#e8e8ef',edu:'#f4efd8',hosp:'#f7e5e5',sport:'#bfe6b0',road:'#ffffff',road2:'#fff1c4',lab:'#3c4249',wlab:'#3a7fae',rlab:'#7a7f87',halo:'#ffffff',shore:'#7fb8da',b0:'#dde4ec',b1:'#c8d3e0',b2:'#a9bbd0',edge:'#8a9bb0',sky:'#cfe4f5',hor:'#f2f5f7',fog:'#eef1f2',light:'#ffffff',l1:'#2a7fd0',l1g:'#8cc4f2'};
+const DAY={bg:'#eeefeb',land:'#eeefeb',water:'#9fd0ea',park:'#8ccf66',wood:'#7cc256',grass:'#a8db86',sand:'#f2ead2',com:'#f6ece7',ind:'#e8e8ef',edu:'#f4efd8',hosp:'#f7e5e5',sport:'#a6da90',road:'#ffffff',road2:'#fff1c4',lab:'#3c4249',wlab:'#3a7fae',rlab:'#7a7f87',halo:'#ffffff',shore:'#7fb8da',b0:'#d4e4f4',b1:'#b6cfe9',b2:'#8fb3db',edge:'#7a9cc4',sky:'#cfe4f5',hor:'#f2f5f7',fog:'#eef1f2',light:'#ffffff',l1:'#2a7fd0',l1g:'#8cc4f2'};
 // 12-16: 우리 층(가게 아이콘·전조등 불빛 등)은 건드리지 않음 — 전엔 글자·아이콘 층을 숨겨 가게 이름·아이콘이 안 나왔음
 function paint(P){const L=map.getStyle().layers;
  for(const l of L){const id=l.id;if(/^(nk-|shop-|tp|tr$|line|all)/.test(id))continue;try{
@@ -270,8 +270,8 @@ function paint(P){const L=map.getStyle().layers;
   if(l.type==='background')map.setPaintProperty(id,'background-color',P.bg);
   else if(l.type==='fill'){const C=x=>map.setPaintProperty(id,'fill-color',x);
    if(/water/.test(id))C(P.water);else if(/building/.test(id))map.setLayoutProperty(id,'visibility','none');
-   else if(/park/.test(id))C(P.park);
-   else if(/landcover|wood|grass/.test(id))C(['match',['get','class'],['wood','forest'],P.wood,['grass','meadow','scrub','farmland'],P.grass,['wetland'],P.park,['sand','beach'],P.sand,P.land]);
+   else if(/park/.test(id)){C(P.park);if(P===DAY)map.setPaintProperty(id,'fill-opacity',.9)} // 12-16 대표님: 공원 녹색 더 진하게 (바탕 지도의 옅은 투명도 걷음)
+   else if(/landcover|wood|grass/.test(id)){if(P===DAY)map.setPaintProperty(id,'fill-opacity',.85);C(['match',['get','class'],['wood','forest'],P.wood,['grass','meadow','scrub','farmland'],P.grass,['wetland'],P.park,['sand','beach'],P.sand,P.land]);}
    else if(/landuse/.test(id))C(['match',['get','class'],['commercial','retail'],P.com,['industrial','railway','garages'],P.ind,['school','university','kindergarten','college','library'],P.edu,['hospital'],P.hosp,['cemetery','park','grass'],P.grass,['stadium','pitch','playground','track','theme_park','zoo'],P.sport,P.land]);
    else C(P.land)}
   else if(l.type==='line'){if(/rail|transit|ferry|aeroway|hatch|tunnel_path|path|pier/.test(id))map.setLayoutProperty(id,'visibility','none');else if(/water|river/.test(id))map.setPaintProperty(id,'line-color',P.water);else if(/boundary|admin/.test(id))map.setLayoutProperty(id,'visibility','none');else{map.setPaintProperty(id,'line-color',/motorway|trunk|primary|major/.test(id)?P.road2:P.road);if(P===NIGHT&&!/motorway|trunk|primary|major/.test(id))map.setPaintProperty(id,'line-opacity',['interpolate',['linear'],['zoom'],12,0,15,.7]);else map.setPaintProperty(id,'line-opacity',SHOPMODE?1:['interpolate',['linear'],['zoom'],9,.22,12,.6,13.5,1])}}
@@ -283,7 +283,7 @@ function paint(P){const L=map.getStyle().layers;
    if(!SHOPMODE){const f=/village|other|hamlet|suburb|neighbo/.test(id)?[12,0,12.8,1]:/town/.test(id)?[11,0,11.8,1]:/city/.test(id)?[9.5,0,10.5,.8]:[10,0,11,1];map.setPaintProperty(id,'text-opacity',['interpolate',['linear'],['zoom'],...f])}map.setPaintProperty(id,'text-halo-color',P.halo);map.setLayoutProperty(id,'text-field',['coalesce',['get','name:ko'],['get','name']])}else map.setLayoutProperty(id,'visibility','none')}
  }catch(e){}}
  try{map.setSky({'sky-color':P.sky,'horizon-color':P.hor,'fog-color':P.fog,'sky-horizon-blend':.6,'horizon-fog-blend':.6,'fog-ground-blend':.35});map.setLight({anchor:'viewport',color:P.light,intensity:P===NIGHT?.32:.45,position:[1.4,200,35]});window.__nkEdgeC&&window.__nkEdgeC(P.edge)}catch(e){}
-  try{for(const B of ['nk-b','nk-b0'])if(map.getLayer(B)){map.setPaintProperty(B,'fill-extrusion-color',['interpolate',['linear'],['coalesce',['get','render_height'],8],0,P.b0,40,P.b1,140,P.b2]);{const o=see?.08:(day?.42:.55);map.setPaintProperty(B,'fill-extrusion-opacity',['interpolate',['linear'],['zoom'],11.6,0,12.8,o*.55,14,o])}};map.setPaintProperty('nk-shore','line-color',P.shore);map.setPaintProperty('nk-bo','line-color',P.edge);if(map.getLayer('line')){map.setPaintProperty('line','line-color',P===NIGHT?['interpolate',['linear'],['zoom'],13,'#eef7ff',15,P.l1]:P.l1);map.setPaintProperty('line-glow','line-color',P===NIGHT?'#4f9dff':P.l1g)}}catch(e){}}
+  try{for(const B of ['nk-b','nk-b0'])if(map.getLayer(B)){map.setPaintProperty(B,'fill-extrusion-color',['interpolate',['linear'],['coalesce',['get','render_height'],8],0,P.b0,40,P.b1,140,P.b2]);{const o=see?.08:(day?.5:.55);map.setPaintProperty(B,'fill-extrusion-opacity',['interpolate',['linear'],['zoom'],11.6,0,12.8,o*.55,14,o])}};map.setPaintProperty('nk-shore','line-color',P.shore);map.setPaintProperty('nk-bo','line-color',P.edge);if(map.getLayer('line')){map.setPaintProperty('line','line-color',P===NIGHT?['interpolate',['linear'],['zoom'],13,'#eef7ff',15,P.l1]:P.l1);map.setPaintProperty('line-glow','line-color',P===NIGHT?'#4f9dff':P.l1g)}}catch(e){}}
 
 map.on('load',async()=>{
  // 우리 3D 건물 (오픈스트리트맵 건물 높이)
