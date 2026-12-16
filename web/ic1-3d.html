@@ -252,7 +252,7 @@ function paint(P){const L=map.getStyle().layers;
    if(!SHOPMODE){const f=/village|other|hamlet|suburb|neighbo/.test(id)?[12,0,12.8,1]:/town/.test(id)?[11,0,11.8,1]:/city/.test(id)?[9.5,0,10.5,.8]:[10,0,11,1];map.setPaintProperty(id,'text-opacity',['interpolate',['linear'],['zoom'],...f])}map.setPaintProperty(id,'text-halo-color',P.halo);map.setLayoutProperty(id,'text-field',['coalesce',['get','name:ko'],['get','name']])}else map.setLayoutProperty(id,'visibility','none')}
  }catch(e){}}
  try{map.setSky({'sky-color':P.sky,'horizon-color':P.hor,'fog-color':P.fog,'sky-horizon-blend':.6,'horizon-fog-blend':.6,'fog-ground-blend':.35});map.setLight({anchor:'viewport',color:P.light,intensity:P===NIGHT?.32:.45,position:[1.4,200,35]});window.__nkEdgeC&&window.__nkEdgeC(P.edge)}catch(e){}
-  try{for(const B of ['nk-b','nk-b0'])if(map.getLayer(B)){map.setPaintProperty(B,'fill-extrusion-color',['interpolate',['linear'],['coalesce',['get','render_height'],8],0,P.b0,40,P.b1,140,P.b2]);map.setPaintProperty(B,'fill-extrusion-opacity',see?.08:(day?.42:.55))};map.setPaintProperty('nk-shore','line-color',P.shore);map.setPaintProperty('nk-bo','line-color',P.edge);if(map.getLayer('line')){map.setPaintProperty('line','line-color',P.l1);map.setPaintProperty('line-glow','line-color',P.l1g)}}catch(e){}}
+  try{for(const B of ['nk-b','nk-b0'])if(map.getLayer(B)){map.setPaintProperty(B,'fill-extrusion-color',['interpolate',['linear'],['coalesce',['get','render_height'],8],0,P.b0,40,P.b1,140,P.b2]);map.setPaintProperty(B,'fill-extrusion-opacity',see?.08:(day?.42:.55))};map.setPaintProperty('nk-shore','line-color',P.shore);map.setPaintProperty('nk-bo','line-color',P.edge);if(map.getLayer('line')){map.setPaintProperty('line','line-color',P===NIGHT?['interpolate',['linear'],['zoom'],13,'#eef7ff',15,P.l1]:P.l1);map.setPaintProperty('line-glow','line-color',P===NIGHT?'#4f9dff':P.l1g)}}catch(e){}}
 
 map.on('load',async()=>{
  // 우리 3D 건물 (오픈스트리트맵 건물 높이)
@@ -279,8 +279,11 @@ map.on('load',async()=>{
   map.addLayer({id:'all',type:'line',source:'all',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':['get','c'],'line-width':['interpolate',['linear'],['zoom'],9,1,14,2.5],'line-opacity':.85}});
  }catch(e){}
  map.addSource('line',{type:'geojson',data:{type:'Feature',geometry:{type:'LineString',coordinates:PT.map(p=>[p[1],p[0]])}}});
- map.addLayer({id:'line-glow',type:'line',source:'line',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#6fb6ff','line-width':['interpolate',['linear'],['zoom'],11,10,16,30],'line-opacity':['interpolate',['linear'],['zoom'],13.6,.28,14.6,0],'line-blur':8}});
- map.addLayer({id:'line',type:'line',source:'line',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#a9d4ff','line-width':['interpolate',['linear'],['zoom'],11,2.5,16,6],'line-opacity':['interpolate',['linear'],['zoom'],13.6,.95,14.6,.3]}});
+ // 12-16 대표님 「선이 밝은 선을 끊어 온 느낌 — 네온처럼 경계가 퍼지게, 축소하면 반쯤 가늘게」: 가는 흰 심 + 두 겹 번짐(가까운 빛·넓은 빛)
+ const FADE=v=>['interpolate',['linear'],['zoom'],13.6,v,14.6,0];
+ map.addLayer({id:'line-glow',type:'line',source:'line',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#4f9dff','line-width':['interpolate',['linear'],['zoom'],9,7,12,13,16,30],'line-opacity':FADE(.22),'line-blur':['interpolate',['linear'],['zoom'],9,5,12,9,16,14]}});
+ map.addLayer({id:'line-glow2',type:'line',source:'line',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#8cc8ff','line-width':['interpolate',['linear'],['zoom'],9,2.6,12,4.2,16,10],'line-opacity':FADE(.5),'line-blur':['interpolate',['linear'],['zoom'],9,1.6,12,2.6,16,5]}});
+ map.addLayer({id:'line',type:'line',source:'line',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':['interpolate',['linear'],['zoom'],13,'#eef7ff',15,'#a9d4ff'],'line-width':['interpolate',['linear'],['zoom'],9,.9,12,1.4,14,2.6,16,6],'line-opacity':['interpolate',['linear'],['zoom'],13.6,.95,14.6,.3]}});
  map.addSource('tr',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
  // 12-16 대표님 「네이버 지도를 대신할 수 있게 — 전화번호부 가게를 이 지도에 찍어 보자」: 니즈콕 송도 가게 자료(web/data/songdo.json)를 업종 색 점 + 이름으로
  if(SHOPMODE)loadShops();
@@ -294,9 +297,11 @@ map.on('load',async()=>{
   c.filter='blur(6px)';const r=c.createRadialGradient(cx,cy,0,cx,cy,22);r.addColorStop(0,'rgba(190,224,255,.9)');r.addColorStop(1,'rgba(190,224,255,0)');c.fillStyle=r;c.fillRect(cx-24,cy-24,48,48);
   c.filter='none';const im=c.getImageData(0,0,128,256);map.addImage('nk-beam',{width:128,height:256,data:new Uint8Array(im.data.buffer)})}
  map.addLayer({id:'tp-glow',type:'symbol',source:'tp',maxzoom:16.6,layout:{'icon-image':'nk-beam','icon-rotate':['get','b'],'icon-rotation-alignment':'map','icon-pitch-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true,
-  'icon-size':['interpolate',['linear'],['zoom'],10,.3,12,.45,14,.8,16,1.5]},paint:{'icon-opacity':['interpolate',['linear'],['zoom'],15.6,.95,16.5,0]}});
- if(SHOPMODE)setTimeout(()=>{for(const id of ['all','all-glow','line','line-glow','tp','tp-glow','tr'])if(map.getLayer(id))map.setLayoutProperty(id,'visibility','none')},0);
- map.addLayer({id:'tp',type:'circle',source:'tp',maxzoom:14,paint:{'circle-radius':['interpolate',['linear'],['zoom'],11,3.2,15,5],'circle-color':['case',['==',['get','sel'],1],'#5fe09a','#fff3d2'],'circle-stroke-color':'#ffd98a','circle-stroke-width':1}});
+  'icon-size':['interpolate',['linear'],['zoom'],10,.3,12,.45,14,.8,16,1.5]},paint:{'icon-opacity':['interpolate',['linear'],['zoom'],10.4,0,11.4,.95,15.6,.95,16.5,0]}}); // 12-16 많이 줄이면 열차 불·빛줄기 없이 선만
+ if(SHOPMODE)setTimeout(()=>{for(const id of ['all','all-glow','line','line-glow','line-glow2','tp','tp-halo','tp-glow','tr'])if(map.getLayer(id))map.setLayoutProperty(id,'visibility','none')},0);
+ // 12-16 대표님 「열차 불도 선 가늘어지는 만큼 작게, 경계가 반딧불처럼 퍼지게」: 작은 밝은 심 + 흐린 번짐 원
+ map.addLayer({id:'tp-halo',type:'circle',source:'tp',maxzoom:14,paint:{'circle-radius':['interpolate',['linear'],['zoom'],9,4.5,12,7,14,10],'circle-color':['case',['==',['get','sel'],1],'#5fe09a','#ffcf6e'],'circle-opacity':['interpolate',['linear'],['zoom'],10.4,0,11.4,.38],'circle-blur':1}});
+ map.addLayer({id:'tp',type:'circle',source:'tp',maxzoom:14,paint:{'circle-radius':['interpolate',['linear'],['zoom'],9,1.4,12,2.1,14,3.2],'circle-color':['case',['==',['get','sel'],1],'#bff5d6','#fffaf0'],'circle-opacity':['interpolate',['linear'],['zoom'],10.4,0,11.4,1],'circle-blur':.35}});
  // 역 이름표 (송도 구간은 늘, 그 밖은 확대했을 때만)
  NM.forEach((n,i)=>{const el=document.createElement('div');el.className='stm';el.innerHTML='<i></i><span></span>';el.querySelector('span').textContent=n;el.onclick=e=>{e.stopPropagation();pickStation(i)};
   if(!SHOPMODE)new maplibregl.Marker({element:el,anchor:'left'}).setLngLat(at(CUM[i]).p).addTo(map);ST[i].el=el});
@@ -307,7 +312,7 @@ map.on('load',async()=>{
     const hit=boxes.some(o=>!(bx[2]<o[0]||bx[0]>o[2]||bx[3]<o[1]||bx[1]>o[3]));sp.style.visibility=hit&&i!==selS?'hidden':'';if(!hit||i===selS)boxes.push(bx)}};
   const go=()=>{if(!q)q=requestAnimationFrame(decl)};map.on('move',go);map.on('idle',go);go()}
  // 12-16 대표님 「줄이면 역 원도 차츰 줄다가 나중엔 선만」: 13.6↑ 제 크기 → 10.8까지 점점 작아짐 → 그 아래는 점 없이 선만 (고른 역은 작게라도 남김)
- const zoomLbl=()=>{const z=map.getZoom(),k=Math.max(0,Math.min(1,(z-10.8)/2.8)),sc=.25+.75*k;ST.forEach((s,i)=>{const e=s.el;if(!e)return;const on=i===selS;const end=i===0||i===ST.length-1;e.classList.toggle('small',!(z>=13.6||(i>=24&&z>=12.4))&&!on&&!end);e.style.setProperty('--s',on?Math.max(sc,.7):end?Math.max(sc,.5):sc);e.classList.toggle('nodot',k<=0&&!on&&!end)})};window.__zl=zoomLbl;map.on('zoom',zoomLbl);zoomLbl();
+ const zoomLbl=()=>{const z=map.getZoom(),k=Math.max(0,Math.min(1,(z-10.8)/2.8)),sc=.25+.75*k;ST.forEach((s,i)=>{const e=s.el;if(!e)return;const on=i===selS;const end=i===0||i===ST.length-1;e.classList.toggle('small',!(z>=13.6||(i>=24&&z>=12.4))&&!on&&!end);e.style.setProperty('--s',on?Math.max(sc,.7):end?Math.max(sc,.5):sc);e.classList.toggle('nodot',k<=0&&!on&&!(end&&z>=10.4))})};window.__zl=zoomLbl;map.on('zoom',zoomLbl);zoomLbl();
  for(const id of ['tr','tp'])map.on('click',id,e=>{const f=e.features[0];if(f)pickTrain(f.properties.id)});
  try{if(window.THREE)map.addLayer(model3d(src),'nk-bo')}catch(e){try{map.addLayer(model3d(src))}catch(_){}}
  tick();setInterval(tick,250);setInterval(sheet,1000);sheet();
