@@ -14,7 +14,6 @@ import 'card.dart';
 import 'data.dart';
 import 'list_page.dart';
 import 'shop_sheet.dart';
-import 'shop3d.dart';
 
 class PhonebookFeature extends Feature {
   @override
@@ -342,7 +341,6 @@ class _PhonebookPageState extends State<PhonebookPage> {
             ),
           ),
         ],
-        if (shop3dOn(c)) ...[const SizedBox(height: 22), Shop3DRow(c: c)], // 12-16 송도부터 3D 지도
         const SizedBox(height: 22),
         Btn('우리 가게 등록하기 (무료)', icon: 'owner', onTap: () => openOwnerForm(context, c)),
         const SizedBox(height: 14),

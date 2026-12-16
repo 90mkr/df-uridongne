@@ -129,7 +129,10 @@ class _ShopListPageState extends State<ShopListPage> {
   }
 
   // 하단 지도 탭으로: 이 업종이 골라진 채로 (가게를 주면 그 가게까지 골라서)
-  void _toMap([Shop? s]) => openMapTab(context, MapAsk('phonebook', filter: widget.cat?.id ?? '', focus: s?.id ?? ''));
+  // 12-16 대표님: 「지도로 보기」는 새 입체 지도가 기본 (동네 자료가 없는 「지금 내 위치」만 예전 지도 탭)
+  void _toMap([Shop? s]) => shop3dOn(c)
+      ? openShop3d(c, cat: widget.cat?.id, focus: s?.id)
+      : openMapTab(context, MapAsk('phonebook', filter: widget.cat?.id ?? '', focus: s?.id ?? ''));
 
   @override
   Widget build(BuildContext context) {
@@ -186,7 +189,6 @@ class _ShopListPageState extends State<ShopListPage> {
             }),
             icon: Icon(finding ? Icons.close_rounded : Icons.search_rounded, size: 23, color: kInk),
           ),
-        if (widget.cat != null && !finding && shop3dOn(c)) Shop3DBtn(c: c, cat: widget.cat!.id), // 12-16 송도부터 3D 지도
         if (widget.cat != null && !finding) _mapBtn(),
       ]),
     );

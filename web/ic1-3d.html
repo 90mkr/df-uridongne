@@ -83,7 +83,7 @@ const NM=['검단호수공원','신검단중앙','아라','계양','귤현','박
 const FILE=n=>'IC_I1_'+(107+n);
 const DATA=(location.hostname.endsWith('needzkok.com')?'':'https://needzkok.com')+'/data/subway/';
 const $=id=>document.getElementById(id);
-const QS=new URLSearchParams(location.search),SHOPMODE=QS.get('m')==='shop';
+const QS=new URLSearchParams(location.search),SHOPMODE=QS.get('m')==='shop',AN=(QS.get('n')||'송도').slice(0,12);
 let ST=[],CUM=[],TT=[],trains=[],selS=null,selT=null,selShop=null,shopCat=(new URLSearchParams(location.search)).get('cat')||'all',follow=false,see=false,day=false;
 const hav=(a,b)=>{const R=6371000,r=Math.PI/180,dl=(b[0]-a[0])*r,dn=(b[1]-a[1])*r;const x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
 // 12-15 대표님 「역에서 90도로 꺾여 칸이 밖으로 튐 — 실제는 둥글게」: 역과 역을 직선 대신 부드러운 곡선(역을 지나는 캣멀롬)으로 잇고,
@@ -100,27 +100,41 @@ function smooth(){const c0=Math.cos(ST[0][0]*Math.PI/180),X=q=>[q[1]*111320*c0,q
   for(let k=0;k<=16;k++){const t=k/16,u=1-t;if(k===8)idx.push(out.length);out.push([u*u*P1[0]+2*u*t*P[0]+t*t*P2[0],u*u*P1[1]+2*u*t*P[1]+t*t*P2[1]])}}
  out.push(W[W.length-1]);PT=out.map(B);PD=[0];for(let i=1;i<PT.length;i++)PD.push(PD[i-1]+hav(PT[i-1],PT[i]));
  CUM=idx.map(i=>PD[i])}
+// 12-16 전국: 축소(13~14)해도 건물이 서도록, 지금 보는 곳 둘레의 상세 조각(14, 높이 있음)을 받아 쌓아 둠 (한 번 받은 조각은 다시 안 받음)
+const LOW={tpl:null,VT:null,Pbf:null,done:new Set(),fs:[],busy:false};
 async function lowBuildings(src){try{
- let tpl=null;for(let w=0;w<40&&!tpl;w++){tpl=((map.getSource(src)||{}).tiles||[])[0];if(!tpl)await new Promise(r=>setTimeout(r,250))}if(!tpl)return;
+ for(let w=0;w<40&&!LOW.tpl;w++){LOW.tpl=((map.getSource(src)||{}).tiles||[])[0];if(!LOW.tpl)await new Promise(r=>setTimeout(r,250))}if(!LOW.tpl)return;
  const [vt,pb]=await Promise.all([import('https://cdn.jsdelivr.net/npm/@mapbox/vector-tile@2.0.3/+esm'),import('https://cdn.jsdelivr.net/npm/pbf@4.0.1/+esm')]);
- const VT=vt.VectorTile,Pbf=pb.default||pb.Pbf,Z=14,n=1<<Z;
- const tx=l=>Math.floor((l+180)/360*n),ty=a=>{const r=a*Math.PI/180;return Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n)};
- const jobs=[];for(let x=tx(126.60);x<=tx(126.70);x++)for(let y=ty(37.425);y<=ty(37.36);y++)jobs.push([x,y]);
- const fs=[];let k=0;
- const run=async()=>{while(k<jobs.length){const [x,y]=jobs[k++];try{const r=await fetch(tpl.replace('{z}',Z).replace('{x}',x).replace('{y}',y));if(!r.ok)continue;
-   const t=new VT(new Pbf(new Uint8Array(await r.arrayBuffer())));const L=t.layers.building;if(!L)continue;
-   for(let i=0;i<L.length;i++){const g=L.feature(i).toGeoJSON(x,y,Z);if(g.properties.render_height==null)continue;fs.push(g)}}catch(e){}}};
- await Promise.all([run(),run(),run(),run(),run(),run()]);if(!fs.length)return;
- map.addSource('nk-sd',{type:'geojson',data:{type:'FeatureCollection',features:fs}});
+ LOW.VT=vt.VectorTile;LOW.Pbf=pb.default||pb.Pbf;
+ map.addSource('nk-sd',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
  const pt=map.getLayer('nk-b')&&map.getStyle().layers.find(l=>l.id==='nk-b').paint;
  map.addLayer({id:'nk-b0',type:'fill-extrusion',source:'nk-sd',maxzoom:14,paint:pt||{}},'nk-b');
  map.setLayerZoomRange('nk-b',14,24);paint(day?DAY:NIGHT);
+ lowFill();map.on('moveend',lowFill);
 }catch(e){}}
+async function lowFill(){if(!LOW.VT||LOW.busy)return;const z=map.getZoom();if(z<12.4||z>=14.2)return;
+ const Z=14,n=1<<Z,tx=l=>Math.floor((l+180)/360*n),ty=a=>{const r=a*Math.PI/180;return Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n)};
+ const b=map.getBounds(),c=map.getCenter(),jobs=[];
+ for(let x=tx(b.getWest());x<=tx(b.getEast());x++)for(let y=ty(b.getNorth());y<=ty(b.getSouth());y++){const k=x+'/'+y;if(!LOW.done.has(k))jobs.push([x,y])}
+ const cx=tx(c.lng),cy=ty(c.lat);jobs.sort((p,q)=>Math.hypot(p[0]-cx,p[1]-cy)-Math.hypot(q[0]-cx,q[1]-cy));jobs.splice(48);if(!jobs.length)return;
+ LOW.busy=true;let k=0;
+ const run=async()=>{while(k<jobs.length){const [x,y]=jobs[k++];LOW.done.add(x+'/'+y);try{const r=await fetch(LOW.tpl.replace('{z}',Z).replace('{x}',x).replace('{y}',y));if(!r.ok)continue;
+   const t=new LOW.VT(new LOW.Pbf(new Uint8Array(await r.arrayBuffer())));const L=t.layers.building;if(!L)continue;
+   for(let i=0;i<L.length;i++){const g=L.feature(i).toGeoJSON(x,y,Z);if(g.properties.render_height==null)continue;LOW.fs.push(g)}}catch(e){}}};
+ await Promise.all([run(),run(),run(),run(),run(),run()]);LOW.busy=false;
+ if(LOW.fs.length>60000)LOW.fs.splice(0,LOW.fs.length-60000);
+ const sc=map.getSource('nk-sd');if(sc)sc.setData({type:'FeatureCollection',features:LOW.fs});
+ if(jobs.length===48)lowFill()}
 const SCAT={food:['음식점','#f08a24'],cafe:['카페','#9a6b4b'],hosp:['병원','#e5484d'],pharm:['약국','#17924f'],cvs:['편의점','#8e5bd6'],mart:['마트','#d9a400'],acad:['학원','#3e7be0'],hair:['미용실','#e05fa0'],realty:['부동산','#6b7785'],bank:['은행','#2b6cb0'],gym:['운동','#12a3a3'],kids:['어린이집','#f2b705'],laundry:['세탁','#4aa3df'],pet:['반려동물','#b7791f'],flower:['꽃집','#e86f9c'],ricecake:['반찬·떡','#c56b3c'],hardware:['철물·설비','#7a8796'],car:['자동차','#4a5568'],repair:['수선·열쇠','#8b8b8b'],stationery:['문구','#5a67d8'],public:['공공기관','#2f855a'],daiso:['다이소','#c53030'],olive:['올리브영','#68a33a']};
 const CHIPS=['all','food','cafe','hosp','pharm','cvs','mart','acad','hair','realty','bank','gym'];
 {const k0=new URLSearchParams(location.search).get('cat');if(k0&&SCAT[k0]&&!CHIPS.includes(k0))CHIPS.splice(1,0,k0)}
 async function loadShops(){try{
- const j=await (await fetch((location.hostname.endsWith('needzkok.com')?'':'https://needzkok.com')+'/data/songdo.json')).json();
+ // 12-16 전국: 앱과 같은 동네별 가게 자료 (store 갈래, 서버 설정 app.json 의 store 가 있으면 그쪽)
+ const area=QS.get('a')||'songdo',site=location.hostname.endsWith('needzkok.com')?'':'https://needzkok.com';
+ let store='https://raw.githubusercontent.com/90mkr/df-uridongne/store/';try{const cf=await (await fetch(site+'/data/app.json')).json();if(cf&&cf.store)store=cf.store.endsWith('/')?cf.store:cf.store+'/'}catch(_){}
+ let j=null;try{j=await (await fetch(store+area+'.json')).json()}catch(_){}
+ if((!j||!(j.shops||[]).length)&&area==='songdo')j=await (await fetch(site+'/data/songdo.json')).json();
+ if(!j||!(j.shops||[]).length){window.__noShops=true;sheet();return}
  const fs=[];for(const x of j.shops||[]){if(!x.x||!x.y)continue;const c=(x.c||[])[0]||'';const k=SCAT[c]?c:'';fs.push({type:'Feature',properties:{id:x.id,n:x.n,s:x.s||'',a:x.a||'',t:x.t||'',c:k,cs:(x.c||[]).join(' '),lat:x.y,lng:x.x},geometry:{type:'Point',coordinates:[x.x,x.y]}})}
  map.addSource('shop',{type:'geojson',data:{type:'FeatureCollection',features:fs}});
  const col=['match',['get','c'],...Object.entries(SCAT).flatMap(([k,v])=>[k,v[1]]),'#7a8796'];
@@ -169,6 +183,7 @@ async function loadShops(){try{
   const fs=map.queryRenderedFeatures([[c.x-r,c.y-r],[c.x+r,c.y+r]],{layers:['shop-ico','shop-box'].filter(l=>map.getLayer(l))});if(!fs.length)return;
   let best=null,bd=1e9;for(const f of fs){const p=map.project(f.geometry.coordinates),d=Math.hypot(p.x-c.x,p.y-c.y);if(d<bd){bd=d;best=f}}
   if(best&&(!selShop||selShop.id!==best.properties.id)){selShop=best.properties;window.__shopImg(best.properties.id);selT=null;selS=null;sheet()}});
+ const F=QS.get('f');if(F){const f=fs.find(x=>String(x.properties.id)===F);if(f){selShop=f.properties;window.__shopImg(F);map.jumpTo({center:f.geometry.coordinates,zoom:16.4});sheet()}}
  setShopCat(shopCat);paint(day?DAY:NIGHT)}catch(e){}}
 function setShopCat(k){shopCat=k;const f=k==='all'?null:['in',k,['get','cs']];for(const id of ['shop-dot','shop-ico','shop-box'])if(map.getLayer(id))map.setFilter(id,f);
  document.querySelectorAll('.chips button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
@@ -206,7 +221,7 @@ const HOME={center:[126.6435,37.3935],zoom:13.45,pitch:58,bearing:-28};
 // 12-16 대표님 정리: 전화번호부(?m=shop)는 흰 지도만·지하철 안 나옴, 지하철(주소 그대로)은 어두운 지도·지하 투시만·고르는 단추 없음·각도 제한 없음
 if(SHOPMODE){day=true;document.body.classList.add('day')}else{see=true;document.querySelector('.chips')&&(document.querySelector('.chips').style.display='none')}
 if(SHOPMODE){const la=+QS.get('lat'),ln=+QS.get('lng');if(la&&ln){HOME.center=[ln,la]}HOME.zoom=14.5;HOME.pitch=56;HOME.bearing=0;
- document.title='송도 3D 동네 가게 – 니즈콕';document.addEventListener('DOMContentLoaded',()=>{})}
+ document.title=AN+' 동네 가게 지도 – 니즈콕';document.addEventListener('DOMContentLoaded',()=>{})}
 
 // 12-15 대표님 「건물만 있으니 어디가 어딘지 모름 — 사람은 길·물길·다리로 기억」: 수로·큰길·공원을 은은하게 살리고, 건물은 반투명 색면으로
 // 12-15 2차: 밤 지도가 모니터에 따라 안 보일 만큼 어두움 → 땅·물·길 한 단계 밝게, 물길은 더 또렷하게(물가 선)
@@ -438,7 +453,7 @@ function sheet(){const body=$('body'),bf=$('bFol');
  if(selS!=null){const i=selS;$('h2').textContent=NM[i]+'역';$('dir').textContent='인천1호선 · 다음 열차 (시간표 기준)';bf.hidden=true;
   const cell=(dir,lab)=>{const a=nextAt(i,dir);return`<div><small>${lab}</small><strong>${a.length?(a[0]<1?'곧 도착':a[0]+'분 뒤'):'오늘 끝'}</strong><span>${a[1]!=null?'다음 '+a[1]+'분 뒤':''}</span></div>`};
   body.innerHTML='<div class="arr">'+(i<NM.length-1?cell('D','송도달빛축제공원 방면'):'')+(i>0?cell('U','검단호수공원 방면'):'')+'</div>';return}
- if(SHOPMODE){$('h2').textContent='송도 3D 동네 가게';$('dir').textContent=shopCat==='all'?'가게를 누르거나 지도를 움직여 보세요':(SCAT[shopCat]?SCAT[shopCat][0]:'')+' · 가게를 누르거나 지도를 움직여 보세요';bf.hidden=true;body.innerHTML='';document.querySelector('.note').style.display='none';return}
+ if(SHOPMODE){$('h2').textContent=AN+' 동네 가게';if(window.__noShops){$('dir').textContent='이 동네는 아직 가게 자료를 모으는 중이에요';bf.hidden=true;body.innerHTML='';document.querySelector('.note').style.display='none';return}$('dir').textContent=shopCat==='all'?'가게를 누르거나 지도를 움직여 보세요':(SCAT[shopCat]?SCAT[shopCat][0]:'')+' · 가게를 누르거나 지도를 움직여 보세요';bf.hidden=true;body.innerHTML='';document.querySelector('.note').style.display='none';return}
  const n=trains.length;$('h2').textContent='인천1호선 · 송도';$('dir').textContent=n?`지금 ${n}대 운행 중 · 열차나 역을 눌러 보세요`:'지금은 운행하는 열차가 없어요';bf.hidden=true;body.innerHTML=''}
 function pickTrain(k){selShop=null;selT=k;selS=null;follow=true;ST.forEach(s=>s.el.classList.remove('on'));const x=trains.find(y=>y.key===k);if(x)map.easeTo({center:at(x.d).p,zoom:Math.max(map.getZoom(),15),duration:900});sheet();tick()}
 function pickStation(i){selShop=null;selS=i;selT=null;follow=false;ST.forEach((s,j)=>s.el.classList.toggle('on',j===i));map.easeTo({center:at(CUM[i]).p,zoom:Math.max(map.getZoom(),15),duration:900});sheet();tick()}
@@ -455,7 +470,7 @@ const ICOURL=k=>(location.hostname.endsWith('needzkok.com')?'':'https://needzkok
 $('chips').innerHTML=CHIPS.map(k=>`<button data-k="${k}">${k==='all'?'':`<b><img src="${ICOURL(k)}" alt=""></b>`}${k==='all'?'가게 전체':SCAT[k][0]}</button>`).join('');
 document.querySelectorAll('.chips button').forEach(b=>b.onclick=()=>setShopCat(shopCat===b.dataset.k&&b.dataset.k!=='all'?'all':b.dataset.k));
 (document.querySelector(`.chips button[data-k="${shopCat}"]`)||document.querySelector('.chips button[data-k="all"]')).classList.add('on');
-if(SHOPMODE){const t=document.querySelector('.ttl');t.innerHTML='송도 <b style="margin-left:4px;color:inherit;font-weight:800;font-size:inherit">3D 동네 가게</b>';}
+if(SHOPMODE){const t=document.querySelector('.ttl');t.textContent=AN+' ';t.insertAdjacentHTML('beforeend','<b style="margin-left:4px;color:inherit;font-weight:800;font-size:inherit">동네 가게</b>');const ba=$('bAll');ba.lastChild.textContent='처음 위치'}
 $('bAll').onclick=()=>{selShop=null;selT=null;selS=null;follow=false;ST.forEach(s=>s.el&&s.el.classList.remove('on'));map.easeTo({...HOME,duration:1100});sheet()};
 }
 </script>
