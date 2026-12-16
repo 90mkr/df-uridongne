@@ -114,7 +114,7 @@ async function lowBuildings(src){try{
  map.setLayerZoomRange('nk-b',14,24);paint(day?DAY:NIGHT);
  lowFill();map.on('moveend',lowFill);
 }catch(e){}}
-async function lowFill(){if(!LOW.VT||LOW.busy)return;const z=map.getZoom();if(z<12.4||z>=14.2)return;
+async function lowFill(){if(!LOW.VT||LOW.busy)return;const z=map.getZoom();if(z<11.6||z>=14.2)return; // 12-16 대표님: 멀리서도 건물이 차츰 옅어지게 (전엔 12.4 아래에서 뚝 꺼짐)
  const Z=14,n=1<<Z,tx=l=>Math.floor((l+180)/360*n),ty=a=>{const r=a*Math.PI/180;return Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n)};
  const b=map.getBounds(),c=map.getCenter(),jobs=[];
  for(let x=tx(b.getWest());x<=tx(b.getEast());x++)for(let y=ty(b.getNorth());y<=ty(b.getSouth());y++){const k=x+'/'+y;if(!LOW.done.has(k))jobs.push([x,y])}
@@ -283,7 +283,7 @@ function paint(P){const L=map.getStyle().layers;
    if(!SHOPMODE){const f=/village|other|hamlet|suburb|neighbo/.test(id)?[12,0,12.8,1]:/town/.test(id)?[11,0,11.8,1]:/city/.test(id)?[9.5,0,10.5,.8]:[10,0,11,1];map.setPaintProperty(id,'text-opacity',['interpolate',['linear'],['zoom'],...f])}map.setPaintProperty(id,'text-halo-color',P.halo);map.setLayoutProperty(id,'text-field',['coalesce',['get','name:ko'],['get','name']])}else map.setLayoutProperty(id,'visibility','none')}
  }catch(e){}}
  try{map.setSky({'sky-color':P.sky,'horizon-color':P.hor,'fog-color':P.fog,'sky-horizon-blend':.6,'horizon-fog-blend':.6,'fog-ground-blend':.35});map.setLight({anchor:'viewport',color:P.light,intensity:P===NIGHT?.32:.45,position:[1.4,200,35]});window.__nkEdgeC&&window.__nkEdgeC(P.edge)}catch(e){}
-  try{for(const B of ['nk-b','nk-b0'])if(map.getLayer(B)){map.setPaintProperty(B,'fill-extrusion-color',['interpolate',['linear'],['coalesce',['get','render_height'],8],0,P.b0,40,P.b1,140,P.b2]);map.setPaintProperty(B,'fill-extrusion-opacity',see?.08:(day?.42:.55))};map.setPaintProperty('nk-shore','line-color',P.shore);map.setPaintProperty('nk-bo','line-color',P.edge);if(map.getLayer('line')){map.setPaintProperty('line','line-color',P===NIGHT?['interpolate',['linear'],['zoom'],13,'#eef7ff',15,P.l1]:P.l1);map.setPaintProperty('line-glow','line-color',P===NIGHT?'#4f9dff':P.l1g)}}catch(e){}}
+  try{for(const B of ['nk-b','nk-b0'])if(map.getLayer(B)){map.setPaintProperty(B,'fill-extrusion-color',['interpolate',['linear'],['coalesce',['get','render_height'],8],0,P.b0,40,P.b1,140,P.b2]);{const o=see?.08:(day?.42:.55);map.setPaintProperty(B,'fill-extrusion-opacity',['interpolate',['linear'],['zoom'],11.6,0,12.8,o*.55,14,o])}};map.setPaintProperty('nk-shore','line-color',P.shore);map.setPaintProperty('nk-bo','line-color',P.edge);if(map.getLayer('line')){map.setPaintProperty('line','line-color',P===NIGHT?['interpolate',['linear'],['zoom'],13,'#eef7ff',15,P.l1]:P.l1);map.setPaintProperty('line-glow','line-color',P===NIGHT?'#4f9dff':P.l1g)}}catch(e){}}
 
 map.on('load',async()=>{
  // 우리 3D 건물 (오픈스트리트맵 건물 높이)
@@ -461,7 +461,7 @@ function model3d(src){
    let edges=null,busy=false;
    const rebuild=()=>{if(busy)return;busy=true;try{
      if(edges){scene.remove(edges);edges.geometry.dispose();edges=null}
-     if(m.getZoom()<13.2)return;
+     if(m.getZoom()<12)return; // 12-16: 13.2에서 뚝 끊기던 것 → 아래 render 에서 줌에 따라 차츰 옅게
      // 12-15 핀트: 저장된 모든 조각(축소 단계의 거친 모양 포함) 대신, 지금 화면에 그려진 건물 모양 그대로 가져옴
      const fs=m.getLayer('nk-b')?m.queryRenderedFeatures({layers:['nk-b','nk-b0'].filter(l=>m.getLayer(l))}):[];const v=[],col=[],HI=[1,1,1],LO=[.04,.04,.04];const c=m.getCenter();let n=0;
      fs.sort((a,b)=>{const pa=a.geometry.coordinates[0][0],pb=b.geometry.coordinates[0][0];if(!Array.isArray(pa)||!Array.isArray(pb))return 0;return Math.hypot(pa[0]-c.lng,pa[1]-c.lat)-Math.hypot(pb[0]-c.lng,pb[1]-c.lat)});
@@ -477,9 +477,12 @@ function model3d(src){
      if(v.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));edges=new THREE.LineSegments(g,em);edges.frustumCulled=false;scene.add(edges)}
     }finally{busy=false;m.triggerRepaint()}};
    let tmr=null;m.on('idle',()=>{clearTimeout(tmr);tmr=setTimeout(rebuild,150)});
-   window.__nkEdgeC=c=>{em.color.set(c);m.triggerRepaint()};em.color.set(NIGHT.edge);window.__nkEdge=(o,dy)=>{em.opacity=o;em.blending=dy?THREE.NormalBlending:THREE.AdditiveBlending;em.needsUpdate=true;m.triggerRepaint()};window.__nkEdge(see?.4:(day?.22:.3),day);if(SHOPMODE)scene.children.forEach(o=>o.visible=false);
+   window.__nkEdgeC=c=>{em.color.set(c);m.triggerRepaint()};em.color.set(NIGHT.edge);window.__nkEM=em;window.__nkEdge=(o,dy)=>{window.__nkEB=o;em.opacity=o;em.blending=dy?THREE.NormalBlending:THREE.AdditiveBlending;em.needsUpdate=true;m.triggerRepaint()};window.__nkEdge(see?.4:(day?.22:.3),day);if(SHOPMODE)scene.children.forEach(o=>o.visible=false);
    ren=new THREE.WebGLRenderer({canvas:m.getCanvas(),context:gl,antialias:true});ren.autoClear=false;ready=true},
-  render(gl,matrix){if(!ready||!CUM.length)return;const z=map.getZoom();const vis=z>=13.9&&!SHOPMODE;
+  render(gl,matrix){if(!ready||!CUM.length)return;const z=map.getZoom();
+  // 12-16 대표님 「축소하면 건물 선이 오히려 밝아지다 팍 꺼짐」: 축소할수록 같은 화면에 선이 몰려 빛이 겹치므로, 줌에 따라 선을 차츰 옅게 (14.8 이상은 그대로)
+  if(window.__nkEM&&window.__nkEB!=null){const f=Math.min(1,Math.max(0,(z-12)/2.8));window.__nkEM.opacity=window.__nkEB*f*Math.sqrt(f)}
+const vis=z>=13.9&&!SHOPMODE;
    const t=vis?compute():[];const mm=new THREE.Matrix4(),q=new THREE.Quaternion(),sc=new THREE.Vector3(1,1,1),up=new THREE.Vector3(0,1,0);let n=0,h=0;
    const {noses,fronts,tails}=heads;let nn=0,tt=0;
    for(const tr of t){const sg=tr.dir==='D'?1:-1;let last=null;
