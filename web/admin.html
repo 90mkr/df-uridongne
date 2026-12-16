@@ -406,6 +406,9 @@ async function reqs() {
   $('rr').onclick = reqs;
   let all = [];
   try { all = (await getDocs(query(collection(db, 'dn_reqs'), orderBy('at', 'desc'), limit(300)))).docs; } catch (e) { $('rqE').hidden = false; $('rqE').textContent = '불러오지 못했습니다'; return; }
+  // 12-16 대표님: 잘못 올린(겹친) 가게를 관리센터에서 바로 내리기 — 올라가 있는 신청 번호 모음
+  let upIds = new Set();
+  try { upIds = new Set((await getDocs(query(collection(db, 'dn_owned'), where('add', '==', true), limit(1000)))).docs.map((x) => `${x.data().req || x.id.replace(/^n_/, '')}`)); } catch (_) {}
   const l = all.filter((d) => (d.data().st === 'new') !== reqDone);
   badge('bReqs', all.filter((d) => d.data().st === 'new').length);
   $('rqE').hidden = l.length > 0; $('rqE').textContent = reqDone ? '처리한 신청이 없습니다' : '새 신청이 없습니다';
@@ -415,13 +418,19 @@ async function reqs() {
     const items = Array.isArray(d.items) ? d.items.join(', ') : '';
     const catSel = reqCanAdd(d) && !d.cat ? `<select class="f" data-cat="${s.id}" style="height:24px;font-size:11.5px"><option value="">분야 고르기</option>${Object.entries(CATS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>` : esc(CATS[d.cat] || d.cat || '');
     return `<tr class="${isNew ? '' : 'done'}"><td class="t">${when(d.at)}</td><td class="nw"><span class="tag ${isNew ? 'g' : ''}">${reqKind(d)}</span></td><td class="nw"><b>${esc(d.sname)}</b></td><td class="nw">${esc(d.area)}</td><td class="nw">${catSel}</td><td>${info}</td><td style="max-width:260px">${esc([items, d.text].filter(Boolean).join(' · '))}</td><td class="nw">${esc(d.contact)}</td>
-      <td class="r nw">${isNew ? `${reqCanAdd(d) ? `<button class="sb sm g" data-add="${s.id}">올리기</button> ` : ''}${d.kind === 'owner' && d.sid ? `<button class="sb sm g" data-own="${s.id}">사장님 표시</button> ` : ''}<button class="sb sm" data-ok="${s.id}">처리 완료</button> <button class="sb sm r" data-no="${s.id}">반려</button>` : `<span class="tag">${d.st === 'no' ? '반려' : '처리함'}</span> <button class="sb sm" data-back="${s.id}">되돌리기</button>`}</td></tr>`;
+      <td class="r nw">${isNew ? `${reqCanAdd(d) ? `<button class="sb sm g" data-add="${s.id}">올리기</button> ` : ''}${d.kind === 'owner' && d.sid ? `<button class="sb sm g" data-own="${s.id}">사장님 표시</button> ` : ''}<button class="sb sm" data-ok="${s.id}">처리 완료</button> <button class="sb sm r" data-no="${s.id}">반려</button>` : `<span class="tag ${upIds.has(s.id) ? 'g' : ''}">${d.st === 'no' ? '반려' : upIds.has(s.id) ? '올라감' : '처리함'}</span> ${upIds.has(s.id) ? `<button class="sb sm r" data-down="${s.id}">가게 내리기</button> ` : ''}<button class="sb sm" data-back="${s.id}">되돌리기</button>`}</td></tr>`;
   }).join('');
   const byId = Object.fromEntries(all.map((s) => [s.id, s]));
   const setSt = async (id, st, msg) => { try { await updateDoc(doc(db, 'dn_reqs', id), { st }); toast(msg); reqs(); } catch (_) { toast('바꾸지 못했습니다'); } };
   $('rq').querySelectorAll('[data-ok]').forEach((b) => b.onclick = () => setSt(b.dataset.ok, 'done', '처리 완료로 옮겼습니다'));
   $('rq').querySelectorAll('[data-no]').forEach((b) => b.onclick = () => setSt(b.dataset.no, 'no', '반려했습니다'));
   $('rq').querySelectorAll('[data-back]').forEach((b) => b.onclick = () => setSt(b.dataset.back, 'new', '새 신청으로 되돌렸습니다'));
+  $('rq').querySelectorAll('[data-down]').forEach((b) => b.onclick = async () => {
+    const s = byId[b.dataset.down], name = s ? `${s.data().sname || ''}` : '';
+    if (!window.confirm(`「${name}」을(를) 동네 가게에서 내릴까요?\n앱에서 바로 사라집니다. 신청 기록은 「처리한 것」에 그대로 남습니다.`)) return;
+    b.disabled = true;
+    try { await deleteDoc(doc(db, 'dn_owned', 'n_' + b.dataset.down)); toast('동네 가게에서 내렸습니다'); reqs(); } catch (_) { b.disabled = false; toast('내리지 못했습니다'); }
+  });
   $('rq').querySelectorAll('[data-add]').forEach((b) => b.onclick = async () => {
     const s = byId[b.dataset.add], d = s.data();
     const cat = d.cat || $('rq').querySelector(`[data-cat="${s.id}"]`)?.value || '';
