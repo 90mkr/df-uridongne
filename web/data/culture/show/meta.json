@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-14T17:43+09:00",
- "count": 646,
- "tiles": 103,
+ "updated": "2026-12-16T19:16+09:00",
+ "count": 759,
+ "tiles": 122,
  "tile": 10,
  "source": "한국문화정보원 한눈에보는문화정보",
  "sample": {
@@ -17,9 +17,5 @@
   "thumbnail": "http://www.culture.go.kr/upload/rdf/23/05/show_202305231185612403.jpg",
   "gpsX": "127.48991744317918",
   "gpsY": "36.65544975133425"
- },
- "last_error": {
-  "at": "2026-12-16T01:41+09:00",
-  "error": "<urlopen error timed out>"
  }
 }
