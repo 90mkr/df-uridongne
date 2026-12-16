@@ -337,7 +337,7 @@ async function allPoll(){if(sel||allBusy||document.hidden||!map.getSource('r-bus
    if(o&&h.d>=o.base-30&&h.d-o.base<3000){upd(o,h.d,now0);o.node=String(x.nodenm||'')}else ALLB[key]={v,rid:r.id,no:r.no,t:r.t,cur:h.d,base:h.d,tb:now0,spd:0,node:String(x.nodenm||'')}}}};
  await Promise.all([run(),run(),run(),run()]);allBusy=false;if(sel)return;
  const vset=new Set(vis.map(r=>r.id));for(const key of Object.keys(ALLB))if(vset.has(ALLB[key].rid)&&!seen.has(key))delete ALLB[key];
- errMsg=fail&&fail===vis.length?'실시간 버스 위치를 못 받았어요 ('+(window.__lastErr||'')+')':'';window.__allMsg='노선 '+vis.length+'개 확인 · 버스 '+Object.keys(ALLB).length+'대';
+ errMsg=fail&&fail===vis.length?'실시간 버스 위치를 못 받았어요 ('+(window.__lastErr||'')+')':'';{const nb=Object.keys(ALLB).length,hr=new Date(Date.now()+9*3600e3).getUTCHours();window.__allMsg=nb?'노선 '+vis.length+'개 확인 · 버스 '+nb+'대':(hr>=0&&hr<5?'지금은 막차가 끝난 시간이에요 · 첫차는 보통 새벽 5시쯤부터':'노선 '+vis.length+'개 확인 · 지금 이 둘레엔 다니는 버스가 없어요')}
  const t=new Date(Date.now()+9*3600e3);$('clk').textContent=String(t.getUTCHours()).padStart(2,'0')+':'+String(t.getUTCMinutes()).padStart(2,'0')+' 기준';
  window.__allN=Object.keys(ALLB).length;sheet();draw();kick()}
 
