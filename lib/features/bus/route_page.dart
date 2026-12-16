@@ -80,16 +80,6 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
     super.dispose();
   }
 
-  void _open3d() {
-    final c = busTypeColor(info?.type ?? a.type).toARGB32() & 0xFFFFFF;
-    final me = list.where((x) => x.id == s.id).firstOrNull;
-    openUrl(
-      'https://needzkok.com/bus3d.html?c=${s.city}&r=${Uri.encodeComponent(a.routeId)}&no=${Uri.encodeComponent(a.routeNo)}'
-      '&t=${c.toRadixString(16).padLeft(6, '0')}${me == null ? '' : '&s=${me.ord}'}',
-      inApp: true,
-    );
-  }
-
   Future<void> _loadShape() async {
     try {
       // 12-11: 전국 노선 모양은 store 가지(전용 일 「버스 노선 모양」), 없으면 처음 만든 송도 것
@@ -611,9 +601,6 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
             BusPillBtn('전체 노선 보기', Icons.directions_bus_outlined, _fitAll, iconColor: kBlue),
             const SizedBox(height: 8),
             BusPillBtn('내 정류장으로', Icons.location_on_rounded, _fitMine, iconColor: kBlue),
-            const SizedBox(height: 8),
-            // 12-17 대표님 「버스는 입체지도로」: 실제 건물 입체 지도 위 노선·실시간 버스 (화면은 웹 needzkok.com/bus3d.html)
-            BusPillBtn('3D로 보기', Icons.view_in_ar_outlined, _open3d, iconColor: kBlue),
           ]),
         ),
         // 오른쪽 아래: 확대 · 축소 · 내 정류장
