@@ -26,8 +26,8 @@ button,select{font:inherit;color:inherit;cursor:pointer}
 .side button.on{border-color:var(--g);color:#7fe0aa}
 .side svg{display:block;margin:0 auto 3px;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.3}
 #lbl{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}
-.st{position:absolute;transform:translate(-50%,-120%);font-size:11.5px;font-weight:600;white-space:nowrap;color:#dfe8ff;text-shadow:0 1px 3px #000,0 0 6px #000}
-.st::before{content:"";display:inline-block;width:7px;height:7px;border:1.5px solid var(--l2);background:#fff;border-radius:2px;margin-right:4px}
+.st{position:absolute;transform:translate(10px,-50%);font-size:11.5px;font-weight:600;white-space:nowrap;color:#dfe8ff;text-shadow:0 1px 3px #000,0 0 6px #000}
+
 .st.on{color:#7fe0aa;font-size:13px}
 .tr{position:absolute;transform:translate(-50%,-150%);font-size:11px;font-weight:700;white-space:nowrap;background:#bfeed4;color:#0d4a2b;border-radius:20px;padding:3px 10px}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#101b33;border-top:1px solid var(--ln);border-radius:14px 14px 0 0;padding:9px 18px calc(14px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
@@ -97,9 +97,9 @@ const segOut=i=>fwd(sd[i],sd[(i+1)%NS]),segIn=i=>fwd(sd[(i-1+NS)%NS],sd[i]);
 
 const cv=document.getElementById('cv'),$=id=>document.getElementById(id);
 const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
-const S=new THREE.Scene();S.background=new THREE.Color(0x0b1428);S.fog=new THREE.Fog(0x0b1428,500,1500);
+const S=new THREE.Scene();S.background=new THREE.Color(0x0b1428);S.fog=new THREE.Fog(0x0b1428,900,3200);
 const C=new THREE.PerspectiveCamera(48,1,2,5000);
-const O=new THREE.OrbitControls(C,cv);O.enableDamping=true;O.dampingFactor=.09;O.maxPolarAngle=1.42;O.minDistance=12;O.maxDistance=1400;O.screenSpacePanning=false;
+const O=new THREE.OrbitControls(C,cv);O.enableDamping=true;O.dampingFactor=.09;O.maxPolarAngle=1.42;O.minDistance=12;O.maxDistance=2600;O.screenSpacePanning=false;
 S.add(new THREE.AmbientLight(0x8899cc,.75));const dl=new THREE.DirectionalLight(0xffffff,.55);dl.position.set(200,400,150);S.add(dl);
 
 // 땅 · 격자
@@ -118,16 +118,21 @@ const tunMat=new THREE.MeshBasicMaterial({color:0x4fbf7f,transparent:true,opacit
 S.add(new THREE.Mesh(new THREE.TubeGeometry(curve,1400,1.5,8,true),tunMat));
 [-.65,.65].forEach(o=>{const a=[];for(let i=0;i<=N;i+=2){const t=curve.getTangentAt(i/N);a.push(SP[i%N].clone().add(new THREE.Vector3(-t.z,0,t.x).setLength(o)).add(new THREE.Vector3(0,-.7,0)))}
  S.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(a),new THREE.LineBasicMaterial({color:0x8fe0b0,transparent:true,opacity:.55})))});
+const ringMat=new THREE.MeshBasicMaterial({color:0x3ccf7f,side:THREE.DoubleSide}),dotMat=new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide});
 const platMat=new THREE.MeshBasicMaterial({color:0x8fe0b0,transparent:true,opacity:.3}),poleMat=new THREE.LineBasicMaterial({color:0x8fe0b0,transparent:true,opacity:.35});
 pts.forEach((p,i)=>{const t=curve.getTangentAt(sd[i]/LEN);const m=new THREE.Mesh(new THREE.BoxGeometry(3.6,.25,18),platMat);m.position.copy(p).setY(p.y-.85);m.rotation.y=Math.atan2(t.x,t.z);S.add(m);
- S.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([p.clone(),p.clone().setY(8)]),poleMat))});
+ S.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([p.clone(),p.clone().setY(.2)]),poleMat));
+ const rg=new THREE.Mesh(new THREE.RingGeometry(2.1,3.1,28),ringMat);rg.rotation.x=-Math.PI/2;rg.position.set(p.x,.18,p.z);rg.renderOrder=4;S.add(rg);
+ const dot=new THREE.Mesh(new THREE.CircleGeometry(2.1,28),dotMat);dot.rotation.x=-Math.PI/2;dot.position.set(p.x,.17,p.z);dot.renderOrder=4;S.add(dot)});
+// 땅 위에 노선을 옅게 그려 역 표시와 이어지게 (12-15 대표님: 역 이름이 떠다니는 것처럼 보임)
+S.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(SP.filter((_,i)=>i%3==0).map(p=>p.clone().setY(.14)).concat([SP[0].clone().setY(.14)])),new THREE.LineBasicMaterial({color:0x3ccf7f,transparent:true,opacity:.55})));
 
 // 건물 (한 번에 그리기 — 휴대폰 부담 줄이기)
 let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 const bb=new THREE.Box3().setFromPoints(pts).expandByScalar(90);
 const bl=[];const near=(x,z,r,arr,step)=>{for(let i=0;i<arr.length;i+=step){const p=arr[i];if((p.x-x)**2+(p.z-z)**2<r*r)return true}return false};
 for(let k=0;k<5000&&bl.length<520;k++){const x=bb.min.x+rnd()*(bb.max.x-bb.min.x),z=bb.min.z+rnd()*(bb.max.z-bb.min.z),w=5+rnd()*9,d=5+rnd()*9;
- if(near(x,z,Math.max(w,d)*.75+5,SP,12)||near(x,z,30,HS,2))continue;const h=rnd()<.18?16+rnd()*22:3+rnd()*10;bl.push([x,z,w,d,h])}
+ if(near(x,z,Math.max(w,d)*.75+5,SP,12)||near(x,z,30,HS,2)||near(x,z,Math.max(w,d)*.75+16,pts,1))continue;const h=rnd()<.18?16+rnd()*22:3+rnd()*10;bl.push([x,z,w,d,h])}
 const bFace=new THREE.MeshBasicMaterial({color:0x1a2b52,transparent:true,opacity:.4,depthWrite:false});
 const inst=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),bFace,bl.length);inst.renderOrder=3;
 const mx=new THREE.Matrix4(),q0=new THREE.Quaternion(),v3=new THREE.Vector3();
@@ -208,7 +213,7 @@ $('bFol').onclick=()=>{if(!selT&&selS==null)return;follow=!follow;$('bFol').clas
 $('bSee').onclick=()=>{see=!see;$('bSee').classList.toggle('on',see);gMat.opacity=see?.12:.55;bFace.opacity=see?.08:.4;bEdge.opacity=see?.15:.45};
 let fly=null;
 const CEN=new THREE.Box3().setFromPoints(pts).getCenter(new THREE.Vector3()).setY(0);
-const home=()=>({p:CEN.clone().add(new THREE.Vector3(0,860,620)),t:CEN.clone()});
+const home=()=>{const k=Math.min(2,Math.max(1,.8/(innerWidth/innerHeight)));return{p:CEN.clone().add(new THREE.Vector3(0,900*k,520*k)),t:CEN.clone()}};
 $('bAll').onclick=()=>{selT=null;selS=null;follow=false;$('bFol').classList.remove('on');sel.value='';fly=home();sheet()};
 sel.onchange=()=>{const i=IDX[sel.value];if(i==null)return;selS=i;selT=null;follow=false;$('bFol').classList.remove('on');const p=pts[i];fly={p:p.clone().add(new THREE.Vector3(45,70,90)),t:p.clone()};sheet()};
 
@@ -247,7 +252,7 @@ function loop(){requestAnimationFrame(loop);
  if(follow&&selS!=null&&!selT){/* 역은 고정 */}
  O.update();R.render(S,C);
  const W=innerWidth,H=innerHeight,cd=C.position.distanceTo(O.target);
- pts.forEach((p,i)=>{const el=stEl[i];v3.copy(p).setY(8).project(C);const dist=C.position.distanceTo(p);
+ pts.forEach((p,i)=>{const el=stEl[i];v3.copy(p).setY(.2).project(C);const dist=C.position.distanceTo(p);
   const show=v3.z<1&&(i===selS||(cd<300&&dist<cd*1.8)||(BIG.has(ST[i][0])&&cd<1100));
   el.style.display=show?'':'none';if(show){el.style.left=((v3.x+1)/2*W).toFixed(1)+'px';el.style.top=((1-v3.y)/2*H).toFixed(1)+'px';el.classList.toggle('on',i===selS)}});
  if(selT&&trains.has(selT)&&trains.get(selT).hp){const t=trains.get(selT);v3.copy(t.hp).setY(t.hp.y+2.5).project(C);trEl.style.display=v3.z>1?'none':'';trEl.textContent=destTxt(t);trEl.style.left=((v3.x+1)/2*W)+'px';trEl.style.top=((1-v3.y)/2*H)+'px'}else trEl.style.display='none';
