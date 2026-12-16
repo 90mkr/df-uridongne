@@ -190,7 +190,7 @@ map.on('load',async()=>{
   g.beginPath();g.roundRect(1,1,w,h,6);g.fillStyle=c;g.fill();g.lineWidth=1.2;g.strokeStyle='#ffffff';g.stroke();
   g.beginPath();g.moveTo(1+w/2-4,h+.5);g.lineTo(1+w/2,h+5);g.lineTo(1+w/2+4,h+.5);g.closePath();g.fillStyle=c;g.fill();
   g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(no,1+w/2,1+h/2+.5);map.addImage(id,g.getImageData(0,0,cv.width,cv.height),{pixelRatio:R2})});
- map.addLayer({id:'r-pill',type:'symbol',source:'r-busp',minzoom:13.6,layout:{'icon-image':['concat','pill|',['get','c'],'|',['get','no']],'icon-anchor':'bottom','icon-offset':['interpolate',['exponential',2],['zoom'],14,['literal',[0,-5]],16,['literal',[0,-18]],18,['literal',[0,-70]]],'icon-allow-overlap':true,'symbol-z-order':'viewport-y'},paint:{'icon-opacity':['interpolate',['linear'],['zoom'],13.6,0,14,1]}});
+ map.addLayer({id:'r-pill',type:'symbol',source:'r-busp',minzoom:13.6,layout:{'icon-image':['concat','pill|',['get','c'],'|',['get','no']],'icon-anchor':'bottom','icon-offset':['interpolate',['exponential',2],['zoom'],14,['literal',[0,-5]],16,['literal',[0,-26]],18,['literal',[0,-105]]],'icon-allow-overlap':true,'symbol-z-order':'viewport-y'},paint:{'icon-opacity':['interpolate',['linear'],['zoom'],13.6,0,14,1]}});
  for(const id of ['r-bus','r-busp','r-pill'])map.on('click',id,e=>{const f=e.features[0];if(!f)return;e.preventDefault();if(!sel&&f.properties.rid){const r=ROUTES.find(x=>x.id===f.properties.rid);if(r){choose(r).then(()=>{pickBus=f.properties.v;draw();sheet()})}return}pickBus=f.properties.v;sheet()});
  map.on('click',e=>{if(e.defaultPrevented)return;const p=e.point,r=8;const fs=map.queryRenderedFeatures([[p.x-r,p.y-r],[p.x+r,p.y+r]],{layers:['all-r']});if(fs.length){const id=fs[0].properties.id;const R=ROUTES.find(x=>x.id===id);if(R)choose(R)}});
  map.on('mouseenter','all-r',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','all-r',()=>map.getCanvas().style.cursor='');
@@ -211,7 +211,7 @@ map.on('load',async()=>{
 function busModel(){
  const O0=HOME.center,mc=maplibregl.MercatorCoordinate.fromLngLat(O0,0),S=mc.meterInMercatorCoordinateUnits();
  const loc=ll=>{const q=maplibregl.MercatorCoordinate.fromLngLat(ll,0);return new THREE.Vector3((q.x-mc.x)/S,0,(q.y-mc.y)/S)};
- const SC=2,MAX=400,M={};let scene,cam,ren,parts=[],ready=false;
+ const SC=3,MAX=400,M={}; // 12-17 대표님: 실물의 3배let scene,cam,ren,parts=[],ready=false;
  return{id:'nk-bus3d',type:'custom',renderingMode:'3d',
  onAdd(m,gl){scene=new THREE.Scene();cam=new THREE.Camera();
   scene.add(new THREE.AmbientLight(0xffffff,.72));const dl=new THREE.DirectionalLight(0xffffff,.65);dl.position.set(-40,120,60);scene.add(dl);
@@ -375,7 +375,7 @@ function kick(){if(!anim){anim=true;lastF=0;requestAnimationFrame(step)}}
 function draw(){const box=[],pts=[];if(sel&&!PT.length)return;
  const L0=sel?Object.values(buses).map(b=>({...b,no:sel.no,t:sel.t,G:null})):Object.values(ALLB).map(b=>({...b,G:GEO[b.rid]}));
  for(const b of L0){if(!sel&&!b.G)continue;const c=COL[b.t]||COL.blue;const {p,h}=at(b.cur,b.G);pts.push({type:'Feature',properties:{v:b.v,c,no:b.no,rid:b.rid||'',h},geometry:{type:'Point',coordinates:p}});
-  const L=11,W=5,off=0,cl=Math.cos(p[1]*Math.PI/180),dx=Math.sin(h),dy=Math.cos(h),on=b.v===pickBus;
+  const L=16.5,W=7.5,off=0,cl=Math.cos(p[1]*Math.PI/180),dx=Math.sin(h),dy=Math.cos(h),on=b.v===pickBus;
   const m=(u,w)=>[p[0]+(dx*u+dy*(w+off))/(111320*cl),p[1]+(dy*u-dx*(w+off))/110540];
   // 앞쪽이 뾰족한 버스 모양 (가는 방향이 보이게)
   box.push({type:'Feature',properties:{v:b.v,c:on?'#17924f':c},geometry:{type:'Polygon',coordinates:[[m(-L,-W/2),m(L-2.5,-W/2),m(L,0),m(L-2.5,W/2),m(-L,W/2),m(-L,-W/2)]]}})}
