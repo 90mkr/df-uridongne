@@ -181,6 +181,8 @@ map.on('load',async()=>{
  map.addSource('r-bus',{type:'geojson',data:EMPTY});
  map.addSource('r-busp',{type:'geojson',data:EMPTY});
  map.addLayer({id:'r-bus',type:'fill',source:'r-bus',minzoom:14.3,paint:{'fill-color':'#000','fill-opacity':.01}}); // 누르기용 (보이는 버스는 3D 모형)
+ map.addSource('nk-stopn',{type:'geojson',data:EMPTY});
+ if(TF)map.addLayer({id:'nk-stopn',type:'symbol',source:'nk-stopn',minzoom:16.3,layout:{'text-field':['get','n'],'text-font':TF,'text-size':11,'text-anchor':'top','text-offset':[0,.9],'text-optional':true,'text-max-width':8},paint:{'text-color':'#4a525c','text-halo-color':'#ffffff','text-halo-width':1.6}});
  try{if(window.THREE)map.addLayer(busModel())}catch(e){}
  map.addLayer({id:'r-busg',type:'circle',source:'r-busp',maxzoom:14.6,paint:{'circle-radius':['interpolate',['linear'],['zoom'],10,6,14,12],'circle-color':['get','c'],'circle-opacity':.22,'circle-blur':.8}});
  map.addLayer({id:'r-busp',type:'circle',source:'r-busp',maxzoom:14.6,paint:{'circle-radius':['interpolate',['linear'],['zoom'],10,3,14,5.5],'circle-color':['get','c'],'circle-stroke-color':'#ffffff','circle-stroke-width':1.8}});
@@ -211,7 +213,7 @@ map.on('load',async()=>{
 function busModel(){
  const O0=HOME.center,mc=maplibregl.MercatorCoordinate.fromLngLat(O0,0),S=mc.meterInMercatorCoordinateUnits();
  const loc=ll=>{const q=maplibregl.MercatorCoordinate.fromLngLat(ll,0);return new THREE.Vector3((q.x-mc.x)/S,0,(q.y-mc.y)/S)};
- const SC=3,MAX=400,M={}; // 12-17 대표님: 실물의 3배let scene,cam,ren,parts=[],ready=false;
+ const SC=3,MAX=400,M={}; let scene,cam,ren,parts=[],ready=false;
  return{id:'nk-bus3d',type:'custom',renderingMode:'3d',
  onAdd(m,gl){scene=new THREE.Scene();cam=new THREE.Camera();
   scene.add(new THREE.AmbientLight(0xffffff,.72));const dl=new THREE.DirectionalLight(0xffffff,.65);dl.position.set(-40,120,60);scene.add(dl);
@@ -289,6 +291,27 @@ function busModel(){
   M.fx=mk(fixed,mStd);M.pt=mk(paint,mPaint);M.gl=mk(glass,mGlass);M.lt=mk(lit,mLit);
   M.pt.setColorAt(0,new THREE.Color(1,1,1));
   M.mats=[mStd,mPaint,mGlass,mLit];
+  // ── 버스 정류소 3D (12-17 대표님 「입체지도에 정류소를 그리세요」) — 버스와 같은 3배 크기 ──
+  // 앞 = 도로 쪽(-z), 뒤(+z) = 인도 쪽. 바닥판·뒤 유리벽·옆 유리·기둥·지붕(앞 LED 줄)·도착 안내기(BIT)·의자·광고 불빛판·정류장 표지판
+  {const sf=[],sg=[],sl=[],DK2=0x3a424c;
+   sf.push(B(0,.06,.05,4.6,.12,2.0,0xd5d9de),B(0,.13,-.93,4.6,.03,.14,0xf1c232)); // 바닥판 + 앞 노란 점자 블록 줄
+   for(const x of [-2.1,2.1])sf.push(B(x,1.33,.78,.09,2.5,.09,DK2));sf.push(B(-2.1,1.33,-.2,.09,2.5,.09,DK2));
+   sg.push(B(0,1.4,.8,4.1,2.0,.03,0x9cc3de),B(-2.1,1.4,.3,.03,2.0,.9,0x9cc3de)); // 뒤 유리벽·옆 유리
+   sf.push(B(0,.42,.8,4.2,.08,.05,DK2),B(0,2.42,.8,4.2,.06,.05,DK2)); // 유리 틀
+   sf.push(B(0,2.64,.12,4.9,.14,2.05,0x4d5660),B(0,2.73,.12,4.7,.04,1.85,0x6b747e)); // 지붕
+   sf.push(B(0,2.55,-.9,4.9,.26,.06,0x2c333b));sl.push(B(0,2.55,-.94,4.5,.06,.01,0xffffff)); // 지붕 앞 테 + LED 줄
+   sf.push(B(.9,2.18,-.62,1.3,.38,.14,0x0b0e12),B(.9,2.43,-.62,.06,.12,.06,DK2));sl.push(B(.9,2.18,-.70,1.15,.26,.01,0xffa83a)); // 도착 안내기
+   sf.push(B(0,.48,.5,2.6,.07,.42,0xa9784a));for(const x of [-1.15,1.15])sf.push(B(x,.25,.5,.07,.42,.34,DK2)); // 나무 의자
+   sf.push(B(2.12,1.4,.3,.12,2.0,.95,DK2));sl.push(B(2.19,1.4,.3,.01,1.8,.82,0xf4f7fa)); // 옆 광고 불빛판
+   sf.push(B(2.95,1.55,-.7,.1,3.1,.1,0x8a929b),B(2.95,2.82,-.7,.08,.62,.62,0x1f6fd1));sl.push(B(3.0,2.82,-.7,.01,.36,.36,0xffffff),B(2.9,2.82,-.7,.01,.36,.36,0xffffff)); // 표지판 기둥 + 파란 판
+   const MS=1500,mkS=(gs,mt)=>{const o=new THREE.InstancedMesh(merge(gs),mt,MS);o.frustumCulled=false;o.count=0;scene.add(o);return o};
+   M.sh=[mkS(sf,mStd),mkS(sg,mGlass),mkS(sl,mLit)];M.shN=0;
+   fetch(SITE+'/data/bus/songdo_stops.json').then(r=>r.json()).then(j=>{const mm=new THREE.Matrix4(),q=new THREE.Quaternion(),sc=new THREE.Vector3(SC,SC,SC),up=new THREE.Vector3(0,1,0);let k=0;const fs=[];
+    for(const [x,y,h,sd,nm] of j.s){if(k>=MS)break;const hh=sd>0?h:h+Math.PI,ang=Math.atan2(Math.cos(hh),Math.sin(hh));
+     // 도로 쪽으로 붙지 않게 정류장 점에서 인도 쪽으로 2m 물림
+     const p=loc([x,y]);p.add(new THREE.Vector3(Math.sin(ang)*2,0,Math.cos(ang)*2));
+     q.setFromAxisAngle(up,ang);mm.compose(p,q,sc);for(const o of M.sh)o.setMatrixAt(k,mm);k++;fs.push({type:'Feature',properties:{n:nm},geometry:{type:'Point',coordinates:[x,y]}})}
+    M.shN=k;for(const o of M.sh)o.instanceMatrix.needsUpdate=true;const sc2=m.getSource('nk-stopn');if(sc2)sc2.setData({type:'FeatureCollection',features:fs});m.triggerRepaint()}).catch(()=>{})}
   ren=new THREE.WebGLRenderer({canvas:m.getCanvas(),context:gl,antialias:true});ren.autoClear=false;ready=true},
  render(gl,matrix){if(!ready)return;const z=map.getZoom(),BL=window.__BL||[],vis=z>=14.3;
   const mm=new THREE.Matrix4(),q=new THREE.Quaternion(),sc=new THREE.Vector3(SC,SC,SC),up=new THREE.Vector3(0,1,0),col=new THREE.Color();let n=0;
@@ -296,7 +319,8 @@ function busModel(){
    q.setFromAxisAngle(up,ang);mm.compose(loc(f.geometry.coordinates),q,sc);
    for(const o of [M.fx,M.pt,M.gl,M.lt])o.setMatrixAt(n,mm);M.pt.setColorAt(n,col.set(pr.c));n++}
   for(const o of [M.fx,M.pt,M.gl,M.lt]){o.count=n;o.instanceMatrix.needsUpdate=true}if(M.pt.instanceColor)M.pt.instanceColor.needsUpdate=true;
-  if(!n)return;
+  const sv=z>=14.8?M.shN:0;for(const o of M.sh)o.count=sv;
+  if(!n&&!sv)return;
   const tf=new THREE.Matrix4().makeTranslation(mc.x,mc.y,mc.z).scale(new THREE.Vector3(S,-S,S)).multiply(new THREE.Matrix4().makeRotationX(Math.PI/2));
   cam.projectionMatrix=new THREE.Matrix4().fromArray(matrix).multiply(tf);
   ren.resetState();ren.render(scene,cam);
