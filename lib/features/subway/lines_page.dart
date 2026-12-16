@@ -1177,7 +1177,7 @@ class _Painter extends CustomPainter {
     final rows = [
       if (st != null)
         for (final ud in st.dirs)
-          for (final d in st.next(ud, now, n: 1)) '${st.dest(ud, now)} ${d.minsText}',
+          for (final d in st.next(ud, now, n: 1)) '${st.destOf(d, ud, now)} ${d.minsText}',
     ];
     if (rows.length < 2 && others.isNotEmpty) rows.insert(0, '${others.map((x) => x.name).join('·')} 환승');
     return rows.join('\n');
@@ -1543,6 +1543,7 @@ class _StationCard extends StatelessWidget {
                     child: Text.rich(TextSpan(children: [
                       TextSpan(text: d.minsText, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
                       TextSpan(text: ' ${d.clock}', style: const TextStyle(fontSize: 10.5, color: kMute)),
+                      if (st.shortEnd(d, ud, now).isNotEmpty) TextSpan(text: ' ${st.shortEnd(d, ud, now)}', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: kInk)),
                     ])),
                   ),
               ]),

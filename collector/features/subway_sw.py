@@ -7,7 +7,8 @@
   · 역 번호: 레일포털 「운영기관_역사_코드정보」 xlsx
   · 시간: KRIC 「열차별 운행시각표」 trainUseInfo/subwayTimetable (평일 8 · 토 7 · 휴일 9)
   · 방향: 같은 열차번호가 다음 역에 더 늦게 오면 D, 앞 역에 더 늦게 오면 U (실시간 상행·내선 = U 와 같은 쪽)
-  · 종착: 열차 자료에 종착역 번호가 있으면 그 역 이름, 없으면 노선 끝역
+  · 종착: 같은 열차번호가 그 노선에서 가장 늦게 서는 역 (12-16 대표님 「막차 때쯤엔 종점이 다른데 반영이 안 돼 있다」
+          — 예전엔 KRIC 자료에 종착 칸이 없어 모든 열차가 노선 끝역행으로 나왔음. 같은 날 같은 열차번호를 노선 전체 역에서 모아 마지막 역을 종착으로)
   · 노선마다 여러 개씩 같이 받음. 역이 많아(700곳 넘음) 한 번에 다 못 받을 수 있어 25분 안에서 끊고, 다음 날 이어서 받는다 (6일 안에 받은 역은 건너뜀)
 
 저장: web/data/subway/sw/<번호>.json + idx.json — 부산·대구와 같은 모양
@@ -36,6 +37,7 @@ UA = {"User-Agent": "Mozilla/5.0 (needskok collector)"}
 KST = timezone(timedelta(hours=9))
 BUDGET = 25 * 60  # 초 — 이 안에서 끊고 다음에 이어서
 FRESH_DAYS = 6
+VER = 2  # 12-16 종착역 고친 판 — 이전 판 파일은 날짜가 새것이어도 다시 받음
 CITY_OPS = ("BS", "DG", "GJ", "DJ")  # 도시별 자료(subway_metro·subway_dgdj)가 따로 있는 운영기관
 T0 = time.time()
 
@@ -94,7 +96,10 @@ def times(op, ln, stin, day):
 
 def fresh(path):
     try:
-        u = json.load(open(path, encoding="utf-8")).get("u", "")
+        st = json.load(open(path, encoding="utf-8"))
+        u = st.get("u", "")
+        if st.get("v") != VER:
+            return False
         return u and datetime.now(KST).date() - datetime.strptime(u, "%Y-%m-%d").date() < timedelta(days=FRESH_DAYS)
     except Exception:  # noqa: BLE001
         return False
@@ -137,16 +142,28 @@ def main():
             break
         op, ln = line.get("op", ""), line.get("ln", "")
         lk = line_key(line.get("name") or ln)
+        # 이 노선에 다시 받을 역이 있으면 노선 전체 역을 먼저 받아 열차번호별 종착역을 셈 (12-16)
+        allst = [(nm(n), code.get((op, ln, nm(n)))) for r in line.get("routes", []) for n in r.get("st", [])]
+        allst = [(n, c) for n, c in dict.fromkeys(allst) if c]
+        need = any(not fresh(os.path.join(DIR, re.sub(r"[^A-Za-z0-9_]", "", f"{op}_{ln}_{c}") + ".json")) for _, c in allst)
+        ends = {}
+        if need and time.time() - T0 < BUDGET:
+            # 한 노선 역들을 미리 여러 개씩 같이 받아 둠 (하나씩 받으면 25분에 240곳뿐이라, 12-11)
+            todo = [(op, ln, c, dc) for _, c in allst for dc in ("8", "7", "9") if (op, ln, c, dc) not in _tc]
+            with ThreadPoolExecutor(6) as ex:
+                list(ex.map(lambda a: rows_of(*a), todo))
+            for dc in ("8", "7", "9"):
+                e = {}
+                for n, c in allst:
+                    for trn, (t, _) in times(op, ln, c, dc).items():
+                        if trn and (trn not in e or t > e[trn][0]):
+                            e[trn] = (t, n)
+                ends[dc] = e
         for route in line.get("routes", []):
             if stopped:
                 break
             names = [nm(n) for n in route.get("st", [])]
             codes = [code.get((op, ln, n)) for n in names]
-            # 한 노선 역들을 미리 여러 개씩 같이 받아 둠 (하나씩 받으면 25분에 240곳뿐이라, 12-11)
-            todo = [(op, ln, c, dc) for c in codes if c for dc in ("8", "7", "9") if (op, ln, c, dc) not in _tc]
-            if todo and time.time() - T0 < BUDGET:
-                with ThreadPoolExecutor(6) as ex:
-                    list(ex.map(lambda a: rows_of(*a), todo))
             for i, (n, c) in enumerate(zip(names, codes)):
                 if not c:
                     continue
@@ -160,7 +177,7 @@ def main():
                 if time.time() - T0 > BUDGET:
                     stopped = True
                     break
-                st = {"n": n, "l": line.get("name") or ln, "u": today, "tt": {},
+                st = {"n": n, "l": line.get("name") or ln, "u": today, "v": VER, "tt": {},
                       "nb": [names[i - 1] if i else "", names[i + 1] if i + 1 < len(names) else ""]}
                 for day, dc in (("01", "8"), ("02", "7"), ("03", "9")):
                     here = times(op, ln, c, dc)
@@ -168,9 +185,13 @@ def main():
                         continue
                     nxt = times(op, ln, codes[i + 1], dc) if i + 1 < len(codes) and codes[i + 1] else {}
                     prv = times(op, ln, codes[i - 1], dc) if i and codes[i - 1] else {}
+                    end_of = ends.get(dc, {})
                     for trn, (t, tmn) in here.items():
                         if tmn and tmn == c:
                             continue  # 이 역에서 끝나는 열차는 떠나지 않음
+                        last = end_of.get(trn)
+                        if last and last[1] == n and last[0] <= t:
+                            continue  # 이 역이 종착 (들어와서 끝나는 열차)
                         if trn in nxt and nxt[trn][0] >= t:
                             d, dest = "D", names[-1]
                         elif trn in prv and prv[trn][0] >= t:
@@ -183,6 +204,11 @@ def main():
                             continue
                         if tmn and cname.get((op, tmn)):
                             dest = cname[(op, tmn)]
+                        elif last and last[0] > t:
+                            j = names.index(last[1]) if last[1] in names else -1
+                            # 같은 노선 안 역이면 방향이 맞을 때만 (열차번호를 다시 쓰는 노선 대비) · 갈래 밖 역(다른 갈래 끝)은 그대로
+                            if j < 0 or (j > i if d == "D" else j < i):
+                                dest = last[1]
                         st["tt"].setdefault(f"{day}{d}", []).append([t, dest])
                 if not st["tt"]:
                     continue

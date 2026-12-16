@@ -160,9 +160,15 @@ def route_stations(line):
     return opr, ln, [(k, code, n) for k, (code, n) in enumerate(lst)]
 
 
+_kc = {}
+
+
 def times(opr, ln, stin, day, dep_only=False):
     """{열차번호: hhmm} — dep_only: 이 역에서 떠나는 열차만 (끝역에 들어와 끝나는 열차 빼기)"""
-    rows = kric("trainUseInfo/subwayTimetable", {"railOprIsttCd": opr, "dayCd": day, "lnCd": ln, "stinCd": stin}) or []
+    k = (opr, ln, stin, day)
+    if k not in _kc:
+        _kc[k] = kric("trainUseInfo/subwayTimetable", {"railOprIsttCd": opr, "dayCd": day, "lnCd": ln, "stinCd": stin}) or []
+    rows = _kc[k]
     out = {}
     for r in rows:
         if dep_only and not hhmm(r.get("dptTm")):
@@ -199,6 +205,15 @@ def fill_kric(st):
         opr, ln, route = route_stations(line)
         first, last = ROUTES[line][3], ROUTES[line][4]  # 방면 이름 (번호 작은 쪽 / 큰 쪽 끝)
         idx = {r[2]: i for i, r in enumerate(route)}
+        # 열차번호별 종착역 = 그 열차가 노선에서 가장 늦게 서는 역 (12-16 대표님: 막차 때쯤엔 종점이 다른데 반영이 안 됨)
+        ends = {}
+        for code in ("8", "7", "9"):
+            e = {}
+            for k, (_, c, n) in enumerate(route):
+                for no, t in times(opr, ln, c, code).items():
+                    if no and (no not in e or t > e[no][0]):
+                        e[no] = (t, k)
+            ends[code] = e
         for x in want:
             if x["l"] != line:
                 continue
@@ -216,12 +231,14 @@ def fill_kric(st):
                 nxt = near_times(opr, ln, route, i, 1, code)
                 prv = near_times(opr, ln, route, i, -1, code)
                 up, down = [], []
+                end_of = ends.get(code, {})
                 for no, t in here.items():
+                    e = end_of.get(no)
                     # 같은 열차가 다음(번호 큰) 역에 더 늦게 오면 → 끝역 쪽(D), 앞(번호 작은) 역에 더 늦게 오면 → 첫역 쪽(U)
                     if no in nxt and nxt[no] >= t:
-                        down.append([t, last])
+                        down.append([t, route[e[1]][2] if e and e[1] > i and e[0] > t else last])
                     elif no in prv and prv[no] >= t:
-                        up.append([t, first])
+                        up.append([t, route[e[1]][2] if e and e[1] < i and e[0] > t else first])
                     elif i == len(route) - 1:
                         up.append([t, first])
                     elif i == 0:

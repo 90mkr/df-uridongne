@@ -158,9 +158,19 @@ class _HomeCardState extends State<_HomeCard> {
     }
     final s = l.firstWhere((x) => x.hasTable, orElse: () => l.first);
     final now = DateTime.now();
-    final day = Station.dayCode(now);
-    final hm = now.hour * 100 + now.minute;
+    // 12-16: 새벽 0~3시는 전날 시간표의 연장 (「2401」 열차를 위젯이 알아보게 「0001」로 바꿔 넘김) + 오늘 아침 첫차를 뒤에
+    final night = now.hour < 4;
+    final day = Station.dayCode(night ? now.subtract(const Duration(hours: 4)) : now);
+    final hm = now.hour * 100 + now.minute + (night ? 2400 : 0);
     final live = s.id == 'sw';
+    List<List<String>> rows(String ud) => [
+          for (final t in s.day(day, ud)) // 12-15: 토요일 표 없는 노선은 휴일 표로 (위젯이 토요일에 비던 것)
+            if ((int.tryParse(t.$1.substring(0, 4)) ?? 0) >= hm - 1)
+              [night ? ((int.parse(t.$1.substring(0, 4)) - 2400).toString().padLeft(4, '0')) : t.$1.substring(0, 4), t.$2],
+          if (night)
+            for (final t in s.day(Station.dayCode(now), ud))
+              if ((int.tryParse(t.$1.substring(0, 4)) ?? 0) >= hm - 2400 && (int.tryParse(t.$1.substring(0, 4)) ?? 0) < 2400) [t.$1.substring(0, 4), t.$2],
+        ];
     await setWidgetPlan('sub', {
       'n': s.name,
       'l': s.line,
@@ -169,11 +179,7 @@ class _HomeCardState extends State<_HomeCard> {
       'skip': live ? swOtherLines(s.line) : const <String>[],
       'day': '${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}',
       'tt': {
-        for (final ud in ['U', 'D'])
-          ud: [
-            for (final t in s.day(day, ud)) // 12-15: 토요일 표 없는 노선은 휴일 표로 (위젯이 토요일에 비던 것)
-              if ((int.tryParse(t.$1.substring(0, 4)) ?? 0) >= hm - 1) [t.$1.substring(0, 4), t.$2],
-          ].take(30).toList(),
+        for (final ud in ['U', 'D']) ud: rows(ud).take(30).toList(),
       },
     });
   }
@@ -342,7 +348,8 @@ class StationPeanut extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 3),
                   child: Row(children: [
-                    Expanded(child: Text(dest, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: narrow ? 12 : 13, color: const Color(0xFF3F4756)))),
+                    // 12-16 대표님: 막차 무렵엔 열차마다 종점이 다름 → 줄마다 그 열차의 종착역 (중간에 끝나는 열차는 굵게)
+                    Expanded(child: Text(s.destOf(d, ud, now), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: narrow ? 12 : 13, fontWeight: s.shortEnd(d, ud, now).isEmpty ? FontWeight.w400 : FontWeight.w700, color: s.shortEnd(d, ud, now).isEmpty ? const Color(0xFF3F4756) : kInk))),
                     const SizedBox(width: 6),
                     SizedBox(width: narrow ? 64 : 72, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: Text(d.mins <= 0 ? '곧 도착' : d.minsText, maxLines: 1, style: TextStyle(fontSize: narrow ? 13 : 14, fontWeight: FontWeight.w800, fontFeatures: const [FontFeature.tabularFigures()], color: const Color(0xFFE5484D))))), // 12-05 대표님: 도착 시간 같은 폭
                   ]),
@@ -422,7 +429,7 @@ class _Dir extends StatelessWidget {
         const SizedBox(width: 10),
         Expanded(
           child: Text(
-            n.isEmpty ? (s.id == 'sw' ? (now.hour >= 1 && now.hour < 5 ? '오늘 열차가 끝났어요' : '도착 정보를 다시 받고 있어요') : '오늘 열차가 끝났어요') : (n.length > 1 ? '${n.first.clock} 출발 · 다음 ${n[1].minsText}' : '${n.first.clock} 출발 · 막차'),
+            n.isEmpty ? (s.id == 'sw' ? (now.hour >= 1 && now.hour < 5 ? '오늘 열차가 끝났어요' : '도착 정보를 다시 받고 있어요') : '오늘 열차가 끝났어요') : '${n.first.clock} 출발${s.shortEnd(n.first, ud, now).isEmpty ? '' : ' ${s.shortEnd(n.first, ud, now)}'}${n.length > 1 ? ' · 다음 ${n[1].minsText}' : ' · 막차'}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: T.tiny,
@@ -625,7 +632,7 @@ class _PageState extends State<_Page> {
                             StationPeanut(s: s, now: now),
                             Padding(
                               padding: const EdgeInsets.only(top: 2, bottom: 2),
-                              child: Text([for (final ud in s.dirs) '${s.dest(ud, now)} 막차 ${s.last(ud, now)}'].join('  ·  '), textAlign: TextAlign.center, style: T.tiny),
+                              child: Text([for (final ud in s.dirs) '${s.lastDest(ud, now)} 막차 ${s.last(ud, now)}'].join('  ·  '), textAlign: TextAlign.center, style: T.tiny),
                             ),
                           ] else
                             for (final ud in s.dirs)
@@ -643,7 +650,7 @@ class _PageState extends State<_Page> {
                                       for (final (i, d) in s.next(ud, now, n: 3).indexed)
                                         Padding(
                                           padding: const EdgeInsets.symmetric(vertical: 4),
-                                          child: Text('${d.clock} · ${d.minsText}', style: TextStyle(fontSize: 13, fontWeight: i == 0 ? FontWeight.w700 : FontWeight.w500, letterSpacing: -0.3, color: i == 0 ? const Color(0xFFE5332A) : kInk)),
+                                          child: Text('${d.clock} · ${d.minsText}${s.shortEnd(d, ud, now).isEmpty ? '' : ' · ${s.shortEnd(d, ud, now)}'}', style: TextStyle(fontSize: 13, fontWeight: i == 0 ? FontWeight.w700 : FontWeight.w500, letterSpacing: -0.3, color: i == 0 ? const Color(0xFFE5332A) : kInk)),
                                         ),
                                       if (s.next(ud, now).isEmpty) const Text('오늘 열차 끝', style: T.small),
                                     ]),

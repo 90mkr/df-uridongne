@@ -14,6 +14,13 @@ import '../../core/dg.dart';
 import '../../core/keys.dart';
 import '../../core/kk.dart';
 
+/// 시간표 시각 「2401」 → 「00:01」 (자정 넘은 열차는 시간표에 24시 넘게 들어 있음)
+String hm24(String t) {
+  if (t.length < 4) return t;
+  final h = (int.tryParse(t.substring(0, 2)) ?? 0) % 24;
+  return '${h.toString().padLeft(2, '0')}:${t.substring(2, 4)}';
+}
+
 class Departure {
   final int mins; // 지금부터 몇 분 뒤
   final String hhmm, end; // 출발 시각 「0532」, 종착역
@@ -27,7 +34,7 @@ class Departure {
     if (secs >= 0 && mins < 10) return '$mins분 ${(secs % 60).toString().padLeft(2, '0')}초';
     return '$mins분';
   }
-  String get clock => '${hhmm.substring(0, 2)}:${hhmm.substring(2, 4)}';
+  String get clock => hm24(hhmm); // 「2401」 → 「00:01」 (12-16)
 }
 
 class Station {
@@ -54,36 +61,63 @@ class Station {
   static String dayCode(DateTime now) => now.weekday == DateTime.saturday ? '02' : (now.weekday == DateTime.sunday ? '03' : '01');
 
   /// 방향(U 상행 · D 하행)별 지금 이후 열차 n대
+  // 12-16 대표님 (밤 12시 3분 예술회관: 홈 카드에 아침 열차만, 전체 시간표엔 3대 더 있었음):
+  //   자정 넘은 열차는 시간표에 「2401」(24시 01분)로 들어 있는데, 0시 3분을 하루 처음(0시)으로 세어
+  //   아침 5시 열차가 먼저 걸렸음 → 새벽 0~3시는 전날 시간표의 연장으로 셈 (전체 시간표 창·막차 계산과 같은 기준)
   List<Departure> next(String ud, DateTime now, {int n = 3}) {
-    final list = _of(dayCode(now), ud);
     // 12-06 대표님: 2분 40초 남았으면 3분이 아니라 2분 (올림 말고 내림 — 그래야 안 놓침). 초까지 따져 셈
-    final cur = now.hour * 3600 + now.minute * 60 + now.second;
+    final clock = now.hour * 3600 + now.minute * 60 + now.second;
+    final night = now.hour < 4;
+    final svc = dayCode(night ? now.subtract(const Duration(hours: 4)) : now); // 운행일 (새벽은 전날)
+    final cur = night ? clock + 86400 : clock;
     final out = <Departure>[];
-    for (final (t, end) in list) {
-      final h = int.tryParse(t.substring(0, 2)), mi = int.tryParse(t.substring(2, 4));
-      if (h == null || mi == null) continue;
-      final dep = h * 3600 + mi * 60 + (t.length >= 6 ? int.tryParse(t.substring(4, 6)) ?? 0 : 0);
-      // 시간표는 분 단위라 그 분이 시작되고 30초까지는 「곧 출발」로 남겨 둠
-      if (dep + (t.length >= 6 ? 0 : 30) < cur) continue;
-      out.add(Departure(dep <= cur ? 0 : (dep - cur) ~/ 60, t.substring(0, 4), end, dep <= cur ? 0 : dep - cur));
-      if (out.length >= n) break;
+    // after: 이보다 이른 열차는 건너뜀 · base: 남은 시간 기준 · wrap: 0~3시 표기(0001)를 24시 넘김으로
+    void scan(List<(String, String)> list, int after, int base, bool wrap) {
+      for (final (t, end) in list) {
+        if (out.length >= n) return;
+        if (t.length < 4) continue;
+        var h = int.tryParse(t.substring(0, 2));
+        final mi = int.tryParse(t.substring(2, 4));
+        if (h == null || mi == null) continue;
+        if (wrap && h < 4) h += 24;
+        final six = t.length >= 6;
+        final dep = h * 3600 + mi * 60 + (six ? int.tryParse(t.substring(4, 6)) ?? 0 : 0);
+        // 시간표는 분 단위라 그 분이 시작되고 30초까지는 「곧 출발」로 남겨 둠
+        if (dep + (six ? 0 : 30) < after) continue;
+        out.add(Departure(dep <= base ? 0 : (dep - base) ~/ 60, t.substring(0, 4), end, dep <= base ? 0 : dep - base));
+      }
+    }
+
+    if (id == 'sw') {
+      scan(_of(dayCode(now), ud), clock, clock, false); // 실시간 곧 올 열차 (지금 시각 그대로)
+    } else {
+      scan(_ofIn(tt, svc, ud), cur, cur, true);
     }
     // 12-14 대표님 (저녁 7시 압구정·한남 「오늘 열차 끝 · 막차 18:57」인데 전체 시간표엔 열차가 있음):
     //   서울 실시간은 방향마다 곧 올 열차 한두 대뿐이고, 받아 둔 묶음이 지나면 비어 버림 → 모자라면 하루 시간표로 채움
     if (out.length < n && full.isNotEmpty) {
-      final code = dayCode(now);
-      final fl = full['$code$ud'] ?? (code == '02' ? full['03$ud'] : null) ?? full['01$ud'] ?? const [];
       final after = out.isEmpty ? cur : cur + out.last.secs + 90; // 실시간 열차와 겹치지 않게 그 뒤 열차부터
-      for (final (t, end) in fl) {
-        final h = int.tryParse(t.substring(0, 2)), mi = int.tryParse(t.substring(2, 4));
-        if (h == null || mi == null) continue;
-        final dep = h * 3600 + mi * 60;
-        if (dep + 30 < after) continue;
-        out.add(Departure(dep <= cur ? 0 : (dep - cur) ~/ 60, t.substring(0, 4), end, dep <= cur ? 0 : dep - cur));
-        if (out.length >= n) break;
-      }
+      scan(_ofIn(full, svc, ud), after, cur, true);
+    }
+    // 새벽에 전날 열차가 다 끝났으면 오늘 첫차부터 (예전처럼)
+    if (night && out.isEmpty) {
+      scan(_ofIn(full.isNotEmpty ? full : tt, dayCode(now), ud), clock, clock, false);
     }
     return out;
+  }
+
+  /// 이 열차가 방향 대표 종착역과 다른 곳까지만 가면 「계양행」, 같으면 '' (12-16 대표님: 막차 무렵 종점이 다름)
+  String shortEnd(Departure d, String ud, DateTime now) {
+    final e = d.end.replaceAll(RegExp(r'역$'), '').replaceAll(RegExp(r'행$'), '').trim();
+    if (e.isEmpty) return '';
+    final main = dest(ud, now).replaceAll(RegExp(r'행$'), '');
+    return e == main ? '' : '$e행';
+  }
+
+  /// 열차 한 대의 행선지 (그 열차의 종착역, 없으면 방향 대표)
+  String destOf(Departure d, String ud, DateTime now) {
+    final e = d.end.replaceAll(RegExp(r'역$'), '').replaceAll(RegExp(r'행$'), '').trim();
+    return e.isEmpty ? dest(ud, now) : '$e행';
   }
 
   /// 행선지 이름 (「검단호수공원행」): 그 방향에서 가장 많이 가는 종착역
@@ -109,26 +143,33 @@ class Station {
   List<(String, String)> day(String code, String ud) => _of(code, ud);
 
   // 그날 시간표 — 토요일 표가 없는 노선(서울교통공사 등)은 휴일 표, 그것도 없으면 평일 표 (12-11)
-  List<(String, String)> _of(String code, String ud) => tt['$code$ud'] ?? (code == '02' ? tt['03$ud'] : null) ?? tt['01$ud'] ?? const [];
+  List<(String, String)> _of(String code, String ud) => _ofIn(tt, code, ud);
+  static List<(String, String)> _ofIn(Map<String, List<(String, String)>> m, String code, String ud) => m['$code$ud'] ?? (code == '02' ? m['03$ud'] : null) ?? m['01$ud'] ?? const [];
 
   /// 이 역에 요일별 시간표가 따로 있나 (없으면 요일 고르기 칸을 숨김)
   bool hasDay(String code) => tt.keys.any((k) => k.startsWith(code));
 
   /// 첫차 시각
   String first(String ud, DateTime now) {
-    final list = _of(dayCode(now), ud); // 12-15: 토요일 표가 없는 노선(동해선·서울 대부분)도 휴일 표로 첫차
+    final list = _of(dayCode(now), ud); // 12-15: 토요일 표가 없는 노선(동해선·서울 대부분)도 휴일 표로 첫차 (첫차는 오늘 아침)
     if (list.isEmpty) return '';
-    final t = list.first.$1;
-    return '${t.substring(0, 2)}:${t.substring(2, 4)}';
+    return hm24(list.first.$1);
+  }
+
+  /// 막차의 행선지 (막차는 끝까지 안 가는 일이 많음 — 「계양행」, 12-16)
+  String lastDest(String ud, DateTime now) {
+    final src = full.isNotEmpty ? full : tt;
+    final list = _ofIn(src, dayCode(now.hour < 4 ? now.subtract(const Duration(hours: 4)) : now), ud);
+    final e = list.isEmpty ? '' : list.last.$2.replaceAll(RegExp(r'역$'), '').replaceAll(RegExp(r'행$'), '').trim();
+    return e.isEmpty ? dest(ud, now) : '$e행';
   }
 
   /// 막차 시각
   String last(String ud, DateTime now) {
     if (full.isNotEmpty) return asTable.last(ud, now); // 12-14: 실시간 역의 막차는 실시간 마지막 열차가 아니라 하루 시간표 막차
-    final list = _of(dayCode(now), ud);
+    final list = _of(dayCode(now.hour < 4 ? now.subtract(const Duration(hours: 4)) : now), ud); // 새벽은 전날 밤 막차 (12-16)
     if (list.isEmpty) return '';
-    final t = list.last.$1;
-    return '${t.substring(0, 2)}:${t.substring(2, 4)}';
+    return hm24(list.last.$1);
   }
 }
 
@@ -285,7 +326,8 @@ Future<Map<String, List<(String, String)>>> _seoulLive(String name0, String line
       final t = now.add(Duration(seconds: secs));
       final dest = '${x['bstatnNm'] ?? ''}'.replaceAll('행', '').trim();
       // 실시간은 초까지 (hhmmss) — 남은 분을 정확히 내림하려고 (12-06)
-      out.putIfAbsent(ud, () => []).add(('${t.hour.toString().padLeft(2, '0')}${t.minute.toString().padLeft(2, '0')}${t.second.toString().padLeft(2, '0')}', dest));
+      final th = t.day != now.day ? t.hour + 24 : t.hour; // 밤 11시 58분 + 3분 = 「2401」 (0001 이면 이미 지난 열차로 빠짐, 12-16)
+      out.putIfAbsent(ud, () => []).add(('${th.toString().padLeft(2, '0')}${t.minute.toString().padLeft(2, '0')}${t.second.toString().padLeft(2, '0')}', dest));
     }
     for (final v in out.values) {
       v.sort((a, b) => a.$1.compareTo(b.$1));
