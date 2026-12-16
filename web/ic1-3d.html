@@ -187,7 +187,7 @@ async function loadShops(){try{
   let best=null,bd=1e9;for(const f of fs){const p=map.project(f.geometry.coordinates),d=Math.hypot(p.x-c.x,p.y-c.y);if(d<bd){bd=d;best=f}}
   if(best&&(!selShop||selShop.id!==best.properties.id)){selShop=best.properties;window.__shopImg(best.properties.id);selT=null;selS=null;sheet()}});
  const F=QS.get('f');if(F){const f=fs.find(x=>String(x.properties.id)===F);if(f){selShop=f.properties;window.__shopImg(F);map.jumpTo({center:f.geometry.coordinates,zoom:16.4});sheet()}}
- window.__FS=fs;liveFill(null,HOME.center);
+ window.__FS=fs;liveFill(null,(+QS.get('fy')&&+QS.get('fx'))?[+QS.get('fx'),+QS.get('fy')]:HOME.center);
  setShopCat(shopCat);paint(day?DAY:NIGHT)}catch(e){}}
 // 12-16 대표님 「다이소·은행이 목록엔 나오는데 지도엔 안 나옴」: 앱 동네 가게(lib/features/phonebook/data.dart _withPublic)와 똑같이
 //  공공 자료에 없는 업종(은행·공공기관 등)과 몇 곳만 잡히는 체인(다이소·올리브영·문구·운동)은 그 자리 둘레를 카카오(중간 다리 /kk/)에서 바로 채움 — 저장 안 함, 화면에만
@@ -214,7 +214,9 @@ async function liveFill(only,ctr){const FS=window.__FS;if(!FS||!ctr)return;
      const id='kk'+(d.id||''),la=+d.y,ln=+d.x;if(!d.id||!la||!ln||ids.has(id))continue;if(dup(k,n,la,ln))continue;
      if(add[id]){if(!(' '+add[id].properties.cs+' ').includes(' '+k+' '))add[id].properties.cs+=' '+k;continue}
      add[id]={type:'Feature',properties:{id,n,s:cn.split('>').pop().trim(),a:d.road_address_name||d.address_name||'',t:(d.phone||'').trim(),c:SCAT[k]?k:'',cs:k,lat:la,lng:ln},geometry:{type:'Point',coordinates:[ln,la]}}}}))));
- const nw=Object.values(add);if(!nw.length)return;FS.push(...nw);const src=map.getSource('shop');if(src)src.setData({type:'FeatureCollection',features:FS})}
+ const nw=Object.values(add);if(!nw.length)return;FS.push(...nw);const src=map.getSource('shop');if(src)src.setData({type:'FeatureCollection',features:FS})
+ // 12-16: 앱에서 누른 가게가 카카오에서 바로 채운 곳이면(앱 id = 카카오 id, 여기선 kk+id) 채운 뒤 그 가게를 골라 펼침
+ const F=QS.get('f');if(F&&!selShop){const f=FS.find(x=>String(x.properties.id)===F||String(x.properties.id)==='kk'+F);if(f){selShop=f.properties;window.__shopImg(f.properties.id);map.jumpTo({center:f.geometry.coordinates,zoom:Math.max(map.getZoom(),16.4)});sheet()}}}
 
 function setShopCat(k){shopCat=k;if(k!=='all'&&LIVE[k]){const c=map.getCenter();liveFill(k,[c.lng,c.lat])}const f=k==='all'?null:['in',k,['get','cs']];for(const id of ['shop-dot','shop-ico','shop-box'])if(map.getLayer(id))map.setFilter(id,f);
  document.querySelectorAll('.chips button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
@@ -252,6 +254,9 @@ const HOME={center:[126.6435,37.3935],zoom:13.45,pitch:58,bearing:-28};
 // 12-16 대표님 정리: 전화번호부(?m=shop)는 흰 지도만·지하철 안 나옴, 지하철(주소 그대로)은 어두운 지도·지하 투시만·고르는 단추 없음·각도 제한 없음
 if(SHOPMODE){day=true;document.body.classList.add('day','shop')}else{see=true;document.querySelector('.chips')&&(document.querySelector('.chips').style.display='none')}
 if(SHOPMODE){const la=+QS.get('lat'),ln=+QS.get('lng');if(la&&ln){HOME.center=[ln,la]}HOME.zoom=14.5;HOME.pitch=56;HOME.bearing=0;
+ // 12-16 대표님 제보 「단지는 인천, 지금 내 위치(부산) 기준 목록에서 지도 누르면 송도가 나오고 가게는 한쪽으로 쏠림」: 기준 자리(lat·lng)를 정해 놓고 지도를 거기로 옮기지 않았음 → 처음부터 그 자리로
+ //  가게를 눌러 열었는데 동네 자료에 없는 가게(카카오에서 바로 채운 곳)면 넘겨받은 가게 자리(fy·fx)로 바로 감
+ {const fy=+QS.get('fy'),fx=+QS.get('fx');map.jumpTo(fy&&fx?{center:[fx,fy],zoom:16.4,pitch:HOME.pitch,bearing:0}:{center:HOME.center,zoom:HOME.zoom,pitch:HOME.pitch,bearing:0})}
  document.title=AN+' 동네 가게 지도 – 니즈콕';document.addEventListener('DOMContentLoaded',()=>{})}
 
 // 12-15 대표님 「건물만 있으니 어디가 어딘지 모름 — 사람은 길·물길·다리로 기억」: 수로·큰길·공원을 은은하게 살리고, 건물은 반투명 색면으로
