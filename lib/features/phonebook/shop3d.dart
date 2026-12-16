@@ -1,5 +1,7 @@
 // 12-16 대표님: 동네 가게 「지도로 보기」를 새 지도(실제 건물 입체 지도)로 기본 적용 — 전국, 「3D」라는 말은 쓰지 않음
 // 화면은 needzkok.com/ic1-3d.html?m=shop (웹 페이지라 앱 업데이트 없이 고칠 수 있음)
+import 'package:latlong2/latlong.dart';
+
 import '../../core/data.dart';
 import '../../core/ui.dart';
 
@@ -12,9 +14,11 @@ String shop3dName(Complex c) {
   return p.length > 1 ? p[1] : (p.isEmpty ? '우리' : p[0]);
 }
 
-void openShop3d(Complex c, {String? cat, String? focus}) => openUrl(
+// 12-16: 가게를 눌러 열면 그 가게 자리(fy·fx)도 넘김 — 동네 자료에 없는 가게(카카오에서 바로 채운 곳)도 지도가 그 자리로 감
+void openShop3d(Complex c, {String? cat, String? focus, LatLng? at}) => openUrl(
       'https://needzkok.com/ic1-3d.html?m=shop&a=${Uri.encodeComponent(c.areaId)}&n=${Uri.encodeComponent(shop3dName(c))}'
       '&lat=${c.pos.latitude.toStringAsFixed(5)}&lng=${c.pos.longitude.toStringAsFixed(5)}'
-      '${cat == null || cat.isEmpty ? '' : '&cat=$cat'}${focus == null || focus.isEmpty ? '' : '&f=${Uri.encodeComponent(focus)}'}',
+      '${cat == null || cat.isEmpty ? '' : '&cat=$cat'}${focus == null || focus.isEmpty ? '' : '&f=${Uri.encodeComponent(focus)}'}'
+      '${at == null ? '' : '&fy=${at.latitude.toStringAsFixed(6)}&fx=${at.longitude.toStringAsFixed(6)}'}',
       inApp: true,
     );
