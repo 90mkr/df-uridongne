@@ -33,7 +33,13 @@ body.day .stm i{border-color:#4a9be0}
 body.day .stm{color:#1f2b44;text-shadow:0 0 3px #fff,0 0 6px #fff}body.day .stm.on{color:#11804a}.stm.on i{border-color:var(--g)}
 .stm.small span{display:none}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--sh);border-top:1px solid var(--ln);border-radius:14px 14px 0 0;padding:9px 16px calc(12px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
-.grip{width:36px;height:4px;border-radius:4px;background:var(--gr);margin:0 auto 9px}
+.grip{width:36px;height:4px;border-radius:4px;background:var(--gr);margin:0 auto 9px;position:relative}
+/* 12-16 대표님 「누르면 창이 바로 내려가고, 끌어서 줄일 수 있게 — 창이 고정되면 안 됨」: 손잡이·제목 줄을 누르면 접고 펴기, 끌면 손가락 따라 움직임 */
+.grip::before{content:'';position:absolute;left:-60px;right:-60px;top:-12px;bottom:-10px}
+.sheet{transition:transform .26s cubic-bezier(.2,.8,.2,1);touch-action:none}
+.sheet.drag{transition:none}
+.sheet .grip,.sheet .hd{cursor:grab}
+.sheet #body,.sheet .stl,.sheet .ttg{touch-action:pan-x pan-y}
 .hd{display:flex;align-items:center;gap:10px}
 .hd h2{margin:0;font-size:16px;letter-spacing:-.4px}
 .hd p{margin:1px 0 0;font-size:11.5px;color:var(--sub)}
@@ -209,7 +215,7 @@ async function loadShops(){try{
  map.addLayer({id:'shop-dot',type:'circle',source:'shop',minzoom:13.4,maxzoom:14.2,paint:{'circle-radius':4,'circle-color':'#17924f','circle-stroke-color':'#ffffff','circle-stroke-width':2,'circle-opacity':['interpolate',['linear'],['zoom'],13.4,0,13.8,1],'circle-stroke-opacity':['interpolate',['linear'],['zoom'],13.4,0,13.8,1]}},bf);
  map.addLayer({id:'shop-ico',type:'symbol',source:'shop',minzoom:14.2,maxzoom:16,layout:{'icon-image':['concat','pi|',['get','c'],'|','0'],'icon-anchor':'bottom','icon-allow-overlap':true,'icon-ignore-placement':true,'symbol-sort-key':ORD}},bf);
  map.addLayer({id:'shop-box',type:'symbol',source:'shop',minzoom:16,layout:{'icon-image':['concat','pb|',['get','c'],'|','0','|',['get','n']],'icon-anchor':'bottom','icon-padding':0,'symbol-sort-key':ORD}},bf);
- for(const id of ['shop-dot','shop-ico','shop-box'])map.on('click',id,e=>{const f=e.features[0];if(!f)return;e.preventDefault();selShop=f.properties;window.__shopImg(f.properties.id);selT=null;selS=null;follow=false;ST.forEach(s=>s.el&&s.el.classList.remove('on'));sheet()});
+ for(const id of ['shop-dot','shop-ico','shop-box'])map.on('click',id,e=>{const f=e.features[0];if(!f)return;e.preventDefault();window.__sheetDown&&window.__sheetDown(false);selShop=f.properties;window.__shopImg(f.properties.id);selT=null;selS=null;follow=false;ST.forEach(s=>s.el&&s.el.classList.remove('on'));sheet()});
  // 12-16 대표님 「가운데로 오면 펼쳐져야 함」: 가게 카드가 열려 있거나 업종을 고른 상태에서 지도를 움직이면 화면 가운데에 가장 가까운 가게로 바뀜 (앱과 같음)
  map.on('moveend',()=>{if(shopCat!=='all'&&LIVE[shopCat]&&map.getZoom()>=13){const c=map.getCenter();liveFill(shopCat,[c.lng,c.lat])}});
  map.on('moveend',e=>{if(!(selShop||shopCat!=='all')||map.getZoom()<14.2||follow)return;const c=map.project(map.getCenter()),r=90;
@@ -626,9 +632,26 @@ function sheet(){window.__zl&&window.__zl();stlSync();const body=$('body'),bf=$(
   body.querySelector('.ttb button').onclick=()=>{ttOn=true;delete body.dataset.tt;sheet()};return}
  if(SHOPMODE){$('h2').textContent=AN+' 동네 가게';if(window.__noShops&&!(window.__FS||[]).length){$('dir').textContent='이 동네는 아직 가게 자료를 모으는 중이에요';bf.hidden=true;body.innerHTML='';document.querySelector('.note').style.display='none';return}$('dir').textContent=shopCat==='all'?'가게를 누르거나 지도를 움직여 보세요':(SCAT[shopCat]?SCAT[shopCat][0]:'')+' · 가게를 누르거나 지도를 움직여 보세요';bf.hidden=true;body.innerHTML='';document.querySelector('.note').style.display='none';return}
  const n=trains.length;$('h2').textContent='인천1호선 · 송도';$('dir').textContent=n?`지금 ${n}대 운행 중 · 열차나 역을 눌러 보세요`:'지금은 운행하는 열차가 없어요';bf.hidden=true;body.innerHTML=''}
-function pickTrain(k){selShop=null;selT=k;selS=null;follow=true;ST.forEach(s=>s.el.classList.remove('on'));const x=trains.find(y=>y.key===k);if(x)map.easeTo({center:at(x.d).p,zoom:Math.max(map.getZoom(),15),duration:900});sheet();tick()}
-function pickStation(i){if(selS!==i)ttOn=false;selShop=null;selS=i;setTimeout(()=>window.__zl&&window.__zl());selT=null;follow=false;ST.forEach((s,j)=>s.el.classList.toggle('on',j===i));map.easeTo({center:at(CUM[i]).p,zoom:Math.max(map.getZoom(),15),duration:900});sheet();tick()}
-map.on('click',e=>{if(!e.defaultPrevented&&!map.queryRenderedFeatures(e.point,{layers:['tr','tp'].filter(l=>map.getLayer(l))}).length){selShop=null;selT=null;selS=null;follow=false;ST.forEach(s=>s.el&&s.el.classList.remove('on'));sheet();tick()}});
+function pickTrain(k){window.__sheetDown&&window.__sheetDown(false);selShop=null;selT=k;selS=null;follow=true;ST.forEach(s=>s.el.classList.remove('on'));const x=trains.find(y=>y.key===k);if(x)map.easeTo({center:at(x.d).p,zoom:Math.max(map.getZoom(),15),duration:900});sheet();tick()}
+function pickStation(i){window.__sheetDown&&window.__sheetDown(false);if(selS!==i)ttOn=false;selShop=null;selS=i;setTimeout(()=>window.__zl&&window.__zl());selT=null;follow=false;ST.forEach((s,j)=>s.el.classList.toggle('on',j===i));map.easeTo({center:at(CUM[i]).p,zoom:Math.max(map.getZoom(),15),duration:900});sheet();tick()}
+// 접고 펴는 아래 판 — 접으면 손잡이와 제목 줄만 남음
+const SH=document.querySelector('.sheet');let shDown=false;
+const shPeek=()=>{const h=document.querySelector('.hd');return h.offsetTop+h.offsetHeight+6};
+const shMax=()=>Math.max(0,SH.offsetHeight-shPeek());
+function sheetDown(v){shDown=v;SH.style.transform=v?`translateY(${shMax()}px)`:''}
+window.__sheetDown=sheetDown;
+new ResizeObserver(()=>{if(shDown)SH.style.transform=`translateY(${shMax()}px)`}).observe(SH);
+{let y0=null,base=0,moved=false;
+ const start=e=>{if(e.target.closest('button,a'))return;y0=e.clientY;base=shDown?shMax():0;moved=false;SH.classList.add('drag');SH.setPointerCapture&&SH.setPointerCapture(e.pointerId)};
+ SH.addEventListener('pointerdown',e=>{if(e.target.closest('.grip,.hd'))start(e)});
+ SH.addEventListener('pointermove',e=>{if(y0==null)return;const dy=e.clientY-y0;if(Math.abs(dy)>4)moved=true;SH.style.transform=`translateY(${Math.min(shMax(),Math.max(0,base+dy))}px)`});
+ const end=e=>{if(y0==null)return;const dy=e.clientY-y0;SH.classList.remove('drag');y0=null;
+  if(!moved)sheetDown(!shDown);else if(dy>40)sheetDown(true);else if(dy<-40)sheetDown(false);else sheetDown(shDown)};
+ SH.addEventListener('pointerup',end);SH.addEventListener('pointercancel',end)}
+// 지도를 움직이면 판이 내려가 지도를 가리지 않게, 무엇을 고르면 다시 올라옴
+map.on('dragstart',()=>{if(SH.offsetHeight>innerHeight*.28)sheetDown(true)});
+map.on('click',e=>{if(!e.defaultPrevented&&!map.queryRenderedFeatures(e.point,{layers:['tr','tp'].filter(l=>map.getLayer(l))}).length){// 빈 곳을 누르면: 판이 올라와 있으면 내리기만(고른 역은 그대로), 내려가 있으면 다시 올림
+  if(!shDown){sheetDown(true);return}if(selS==null&&!selT&&!selShop){sheetDown(false);return}sheetDown(false)}});
 map.on('dragstart',()=>{if(follow){follow=false;sheet()}});
 $('bFol').onclick=()=>{follow=!follow;sheet()};
 // 12-16 대표님 「상가를 보려면 옆에서 보면 건물이 가려 — 보통 지도처럼 위에서 70~80도로 내려다보게」:
