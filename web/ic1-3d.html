@@ -33,7 +33,13 @@ body.day .stm i{border-color:#4a9be0}
 body.day .stm{color:#1f2b44;text-shadow:0 0 3px #fff,0 0 6px #fff}body.day .stm.on{color:#11804a}.stm.on i{border-color:var(--g)}
 .stm.small span{display:none}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--sh);border-top:1px solid var(--ln);border-radius:14px 14px 0 0;padding:9px 16px calc(12px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
-.grip{width:36px;height:4px;border-radius:4px;background:var(--gr);margin:0 auto 9px}
+.grip{width:36px;height:4px;border-radius:4px;background:var(--gr);margin:0 auto 9px;position:relative}
+/* 12-16 대표님 「누르면 창이 바로 내려가고, 끌어서 줄일 수 있게 — 창이 고정되면 안 됨」: 손잡이·제목 줄을 누르면 접고 펴기, 끌면 손가락 따라 움직임 */
+.grip::before{content:'';position:absolute;left:-60px;right:-60px;top:-12px;bottom:-10px}
+.sheet{transition:transform .26s cubic-bezier(.2,.8,.2,1);touch-action:none}
+.sheet.drag{transition:none}
+.sheet .grip,.sheet .hd{cursor:grab}
+.sheet #body,.sheet .stl,.sheet .ttg{touch-action:pan-x pan-y}
 .hd{display:flex;align-items:center;gap:10px}
 .hd h2{margin:0;font-size:16px;letter-spacing:-.4px}
 .hd p{margin:1px 0 0;font-size:11.5px;color:var(--sub)}
@@ -160,11 +166,13 @@ const CHIPS=['all','food','cafe','hosp','pharm','cvs','mart','acad','hair','real
 {const k0=new URLSearchParams(location.search).get('cat');if(k0&&SCAT[k0]&&!CHIPS.includes(k0))CHIPS.splice(1,0,k0)}
 async function loadShops(){try{
  // 12-16 전국: 앱과 같은 동네별 가게 자료 (store 갈래, 서버 설정 app.json 의 store 가 있으면 그쪽)
- const area=QS.get('a')||'songdo',site=location.hostname.endsWith('needzkok.com')?'':'https://needzkok.com';
+ // 12-16 대표님 「업소소개 3D 지도 전국으로」: 앱이 동네(a) 없이 위치(lat·lng)만 넘겨도(지금 내 위치 등) 송도로 가지 않고 그 자리 가게를 바로 채움
+ const area=QS.has('a')?(QS.get('a')||''):(+QS.get('lat')?'':'songdo'),site=location.hostname.endsWith('needzkok.com')?'':'https://needzkok.com';
  let store='https://raw.githubusercontent.com/90mkr/df-uridongne/store/';try{const cf=await (await fetch(site+'/data/app.json')).json();if(cf&&cf.store)store=cf.store.endsWith('/')?cf.store:cf.store+'/'}catch(_){}
- let j=null;try{j=await (await fetch(store+area+'.json')).json()}catch(_){}
+ let j=null;if(area)try{j=await (await fetch(store+area+'.json')).json()}catch(_){}
  if((!j||!(j.shops||[]).length)&&area==='songdo')j=await (await fetch(site+'/data/songdo.json')).json();
- if(!j||!(j.shops||[]).length){window.__noShops=true;sheet();return}
+ // 모아 둔 가게 자료가 없는 동네(서울 일부 등)도 빈 지도로 두지 않음 — 아래 liveFill 이 그 자리 둘레 모든 업종을 카카오에서 채움
+ if(!j)j={shops:[]};
  const fs=[];for(const x of j.shops||[]){if(!x.x||!x.y)continue;const c=(x.c||[])[0]||'';const k=SCAT[c]?c:'';fs.push({type:'Feature',properties:{id:x.id,n:x.n,s:x.s||'',a:x.a||'',t:x.t||'',c:k,cs:(x.c||[]).join(' '),lat:x.y,lng:x.x},geometry:{type:'Point',coordinates:[x.x,x.y]}})}
  map.addSource('shop',{type:'geojson',data:{type:'FeatureCollection',features:fs}});
  const col=['match',['get','c'],...Object.entries(SCAT).flatMap(([k,v])=>[k,v[1]]),'#7a8796'];
@@ -207,7 +215,7 @@ async function loadShops(){try{
  map.addLayer({id:'shop-dot',type:'circle',source:'shop',minzoom:13.4,maxzoom:14.2,paint:{'circle-radius':4,'circle-color':'#17924f','circle-stroke-color':'#ffffff','circle-stroke-width':2,'circle-opacity':['interpolate',['linear'],['zoom'],13.4,0,13.8,1],'circle-stroke-opacity':['interpolate',['linear'],['zoom'],13.4,0,13.8,1]}},bf);
  map.addLayer({id:'shop-ico',type:'symbol',source:'shop',minzoom:14.2,maxzoom:16,layout:{'icon-image':['concat','pi|',['get','c'],'|','0'],'icon-anchor':'bottom','icon-allow-overlap':true,'icon-ignore-placement':true,'symbol-sort-key':ORD}},bf);
  map.addLayer({id:'shop-box',type:'symbol',source:'shop',minzoom:16,layout:{'icon-image':['concat','pb|',['get','c'],'|','0','|',['get','n']],'icon-anchor':'bottom','icon-padding':0,'symbol-sort-key':ORD}},bf);
- for(const id of ['shop-dot','shop-ico','shop-box'])map.on('click',id,e=>{const f=e.features[0];if(!f)return;e.preventDefault();selShop=f.properties;window.__shopImg(f.properties.id);selT=null;selS=null;follow=false;ST.forEach(s=>s.el&&s.el.classList.remove('on'));sheet()});
+ for(const id of ['shop-dot','shop-ico','shop-box'])map.on('click',id,e=>{const f=e.features[0];if(!f)return;e.preventDefault();window.__sheetDown&&window.__sheetDown(false);selShop=f.properties;window.__shopImg(f.properties.id);selT=null;selS=null;follow=false;ST.forEach(s=>s.el&&s.el.classList.remove('on'));sheet()});
  // 12-16 대표님 「가운데로 오면 펼쳐져야 함」: 가게 카드가 열려 있거나 업종을 고른 상태에서 지도를 움직이면 화면 가운데에 가장 가까운 가게로 바뀜 (앱과 같음)
  map.on('moveend',()=>{if(shopCat!=='all'&&LIVE[shopCat]&&map.getZoom()>=13){const c=map.getCenter();liveFill(shopCat,[c.lng,c.lat])}});
  map.on('moveend',e=>{if(!(selShop||shopCat!=='all')||map.getZoom()<14.2||follow)return;const c=map.project(map.getCenter()),r=90;
@@ -215,7 +223,13 @@ async function loadShops(){try{
   let best=null,bd=1e9;for(const f of fs){const p=map.project(f.geometry.coordinates),d=Math.hypot(p.x-c.x,p.y-c.y);if(d<bd){bd=d;best=f}}
   if(best&&(!selShop||selShop.id!==best.properties.id)){selShop=best.properties;window.__shopImg(best.properties.id);selT=null;selS=null;sheet()}});
  const F=QS.get('f');if(F){const f=fs.find(x=>String(x.properties.id)===F);if(f){selShop=f.properties;window.__shopImg(F);map.jumpTo({center:f.geometry.coordinates,zoom:16.4});sheet()}}
- window.__FS=fs;liveFill(null,(+QS.get('fy')&&+QS.get('fx'))?[+QS.get('fx'),+QS.get('fy')]:HOME.center);
+ window.__FS=fs;
+ // 12-16 전국: 모아 둔 자료의 범위(동네 경계 대신 가게들이 있는 사각형). 그 밖으로 지도를 옮기면 옮긴 자리 둘레를 모든 업종으로 채움 (옆 동네·다른 도시도 가게가 나오게)
+ {let a=90,b=-90,c=180,d=-180;for(const f of fs){const[x,y]=f.geometry.coordinates;if(y<a)a=y;if(y>b)b=y;if(x<c)c=x;if(x>d)d=x}window.__BOX=fs.length>30?[a,b,c,d]:null}
+ const inBox=p=>{const B=window.__BOX;return !!B&&p[1]>B[0]&&p[1]<B[1]&&p[0]>B[2]&&p[0]<B[3]};
+ const FILLED=[];window.__panFill=p=>{if(inBox(p))return false;for(const q of FILLED)if(hav([q[1],q[0]],[p[1],p[0]])<1500)return false;FILLED.push(p);return true};
+ map.on('moveend',()=>{if(map.getZoom()<13.6)return;const c=map.getCenter(),p=[c.lng,c.lat];if(window.__panFill(p))liveFill(shopCat==='all'?null:shopCat,p,true)});
+ {const p0=(+QS.get('fy')&&+QS.get('fx'))?[+QS.get('fx'),+QS.get('fy')]:HOME.center;window.__panFill(p0);liveFill(null,p0,!inBox(p0))}
  setShopCat(shopCat);paint(day?DAY:NIGHT)}catch(e){}}
 // 12-16 대표님 「다이소·은행이 목록엔 나오는데 지도엔 안 나옴」: 앱 동네 가게(lib/features/phonebook/data.dart _withPublic)와 똑같이
 //  공공 자료에 없는 업종(은행·공공기관 등)과 몇 곳만 잡히는 체인(다이소·올리브영·문구·운동)은 그 자리 둘레를 카카오(중간 다리 /kk/)에서 바로 채움 — 저장 안 함, 화면에만
@@ -229,10 +243,10 @@ const LIVE={food:[['c','FD6',[]]],cafe:[['c','CE7',[]]],mart:[['c','MT1',[]]],cv
 const ALWAYS={daiso:5000,olive:5000,stationery:3000,gym:3000},LIVEDONE=new Set();
 async function kkAll(kind,q){const out=[];for(let p=1;p<=3;p++){let j=null;try{const r=await fetch(KKP+kind+'.json?'+new URLSearchParams({...q,page:p,size:15}),{headers:{'X-App':'dongne'}});if(r.ok)j=await r.json()}catch(_){}
  if(!j)break;out.push(...(j.documents||[]));if(!j.meta||j.meta.is_end!==false)break}return out}
-async function liveFill(only,ctr){const FS=window.__FS;if(!FS||!ctr)return;
+async function liveFill(only,ctr,all){const FS=window.__FS;if(!FS||!ctr)return;
  const have={};for(const f of FS)for(const c of (f.properties.cs||'').split(' '))if(c)have[c]=(have[c]||0)+1;
  const key=k=>k+'@'+ctr[1].toFixed(2)+','+ctr[0].toFixed(2);
- const ks=Object.keys(LIVE).filter(k=>(only?k===only:(!have[k]||ALWAYS[k]))&&!LIVEDONE.has(key(k)));if(!ks.length)return;ks.forEach(k=>LIVEDONE.add(key(k)));
+ const ks=Object.keys(LIVE).filter(k=>(only?k===only:(all||!have[k]||ALWAYS[k]))&&!LIVEDONE.has(key(k)));if(!ks.length)return;ks.forEach(k=>LIVEDONE.add(key(k)));
  const ids=new Set(FS.map(f=>String(f.properties.id))),add={};const base={x:String(ctr[0]),y:String(ctr[1]),sort:'distance'};
  const hd=t=>t.replace(/\s/g,'').replace('아성','');
  const dup=(k,n,la,ln)=>{const h=hd(n);for(const f of FS){if(!(' '+f.properties.cs+' ').includes(' '+k+' '))continue;const dy=(f.properties.lat-la)*111000,dx=(f.properties.lng-ln)*88000;if(dx*dx+dy*dy>3600)continue;
@@ -323,7 +337,7 @@ map.on('load',async()=>{
  const src=Object.keys(map.getStyle().sources).find(k=>map.getStyle().sources[k].type==='vector')||'openmaptiles';
  map.addLayer({id:'nk-b',type:'fill-extrusion',source:src,'source-layer':'building',minzoom:12,paint:{'fill-extrusion-color':NIGHT.b0,'fill-extrusion-vertical-gradient':true,'fill-extrusion-height':['coalesce',['get','render_height'],8],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':.72}});
  // 12-15 대표님 「확대 전엔 입체감이 전혀 없음」: 무료 지도는 축소 단계(13)에서 건물을 뭉치고 높이를 빼 버려 납작해짐 →
- // 송도 구역만 높이가 들어 있는 상세 조각(14)을 한 번 받아 두고 축소해도 그 건물로 세움
+ // 12-16 전국: 지금 보는 곳 둘레의 높이 있는 상세 조각(14)을 받아 두고 축소해도 그 건물로 세움 (lowFill)
  lowBuildings(src);
  map.addLayer({id:'nk-shore',type:'line',source:src,'source-layer':'water',minzoom:10,paint:{'line-color':NIGHT.shore,'line-width':['interpolate',['linear'],['zoom'],11,.6,16,1.6],'line-opacity':.55,'line-blur':.6}});
  // 12-16 대표님 「숲·잔디가 단색이라 밋밋 — 숲 느낌을 살짝」 → 2차: 동그라미 무늬는 물방울 같아 뺌. 위성 사진 속 숲처럼 밝고 어두운 얼룩만 아주 옅게 (이음매 없이 반복되는 질감)
@@ -616,11 +630,28 @@ function sheet(){window.__zl&&window.__zl();stlSync();const body=$('body'),bf=$(
   delete body.dataset.tt;
   body.innerHTML='<div class="arr">'+(i<NM.length-1?cell('D','송도달빛축제공원 방면'):'')+(i>0?cell('U','검단호수공원 방면'):'')+'</div><div class="ttb"><button data-t="1">전체 시간표 보기</button></div>';
   body.querySelector('.ttb button').onclick=()=>{ttOn=true;delete body.dataset.tt;sheet()};return}
- if(SHOPMODE){$('h2').textContent=AN+' 동네 가게';if(window.__noShops){$('dir').textContent='이 동네는 아직 가게 자료를 모으는 중이에요';bf.hidden=true;body.innerHTML='';document.querySelector('.note').style.display='none';return}$('dir').textContent=shopCat==='all'?'가게를 누르거나 지도를 움직여 보세요':(SCAT[shopCat]?SCAT[shopCat][0]:'')+' · 가게를 누르거나 지도를 움직여 보세요';bf.hidden=true;body.innerHTML='';document.querySelector('.note').style.display='none';return}
+ if(SHOPMODE){$('h2').textContent=AN+' 동네 가게';if(window.__noShops&&!(window.__FS||[]).length){$('dir').textContent='이 동네는 아직 가게 자료를 모으는 중이에요';bf.hidden=true;body.innerHTML='';document.querySelector('.note').style.display='none';return}$('dir').textContent=shopCat==='all'?'가게를 누르거나 지도를 움직여 보세요':(SCAT[shopCat]?SCAT[shopCat][0]:'')+' · 가게를 누르거나 지도를 움직여 보세요';bf.hidden=true;body.innerHTML='';document.querySelector('.note').style.display='none';return}
  const n=trains.length;$('h2').textContent='인천1호선 · 송도';$('dir').textContent=n?`지금 ${n}대 운행 중 · 열차나 역을 눌러 보세요`:'지금은 운행하는 열차가 없어요';bf.hidden=true;body.innerHTML=''}
-function pickTrain(k){selShop=null;selT=k;selS=null;follow=true;ST.forEach(s=>s.el.classList.remove('on'));const x=trains.find(y=>y.key===k);if(x)map.easeTo({center:at(x.d).p,zoom:Math.max(map.getZoom(),15),duration:900});sheet();tick()}
-function pickStation(i){if(selS!==i)ttOn=false;selShop=null;selS=i;setTimeout(()=>window.__zl&&window.__zl());selT=null;follow=false;ST.forEach((s,j)=>s.el.classList.toggle('on',j===i));map.easeTo({center:at(CUM[i]).p,zoom:Math.max(map.getZoom(),15),duration:900});sheet();tick()}
-map.on('click',e=>{if(!e.defaultPrevented&&!map.queryRenderedFeatures(e.point,{layers:['tr','tp'].filter(l=>map.getLayer(l))}).length){selShop=null;selT=null;selS=null;follow=false;ST.forEach(s=>s.el&&s.el.classList.remove('on'));sheet();tick()}});
+function pickTrain(k){window.__sheetDown&&window.__sheetDown(false);selShop=null;selT=k;selS=null;follow=true;ST.forEach(s=>s.el.classList.remove('on'));const x=trains.find(y=>y.key===k);if(x)map.easeTo({center:at(x.d).p,zoom:Math.max(map.getZoom(),15),duration:900});sheet();tick()}
+function pickStation(i){window.__sheetDown&&window.__sheetDown(false);if(selS!==i)ttOn=false;selShop=null;selS=i;setTimeout(()=>window.__zl&&window.__zl());selT=null;follow=false;ST.forEach((s,j)=>s.el.classList.toggle('on',j===i));map.easeTo({center:at(CUM[i]).p,zoom:Math.max(map.getZoom(),15),duration:900});sheet();tick()}
+// 접고 펴는 아래 판 — 접으면 손잡이와 제목 줄만 남음
+const SH=document.querySelector('.sheet');let shDown=false;
+const shPeek=()=>{const h=document.querySelector('.hd');return h.offsetTop+h.offsetHeight+6};
+const shMax=()=>Math.max(0,SH.offsetHeight-shPeek());
+function sheetDown(v){shDown=v;SH.style.transform=v?`translateY(${shMax()}px)`:''}
+window.__sheetDown=sheetDown;
+new ResizeObserver(()=>{if(shDown)SH.style.transform=`translateY(${shMax()}px)`}).observe(SH);
+{let y0=null,base=0,moved=false;
+ const start=e=>{if(e.target.closest('button,a'))return;y0=e.clientY;base=shDown?shMax():0;moved=false;SH.classList.add('drag');SH.setPointerCapture&&SH.setPointerCapture(e.pointerId)};
+ SH.addEventListener('pointerdown',e=>{if(e.target.closest('.grip,.hd'))start(e)});
+ SH.addEventListener('pointermove',e=>{if(y0==null)return;const dy=e.clientY-y0;if(Math.abs(dy)>4)moved=true;SH.style.transform=`translateY(${Math.min(shMax(),Math.max(0,base+dy))}px)`});
+ const end=e=>{if(y0==null)return;const dy=e.clientY-y0;SH.classList.remove('drag');y0=null;
+  if(!moved)sheetDown(!shDown);else if(dy>40)sheetDown(true);else if(dy<-40)sheetDown(false);else sheetDown(shDown)};
+ SH.addEventListener('pointerup',end);SH.addEventListener('pointercancel',end)}
+// 지도를 움직이면 판이 내려가 지도를 가리지 않게, 무엇을 고르면 다시 올라옴
+map.on('dragstart',()=>{if(SH.offsetHeight>innerHeight*.28)sheetDown(true)});
+map.on('click',e=>{if(!e.defaultPrevented&&!map.queryRenderedFeatures(e.point,{layers:['tr','tp'].filter(l=>map.getLayer(l))}).length){// 빈 곳을 누르면: 판이 올라와 있으면 내리기만(고른 역은 그대로), 내려가 있으면 다시 올림
+  if(!shDown){sheetDown(true);return}if(selS==null&&!selT&&!selShop){sheetDown(false);return}sheetDown(false)}});
 map.on('dragstart',()=>{if(follow){follow=false;sheet()}});
 $('bFol').onclick=()=>{follow=!follow;sheet()};
 // 12-16 대표님 「상가를 보려면 옆에서 보면 건물이 가려 — 보통 지도처럼 위에서 70~80도로 내려다보게」:

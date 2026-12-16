@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>송도 버스 노선 3D 지도 (시험) – 니즈콕</title>
+<meta name="description" content="송도를 지나는 버스 노선을 실제 3D 건물 지도 위에 그리고, 지금 다니는 버스 위치를 실시간으로 보여 줍니다. 니즈콕 생활정보.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<style>
+/* 니즈콕 「버스 노선 3D 지도」 시험판 (대표님 12-16 「3D 지도를 이용해 버스 노선 테스트」)
+   바탕은 동네 가게 3D 지도(ic1-3d.html?m=shop)와 같은 흰 지도 + 반투명 건물. 그 위에 송도 버스 노선 96개, 고른 노선은 굵게 + 정류장 + 실시간 버스 */
+:root{--ink:#17181c;--sub:#6b6f7a;--g:#17924f;--ln:#dfe3e8;--nt:#9a9ea8}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#eeefeb;color:var(--ink);font-family:"Pretendard Variable",Pretendard,sans-serif;overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+#map{position:fixed;inset:0}
+.top{position:fixed;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;display:flex;gap:8px;z-index:5}
+.bk{flex:none;width:40px;border-radius:8px;background:rgba(255,255,255,.94);border:1px solid var(--g);display:grid;place-items:center;color:var(--g)}
+.bk svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.ttl{flex:1;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.94);border:1px solid var(--ln);border-radius:8px;padding:8px 11px;font-size:14px;font-weight:700;letter-spacing:-.3px}
+.ttl b{margin-left:auto;font-size:11.5px;font-weight:600;color:var(--g);white-space:nowrap}
+.ttl .tst{font-size:10.5px;font-weight:600;color:var(--sub);border:1px solid var(--ln);border-radius:9px;padding:1px 7px}
+.side{position:fixed;right:10px;top:calc(58px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:7px;z-index:5}
+.side button{width:56px;padding:7px 0;background:rgba(255,255,255,.94);border:1px solid var(--ln);border-radius:8px;font-size:10.5px;line-height:1.25}
+.side svg{display:block;margin:0 auto 3px;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.3}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#fff;border-top:1px solid var(--ln);border-radius:14px 14px 0 0;padding:9px 16px calc(12px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto;box-shadow:0 -2px 10px rgba(0,0,0,.05)}
+.grip{width:36px;height:4px;border-radius:4px;background:#cfd5dc;margin:0 auto 9px}
+.hd{display:flex;align-items:center;gap:10px;min-height:40px}
+.hd h2{margin:0;font-size:15.5px;letter-spacing:-.4px;line-height:1.3}
+.hd p{margin:1px 0 0;font-size:11.5px;color:var(--sub);line-height:1.35}
+/* 버스 번호 — 흰 바탕 + 버스 모양 선(바퀴 없이), 선·글자만 노선 종류 색 (대표님 12-11) */
+.bn{flex:none;height:26px;min-width:44px;padding:0 9px;border:1.4px solid var(--c,#386de8);border-radius:8px 8px 3px 3px;background:#fff;color:var(--c,#386de8);display:inline-grid;place-items:center;font-size:12.5px;font-weight:800;letter-spacing:-.3px;white-space:nowrap}
+.hd .bn{height:32px;min-width:54px;font-size:15px}
+.info{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.info div{border:1px solid var(--ln);border-radius:8px;padding:7px 10px}
+.info small{display:block;font-size:11px;color:var(--sub)}
+.info strong{font-size:14.5px;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
+.pick{margin-top:10px;font-size:12.5px;line-height:1.4;color:var(--ink);border-left:2px solid var(--c,#386de8);padding:2px 0 2px 9px}
+.pick span{color:var(--sub)}
+.find{display:flex;align-items:center;gap:8px;margin-top:10px}
+.find input{flex:1;height:34px;border:1px solid var(--ln);border-radius:6px;padding:0 10px;font-size:13.5px;outline:none;background:#fff}
+.find input:focus{border-color:var(--g)}
+.find small{flex:none;font-size:11px;color:var(--sub)}
+.rl{display:flex;gap:6px;overflow-x:auto;margin:8px -16px 0;padding:0 16px 3px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.rl::-webkit-scrollbar{display:none}
+.rl button{padding:0;border:0;background:none}
+.rl button.on .bn{background:var(--c);color:#fff}
+.note{margin-top:8px;font-size:10.5px;color:var(--nt);line-height:1.4}
+.err{color:#c25b2a}
+.maplibregl-ctrl-attrib{background:rgba(255,255,255,.7)!important;font-size:10px}
+.maplibregl-ctrl-attrib a{color:#5b6470!important}
+.maplibregl-ctrl-bottom-right{bottom:190px}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="top"><button class="bk" id="bk" aria-label="이전으로"><svg viewBox="0 0 20 20"><path d="M12.5 4L6.5 10l6 6"/></svg></button><div class="ttl">송도 버스 노선 <span class="tst">시험</span><b id="clk">실시간</b></div></div>
+<div class="side"><button id="bAll"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5"/><path d="M10 2v3M10 15v3M2 10h3M15 10h3"/></svg>송도 전체</button></div>
+<div class="sheet">
+ <div class="grip"></div>
+ <div class="hd" id="hd"></div>
+ <div id="body"></div>
+ <div class="find"><input id="q" inputmode="text" placeholder="버스 번호로 찾기 (예: 6, M6405, 순환41)" autocomplete="off"><small id="cnt"></small></div>
+ <div class="rl" id="rl"></div>
+ <div class="note">버스 위치는 나라 버스 정보(국토교통부)로 20초마다 새로 받아요. 지도의 선을 눌러도 노선이 골라져요.</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const SITE='.'; // 같은 곳의 data/ (needzkok.com 이든 시험 미리보기든)
+const DG='https://dongne-dari.dfmail.workers.dev/dg/1613000/';
+const QS=new URLSearchParams(location.search);
+const CITY=23;
+const HOME={center:[126.6400,37.3930],zoom:14,pitch:56,bearing:-20};
+let ROUTES=[],sel=null,info=null,stops=[],stopD=[],buses={},pickBus=null,errMsg='',PT=[],PD=[],poll=null,anim=false,TF=null;
+
+// 노선 종류 색 (인천: 광역·M = 빨강, 지선·순환·연수·e음 = 녹색, 간선 = 파랑). 고르면 나라 자료(routetp)로 다시 맞춤
+const COL={blue:'#386de8',green:'#3c9a2e',red:'#e0443b',purple:'#8d5bd6'};
+function typeOf(no,tp){tp=tp||'';
+ if(/광역|좌석/.test(tp))return'red';if(/지선|마을|순환/.test(tp))return'green';if(/급행/.test(tp))return'purple';if(/간선|일반/.test(tp))return'blue';
+ if(/^M|^9\d{3}|^1[0-9]{3}$|^1[0-9]{3}-/.test(no))return'red';if(/순환|연수|e음|행/.test(no))return'green';if(/급행/.test(no))return'purple';return'blue'}
+const col=r=>COL[r.t]||COL.blue;
+
+const hav=(a,b)=>{const R=6371000,r=Math.PI/180,dl=(b[0]-a[0])*r,dn=(b[1]-a[1])*r;const x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+function at(d,G){const PT=G?G.PT:window.__PT,PD=G?G.PD:window.__PD;d=Math.max(0,Math.min(PD[PD.length-1],d));let lo=1,hi=PD.length-1;while(lo<hi){const m=(lo+hi)>>1;if(PD[m]<d)lo=m+1;else hi=m}
+ const a=PT[lo-1],b=PT[lo],f=(d-PD[lo-1])/((PD[lo]-PD[lo-1])||1);
+ return{p:[a[1]+(b[1]-a[1])*f,a[0]+(b[0]-a[0])*f],h:Math.atan2((b[1]-a[1])*Math.cos(a[0]*Math.PI/180),b[0]-a[0])}}
+// 점 하나를 노선 선 위로 붙임 — [lo,hi] 거리 안에서만 찾음 (오가는 길이 겹쳐도 반대편에 붙지 않게)
+function snap(p,lo,hi,G){const PT=G?G.PT:window.__PT,PD=G?G.PD:window.__PD;let best=null,bd=1e18;const cl=Math.cos(p[0]*Math.PI/180);
+ for(let i=1;i<PT.length;i++){if(PD[i]<lo||PD[i-1]>hi)continue;const a=PT[i-1],b=PT[i];
+  const ax=(a[1]-p[1])*cl*111320,ay=(a[0]-p[0])*110540,bx=(b[1]-p[1])*cl*111320,by=(b[0]-p[0])*110540,dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy;
+  let t=L?-(ax*dx+ay*dy)/L:0;t=Math.max(0,Math.min(1,t));const x=ax+dx*t,y=ay+dy*t,dd=x*x+y*y;if(dd<bd){bd=dd;best={d:PD[i-1]+(PD[i]-PD[i-1])*t,off:Math.sqrt(dd)}}}
+ return best}
+
+async function tago(path,q,c=30){const r=await fetch(DG+path+'?'+new URLSearchParams({...q,cityCode:String(CITY),_type:'json',_c:String(c)}),{headers:{'X-App':'dongne'}});
+ if(!r.ok)throw new Error(r.status>=500?'gov':'http'+r.status);const t=(await r.text()).trim();if(!t.startsWith('{'))throw new Error('gov');
+ const j=JSON.parse(t),b=j&&j.response&&j.response.body,it=b&&b.items&&b.items.item;return it?(Array.isArray(it)?it:[it]):[]}
+const hm=v=>{v=String(v||'');return v.length>=4?v.slice(0,2)+':'+v.slice(2,4):''};
+
+const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',...HOME,maxZoom:19.5,fadeDuration:80,maxPitch:75,
+ attributionControl:{compact:false,customAttribution:'니즈콕'}});
+
+// 바탕 = 동네 가게 3D 지도와 같은 낮 지도 (ic1-3d.html DAY)
+const P={bg:'#eeefeb',land:'#eeefeb',water:'#9fd0ea',park:'#8ccf66',wood:'#7cc256',grass:'#a8db86',sand:'#f2ead2',com:'#f6ece7',ind:'#e8e8ef',edu:'#f4efd8',hosp:'#f7e5e5',sport:'#a6da90',road:'#ffffff',road2:'#fff1c4',lab:'#3c4249',wlab:'#3a7fae',rlab:'#7a7f87',halo:'#ffffff',shore:'#7fb8da',b0:'#d4e4f4',b1:'#b6cfe9',b2:'#8fb3db',edge:'#7a9cc4',sky:'#cfe4f5',hor:'#f2f5f7',fog:'#eef1f2',light:'#ffffff'};
+function paint(){for(const l of map.getStyle().layers){const id=l.id;if(/^(nk-|r-|all-)/.test(id))continue;try{
+  if(l.paint&&(l.paint['fill-pattern']||l.paint['line-pattern'])){map.setLayoutProperty(id,'visibility','none');continue}
+  if(l.type==='background')map.setPaintProperty(id,'background-color',P.bg);
+  else if(l.type==='fill'){const C=x=>map.setPaintProperty(id,'fill-color',x);
+   if(/water/.test(id))C(P.water);else if(/building/.test(id))map.setLayoutProperty(id,'visibility','none');
+   else if(/park/.test(id)){C(P.park);map.setPaintProperty(id,'fill-opacity',.9)}
+   else if(/landcover|wood|grass/.test(id)){map.setPaintProperty(id,'fill-opacity',.85);C(['match',['get','class'],['wood','forest'],P.wood,['grass','meadow','scrub','farmland'],P.grass,['wetland'],P.park,['sand','beach'],P.sand,P.land])}
+   else if(/landuse/.test(id))C(['match',['get','class'],['commercial','retail'],P.com,['industrial','railway','garages'],P.ind,['school','university','kindergarten','college','library'],P.edu,['hospital'],P.hosp,['cemetery','park','grass'],P.grass,['stadium','pitch','playground','track','theme_park','zoo'],P.sport,P.land]);
+   else C(P.land)}
+  else if(l.type==='line'){if(/rail|transit|ferry|aeroway|hatch|tunnel_path|path|pier|boundary|admin/.test(id))map.setLayoutProperty(id,'visibility','none');else if(/water|river/.test(id))map.setPaintProperty(id,'line-color',P.water);else map.setPaintProperty(id,'line-color',/motorway|trunk|primary|major/.test(id)?P.road2:P.road)}
+  else if(l.type==='fill-extrusion'||l.type==='raster'||l.type==='hillshade')map.setLayoutProperty(id,'visibility','none');
+  else if(l.type==='symbol'){const nm=['coalesce',['get','name:ko'],['get','name']];
+   if(/water_name|waterway/.test(id)){map.setPaintProperty(id,'text-color',P.wlab);map.setPaintProperty(id,'text-halo-color',P.halo);map.setLayoutProperty(id,'text-field',nm)}
+   else if(/transportation_name|road_label|highway_name/.test(id)){map.setPaintProperty(id,'text-color',P.rlab);map.setPaintProperty(id,'text-halo-color',P.halo);map.setLayoutProperty(id,'text-field',nm)}
+   else if(/place|label_(city|town|village|other)/.test(id)){map.setPaintProperty(id,'text-color',P.lab);map.setPaintProperty(id,'text-halo-color',P.halo);map.setLayoutProperty(id,'text-field',nm)}
+   else map.setLayoutProperty(id,'visibility','none')}
+ }catch(e){}}
+ try{map.setSky({'sky-color':P.sky,'horizon-color':P.hor,'fog-color':P.fog,'sky-horizon-blend':.6,'horizon-fog-blend':.6,'fog-ground-blend':.35});map.setLight({anchor:'viewport',color:P.light,intensity:.45,position:[1.4,200,35]})}catch(e){}
+ for(const B of ['nk-b','nk-b0'])if(map.getLayer(B)){map.setPaintProperty(B,'fill-extrusion-color',['interpolate',['linear'],['coalesce',['get','render_height'],8],0,P.b0,40,P.b1,140,P.b2]);
+  map.setPaintProperty(B,'fill-extrusion-opacity',['interpolate',['linear'],['zoom'],11.6,0,12.8,.27,14,.5])}}
+
+// 축소해도 건물이 서도록 둘레 상세 조각(14)을 받아 쌓아 둠 (ic1-3d.html 과 같은 방식)
+const LOW={tpl:null,VT:null,Pbf:null,done:new Set(),fs:[],busy:false};
+async function lowBuildings(src){try{
+ for(let w=0;w<40&&!LOW.tpl;w++){LOW.tpl=((map.getSource(src)||{}).tiles||[])[0];if(!LOW.tpl)await new Promise(r=>setTimeout(r,250))}if(!LOW.tpl)return;
+ const [vt,pb]=await Promise.all([import('https://cdn.jsdelivr.net/npm/@mapbox/vector-tile@2.0.3/+esm'),import('https://cdn.jsdelivr.net/npm/pbf@4.0.1/+esm')]);
+ LOW.VT=vt.VectorTile;LOW.Pbf=pb.default||pb.Pbf;
+ map.addSource('nk-sd',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+ map.addLayer({id:'nk-b0',type:'fill-extrusion',source:'nk-sd',maxzoom:14,paint:map.getStyle().layers.find(l=>l.id==='nk-b').paint},'nk-b');
+ map.setLayerZoomRange('nk-b',14,24);paint();lowFill();map.on('moveend',lowFill)}catch(e){}}
+async function lowFill(){if(!LOW.VT||LOW.busy)return;const z=map.getZoom();if(z<11.6||z>=14.2)return;
+ const Z=14,n=1<<Z,tx=l=>Math.floor((l+180)/360*n),ty=a=>{const r=a*Math.PI/180;return Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n)};
+ const b=map.getBounds(),c=map.getCenter(),jobs=[];
+ for(let x=tx(b.getWest());x<=tx(b.getEast());x++)for(let y=ty(b.getNorth());y<=ty(b.getSouth());y++){const k=x+'/'+y;if(!LOW.done.has(k))jobs.push([x,y])}
+ const cx=tx(c.lng),cy=ty(c.lat);jobs.sort((p,q)=>Math.hypot(p[0]-cx,p[1]-cy)-Math.hypot(q[0]-cx,q[1]-cy));jobs.splice(48);if(!jobs.length)return;
+ LOW.busy=true;let k=0;
+ const run=async()=>{while(k<jobs.length){const [x,y]=jobs[k++];LOW.done.add(x+'/'+y);try{const r=await fetch(LOW.tpl.replace('{z}',Z).replace('{x}',x).replace('{y}',y));if(!r.ok)continue;
+   const t=new LOW.VT(new LOW.Pbf(new Uint8Array(await r.arrayBuffer())));const L=t.layers.building;if(!L)continue;
+   for(let i=0;i<L.length;i++){const g=L.feature(i).toGeoJSON(x,y,Z);if(g.properties.render_height==null)continue;LOW.fs.push(g)}}catch(e){}}};
+ await Promise.all([run(),run(),run(),run(),run(),run()]);LOW.busy=false;
+ if(LOW.fs.length>60000)LOW.fs.splice(0,LOW.fs.length-60000);
+ const sc=map.getSource('nk-sd');if(sc)sc.setData({type:'FeatureCollection',features:LOW.fs});
+ if(jobs.length===48)lowFill()}
+
+const EMPTY={type:'FeatureCollection',features:[]};
+const SHAPES={},GEO={},ALLB={};let allT=null,allBusy=false;
+async function shape(r){if(SHAPES[r.id])return SHAPES[r.id];try{const j=await (await fetch(SITE+'/data/bus/shape/'+CITY+'_'+r.id+'.json')).json();if(j&&j.p&&j.p.length>1){const PT=j.p,PD=[0];let a=90,b=-90,c=180,d=-180;for(let i=0;i<PT.length;i++){if(i)PD.push(PD[i-1]+hav(PT[i-1],PT[i]));a=Math.min(a,PT[i][0]);b=Math.max(b,PT[i][0]);c=Math.min(c,PT[i][1]);d=Math.max(d,PT[i][1])}GEO[r.id]={PT,PD,bb:[a,b,c,d]};return SHAPES[r.id]=j.p}}catch(e){}return null}
+
+map.on('load',async()=>{
+ const src=Object.keys(map.getStyle().sources).find(k=>map.getStyle().sources[k].type==='vector')||'openmaptiles';
+ TF=((map.getStyle().layers.find(l=>l.type==='symbol'&&l.layout&&l.layout['text-font'])||{}).layout||{})['text-font'];
+ map.addLayer({id:'nk-b',type:'fill-extrusion',source:src,'source-layer':'building',minzoom:12,paint:{'fill-extrusion-color':P.b0,'fill-extrusion-vertical-gradient':true,'fill-extrusion-height':['coalesce',['get','render_height'],8],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':.5}});
+ lowBuildings(src);
+ map.addLayer({id:'nk-shore',type:'line',source:src,'source-layer':'water',minzoom:10,paint:{'line-color':P.shore,'line-width':['interpolate',['linear'],['zoom'],11,.6,16,1.6],'line-opacity':.55,'line-blur':.6}});
+ map.addLayer({id:'nk-bo',type:'line',source:src,'source-layer':'building',minzoom:14,paint:{'line-color':P.edge,'line-width':.7,'line-opacity':['interpolate',['linear'],['zoom'],14,0,15.5,.2]}});
+ paint();
+
+ // 모든 노선 (옅은 선) — 아무것도 안 골랐을 때 송도 버스망이 한눈에
+ map.addSource('all-r',{type:'geojson',data:EMPTY});
+ map.addLayer({id:'all-r',type:'line',source:'all-r',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':['get','c'],'line-width':['interpolate',['linear'],['zoom'],11,.8,14,1.8,17,3],'line-opacity':.38}},'nk-b');
+ // 고른 노선: 흰 테두리 + 노선 색 + 진행 방향 화살표
+ map.addSource('r-line',{type:'geojson',data:EMPTY});
+ map.addLayer({id:'r-case',type:'line',source:'r-line',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#ffffff','line-width':['interpolate',['linear'],['zoom'],11,4,14,8,17,14],'line-opacity':.95}});
+ map.addLayer({id:'r-line',type:'line',source:'r-line',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':['get','c'],'line-width':['interpolate',['linear'],['zoom'],11,2,14,4.5,17,8]}});
+ if(TF)map.addLayer({id:'r-arr',type:'symbol',source:'r-line',minzoom:13,layout:{'symbol-placement':'line','symbol-spacing':110,'text-field':'›','text-font':TF,'text-size':['interpolate',['linear'],['zoom'],13,13,17,20],'text-keep-upright':false,'text-allow-overlap':true,'text-ignore-placement':true,'text-offset':[0,-.08]},paint:{'text-color':'#ffffff'}});
+ // 정류장
+ map.addSource('r-stop',{type:'geojson',data:EMPTY});
+ map.addLayer({id:'r-stop',type:'circle',source:'r-stop',minzoom:12.5,paint:{'circle-radius':['interpolate',['linear'],['zoom'],12.5,2,15,4.5,17,6],'circle-color':'#ffffff','circle-stroke-color':['get','c'],'circle-stroke-width':['interpolate',['linear'],['zoom'],12.5,1,15,2]}});
+ if(TF)map.addLayer({id:'r-stopn',type:'symbol',source:'r-stop',minzoom:15,layout:{'text-field':['get','n'],'text-font':TF,'text-size':11.5,'text-anchor':'left','text-offset':[.8,0],'text-optional':true},paint:{'text-color':'#3c4249','text-halo-color':'#ffffff','text-halo-width':1.6}});
+ // 버스: 멀리선 점, 가까이선 입체 상자 (길이·폭은 잘 보이게 조금 크게)
+ map.addSource('r-bus',{type:'geojson',data:EMPTY});
+ map.addSource('r-busp',{type:'geojson',data:EMPTY});
+ map.addLayer({id:'r-bus',type:'fill-extrusion',source:'r-bus',minzoom:14.3,paint:{'fill-extrusion-color':['get','c'],'fill-extrusion-height':['interpolate',['linear'],['zoom'],14.3,8,17,4.2],'fill-extrusion-base':.3,'fill-extrusion-opacity':.95}});
+ map.addLayer({id:'r-busg',type:'circle',source:'r-busp',maxzoom:14.6,paint:{'circle-radius':['interpolate',['linear'],['zoom'],10,6,14,12],'circle-color':['get','c'],'circle-opacity':.22,'circle-blur':.8}});
+ map.addLayer({id:'r-busp',type:'circle',source:'r-busp',maxzoom:14.6,paint:{'circle-radius':['interpolate',['linear'],['zoom'],10,3,14,5.5],'circle-color':['get','c'],'circle-stroke-color':'#ffffff','circle-stroke-width':1.8}});
+ // 12-16 대표님 참고 앱(「지하철 버스 3D」 버스 탭): 버스마다 위에 번호 알약 (노선 색 바탕 + 흰 번호)
+ map.on('styleimagemissing',e=>{const id=e.id;if(!/^pill\|/.test(id)||map.hasImage(id))return;const [,c,no]=id.split('|'),R2=2,cv=document.createElement('canvas'),g=cv.getContext('2d');
+  const F='800 12px "Pretendard Variable",Pretendard,sans-serif';g.font=F;const w=Math.ceil(g.measureText(no).width)+16,h=20;cv.width=(w+2)*R2;cv.height=(h+6)*R2;g.scale(R2,R2);g.font=F;
+  g.beginPath();g.roundRect(1,1,w,h,6);g.fillStyle=c;g.fill();g.lineWidth=1.2;g.strokeStyle='#ffffff';g.stroke();
+  g.beginPath();g.moveTo(1+w/2-4,h+.5);g.lineTo(1+w/2,h+5);g.lineTo(1+w/2+4,h+.5);g.closePath();g.fillStyle=c;g.fill();
+  g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(no,1+w/2,1+h/2+.5);map.addImage(id,g.getImageData(0,0,cv.width,cv.height),{pixelRatio:R2})});
+ map.addLayer({id:'r-pill',type:'symbol',source:'r-busp',minzoom:13.6,layout:{'icon-image':['concat','pill|',['get','c'],'|',['get','no']],'icon-anchor':'bottom','icon-offset':[0,-6],'icon-allow-overlap':true,'symbol-z-order':'viewport-y'},paint:{'icon-opacity':['interpolate',['linear'],['zoom'],13.6,0,14,1]}});
+ for(const id of ['r-bus','r-busp','r-pill'])map.on('click',id,e=>{const f=e.features[0];if(!f)return;e.preventDefault();if(!sel&&f.properties.rid){const r=ROUTES.find(x=>x.id===f.properties.rid);if(r){choose(r).then(()=>{pickBus=f.properties.v;draw();sheet()})}return}pickBus=f.properties.v;sheet()});
+ map.on('click',e=>{if(e.defaultPrevented)return;const p=e.point,r=8;const fs=map.queryRenderedFeatures([[p.x-r,p.y-r],[p.x+r,p.y+r]],{layers:['all-r']});if(fs.length){const id=fs[0].properties.id;const R=ROUTES.find(x=>x.id===id);if(R)choose(R)}});
+ map.on('mouseenter','all-r',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','all-r',()=>map.getCanvas().style.cursor='');
+
+ try{const j=await (await fetch(SITE+'/data/bus/songdo_routes.json')).json();ROUTES=j.r.map(([id,no])=>({id,no,t:typeOf(no)}))}catch(e){errMsg='노선 목록을 못 받았어요'}
+ list();sheet();
+ const want=(QS.get('r')||'').trim();const R0=want&&ROUTES.find(r=>r.no===want||r.id===want);if(R0)choose(R0);
+ // 모든 노선 선은 6개씩 차례로 받아 그림
+ let k=0;const fs=[];const go=async()=>{while(k<ROUTES.length){const r=ROUTES[k++];const p=await shape(r);if(p)fs.push({type:'Feature',properties:{id:r.id,c:col(r)},geometry:{type:'LineString',coordinates:p.map(q=>[q[1],q[0]])}})}};
+ await Promise.all([go(),go(),go(),go(),go(),go()]);map.getSource('all-r').setData({type:'FeatureCollection',features:fs});
+ allPoll();allT=setInterval(allPoll,25000);map.on('moveend',()=>{clearTimeout(window.__mvT);window.__mvT=setTimeout(allPoll,700)});
+});
+
+// ---- 노선 고르기 ----
+async function choose(r){
+ sel=r;for(const k in ALLB)delete ALLB[k];info=null;stops=[];stopD=[];buses={};pickBus=null;errMsg='';PT=[];PD=[];clearInterval(poll);list();sheet();
+ map.setPaintProperty('all-r','line-opacity',.16);
+ const p=await shape(r);if(sel!==r)return;
+ if(!p){errMsg='이 노선은 길 모양 자료가 아직 없어요';sheet();return}
+ PT=p;PD=[0];for(let i=1;i<PT.length;i++)PD.push(PD[i-1]+hav(PT[i-1],PT[i]));window.__PT=PT;window.__PD=PD;
+ map.getSource('r-line').setData({type:'Feature',properties:{c:col(r)},geometry:{type:'LineString',coordinates:PT.map(q=>[q[1],q[0]])}});
+ const b=new maplibregl.LngLatBounds();PT.forEach(q=>b.extend([q[1],q[0]]));
+ map.fitBounds(b,{padding:{top:80,bottom:Math.min(innerHeight*.45,300),left:30,right:80},pitch:50,bearing:map.getBearing(),duration:900,maxZoom:15});
+ try{const [inf,st]=await Promise.all([tago('BusRouteInfoInqireService/getRouteInfoIem',{routeId:r.id},43200),tago('BusRouteInfoInqireService/getRouteAcctoThrghSttnList',{routeId:r.id,numOfRows:'300',pageNo:'1'},43200)]);
+  if(sel!==r)return;
+  const x=inf[0];if(x){info={start:x.startnodenm||'',end:x.endnodenm||'',first:hm(x.startvehicletime),last:hm(x.endvehicletime),gap:x.intervaltime&&x.intervaltime!=='0'?x.intervaltime+'분':'',tp:x.routetp||''};
+   const t=typeOf(r.no,info.tp);if(t!==r.t){r.t=t;map.getSource('r-line').setData({type:'Feature',properties:{c:col(r)},geometry:{type:'LineString',coordinates:PT.map(q=>[q[1],q[0]])}});list()}}
+  stops=st.map(s=>({id:String(s.nodeid||''),n:String(s.nodenm||''),ord:+s.nodeord||0,ud:+s.updowncd||0,y:+s.gpslati,x:+s.gpslong})).filter(s=>s.y&&s.x).sort((a,b)=>a.ord-b.ord);
+  // 정류장을 순서대로 선 위에 붙임 (앞 정류장보다 뒤에서만 찾음)
+  let last=0;stopD=stops.map(s=>{const h=snap([s.y,s.x],last-30,last+4000)||snap([s.y,s.x],last,1e9)||{d:last};last=h.d;return h.d});
+  map.getSource('r-stop').setData({type:'FeatureCollection',features:stops.map(s=>({type:'Feature',properties:{n:s.n,c:col(r)},geometry:{type:'Point',coordinates:[s.x,s.y]}}))});
+ }catch(e){if(sel!==r)return;errMsg=e.message==='gov'?'나라 버스 정보 서버가 응답하지 않아요':'버스 정보를 못 받았어요'}
+ sheet();await live();poll=setInterval(()=>{if(!document.hidden)live()},20000);
+}
+
+// ---- 노선을 안 골랐을 때: 지금 보는 곳을 지나는 노선들의 버스를 한꺼번에 (12-16 참고 앱처럼) ----
+// 나라 자료 호출을 아끼려고 확대(13.6↑)했을 때만, 화면 가운데에 가까운 노선 16개까지. 다리가 30초 묶어 둠
+async function allPoll(){if(sel||allBusy||document.hidden||!map.getSource('r-busp'))return;window.__allMsg='버스 위치 받는 중…';if(map.getZoom()<13.6){if(Object.keys(ALLB).length){for(const k in ALLB)delete ALLB[k];draw()}return}
+ const b=map.getBounds(),W=b.getWest(),E=b.getEast(),S=b.getSouth(),N=b.getNorth(),c=map.getCenter();
+ const vis=ROUTES.filter(r=>{const g=GEO[r.id];return g&&!(g.bb[1]<S||g.bb[0]>N||g.bb[3]<W||g.bb[2]>E)}).map(r=>{const g=GEO[r.id];let m=1e9;for(let i=0;i<g.PT.length;i+=4){const q=g.PT[i];if(q[0]<S||q[0]>N||q[1]<W||q[1]>E)continue;const d=hav(q,[c.lat,c.lng]);if(d<m)m=d}return[r,m]}).filter(x=>x[1]<1e9).sort((a,b)=>a[1]-b[1]).slice(0,16).map(x=>x[0]);
+ allBusy=true;const now0=performance.now(),seen=new Set();let k=0,fail=0;
+ const run=async()=>{while(k<vis.length){const r=vis[k++],g=GEO[r.id];let it;try{it=await tago('BusLcInfoInqireService/getRouteAcctoBusLcList',{routeId:r.id,numOfRows:'100',pageNo:'1'})}catch(e){fail++;window.__lastErr=e.message;continue}
+  for(const x of it){const v=String(x.vehicleno||''),y=+x.gpslati,ln=+x.gpslong;if(!v||!y||!ln)continue;const key=r.id+'|'+v;seen.add(key);const o=ALLB[key];
+   const h=(o&&snap([y,ln],o.cur-150,o.cur+3000,g))||snap([y,ln],0,1e9,g);if(!h||h.off>300)continue;
+   if(o&&h.d>=o.cur-5&&h.d-o.cur<3000)Object.assign(o,{from:o.cur,to:h.d,t0:now0,node:String(x.nodenm||'')});else ALLB[key]={v,rid:r.id,no:r.no,t:r.t,cur:h.d,from:h.d,to:h.d,t0:now0,node:String(x.nodenm||'')}}}};
+ await Promise.all([run(),run(),run(),run()]);allBusy=false;if(sel)return;
+ const vset=new Set(vis.map(r=>r.id));for(const key of Object.keys(ALLB))if(vset.has(ALLB[key].rid)&&!seen.has(key))delete ALLB[key];
+ errMsg=fail&&fail===vis.length?'실시간 버스 위치를 못 받았어요 ('+(window.__lastErr||'')+')':'';window.__allMsg='노선 '+vis.length+'개 확인 · 버스 '+Object.keys(ALLB).length+'대';
+ const t=new Date(Date.now()+9*3600e3);$('clk').textContent=String(t.getUTCHours()).padStart(2,'0')+':'+String(t.getUTCMinutes()).padStart(2,'0')+' 기준';
+ window.__allN=Object.keys(ALLB).length;sheet();draw();if(!anim){anim=true;requestAnimationFrame(step)}}
+
+async function live(){const r=sel;if(!r||!PT.length)return;let it;
+ try{it=await tago('BusLcInfoInqireService/getRouteAcctoBusLcList',{routeId:r.id,numOfRows:'100',pageNo:'1'})}catch(e){if(sel===r){errMsg='실시간 버스 위치를 못 받았어요';sheet()}return}
+ if(sel!==r)return;errMsg='';const now=performance.now(),seen=new Set();
+ for(const x of it){const v=String(x.vehicleno||'');if(!v)continue;seen.add(v);const ord=+x.nodeord||0,y=+x.gpslati,ln=+x.gpslong;
+  const i=stops.findIndex(s=>s.ord===ord);let d=i>=0?stopD[i]:null;
+  if(y&&ln){const lo=i>=0?stopD[i]-80:0,hi=i>=0?(stopD[i+1]??PD[PD.length-1])+80:PD[PD.length-1];const h=snap([y,ln],lo,hi);if(h&&h.off<250)d=h.d;else if(d==null){const h2=snap([y,ln],0,1e9);if(h2)d=h2.d}}
+  if(d==null)continue;const b=buses[v];
+  // 앞으로 가는 만큼만 부드럽게 (뒤로 가거나 3km 넘게 뛰면 바로 옮김)
+  if(b&&d>=b.cur-5&&d-b.cur<3000)Object.assign(b,{from:b.cur,to:d,t0:now,ord,node:String(x.nodenm||'')});
+  else buses[v]={v,cur:d,from:d,to:d,t0:now,ord,node:String(x.nodenm||'')}}
+ for(const v of Object.keys(buses))if(!seen.has(v))delete buses[v];
+ const t=new Date(Date.now()+9*3600e3);$('clk').textContent=String(t.getUTCHours()).padStart(2,'0')+':'+String(t.getUTCMinutes()).padStart(2,'0')+':'+String(t.getUTCSeconds()).padStart(2,'0')+' 기준';
+ draw();sheet();if(!anim){anim=true;requestAnimationFrame(step)}}
+
+const DUR=4000;
+function step(){const now=performance.now();let moving=false;
+ for(const b of [...Object.values(buses),...(sel?[]:Object.values(ALLB))]){const f=Math.min(1,(now-b.t0)/DUR),e=f<.5?2*f*f:1-Math.pow(-2*f+2,2)/2;b.cur=b.from+(b.to-b.from)*e;if(f<1)moving=true}
+ draw();if(moving)requestAnimationFrame(step);else anim=false}
+
+function draw(){const box=[],pts=[];if(sel&&!PT.length)return;
+ const L0=sel?Object.values(buses).map(b=>({...b,no:sel.no,t:sel.t,G:null})):Object.values(ALLB).map(b=>({...b,G:GEO[b.rid]}));
+ for(const b of L0){if(!sel&&!b.G)continue;const c=COL[b.t]||COL.blue;const {p,h}=at(b.cur,b.G);pts.push({type:'Feature',properties:{v:b.v,c,no:b.no,rid:b.rid||''},geometry:{type:'Point',coordinates:p}});
+  const L=11,W=4.2,off=0,cl=Math.cos(p[1]*Math.PI/180),dx=Math.sin(h),dy=Math.cos(h),on=b.v===pickBus;
+  const m=(u,w)=>[p[0]+(dx*u+dy*(w+off))/(111320*cl),p[1]+(dy*u-dx*(w+off))/110540];
+  // 앞쪽이 뾰족한 버스 모양 (가는 방향이 보이게)
+  box.push({type:'Feature',properties:{v:b.v,c:on?'#17924f':c},geometry:{type:'Polygon',coordinates:[[m(-L,-W/2),m(L-2.5,-W/2),m(L,0),m(L-2.5,W/2),m(-L,W/2),m(-L,-W/2)]]}})}
+ map.getSource('r-bus').setData({type:'FeatureCollection',features:box});map.getSource('r-busp').setData({type:'FeatureCollection',features:pts})}
+
+// ---- 아래 판 ----
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function sheet(){const hd=$('hd'),bd=$('body');
+ if(!sel){hd.innerHTML='<div><h2>송도를 지나는 버스 '+ROUTES.length+'개 노선</h2><p>'+(map.getZoom()<13.6?'지도를 조금 확대하면 지금 다니는 버스가 나와요':(window.__allMsg||'버스 위치 받는 중…')+' · 버스나 선을 누르면 그 노선만')+'</p></div>';bd.innerHTML=errMsg?'<p class="note err">'+esc(errMsg)+'</p>':'';return}
+ const c=col(sel),n=Object.keys(buses).length;
+ hd.innerHTML='<span class="bn" style="--c:'+c+'">'+esc(sel.no)+'</span><div><h2>'+(info?esc(info.start)+' ↔ '+esc(info.end):'노선 정보 받는 중…')+'</h2><p>'+(info&&info.tp?esc(info.tp)+' · ':'')+'정류장 '+stops.length+'곳</p></div>';
+ let h='<div class="info"><div><small>지금 운행</small><strong>'+n+'대</strong></div><div><small>첫차 · 막차</small><strong>'+(info&&info.first?info.first+'–'+info.last:'–')+'</strong></div><div><small>배차</small><strong>'+(info&&info.gap||'–')+'</strong></div></div>';
+ const b=pickBus&&buses[pickBus];
+ if(b)h+='<div class="pick" style="--c:'+c+'">'+esc(b.v)+' <span>· '+esc(b.node||'정류장')+' 지나는 중</span></div>';
+ else if(!errMsg&&info&&!n)h+='<div class="pick" style="--c:'+c+'"><span>지금 이 노선에 다니는 버스가 없어요 (운행 시간 밖이거나 자료가 비어 있음)</span></div>';
+ if(errMsg)h+='<p class="note err">'+esc(errMsg)+'</p>';
+ bd.innerHTML=h}
+function list(){const q=$('q').value.replace(/\s/g,'').toLowerCase();const rs=ROUTES.filter(r=>!q||r.no.toLowerCase().includes(q));
+ $('cnt').textContent=rs.length+'개';
+ $('rl').innerHTML=rs.map(r=>'<button data-id="'+r.id+'" class="'+(sel&&sel.id===r.id?'on':'')+'"><span class="bn" style="--c:'+col(r)+'">'+esc(r.no)+'</span></button>').join('');}
+$('rl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const r=ROUTES.find(x=>x.id===b.dataset.id);if(r){$('q').blur();choose(r)}};
+$('q').oninput=list;
+$('bAll').onclick=()=>{sel=null;clearInterval(poll);buses={};pickBus=null;errMsg='';PT=[];
+ for(const s of ['r-line','r-stop','r-bus','r-busp'])map.getSource(s)&&map.getSource(s).setData(EMPTY);
+ map.setPaintProperty('all-r','line-opacity',.38);$('clk').textContent='실시간';list();sheet();map.getSource('r-bus').setData(EMPTY);map.getSource('r-busp').setData(EMPTY);map.flyTo({...HOME,duration:900});setTimeout(allPoll,1200)};
+$('bk').onclick=()=>{if(history.length>1&&document.referrer){history.back();setTimeout(()=>{location.href='https://needzkok.com/app/'},700)}else location.href='https://needzkok.com/app/'};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sel)live()});
+}
+</script>
+</body>
+</html>
