@@ -6,6 +6,8 @@
 //  2. 저장소에 있는 실제 시간표(수도권·송도 등)로 여러 시각(새벽 5:30·출근 8시·저녁 7시·밤 10시)에 다음 열차를 셈
 //     → 그 시각 뒤에 시간표상 열차가 있는데 앱이 「없음」을 내면 실패
 //  3. 막차는 실시간 마지막 열차가 아니라 하루 시간표 막차
+//  5. 12-16 대표님 밤 12시 3분 예술회관: 홈 카드에 아침 열차만 나옴 (시간표의 「2401」 자정 넘은 열차를 못 봄)
+//  6. 12-16 막차 무렵 종착역이 다른 열차 (계양행 등)는 줄마다 그 열차의 종착역
 import 'dart:convert';
 import 'dart:io';
 
@@ -111,5 +113,53 @@ void main() {
       final day = [...?tt['01U'], ...?tt['01D']].where((t) => _hm(t.$1) >= 11 * 60 && _hm(t.$1) <= 14 * 60);
       expect(day, isNotEmpty, reason: '$key 평일 낮 열차 없음');
     }
+  });
+  test('⑤ 밤 12시 3분 — 전날 시간표의 자정 넘은 열차(2401)가 먼저, 아침 열차가 아님 (12-16 예술회관)', () {
+    final s = Station(name: '예술회관', line: '인천1호선', id: 'swt', pos: p, tt: {
+      '01U': [('0530', '검단호수공원'), ('0542', '검단호수공원'), ('2350', '검단호수공원'), ('2411', '검단호수공원'), ('2421', '계양')],
+    });
+    final now = DateTime(2026, 12, 15, 0, 3); // 화요일 0:03 → 월요일 시간표의 연장
+    final n = s.next('U', now);
+    expect(n.map((d) => d.hhmm).toList(), ['2411', '2421'], reason: '0:03 에는 0:11·0:21 열차가 남아 있음');
+    expect(n.first.clock, '00:11');
+    expect(n.first.mins, 8);
+    expect(s.last('U', now), '00:21');
+    // 전날 열차가 다 끝난 새벽 1시엔 오늘 첫차
+    expect(s.next('U', DateTime(2026, 12, 15, 1, 0)).first.hhmm, '0530');
+    // 저녁 11시 55분에도 자정 넘은 열차가 이어서 나옴
+    expect(s.next('U', DateTime(2026, 12, 14, 23, 55)).first.clock, '00:11');
+  });
+
+  test('⑥ 막차 무렵 중간 종착 열차는 그 열차의 종착역으로 (12-16)', () {
+    final s = Station(name: '예술회관', line: '인천1호선', id: 'swt', pos: p, tt: {
+      '01U': [('2300', '검단호수공원'), ('2310', '검단호수공원'), ('2320', '검단호수공원'), ('2421', '계양')],
+    });
+    final now = DateTime(2026, 12, 15, 0, 3);
+    final d = s.next('U', now).first;
+    expect(s.destOf(d, 'U', now), '계양행');
+    expect(s.shortEnd(d, 'U', now), '계양행');
+    expect(s.lastDest('U', now), '계양행');
+    final e = s.next('U', DateTime(2026, 12, 14, 22, 0)).first;
+    expect(s.shortEnd(e, 'U', DateTime(2026, 12, 14, 22, 0)), '');
+  });
+
+  test('⑦ 저장소 실제 시간표 — 밤 12시 5분에 전날 자정 넘은 열차가 남았으면 그 열차가 먼저 나온다', () {
+    final dir = Directory('web/data/subway/sw');
+    if (!dir.existsSync()) return;
+    final now = DateTime(2026, 12, 15, 0, 5);
+    final bad = <String>[];
+    for (final f in dir.listSync().whereType<File>().where((f) => f.path.endsWith('.json') && !f.path.endsWith('idx.json'))) {
+      final j = jsonDecode(f.readAsStringSync());
+      if (j is! Map || j['tt'] is! Map) continue;
+      final tt = _tt(j['tt'] as Map);
+      final s = Station(name: '${j['n']}', line: '', id: 'swt', pos: p, tt: tt);
+      for (final ud in s.dirs) {
+        final late = (tt['01$ud'] ?? const []).where((t) => _hm(t.$1) >= 24 * 60 + 5).toList();
+        if (late.isEmpty) continue;
+        final n = s.next(ud, now);
+        if (n.isEmpty || n.first.hhmm != late.first.$1) bad.add('${j['n']} $ud ${n.isEmpty ? '없음' : n.first.hhmm} ≠ ${late.first.$1}');
+      }
+    }
+    expect(bad, isEmpty, reason: bad.take(20).join('\n'));
   });
 }
