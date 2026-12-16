@@ -582,8 +582,8 @@ class _PageState extends State<_Page> {
               // 「어디로 가세요?」 길찾기 — 버스 화면과 같은 칸 (대표님 11-26: 버스에 있으면 지하철에도)
               GoBar(c: c),
               const SizedBox(height: 14),
-              // 12-15 대표님: 「2호선 3D 실시간」 — 땅속 선로 위 열차 실시간 위치 (수도권만)
-              if (c.pos.latitude > 37.2 && c.pos.latitude < 37.8 && c.pos.longitude > 126.6 && c.pos.longitude < 127.3) ...[
+              // 12-16 대표님: 3D 줄은 2호선 대신 「인천1호선 3D」(needzkok.com/ic1-3d.html) — 인천1호선 근처에서만
+              if (c.pos.latitude > 37.35 && c.pos.latitude < 37.62 && c.pos.longitude > 126.6 && c.pos.longitude < 126.8) ...[
                 const _ThreeD(),
                 const SizedBox(height: 14),
               ],
@@ -678,13 +678,13 @@ class _PageState extends State<_Page> {
   }
 }
 
-// 「2호선 3D 실시간」 줄 — needzkok.com/subway3d.html 을 앱 안 창으로 연다 (대표님 12-15)
+// 「인천1호선 3D」 줄 — needzkok.com/ic1-3d.html 을 앱 안 창으로 연다 (12-16 대표님: 2호선 줄은 안 씀)
 class _ThreeD extends StatelessWidget {
   const _ThreeD();
   @override
   Widget build(BuildContext context) => InkWell(
         borderRadius: BorderRadius.circular(8),
-        onTap: () => openUrl('https://needzkok.com/subway3d.html', inApp: true),
+        onTap: () => openUrl('https://needzkok.com/ic1-3d.html', inApp: true),
         child: Container(
           padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
           decoration: BoxDecoration(color: const Color(0xFF0F1A33), borderRadius: BorderRadius.circular(8)),
@@ -693,18 +693,18 @@ class _ThreeD extends StatelessWidget {
               width: 22,
               height: 22,
               alignment: Alignment.center,
-              decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0xFF00A84D), width: 1.4)),
-              child: const Text('2', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF5FD38F))),
+              decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0xFF7CA8D5), width: 1.4)),
+              child: const Text('1', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF9CC2EA))),
             ),
             const SizedBox(width: 10),
             const Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text.rich(TextSpan(children: [
-                  TextSpan(text: '2호선 열차 ', style: TextStyle(fontWeight: FontWeight.w400)),
+                  TextSpan(text: '인천1호선 열차 ', style: TextStyle(fontWeight: FontWeight.w400)),
                   TextSpan(text: '지금 어디?', style: TextStyle(fontWeight: FontWeight.w800)),
                 ]), style: TextStyle(fontSize: 14, color: Colors.white, letterSpacing: -0.4)),
                 SizedBox(height: 1),
-                Text('땅속 선로 위 실시간 열차 위치를 3D로', style: TextStyle(fontSize: 11.5, color: Color(0xFF93A3C4))),
+                Text('우리 동네 3D 지도 위 열차 위치', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: Color(0xFF93A3C4))),
               ]),
             ),
             const Text('3D로 보기', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF7FE0AA))),
