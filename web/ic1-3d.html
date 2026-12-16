@@ -326,6 +326,18 @@ map.on('load',async()=>{
  // 송도 구역만 높이가 들어 있는 상세 조각(14)을 한 번 받아 두고 축소해도 그 건물로 세움
  lowBuildings(src);
  map.addLayer({id:'nk-shore',type:'line',source:src,'source-layer':'water',minzoom:10,paint:{'line-color':NIGHT.shore,'line-width':['interpolate',['linear'],['zoom'],11,.6,16,1.6],'line-opacity':.55,'line-blur':.6}});
+ // 12-16 대표님 「숲·잔디가 단색이라 밋밋 — 패턴을 살짝 넣어 숲 느낌」: 낮(가게) 지도에만 작은 나무 무늬를 옅게 겹침 (나무가 촘촘한 숲, 듬성한 공원·잔디)
+ if(SHOPMODE)try{const mk=(n,seed)=>{const S=128,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');let r=seed;const rnd=()=>(r=(r*9301+49297)%233280)/233280;
+   for(let k=0;k<n;k++){const x=rnd()*S,y=rnd()*S,R=3+rnd()*3.2;for(const [dx,dy] of [[0,0],[S,0],[-S,0],[0,S],[0,-S]]){const cx=x+dx,cy=y+dy;
+     g.fillStyle='rgba(38,110,48,.55)';g.beginPath();g.arc(cx+.8,cy+1.2,R,0,7);g.fill();
+     g.fillStyle='rgba(70,150,70,.75)';g.beginPath();g.arc(cx,cy,R,0,7);g.fill();
+     g.fillStyle='rgba(170,225,140,.55)';g.beginPath();g.arc(cx-R*.35,cy-R*.35,R*.42,0,7);g.fill()}}
+   return g.getImageData(0,0,S,S)};
+  map.addImage('nk-forest',mk(52,7),{pixelRatio:2});map.addImage('nk-park',mk(18,31),{pixelRatio:2});
+  const bf=map.getLayer('nk-b')?'nk-b':undefined;
+  map.addLayer({id:'nk-tex-wood',type:'fill',source:src,'source-layer':'landcover',minzoom:13,filter:['in',['get','class'],['literal',['wood','forest']]],paint:{'fill-pattern':'nk-forest','fill-opacity':['interpolate',['linear'],['zoom'],13,0,14,.55]}},bf);
+  map.addLayer({id:'nk-tex-park',type:'fill',source:src,'source-layer':'park',minzoom:13,paint:{'fill-pattern':'nk-park','fill-opacity':['interpolate',['linear'],['zoom'],13,0,14,.45]}},bf);
+  map.addLayer({id:'nk-tex-grass',type:'fill',source:src,'source-layer':'landcover',minzoom:13,filter:['in',['get','class'],['literal',['grass','meadow','scrub']]],paint:{'fill-pattern':'nk-park','fill-opacity':['interpolate',['linear'],['zoom'],13,0,14,.35]}},bf)}catch(e){}
  map.addLayer({id:'nk-bo',type:'line',source:src,'source-layer':'building',minzoom:14,paint:{'line-color':'#6f98e6','line-width':.7,'line-opacity':['interpolate',['linear'],['zoom'],14,0,15.5,.04]}});
  paint(day?DAY:NIGHT);
  
