@@ -127,7 +127,7 @@ function paint(){for(const l of map.getStyle().layers){const id=l.id;if(/^(nk-|r
  }catch(e){}}
  try{map.setSky({'sky-color':P.sky,'horizon-color':P.hor,'fog-color':P.fog,'sky-horizon-blend':.6,'horizon-fog-blend':.6,'fog-ground-blend':.35});map.setLight({anchor:'viewport',color:P.light,intensity:.45,position:[1.4,200,35]})}catch(e){}
  for(const B of ['nk-b','nk-b0'])if(map.getLayer(B)){map.setPaintProperty(B,'fill-extrusion-color',['interpolate',['linear'],['coalesce',['get','render_height'],8],0,P.b0,40,P.b1,140,P.b2]);
-  map.setPaintProperty(B,'fill-extrusion-opacity',['interpolate',['linear'],['zoom'],11.6,0,12.8,.27,14,.5])}}
+  map.setPaintProperty(B,'fill-extrusion-opacity',['interpolate',['linear'],['zoom'],11.6,0,12.8,.19,14,.35])}}
 
 // 축소해도 건물이 서도록 둘레 상세 조각(14)을 받아 쌓아 둠 (ic1-3d.html 과 같은 방식)
 const LOW={tpl:null,VT:null,Pbf:null,done:new Set(),fs:[],busy:false};
@@ -159,7 +159,7 @@ async function shape(r){if(SHAPES[r.id])return SHAPES[r.id];try{const j=await (a
 map.on('load',async()=>{
  const src=Object.keys(map.getStyle().sources).find(k=>map.getStyle().sources[k].type==='vector')||'openmaptiles';
  TF=((map.getStyle().layers.find(l=>l.type==='symbol'&&l.layout&&l.layout['text-font'])||{}).layout||{})['text-font'];
- map.addLayer({id:'nk-b',type:'fill-extrusion',source:src,'source-layer':'building',minzoom:12,paint:{'fill-extrusion-color':P.b0,'fill-extrusion-vertical-gradient':true,'fill-extrusion-height':['coalesce',['get','render_height'],8],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':.5}});
+ map.addLayer({id:'nk-b',type:'fill-extrusion',source:src,'source-layer':'building',minzoom:12,paint:{'fill-extrusion-color':P.b0,'fill-extrusion-vertical-gradient':true,'fill-extrusion-height':['coalesce',['get','render_height'],8],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':.35}}); // 12-17 대표님: 건물 지금의 70%
  lowBuildings(src);
  map.addLayer({id:'nk-shore',type:'line',source:src,'source-layer':'water',minzoom:10,paint:{'line-color':P.shore,'line-width':['interpolate',['linear'],['zoom'],11,.6,16,1.6],'line-opacity':.55,'line-blur':.6}});
  map.addLayer({id:'nk-bo',type:'line',source:src,'source-layer':'building',minzoom:14,paint:{'line-color':P.edge,'line-width':.7,'line-opacity':['interpolate',['linear'],['zoom'],14,0,15.5,.2]}});
