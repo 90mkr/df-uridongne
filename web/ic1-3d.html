@@ -12,7 +12,7 @@
    대표님: 빙글빙글 돌지 말고, 축소했을 때 우리 동네가 한눈에 파악되는 게 먼저 → 회전 끔, 기울기 고정, 처음은 송도 전체 */
 :root{--bg:#08140f;--ink:#ebf5ef;--sub:#97b4a3;--l1:#7ca8d5;--g:#22b36b;--card:rgba(11,26,20,.92);--ln:#234635;--sh:#0d1d16;--gr:#325644;--nt:#739683}
 body.day{--bg:#f1efe9;--ink:#17181c;--sub:#6b6f7a;--g:#17924f;--card:rgba(255,255,255,.94);--ln:#dfe3e8;--sh:#ffffff;--gr:#cfd5dc;--nt:#9a9ea8}
-body.day .ttl b,body.day .side button.on{color:#17924f}body.day .maplibregl-ctrl-attrib{background:rgba(255,255,255,.7)!important}body.day .maplibregl-ctrl-attrib a{color:#5b6470!important}
+body.day .ttl b,body.day .side button.on{color:#17924f}body.day .maplibregl-ctrl-attrib{background:transparent!important}body.day .maplibregl-ctrl-attrib a{color:#5b6470!important}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Pretendard Variable",Pretendard,sans-serif;overflow:hidden}
 button,select{font:inherit;color:inherit;cursor:pointer}
@@ -78,7 +78,8 @@ body.day .stm{color:#1f2b44;text-shadow:0 0 3px #fff,0 0 6px #fff}body.day .stm.
 .ttn{font-size:11px;color:var(--sub);margin-top:6px}
 .ttn i{font-style:normal;color:#e7c27a}
 .note{margin-top:8px;font-size:10.5px;color:var(--nt)}
-.maplibregl-ctrl-attrib{background:rgba(6,18,12,.6)!important;font-size:10px}
+.maplibregl-ctrl-attrib{background:transparent!important;font-size:9.5px;opacity:.38;transition:opacity .2s} /* 12-16 대표님 「지도 출처 글자 너무 튐 — 반투명」 */
+.maplibregl-ctrl-attrib:hover,.maplibregl-ctrl-attrib:active{opacity:.85}
 .maplibregl-ctrl-attrib a{color:#8fbfa4!important}
 .maplibregl-ctrl-bottom-right{bottom:96px}
 .chips{position:fixed;top:calc(58px + env(safe-area-inset-top));left:10px;right:74px;display:flex;gap:5px;overflow-x:auto;z-index:5;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
