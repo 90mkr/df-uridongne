@@ -14,6 +14,7 @@ import '../registry.dart';
 import 'card.dart';
 import 'data.dart';
 import 'missing_page.dart';
+import 'shop3d.dart';
 import '../../core/back_nav.dart';
 
 enum Sort { rec, near, name } // 12-15 대표님: 이름 순 추가
@@ -185,6 +186,7 @@ class _ShopListPageState extends State<ShopListPage> {
             }),
             icon: Icon(finding ? Icons.close_rounded : Icons.search_rounded, size: 23, color: kInk),
           ),
+        if (widget.cat != null && !finding && shop3dOn(c)) Shop3DBtn(c: c, cat: widget.cat!.id), // 12-16 송도부터 3D 지도
         if (widget.cat != null && !finding) _mapBtn(),
       ]),
     );
