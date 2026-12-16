@@ -44,6 +44,16 @@ body.day .stm{color:#1f2b44;text-shadow:0 0 3px #fff,0 0 6px #fff}body.day .stm.
 .arr small{display:block;font-size:11px;color:var(--sub)}
 .arr strong{font-size:16px;letter-spacing:-.3px}
 .arr span{display:block;font-size:11px;color:var(--sub);margin-top:1px}
+/* 12-16 대표님 1~3번: 역 목록(옆으로 밀기)·가까운 역·첫차 막차 */
+.arr em{display:block;font-style:normal;font-size:11px;color:var(--sub);margin-top:6px;padding-top:6px;border-top:1px solid var(--ln)}
+.arr em b{color:var(--ink);font-weight:600}
+.stl{display:flex;gap:6px;overflow-x:auto;margin:10px -16px 0;padding:0 16px 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.stl::-webkit-scrollbar{display:none}
+.stl button{flex:none;height:30px;padding:0 12px;border:1px solid var(--ln);border-radius:15px;background:transparent;color:var(--ink);font:inherit;font-size:12.5px;letter-spacing:-.2px;white-space:nowrap;cursor:pointer}
+.stl button.on{border-color:var(--l1);background:rgba(124,168,213,.16);color:#fff;font-weight:600}
+.stl button.me{display:flex;align-items:center;gap:4px;color:var(--g);border-color:rgba(34,179,107,.45)}
+.stl button.me svg{width:13px;height:13px}
+.stl button.me.wait{opacity:.6}
 .note{margin-top:8px;font-size:10.5px;color:var(--nt)}
 .maplibregl-ctrl-attrib{background:rgba(6,18,12,.6)!important;font-size:10px}
 .maplibregl-ctrl-attrib a{color:#8fbfa4!important}
@@ -72,6 +82,7 @@ body.shop .chips{right:10px}body.shop .side{top:calc(100px + env(safe-area-inset
  <div class="grip"></div>
  <div class="hd"><div><h2 id="h2">인천1호선 · 송도</h2><p id="dir">열차나 역을 눌러 보세요</p></div><button class="x" id="bFol" hidden>따라가기</button></div>
  <div id="body"></div>
+ <div class="stl" id="stl" hidden></div>
  <div class="note">인천1호선은 실시간 위치가 공개되지 않아 시간표 기준으로 움직여요.</div>
 </div>
 
@@ -344,6 +355,7 @@ map.on('load',async()=>{
  // 역 이름표 (송도 구간은 늘, 그 밖은 확대했을 때만)
  NM.forEach((n,i)=>{const el=document.createElement('div');el.className='stm';el.innerHTML='<i></i><span></span>';el.querySelector('span').textContent=n;el.onclick=e=>{e.stopPropagation();pickStation(i)};
   if(!SHOPMODE)new maplibregl.Marker({element:el,anchor:'left'}).setLngLat(at(CUM[i]).p).addTo(map);ST[i].el=el});
+ if(!SHOPMODE&&!QS.get('st'))setTimeout(()=>nearStation(false),1200);
  // 12-16 대표님 「축소하면 역 이름이 다 나와 글자가 붙음 — 참고 앱은 건너뛰어 나오고 확대하면 다 나옴」: 겹치는 역 이름은 숨김(점은 남김), 고른 역은 늘 보임
  {let q=0;const decl=()=>{q=0;const boxes=[];const order=ST.map((s,i)=>i).sort((a,b)=>(b===selS)-(a===selS)||((a%2)-(b%2)));
    for(const i of order){const el=ST[i].el;if(!el)continue;const sp=el.querySelector('span'),r=sp.getBoundingClientRect();if(!r.width&&sp.style.visibility==='hidden'){sp.style.visibility='';}
@@ -523,7 +535,24 @@ function tick(){if(!CUM.length)return;const t=compute();t.forEach(x=>x.key=x.dir
 
 const dirName=d=>d==='D'?'송도달빛축제공원행':'검단호수공원행';
 function nextAt(i,dir,n=2){const {s,code}=kst();return list(i,dir,code).filter(x=>x[1]!==NM[i]).map(x=>mins(x[0])*60).filter(t=>t>=s-10).slice(0,n).map(t=>Math.max(0,Math.floor((t-s)/60)))}
-function sheet(){window.__zl&&window.__zl();const body=$('body'),bf=$('bFol');
+// 12-16 대표님 3번 「첫차·막차」: 오늘(평일·토·휴일) 시간표에서 그 역을 지나는 첫 열차·마지막 열차
+const hm=t=>{let h=+t.slice(0,2);if(h>=24)h-=24;return String(h).padStart(2,'0')+':'+t.slice(2,4)};
+function firstLast(i,dir){const {code}=kst();const a=list(i,dir,code).filter(x=>x[1]!==NM[i]).map(x=>x[0]).sort((p,q)=>mins(p)-mins(q));return a.length?[hm(a[0]),hm(a[a.length-1])]:null}
+// 12-16 대표님 2번 「역 목록」: 아래 판에 역 이름을 옆으로 밀어 고르기 (매초 다시 그리지 않게 한 번만 만들고 표시만 바꿈)
+const PIN='<svg viewBox="0 0 20 20"><path d="M10 18s5.5-5.3 5.5-9.5a5.5 5.5 0 10-11 0C4.5 12.7 10 18 10 18z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="10" cy="8.5" r="2" fill="currentColor"/></svg>';
+function stlBuild(){const el=$('stl');if(!el||el.dataset.ok)return;el.dataset.ok=1;
+ el.innerHTML=`<button class="me" id="bNear">${PIN}가까운 역</button>`+NM.map((n,i)=>`<button data-i="${i}">${n}</button>`).join('');
+ el.querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>pickStation(+b.dataset.i));$('bNear').onclick=()=>nearStation(true)}
+function stlSync(){const el=$('stl');if(!el)return;const show=!SHOPMODE&&!selShop&&!selT;el.hidden=!show;if(!show)return;stlBuild();
+ el.querySelectorAll('button[data-i]').forEach(b=>{const on=+b.dataset.i===selS;if(b.classList.contains('on')!==on){b.classList.toggle('on',on);if(on){const L=b.offsetLeft-el.clientWidth/2+b.offsetWidth/2;el.scrollTo({left:L,behavior:'smooth'})}}})}
+// 12-16 대표님 1번 「가까운 역 자동」: 열 때 내 위치에서 가장 가까운 역을 골라 다음 열차를 바로 보여 줌 (3km 넘게 떨어져 있으면 고르지 않음, 단추로 누르면 거리 상관없이)
+function nearStation(byTap){if(SHOPMODE||!navigator.geolocation||!CUM.length)return;const b=$('bNear');if(b)b.classList.add('wait');
+ navigator.geolocation.getCurrentPosition(pos=>{if(b)b.classList.remove('wait');const la=pos.coords.latitude,lo=pos.coords.longitude,k=Math.cos(la*Math.PI/180);let bi=-1,bd=1e9;
+  NM.forEach((n,i)=>{const p=at(CUM[i]).p,dx=(p[0]-lo)*111320*k,dy=(p[1]-la)*110540,d=Math.hypot(dx,dy);if(d<bd){bd=d;bi=i}});
+  if(bi<0)return;if(!byTap&&(bd>3000||selS!=null||selT||selShop))return;pickStation(bi);
+  if(byTap&&bd>3000){$('dir').textContent=`가장 가까운 역 · 약 ${(bd/1000).toFixed(bd<10000?1:0)}km`}},
+  ()=>{if(b)b.classList.remove('wait');if(byTap)$('dir').textContent='위치를 확인할 수 없어요 · 역 이름을 눌러 고르세요'},{enableHighAccuracy:false,timeout:8000,maximumAge:120000})}
+function sheet(){window.__zl&&window.__zl();stlSync();const body=$('body'),bf=$('bFol');
  document.querySelector('.hd').style.display=selShop?'none':'';document.querySelector('.note').style.display=selShop?'none':'';
  if(!selShop){delete body.dataset.shop;window.__shopImg&&window.__shopImg('')}
  if(selShop){const x=selShop,c=SCAT[x.c];if(body.dataset.shop===x.id)return;body.dataset.shop=x.id;$('h2').textContent=x.n;$('dir').textContent=(c?c[0]+' · ':'')+(x.s||'');bf.hidden=true;
@@ -535,7 +564,7 @@ function sheet(){window.__zl&&window.__zl();const body=$('body'),bf=$('bFol');
   $('h2').textContent=dirName(x.dir);$('dir').textContent=x.stop?`${NM[x.from]}역 정차 중`:`${NM[x.from]} → ${NM[x.to]} 이동 중`;bf.hidden=false;bf.classList.toggle('on',follow);
   body.innerHTML=`<div class="arr"><div><small>다음 역</small><strong>${NM[x.to]}</strong></div><div><small>도착까지</small><strong>${x.stop?'곧 출발':x.eta<60?'곧 도착':Math.floor(x.eta/60)+'분'}</strong></div></div>`;return}
  if(selS!=null){const i=selS;$('h2').textContent=NM[i]+'역';$('dir').textContent='인천1호선 · 다음 열차 (시간표 기준)';bf.hidden=true;
-  const cell=(dir,lab)=>{const a=nextAt(i,dir);return`<div><small>${lab}</small><strong>${a.length?(a[0]<1?'곧 도착':a[0]+'분 뒤'):'오늘 끝'}</strong><span>${a[1]!=null?'다음 '+a[1]+'분 뒤':''}</span></div>`};
+  const cell=(dir,lab)=>{const a=nextAt(i,dir),f=firstLast(i,dir);return`<div><small>${lab}</small><strong>${a.length?(a[0]<1?'곧 도착':a[0]+'분 뒤'):'오늘 끝'}</strong><span>${a[1]!=null?'다음 '+a[1]+'분 뒤':''}</span>${f?`<em>첫차 <b>${f[0]}</b> · 막차 <b>${f[1]}</b></em>`:''}</div>`};
   body.innerHTML='<div class="arr">'+(i<NM.length-1?cell('D','송도달빛축제공원 방면'):'')+(i>0?cell('U','검단호수공원 방면'):'')+'</div>';return}
  if(SHOPMODE){$('h2').textContent=AN+' 동네 가게';if(window.__noShops){$('dir').textContent='이 동네는 아직 가게 자료를 모으는 중이에요';bf.hidden=true;body.innerHTML='';document.querySelector('.note').style.display='none';return}$('dir').textContent=shopCat==='all'?'가게를 누르거나 지도를 움직여 보세요':(SCAT[shopCat]?SCAT[shopCat][0]:'')+' · 가게를 누르거나 지도를 움직여 보세요';bf.hidden=true;body.innerHTML='';document.querySelector('.note').style.display='none';return}
  const n=trains.length;$('h2').textContent='인천1호선 · 송도';$('dir').textContent=n?`지금 ${n}대 운행 중 · 열차나 역을 눌러 보세요`:'지금은 운행하는 열차가 없어요';bf.hidden=true;body.innerHTML=''}
