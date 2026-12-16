@@ -231,6 +231,8 @@ class _HomeCardState extends State<_HomeCard> {
       sub: s == null ? '역을 찾고 있어요' : '${s.name}역 · ${s.line} · ${distText(meters(widget.c.pos, s.pos))}',
       action: '시간표',
       onTap: () => openFeature(context, widget.f),
+      // 12-16 대표님: 인천1호선 역이면 머리줄 「시간표」 단추를 「3D로 보기」 바로가기로 (그 역이 골라진 채 열림)
+      actionWidget: s != null && s.line.contains('인천1') ? _ThreeDBtn(station: s.name) : null,
       body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const SizedBox(height: 6),
                     if (s != null)
@@ -676,6 +678,25 @@ class _PageState extends State<_Page> {
       ),
     );
   }
+}
+
+// 홈 카드 머리줄 「3D로 보기」 단추 — 기본 「시간표」 단추와 같은 모양, 누르면 그 역이 골라진 3D 지도 (12-16)
+class _ThreeDBtn extends StatelessWidget {
+  final String station;
+  const _ThreeDBtn({required this.station});
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => openUrl('https://needzkok.com/ic1-3d.html?st=${Uri.encodeComponent(station)}', inApp: true),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(11, 6, 5, 6),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(5), border: Border.all(color: kCardLine)),
+          child: const Row(mainAxisSize: MainAxisSize.min, children: [
+            Text('3D로 보기', style: TextStyle(fontSize: 12, color: kBlue, fontWeight: FontWeight.w800)),
+            Icon(Icons.chevron_right_rounded, color: kBlue, size: 18),
+          ]),
+        ),
+      );
 }
 
 // 「인천1호선 3D」 줄 — needzkok.com/ic1-3d.html 을 앱 안 창으로 연다 (12-16 대표님: 2호선 줄은 안 씀)

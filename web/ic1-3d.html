@@ -326,6 +326,20 @@ map.on('load',async()=>{
  // 송도 구역만 높이가 들어 있는 상세 조각(14)을 한 번 받아 두고 축소해도 그 건물로 세움
  lowBuildings(src);
  map.addLayer({id:'nk-shore',type:'line',source:src,'source-layer':'water',minzoom:10,paint:{'line-color':NIGHT.shore,'line-width':['interpolate',['linear'],['zoom'],11,.6,16,1.6],'line-opacity':.55,'line-blur':.6}});
+ // 12-16 대표님 「숲·잔디가 단색이라 밋밋 — 숲 느낌을 살짝」 → 2차: 동그라미 무늬는 물방울 같아 뺌. 위성 사진 속 숲처럼 밝고 어두운 얼룩만 아주 옅게 (이음매 없이 반복되는 질감)
+ if(SHOPMODE)try{const mk=(seed,amp)=>{const S=512,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d'),im=g.createImageData(S,S),d=im.data;let r=seed;const rnd=()=>(r=(r*9301+49297)%233280)/233280;
+   // 이음매 없는 값 잡음 (격자 4·8·16·32칸, 끝과 끝이 이어짐) — 방향 없이 뭉게뭉게
+   const oct=[4,8,16,32,64].map(n=>({n,g:Array.from({length:n*n},rnd)}));
+   const sm=t=>t*t*(3-2*t),val=(o,x,y)=>{const n=o.n,fx=x/S*n,fy=y/S*n,x0=Math.floor(fx),y0=Math.floor(fy),tx=sm(fx-x0),ty=sm(fy-y0),G=(i,j)=>o.g[((j%n+n)%n)*n+((i%n+n)%n)];
+     const a=G(x0,y0)+(G(x0+1,y0)-G(x0,y0))*tx,b=G(x0,y0+1)+(G(x0+1,y0+1)-G(x0,y0+1))*tx;return a+(b-a)*ty};
+   for(let y=0;y<S;y++)for(let x=0;x<S;x++){let v=0,t=0,w=1;for(const o of oct){v+=w*(val(o,x,y)-.5);t+=w*.5;w*=.55}v/=t;const o=(y*S+x)*4;
+     if(v<0){d[o]=30;d[o+1]=95;d[o+2]=40;d[o+3]=Math.min(255,-v*amp*255)}else{d[o]=190;d[o+1]=235;d[o+2]=150;d[o+3]=Math.min(255,v*amp*.7*255)}}
+   return im};
+  map.addImage('nk-forest',mk(7,1.6),{pixelRatio:2});map.addImage('nk-park',mk(31,1.1),{pixelRatio:2});
+  const bf=map.getLayer('nk-b')?'nk-b':undefined;
+  map.addLayer({id:'nk-tex-wood',type:'fill',source:src,'source-layer':'landcover',minzoom:13,filter:['in',['get','class'],['literal',['wood','forest']]],paint:{'fill-pattern':'nk-forest','fill-opacity':['interpolate',['linear'],['zoom'],13,0,14,.45]}},bf);
+  map.addLayer({id:'nk-tex-park',type:'fill',source:src,'source-layer':'park',minzoom:13,paint:{'fill-pattern':'nk-park','fill-opacity':['interpolate',['linear'],['zoom'],13,0,14,.45]}},bf);
+  map.addLayer({id:'nk-tex-grass',type:'fill',source:src,'source-layer':'landcover',minzoom:13,filter:['in',['get','class'],['literal',['grass','meadow','scrub']]],paint:{'fill-pattern':'nk-park','fill-opacity':['interpolate',['linear'],['zoom'],13,0,14,.35]}},bf)}catch(e){}
  map.addLayer({id:'nk-bo',type:'line',source:src,'source-layer':'building',minzoom:14,paint:{'line-color':'#6f98e6','line-width':.7,'line-opacity':['interpolate',['linear'],['zoom'],14,0,15.5,.04]}});
  paint(day?DAY:NIGHT);
  
@@ -373,6 +387,8 @@ map.on('load',async()=>{
  NM.forEach((n,i)=>{const el=document.createElement('div');el.className='stm';el.innerHTML='<i></i><span></span>';el.querySelector('span').textContent=n;el.onclick=e=>{e.stopPropagation();pickStation(i)};
   if(!SHOPMODE)new maplibregl.Marker({element:el,anchor:'left'}).setLngLat(at(CUM[i]).p).addTo(map);ST[i].el=el});
  if(!SHOPMODE&&!QS.get('st'))setTimeout(()=>nearStation(false),1200);
+ // 12-16 앱 홈 카드 「3D로 보기」: ?st=역이름 으로 열면 그 역이 골라진 채로
+ if(!SHOPMODE&&QS.get('st')){const q=QS.get('st').replace(/역$/,'').replace(/\s/g,''),k=NM.findIndex(n=>n.replace(/\s/g,'')===q);if(k>=0)setTimeout(()=>pickStation(k),600);else setTimeout(()=>nearStation(false),1200)}
  // 12-16 대표님 「축소하면 역 이름이 다 나와 글자가 붙음 — 참고 앱은 건너뛰어 나오고 확대하면 다 나옴」: 겹치는 역 이름은 숨김(점은 남김), 고른 역은 늘 보임
  {let q=0;const decl=()=>{q=0;const boxes=[];const order=ST.map((s,i)=>i).sort((a,b)=>(b===selS)-(a===selS)||((a%2)-(b%2)));
    for(const i of order){const el=ST[i].el;if(!el)continue;const sp=el.querySelector('span'),r=sp.getBoundingClientRect();if(!r.width&&sp.style.visibility==='hidden'){sp.style.visibility='';}
