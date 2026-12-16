@@ -299,8 +299,8 @@ map.on('load',async()=>{
   c.filter='blur(3px)';c.fillStyle=g;c.beginPath();c.moveTo(cx-5,cy);c.lineTo(cx-34,8);c.quadraticCurveTo(cx,-6,cx+34,8);c.lineTo(cx+5,cy);c.closePath();c.fill();
   c.filter='blur(6px)';const r=c.createRadialGradient(cx,cy,0,cx,cy,22);r.addColorStop(0,'rgba(190,224,255,.9)');r.addColorStop(1,'rgba(190,224,255,0)');c.fillStyle=r;c.fillRect(cx-24,cy-24,48,48);
   c.filter='none';const im=c.getImageData(0,0,128,256);map.addImage('nk-beam',{width:128,height:256,data:new Uint8Array(im.data.buffer)})}
- map.addLayer({id:'tp-glow',type:'symbol',source:'tp',maxzoom:14.2,layout:{'icon-image':'nk-beam','icon-rotate':['get','b'],'icon-rotation-alignment':'map','icon-pitch-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true,
-  'icon-size':['interpolate',['linear'],['zoom'],10,.3,12,.45,14,.8,16,1.5]},paint:{'icon-opacity':['interpolate',['linear'],['zoom'],9,.35,11.4,.95,13.5,.95,14.1,0]}}); // 12-16 많이 줄이면 열차 불·빛줄기 없이 선만
+ map.addLayer({id:'tp-glow',type:'symbol',source:'tp',maxzoom:16.3,layout:{'icon-image':'nk-beam','icon-rotate':['get','b'],'icon-rotation-alignment':'map','icon-pitch-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true,
+  'icon-size':['interpolate',['linear'],['zoom'],10,.3,12,.45,14,.8,16,1.5]},paint:{'icon-opacity':['interpolate',['linear'],['zoom'],9,.35,11.4,.95,15.4,.95,16.2,0]}}); // 12-16 많이 줄이면 열차 불·빛줄기 없이 선만
  if(SHOPMODE)setTimeout(()=>{for(const id of ['all','all-glow','line','line-glow','line-glow2','tp','tp-halo','tp-glow','tr'])if(map.getLayer(id))map.setLayoutProperty(id,'visibility','none')},0);
  // 12-16 대표님 「열차 불도 선 가늘어지는 만큼 작게, 경계가 반딧불처럼 퍼지게」: 작은 밝은 심 + 흐린 번짐 원
  map.addLayer({id:'tp-halo',type:'circle',source:'tp',maxzoom:14,paint:{'circle-radius':['interpolate',['linear'],['zoom'],9,6,12,9,14,11],'circle-color':['case',['==',['get','sel'],1],'#5fe09a','#ffcf6e'],'circle-opacity':['interpolate',['linear'],['zoom'],9,.22,11.4,.42],'circle-blur':1}});
@@ -327,7 +327,7 @@ function model3d(src){
  const KX=111320*Math.cos(O0[1]*Math.PI/180),KY=110540;
  // 12-15 대표님 「건물 선 핀트가 맞다 안 맞다」: 위경도→미터 어림 대신 지도와 같은 메르카토르 좌표로 바로 계산
  const loc=(ll,alt)=>{const p=maplibregl.MercatorCoordinate.fromLngLat(ll,0);return new THREE.Vector3((p.x-mc.x)/S,alt,(p.y-mc.y)/S)};
- const DEPTH=-16,L=18.4,W=5.4,H=4.6;let scene,cam,ren,cars,wins,heads,beams,ready=false,rib,GH=[],GM=[];
+ const DEPTH=-16,L=18.4,W=5.4,H=4.6;let scene,cam,ren,cars,wins,heads,beams,beams2,ready=false,rib,GH=[],GM=[];
  return{id:'nk-3d',type:'custom',renderingMode:'3d',
   onAdd(m,gl){scene=new THREE.Scene();cam=new THREE.Camera();
    scene.add(new THREE.AmbientLight(0xaab8ff,.75));const dl=new THREE.DirectionalLight(0xfff1d6,.8);dl.position.set(-60,120,80);scene.add(dl);
@@ -381,13 +381,15 @@ function model3d(src){
    cars=new THREE.InstancedMesh(bodyG,smat,MAX);wins=new THREE.InstancedMesh(litG,bmat,MAX);
    const noses=new THREE.InstancedMesh(noseG,smat,80),fronts=new THREE.InstancedMesh(frontG,bmat,40),tails=new THREE.InstancedMesh(tailG,bmat,40);
    heads={noses,fronts,tails,count:0,instanceMatrix:{}};
-   const cv=document.createElement('canvas');cv.width=64;cv.height=256;const cx=cv.getContext('2d');const gr=cx.createLinearGradient(0,256,0,0);gr.addColorStop(0,'rgba(255,240,200,.9)');gr.addColorStop(1,'rgba(255,240,200,0)');cx.fillStyle=gr;cx.fillRect(0,0,64,256);
+   const cv=document.createElement('canvas');cv.width=64;cv.height=256;const cx=cv.getContext('2d');const gr=cx.createLinearGradient(0,256,0,0);gr.addColorStop(0,'rgba(255,244,210,1)');gr.addColorStop(.35,'rgba(255,240,200,.6)');gr.addColorStop(1,'rgba(255,240,200,0)');cx.fillStyle=gr;cx.fillRect(0,0,64,256);
    const sg2=cx.createLinearGradient(0,0,64,0);sg2.addColorStop(0,'rgba(0,0,0,1)');sg2.addColorStop(.5,'rgba(0,0,0,0)');sg2.addColorStop(1,'rgba(0,0,0,1)');cx.globalCompositeOperation='destination-out';cx.fillStyle=sg2;cx.fillRect(0,0,64,256);
    // 12-16 대표님 「빛이 기차 머리 위(땅 위)에서 나오는 듯 — 기차 앞 아래로」: 확대하면 땅 위 빛줄기는 끄고, 선로 바닥에 깔리는 앞 빛을 더 길고 진하게
    const pg=new THREE.PlaneGeometry(7.5,40);pg.rotateX(-Math.PI/2);pg.rotateY(Math.PI/2);pg.translate(-20,0,0);
    beams=new THREE.InstancedMesh(pg,new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),transparent:true,opacity:.95,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}),40);
    [noses,fronts,tails].forEach(o=>{o.frustumCulled=false;o.count=0;scene.add(o)});
-   [cars,wins,beams].forEach(o=>{o.frustumCulled=false;o.count=0;scene.add(o)});
+   // 12-16 대표님 「앞 불빛 2배쯤 밝게 — 오고 있다는 느낌」: 가운데 좁은 빛을 한 겹 더 겹침
+   {const pg2=new THREE.PlaneGeometry(3.4,30);pg2.rotateX(-Math.PI/2);pg2.rotateY(Math.PI/2);pg2.translate(-15,.05,0);beams2=new THREE.InstancedMesh(pg2,beams.material,40)}
+   [cars,wins,beams,beams2].forEach(o=>{o.frustumCulled=false;o.count=0;scene.add(o)});
    // 12-16 대표님 「지하철역을 승강장 느낌이 들게」: 양쪽 승강장(바닥·노란 안전선·스크린도어·기둥·천장 조명줄)과 역사 윤곽선
    // 12-16 대표님 「(지식정보단지처럼 굽은 역에서 열차가 승강장을 뚫고 지나감) 어쩔 수 없나요?」: 곧은 판 대신 선로를 4m마다 따라가며 휘어지게 그림
    const PL=86,FY=DEPTH+1.4,Z0=6.75,Z1=12.6,HT=5.2,STEP=4.1;
@@ -456,11 +458,11 @@ function model3d(src){
      q.setFromAxisAngle(up,ang);mm.compose(p,q,sc);cars.setMatrixAt(n,mm);wins.setMatrixAt(n,mm);n++;
      const f=new THREE.Vector3(Math.cos(ang),0,-Math.sin(ang));
      if(c===0&&h<40){const np=p.clone().addScaledVector(f,L/2-.15);mm.compose(np,q,sc);noses.setMatrixAt(nn++,mm);fronts.setMatrixAt(h,mm);
-      const bq=new THREE.Quaternion().setFromAxisAngle(up,ang+Math.PI);const hp=np.clone().addScaledVector(f,1.4);hp.y-=H/2+.15;mm.compose(hp,bq,sc);beams.setMatrixAt(h,mm);h++}
+      const bq=new THREE.Quaternion().setFromAxisAngle(up,ang+Math.PI);const hp=np.clone().addScaledVector(f,1.4);hp.y-=H/2+.15;mm.compose(hp,bq,sc);beams.setMatrixAt(h,mm);beams2.setMatrixAt(h,mm);h++}
      last={p,ang,f}}
     if(last&&nn<80){const tq=new THREE.Quaternion().setFromAxisAngle(up,last.ang+Math.PI);const tp=last.p.clone().addScaledVector(last.f,-(L/2-.15));mm.compose(tp,tq,sc);noses.setMatrixAt(nn,mm);if(tt<40)tails.setMatrixAt(tt++,mm);nn++}}
-   cars.count=wins.count=n;beams.count=fronts.count=h;noses.count=nn;tails.count=tt;
-   [cars,wins,beams,noses,fronts,tails].forEach(o=>o.instanceMatrix.needsUpdate=true);
+   cars.count=wins.count=n;beams.count=beams2.count=fronts.count=h;noses.count=nn;tails.count=tt;
+   [cars,wins,beams,beams2,noses,fronts,tails].forEach(o=>o.instanceMatrix.needsUpdate=true);
    const tf=new THREE.Matrix4().makeTranslation(mc.x,mc.y,mc.z).scale(new THREE.Vector3(S,-S,S)).multiply(new THREE.Matrix4().makeRotationX(Math.PI/2));
    cam.projectionMatrix=new THREE.Matrix4().fromArray(matrix).multiply(tf);
    ren.resetState();if(see)ren.clearDepth(); // 12-15 투시: 건물이 깊이를 막아 땅속 열차가 가려지던 것 → 투시 땐 건물 뒤·아래 열차까지 비쳐 보이게
