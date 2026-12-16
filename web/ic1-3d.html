@@ -235,7 +235,7 @@ function paint(P){const L=map.getStyle().layers;
   else if(/place|label_(city|town|village|other)/.test(id)||/poi/.test(id)&&false){map.setPaintProperty(id,'text-color',P.lab);map.setPaintProperty(id,'text-halo-color',P.halo);map.setLayoutProperty(id,'text-field',['coalesce',['get','name:ko'],['get','name']])}else map.setLayoutProperty(id,'visibility','none')}
  }catch(e){}}
  try{map.setSky({'sky-color':P.sky,'horizon-color':P.hor,'fog-color':P.fog,'sky-horizon-blend':.6,'horizon-fog-blend':.6,'fog-ground-blend':.35});map.setLight({anchor:'viewport',color:P.light,intensity:P===NIGHT?.32:.45,position:[1.4,200,35]});window.__nkEdgeC&&window.__nkEdgeC(P.edge)}catch(e){}
-  try{for(const B of ['nk-b','nk-b0'])if(map.getLayer(B)){map.setPaintProperty(B,'fill-extrusion-color',['interpolate',['linear'],['coalesce',['get','render_height'],8],0,P.b0,40,P.b1,140,P.b2]);map.setPaintProperty(B,'fill-extrusion-opacity',see?.08:(day?.6:.55))};map.setPaintProperty('nk-shore','line-color',P.shore);map.setPaintProperty('nk-bo','line-color',P.edge);if(map.getLayer('line')){map.setPaintProperty('line','line-color',P.l1);map.setPaintProperty('line-glow','line-color',P.l1g)}}catch(e){}}
+  try{for(const B of ['nk-b','nk-b0'])if(map.getLayer(B)){map.setPaintProperty(B,'fill-extrusion-color',['interpolate',['linear'],['coalesce',['get','render_height'],8],0,P.b0,40,P.b1,140,P.b2]);map.setPaintProperty(B,'fill-extrusion-opacity',see?.08:(day?.42:.55))};map.setPaintProperty('nk-shore','line-color',P.shore);map.setPaintProperty('nk-bo','line-color',P.edge);if(map.getLayer('line')){map.setPaintProperty('line','line-color',P.l1);map.setPaintProperty('line-glow','line-color',P.l1g)}}catch(e){}}
 
 map.on('load',async()=>{
  // 우리 3D 건물 (오픈스트리트맵 건물 높이)
