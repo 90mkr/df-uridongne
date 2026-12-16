@@ -354,13 +354,14 @@ async function choose(r){
 async function allPoll(){if(sel||allBusy||document.hidden||!map.getSource('r-busp'))return;window.__allMsg='버스 위치 받는 중…';if(map.getZoom()<13.6){if(Object.keys(ALLB).length){for(const k in ALLB)delete ALLB[k];draw()}return}
  const b=map.getBounds(),W=b.getWest(),E=b.getEast(),S=b.getSouth(),N=b.getNorth(),c=map.getCenter();
  const vis=ROUTES.filter(r=>{const g=GEO[r.id];return g&&!(g.bb[1]<S||g.bb[0]>N||g.bb[3]<W||g.bb[2]>E)}).map(r=>{const g=GEO[r.id];let m=1e9;for(let i=0;i<g.PT.length;i+=4){const q=g.PT[i];if(q[0]<S||q[0]>N||q[1]<W||q[1]>E)continue;const d=hav(q,[c.lat,c.lng]);if(d<m)m=d}return[r,m]}).filter(x=>x[1]<1e9).sort((a,b)=>a[1]-b[1]).slice(0,16).map(x=>x[0]);
- allBusy=true;const now0=performance.now(),seen=new Set();let k=0,fail=0;
+ allBusy=true;const now0=performance.now(),seen=new Set(),okR=new Set();let k=0,fail=0;
  const run=async()=>{while(k<vis.length){const r=vis[k++],g=GEO[r.id];let it;try{it=await tago('BusLcInfoInqireService/getRouteAcctoBusLcList',{routeId:r.id,numOfRows:'100',pageNo:'1'},15)}catch(e){fail++;window.__lastErr=e.message;continue}
+  okR.add(r.id);
   for(const x of it){const v=String(x.vehicleno||''),y=+x.gpslati,ln=+x.gpslong;if(!v||!y||!ln)continue;const key=r.id+'|'+v;seen.add(key);const o=ALLB[key];
    const h=(o&&snap([y,ln],o.cur-150,o.cur+3000,g))||snap([y,ln],0,1e9,g);if(!h||h.off>300)continue;
    if(o&&h.d>=o.base-30&&h.d-o.base<3000){upd(o,h.d,now0);o.node=String(x.nodenm||'')}else ALLB[key]={v,rid:r.id,no:r.no,t:r.t,cur:h.d,base:h.d,tb:now0,spd:0,node:String(x.nodenm||'')}}}};
  await Promise.all([run(),run(),run(),run()]);allBusy=false;if(sel)return;
- const vset=new Set(vis.map(r=>r.id));for(const key of Object.keys(ALLB))if(vset.has(ALLB[key].rid)&&!seen.has(key))delete ALLB[key];
+ const vset=new Set(vis.map(r=>r.id));for(const key of Object.keys(ALLB)){const o=ALLB[key];if(seen.has(key)){o.miss=0;continue}if(vset.has(o.rid)&&okR.has(o.rid)&&(o.miss=(o.miss||0)+1)>=3)delete ALLB[key]}
  errMsg=fail&&fail===vis.length?'실시간 버스 위치를 못 받았어요 ('+(window.__lastErr||'')+')':'';{const nb=Object.keys(ALLB).length,hr=new Date(Date.now()+9*3600e3).getUTCHours();window.__allMsg=nb?'노선 '+vis.length+'개 확인 · 버스 '+nb+'대':(hr>=0&&hr<5?'지금은 막차가 끝난 시간이에요 · 첫차는 보통 새벽 5시쯤부터':'노선 '+vis.length+'개 확인 · 지금 이 둘레엔 다니는 버스가 없어요')}
  const t=new Date(Date.now()+9*3600e3);$('clk').textContent=String(t.getUTCHours()).padStart(2,'0')+':'+String(t.getUTCMinutes()).padStart(2,'0')+' 기준';
  window.__allN=Object.keys(ALLB).length;sheet();draw();kick()}
@@ -375,7 +376,7 @@ async function live(){const r=sel;if(!r||!PT.length)return;let it;
   // 앞으로 가는 만큼만 부드럽게 (뒤로 가거나 3km 넘게 뛰면 바로 옮김)
   if(b&&d>=b.base-30&&d-b.base<3000){upd(b,d,now);b.ord=ord;b.node=String(x.nodenm||'')}
   else buses[v]={v,cur:d,base:d,tb:now,spd:0,ord,node:String(x.nodenm||'')}}
- for(const v of Object.keys(buses))if(!seen.has(v))delete buses[v];
+ for(const v of Object.keys(buses)){const o=buses[v];if(seen.has(v)){o.miss=0;continue}if((o.miss=(o.miss||0)+1)>=3)delete buses[v]}
  const t=new Date(Date.now()+9*3600e3);$('clk').textContent=String(t.getUTCHours()).padStart(2,'0')+':'+String(t.getUTCMinutes()).padStart(2,'0')+':'+String(t.getUTCSeconds()).padStart(2,'0')+' 기준';
  draw();sheet();kick()}
 
