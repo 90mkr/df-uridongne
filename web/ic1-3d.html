@@ -54,6 +54,23 @@ body.day .stm{color:#1f2b44;text-shadow:0 0 3px #fff,0 0 6px #fff}body.day .stm.
 .stl button.me{display:flex;align-items:center;gap:4px;color:var(--g);border-color:rgba(34,179,107,.45)}
 .stl button.me svg{width:13px;height:13px}
 .stl button.me.wait{opacity:.6}
+/* 12-16 대표님 「역 안에서도 열차 시간표 보여 주면」: 역을 고르면 「전체 시간표」 — 시간마다 한 줄, 지금 시각 줄 강조 */
+.ttb{display:flex;align-items:center;gap:6px;margin-top:8px}
+.ttb button{height:30px;padding:0 12px;border:1px solid var(--ln);border-radius:15px;background:transparent;color:var(--ink);font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap}
+.ttb button.on{border-color:var(--l1);background:rgba(124,168,213,.16);color:#fff;font-weight:600}
+.ttb .sp{flex:1}
+.ttg{margin-top:8px;max-height:38vh;overflow-y:auto;border:1px solid var(--ln);border-radius:8px;scrollbar-width:thin;scrollbar-color:rgba(150,180,165,.25) transparent}
+.ttg div{display:flex;gap:10px;padding:6px 10px;border-top:1px solid var(--ln);font-size:13px;line-height:1.35}
+.ttg div:first-child{border-top:0}
+.ttg div b{flex:none;width:22px;color:var(--sub);font-weight:600;font-variant-numeric:tabular-nums}
+.ttg div span{display:flex;flex-wrap:wrap;gap:4px 10px;font-variant-numeric:tabular-nums}
+.ttg div span i{font-style:normal}
+.ttg div span i.past{color:var(--nt)}
+.ttg div span i.cut{color:#e7c27a}
+.ttg div.now{background:rgba(124,168,213,.1)}
+.ttg div.now b{color:#fff}
+.ttn{font-size:11px;color:var(--sub);margin-top:6px}
+.ttn i{font-style:normal;color:#e7c27a}
 .note{margin-top:8px;font-size:10.5px;color:var(--nt)}
 .maplibregl-ctrl-attrib{background:rgba(6,18,12,.6)!important;font-size:10px}
 .maplibregl-ctrl-attrib a{color:#8fbfa4!important}
@@ -552,6 +569,13 @@ function nearStation(byTap){if(SHOPMODE||!navigator.geolocation||!CUM.length)ret
   if(bi<0)return;if(!byTap&&(bd>3000||selS!=null||selT||selShop))return;pickStation(bi);
   if(byTap&&bd>3000){$('dir').textContent=`가장 가까운 역 · 약 ${(bd/1000).toFixed(bd<10000?1:0)}km`}},
   ()=>{if(b)b.classList.remove('wait');if(byTap)$('dir').textContent='위치를 확인할 수 없어요 · 역 이름을 눌러 고르세요'},{enableHighAccuracy:false,timeout:8000,maximumAge:120000})}
+let ttOn=false,ttDir='D';
+const ENDN={D:'송도달빛축제공원',U:'검단호수공원'};
+function ttHtml(i,dir){const {s:now,code}=kst(),a=list(i,dir,code).filter(x=>x[1]!==NM[i]).sort((p,q)=>mins(p[0])-mins(q[0]));const rows={};
+ a.forEach(x=>{const m=mins(x[0]),h=Math.floor(m/60);(rows[h]=rows[h]||[]).push({mm:String(m%60).padStart(2,'0'),past:m*60<now-30,cut:x[1]&&x[1]!==ENDN[dir],to:x[1]})});
+ const nh=Math.floor(now/3600);let cut=false;
+ const html=Object.keys(rows).sort((p,q)=>p-q).map(h=>`<div${+h===nh?' class="now"':''} data-h="${h}"><b>${String(h%24).padStart(2,'0')}</b><span>${rows[h].map(r=>{if(r.cut)cut=true;return`<i class="${r.past?'past':''}${r.cut?' cut':''}"${r.cut?` title="${r.to}행"`:''}>${r.mm}</i>`}).join('')}</span></div>`).join('');
+ return{html:html||'<div><span>오늘은 이 방향 열차가 없어요</span></div>',cut,ends:[...new Set(a.filter(x=>x[1]&&x[1]!==ENDN[dir]).map(x=>x[1]))]}}
 function sheet(){window.__zl&&window.__zl();stlSync();const body=$('body'),bf=$('bFol');
  document.querySelector('.hd').style.display=selShop?'none':'';document.querySelector('.note').style.display=selShop?'none':'';
  if(!selShop){delete body.dataset.shop;window.__shopImg&&window.__shopImg('')}
@@ -565,11 +589,21 @@ function sheet(){window.__zl&&window.__zl();stlSync();const body=$('body'),bf=$(
   body.innerHTML=`<div class="arr"><div><small>다음 역</small><strong>${NM[x.to]}</strong></div><div><small>도착까지</small><strong>${x.stop?'곧 출발':x.eta<60?'곧 도착':Math.floor(x.eta/60)+'분'}</strong></div></div>`;return}
  if(selS!=null){const i=selS;$('h2').textContent=NM[i]+'역';$('dir').textContent='인천1호선 · 다음 열차 (시간표 기준)';bf.hidden=true;
   const cell=(dir,lab)=>{const a=nextAt(i,dir),f=firstLast(i,dir);return`<div><small>${lab}</small><strong>${a.length?(a[0]<1?'곧 도착':a[0]+'분 뒤'):'오늘 끝'}</strong><span>${a[1]!=null?'다음 '+a[1]+'분 뒤':''}</span>${f?`<em>첫차 <b>${f[0]}</b> · 막차 <b>${f[1]}</b></em>`:''}</div>`};
-  body.innerHTML='<div class="arr">'+(i<NM.length-1?cell('D','송도달빛축제공원 방면'):'')+(i>0?cell('U','검단호수공원 방면'):'')+'</div>';return}
+  if(ttOn){const dirs=[i<NM.length-1?'D':null,i>0?'U':null].filter(Boolean);if(!dirs.includes(ttDir))ttDir=dirs[0];
+   const {code,s:nw}=kst(),pre=i+ttDir+'|',full=pre+code+Math.floor(nw/60);$('dir').textContent='전체 시간표 · '+(code==='01'?'평일':code==='02'?'토요일':'일요일·공휴일');if(body.dataset.tt===full)return;const first=!(body.dataset.tt||'').startsWith(pre);
+   $('dir').textContent='전체 시간표 · '+(code==='01'?'평일':code==='02'?'토요일':'일요일·공휴일');
+   const old=body.querySelector('.ttg'),st=old&&!first?old.scrollTop:null,t=ttHtml(i,ttDir);
+   body.innerHTML=`<div class="ttb">${dirs.map(d=>`<button data-d="${d}" class="${d===ttDir?'on':''}">${ENDN[d]} 방면</button>`).join('')}<span class="sp"></span><button data-x="1">닫기</button></div><div class="ttg">${t.html}</div>${t.cut?`<p class="ttn"><i>노란 시각</i>은 ${t.ends.join('·')}까지만 가는 열차예요.</p>`:''}`;
+   body.dataset.tt=full;
+   body.querySelectorAll('.ttb button[data-d]').forEach(b=>b.onclick=()=>{ttDir=b.dataset.d;delete body.dataset.tt;sheet()});body.querySelector('.ttb button[data-x]').onclick=()=>{ttOn=false;delete body.dataset.tt;sheet()};
+   const g=body.querySelector('.ttg');if(st!=null)g.scrollTop=st;else{const n=g.querySelector('.now')||g.querySelector('div');if(n)g.scrollTop=Math.max(0,n.offsetTop-g.offsetTop-8)}return}
+  delete body.dataset.tt;
+  body.innerHTML='<div class="arr">'+(i<NM.length-1?cell('D','송도달빛축제공원 방면'):'')+(i>0?cell('U','검단호수공원 방면'):'')+'</div><div class="ttb"><button data-t="1">전체 시간표 보기</button></div>';
+  body.querySelector('.ttb button').onclick=()=>{ttOn=true;delete body.dataset.tt;sheet()};return}
  if(SHOPMODE){$('h2').textContent=AN+' 동네 가게';if(window.__noShops){$('dir').textContent='이 동네는 아직 가게 자료를 모으는 중이에요';bf.hidden=true;body.innerHTML='';document.querySelector('.note').style.display='none';return}$('dir').textContent=shopCat==='all'?'가게를 누르거나 지도를 움직여 보세요':(SCAT[shopCat]?SCAT[shopCat][0]:'')+' · 가게를 누르거나 지도를 움직여 보세요';bf.hidden=true;body.innerHTML='';document.querySelector('.note').style.display='none';return}
  const n=trains.length;$('h2').textContent='인천1호선 · 송도';$('dir').textContent=n?`지금 ${n}대 운행 중 · 열차나 역을 눌러 보세요`:'지금은 운행하는 열차가 없어요';bf.hidden=true;body.innerHTML=''}
 function pickTrain(k){selShop=null;selT=k;selS=null;follow=true;ST.forEach(s=>s.el.classList.remove('on'));const x=trains.find(y=>y.key===k);if(x)map.easeTo({center:at(x.d).p,zoom:Math.max(map.getZoom(),15),duration:900});sheet();tick()}
-function pickStation(i){selShop=null;selS=i;setTimeout(()=>window.__zl&&window.__zl());selT=null;follow=false;ST.forEach((s,j)=>s.el.classList.toggle('on',j===i));map.easeTo({center:at(CUM[i]).p,zoom:Math.max(map.getZoom(),15),duration:900});sheet();tick()}
+function pickStation(i){if(selS!==i)ttOn=false;selShop=null;selS=i;setTimeout(()=>window.__zl&&window.__zl());selT=null;follow=false;ST.forEach((s,j)=>s.el.classList.toggle('on',j===i));map.easeTo({center:at(CUM[i]).p,zoom:Math.max(map.getZoom(),15),duration:900});sheet();tick()}
 map.on('click',e=>{if(!e.defaultPrevented&&!map.queryRenderedFeatures(e.point,{layers:['tr','tp'].filter(l=>map.getLayer(l))}).length){selShop=null;selT=null;selS=null;follow=false;ST.forEach(s=>s.el&&s.el.classList.remove('on'));sheet();tick()}});
 map.on('dragstart',()=>{if(follow){follow=false;sheet()}});
 $('bFol').onclick=()=>{follow=!follow;sheet()};
