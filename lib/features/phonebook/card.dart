@@ -11,6 +11,7 @@ import '../../core/nav.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import 'data.dart';
+import 'share.dart';
 import 'shop_sheet.dart' show FixForm, OwnerForm;
 
 class ShopCard extends StatefulWidget {
@@ -235,6 +236,9 @@ class _ShopCardState extends State<ShopCard> {
                 Expanded(flex: 4, child: _mini('길안내', Icons.near_me_rounded, () => startNav(context, name: s.name, lat: s.lat, lng: s.lng), h: 34)),
                 const SizedBox(width: 6),
                 Expanded(flex: 2, child: _mini('', mine ? Icons.thumb_up_alt_rounded : Icons.thumb_up_alt_outlined, _startRec, soft: true, h: 34)),
+                const SizedBox(width: 6),
+                // 공유하기 (12-16 대표님) — 카톡·문자로 가게 정보 + 니즈콕 링크
+                Expanded(flex: 2, child: _mini('', Icons.ios_share_rounded, () => shareShop(context, s), h: 34)),
               ]),
               const SizedBox(height: 4),
               Row(mainAxisAlignment: MainAxisAlignment.end, children: [
