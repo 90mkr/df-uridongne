@@ -19,6 +19,7 @@ button,select{font:inherit;color:inherit;cursor:pointer}
 #map{position:fixed;inset:0}
 .top{position:fixed;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;display:flex;gap:8px;z-index:5}
 .ttl{flex:1;display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--ln);border-radius:8px;padding:8px 11px;font-size:14px;font-weight:700;letter-spacing:-.3px}
+.bk{flex:none;width:40px;border-radius:8px;background:var(--card);border:1px solid var(--ln);display:grid;place-items:center;color:var(--ink)}.bk svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}body.day .bk{color:#17924f;border-color:#17924f}
 .ttl .n1{height:22px;padding:0 6px;border-radius:11px;border:1.4px solid var(--l1);color:#a9c8ea;display:grid;place-items:center;font-size:11px;font-weight:800}
 .ttl b{margin-left:auto;font-size:11.5px;font-weight:600;color:#7fe0aa;white-space:nowrap}
 .side{position:fixed;right:10px;top:calc(58px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:7px;z-index:5}
@@ -62,7 +63,7 @@ body.shop .chips{right:10px}body.shop .side{top:calc(100px + env(safe-area-inset
 </head>
 <body>
 <div id="map"></div>
-<div class="top"><div class="ttl"><span class="n1">인천1</span>송도 3D 지도<b id="clk">시간표 기준</b></div></div>
+<div class="top"><button class="bk" id="bk" aria-label="이전으로"><svg viewBox="0 0 20 20"><path d="M12.5 4L6.5 10l6 6"/></svg></button><div class="ttl"><span class="n1">인천1</span>송도 3D 지도<b id="clk">시간표 기준</b></div></div>
 <div class="chips" id="chips"></div>
 <div class="side">
  <button id="bAll"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5"/><path d="M10 2v3M10 15v3M2 10h3M15 10h3"/></svg>송도 전체</button>
@@ -546,6 +547,8 @@ $('chips').innerHTML=CHIPS.map(k=>`<button data-k="${k}">${k==='all'?'':`<b><img
 document.querySelectorAll('.chips button').forEach(b=>b.onclick=()=>setShopCat(shopCat===b.dataset.k&&b.dataset.k!=='all'?'all':b.dataset.k));
 (document.querySelector(`.chips button[data-k="${shopCat}"]`)||document.querySelector('.chips button[data-k="all"]')).classList.add('on');
 if(SHOPMODE){const t=document.querySelector('.ttl');t.textContent=AN+' ';t.insertAdjacentHTML('beforeend','<b style="margin-left:4px;color:inherit;font-weight:800;font-size:inherit">동네 가게</b>');const ba=$('bAll');ba.lastChild.textContent='처음 위치'}
+// 12-16 대표님 「크롬으로 열면 하단 바가 안 보여 되돌아갈 수가 없음」: 맨 위 왼쪽 되돌아가기 — 앞 화면이 있으면 그리로, 없으면 니즈콕 앱 화면으로
+$('bk').onclick=()=>{if(history.length>1&&document.referrer){history.back();setTimeout(()=>{location.href='https://needzkok.com/app/'},700)}else location.href='https://needzkok.com/app/'};
 $('bAll').onclick=()=>{selShop=null;selT=null;selS=null;follow=false;ST.forEach(s=>s.el&&s.el.classList.remove('on'));map.easeTo({...HOME,duration:1100});sheet()};
 }
 </script>
