@@ -387,6 +387,8 @@ map.on('load',async()=>{
  NM.forEach((n,i)=>{const el=document.createElement('div');el.className='stm';el.innerHTML='<i></i><span></span>';el.querySelector('span').textContent=n;el.onclick=e=>{e.stopPropagation();pickStation(i)};
   if(!SHOPMODE)new maplibregl.Marker({element:el,anchor:'left'}).setLngLat(at(CUM[i]).p).addTo(map);ST[i].el=el});
  if(!SHOPMODE&&!QS.get('st'))setTimeout(()=>nearStation(false),1200);
+ // 12-16 앱 홈 카드 「3D로 보기」: ?st=역이름 으로 열면 그 역이 골라진 채로
+ if(!SHOPMODE&&QS.get('st')){const q=QS.get('st').replace(/역$/,'').replace(/\s/g,''),k=NM.findIndex(n=>n.replace(/\s/g,'')===q);if(k>=0)setTimeout(()=>pickStation(k),600);else setTimeout(()=>nearStation(false),1200)}
  // 12-16 대표님 「축소하면 역 이름이 다 나와 글자가 붙음 — 참고 앱은 건너뛰어 나오고 확대하면 다 나옴」: 겹치는 역 이름은 숨김(점은 남김), 고른 역은 늘 보임
  {let q=0;const decl=()=>{q=0;const boxes=[];const order=ST.map((s,i)=>i).sort((a,b)=>(b===selS)-(a===selS)||((a%2)-(b%2)));
    for(const i of order){const el=ST[i].el;if(!el)continue;const sp=el.querySelector('span'),r=sp.getBoundingClientRect();if(!r.width&&sp.style.visibility==='hidden'){sp.style.visibility='';}
