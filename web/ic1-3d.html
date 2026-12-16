@@ -50,6 +50,7 @@ body.day .stm{color:#1f2b44;text-shadow:0 0 3px #fff,0 0 6px #fff}body.day .stm.
 .chips{position:fixed;top:calc(58px + env(safe-area-inset-top));left:10px;right:74px;display:flex;gap:5px;overflow-x:auto;z-index:5;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
 .chips button{flex:none;height:32px;padding:0 12px 0 5px;border-radius:16px;background:#fff;color:#17181c;border:1px solid #dfe3e8;box-shadow:0 0 6px rgba(0,0,0,.08);font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:5px;letter-spacing:-.3px}.chips button[data-k=all]{padding:0 12px}
 .chips button b{width:24px;height:24px;border-radius:6px;display:grid;place-items:center}.chips button b img{width:26px;height:26px}.chips button.on b{background:#fff}
+body.shop .chips{right:10px}body.shop .side{top:calc(100px + env(safe-area-inset-top))}
 .chips button i{width:7px;height:7px;border-radius:50%;flex:none}
 .chips button.on{background:#17924f;border-color:#17924f;color:#fff}
 .pc{display:flex;gap:12px;align-items:center}.pt{width:62px;height:62px;border-radius:10px;background:#f4faf7;display:grid;place-items:center;flex:none}.pt img{width:54px;height:54px}
@@ -179,13 +180,42 @@ async function loadShops(){try{
  map.addLayer({id:'shop-box',type:'symbol',source:'shop',minzoom:16,layout:{'icon-image':['concat','pb|',['get','c'],'|','0','|',['get','n']],'icon-anchor':'bottom','icon-padding':0,'symbol-sort-key':ORD}},bf);
  for(const id of ['shop-dot','shop-ico','shop-box'])map.on('click',id,e=>{const f=e.features[0];if(!f)return;e.preventDefault();selShop=f.properties;window.__shopImg(f.properties.id);selT=null;selS=null;follow=false;ST.forEach(s=>s.el&&s.el.classList.remove('on'));sheet()});
  // 12-16 대표님 「가운데로 오면 펼쳐져야 함」: 가게 카드가 열려 있거나 업종을 고른 상태에서 지도를 움직이면 화면 가운데에 가장 가까운 가게로 바뀜 (앱과 같음)
+ map.on('moveend',()=>{if(shopCat!=='all'&&LIVE[shopCat]&&map.getZoom()>=13){const c=map.getCenter();liveFill(shopCat,[c.lng,c.lat])}});
  map.on('moveend',e=>{if(!(selShop||shopCat!=='all')||map.getZoom()<14.2||follow)return;const c=map.project(map.getCenter()),r=90;
   const fs=map.queryRenderedFeatures([[c.x-r,c.y-r],[c.x+r,c.y+r]],{layers:['shop-ico','shop-box'].filter(l=>map.getLayer(l))});if(!fs.length)return;
   let best=null,bd=1e9;for(const f of fs){const p=map.project(f.geometry.coordinates),d=Math.hypot(p.x-c.x,p.y-c.y);if(d<bd){bd=d;best=f}}
   if(best&&(!selShop||selShop.id!==best.properties.id)){selShop=best.properties;window.__shopImg(best.properties.id);selT=null;selS=null;sheet()}});
  const F=QS.get('f');if(F){const f=fs.find(x=>String(x.properties.id)===F);if(f){selShop=f.properties;window.__shopImg(F);map.jumpTo({center:f.geometry.coordinates,zoom:16.4});sheet()}}
+ window.__FS=fs;liveFill(null,HOME.center);
  setShopCat(shopCat);paint(day?DAY:NIGHT)}catch(e){}}
-function setShopCat(k){shopCat=k;const f=k==='all'?null:['in',k,['get','cs']];for(const id of ['shop-dot','shop-ico','shop-box'])if(map.getLayer(id))map.setFilter(id,f);
+// 12-16 대표님 「다이소·은행이 목록엔 나오는데 지도엔 안 나옴」: 앱 동네 가게(lib/features/phonebook/data.dart _withPublic)와 똑같이
+//  공공 자료에 없는 업종(은행·공공기관 등)과 몇 곳만 잡히는 체인(다이소·올리브영·문구·운동)은 그 자리 둘레를 카카오(중간 다리 /kk/)에서 바로 채움 — 저장 안 함, 화면에만
+const KKP='https://dongne-dari.dfmail.workers.dev/kk/v2/local/search/';
+const LIVE={food:[['c','FD6',[]]],cafe:[['c','CE7',[]]],mart:[['c','MT1',[]]],cvs:[['c','CS2',[]]],hosp:[['c','HP8',[]]],pharm:[['c','PM9',[]]],kids:[['c','PS3',[]]],acad:[['c','AC5',[]]],
+ laundry:[['k','세탁소',['세탁','크리닝','클리닝']],['k','빨래방',['빨래','세탁','코인']]],ricecake:[['k','떡집',['떡']],['k','반찬가게',['반찬']]],hair:[['k','미용실',['미용','헤어','hair','Hair','HAIR']]],
+ flower:[['k','꽃집',['꽃','플라워','flower','Flower']]],repair:[['k','옷수선',['수선']],['k','열쇠',['열쇠','키']],['k','구두수선',['구두','수선']]],hardware:[['k','철물점',['철물','공구']],['k','인테리어',['인테리어','도배','설비']]],
+ realty:[['c','AG2',[]]],bank:[['c','BK9',[]]],car:[['k','세차장',['세차']],['k','카센터',['카센터','정비','자동차']]],pet:[['k','동물병원',['동물','펫','애견','애완']],['k','애견미용',['애견','펫','강아지','도그']]],
+ public:[['c','PO3',[]]],daiso:[['k','다이소',['다이소']]],olive:[['k','올리브영',['올리브영']]],stationery:[['k','문구점',['문구','문방구','팬시','알파']]],
+ gym:[['k','헬스장',['헬스','피트니스','휘트니스','GYM','Gym','gym','PT']],['k','필라테스',['필라테스','pilates','Pilates','PILATES']],['k','요가',['요가','yoga','Yoga','YOGA']],['k','댄스학원',['댄스','무용','dance','Dance','DANCE','발레']],['k','복싱',['복싱','권투','킥복싱','boxing','Boxing','BOXING']],['k','주짓수',['주짓수','jiu','Jiu','JIU','MMA','격투']]]};
+const ALWAYS={daiso:5000,olive:5000,stationery:3000,gym:3000},LIVEDONE=new Set();
+async function kkAll(kind,q){const out=[];for(let p=1;p<=3;p++){let j=null;try{const r=await fetch(KKP+kind+'.json?'+new URLSearchParams({...q,page:p,size:15}),{headers:{'X-App':'dongne'}});if(r.ok)j=await r.json()}catch(_){}
+ if(!j)break;out.push(...(j.documents||[]));if(!j.meta||j.meta.is_end!==false)break}return out}
+async function liveFill(only,ctr){const FS=window.__FS;if(!FS||!ctr)return;
+ const have={};for(const f of FS)for(const c of (f.properties.cs||'').split(' '))if(c)have[c]=(have[c]||0)+1;
+ const key=k=>k+'@'+ctr[1].toFixed(2)+','+ctr[0].toFixed(2);
+ const ks=Object.keys(LIVE).filter(k=>(only?k===only:(!have[k]||ALWAYS[k]))&&!LIVEDONE.has(key(k)));if(!ks.length)return;ks.forEach(k=>LIVEDONE.add(key(k)));
+ const ids=new Set(FS.map(f=>String(f.properties.id))),add={};const base={x:String(ctr[0]),y:String(ctr[1]),sort:'distance'};
+ const hd=t=>t.replace(/\s/g,'').replace('아성','');
+ const dup=(k,n,la,ln)=>{const h=hd(n);for(const f of FS){if(!(' '+f.properties.cs+' ').includes(' '+k+' '))continue;const dy=(f.properties.lat-la)*111000,dx=(f.properties.lng-ln)*88000;if(dx*dx+dy*dy>3600)continue;
+   const sh=hd(f.properties.n||'');if(!sh||!h)continue;const a=sh.slice(0,3),b=h.slice(0,3);if(a===b||sh.includes(b)||h.includes(a))return true}return false};
+ await Promise.all(ks.flatMap(k=>LIVE[k].map(([t,v,w])=>kkAll(t==='c'?'category':'keyword',t==='c'?{...base,radius:k==='public'?'3000':'2000',category_group_code:v}:{...base,radius:String(ALWAYS[k]||2000),query:v}).then(ds=>{
+   for(const d of ds){const n=(d.place_name||'').trim(),cn=d.category_name||'';if(w.length&&!w.some(x=>n.includes(x)||cn.includes(x)))continue;
+     const id='kk'+(d.id||''),la=+d.y,ln=+d.x;if(!d.id||!la||!ln||ids.has(id))continue;if(dup(k,n,la,ln))continue;
+     if(add[id]){if(!(' '+add[id].properties.cs+' ').includes(' '+k+' '))add[id].properties.cs+=' '+k;continue}
+     add[id]={type:'Feature',properties:{id,n,s:cn.split('>').pop().trim(),a:d.road_address_name||d.address_name||'',t:(d.phone||'').trim(),c:SCAT[k]?k:'',cs:k,lat:la,lng:ln},geometry:{type:'Point',coordinates:[ln,la]}}}}))));
+ const nw=Object.values(add);if(!nw.length)return;FS.push(...nw);const src=map.getSource('shop');if(src)src.setData({type:'FeatureCollection',features:FS})}
+
+function setShopCat(k){shopCat=k;if(k!=='all'&&LIVE[k]){const c=map.getCenter();liveFill(k,[c.lng,c.lat])}const f=k==='all'?null:['in',k,['get','cs']];for(const id of ['shop-dot','shop-ico','shop-box'])if(map.getLayer(id))map.setFilter(id,f);
  document.querySelectorAll('.chips button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
  if(k!=='all'&&map.getZoom()<14.2)map.easeTo({zoom:14.5,duration:700})} // 12-16 대표님: 처음부터 너무 확대 → 아이콘 보이기 시작하는 거리
 function at(d){ // 노선 위 거리(m) → [lng,lat], 방향각
@@ -219,7 +249,7 @@ const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.o
 const HOME={center:[126.6435,37.3935],zoom:13.45,pitch:58,bearing:-28};
 // 12-16 대표님 「이 방에서 실전 적용, 송도부터」: 앱 동네 가게에서 ?m=shop&cat=업종&lat=&lng= 로 열면 가게 지도로 시작
 // 12-16 대표님 정리: 전화번호부(?m=shop)는 흰 지도만·지하철 안 나옴, 지하철(주소 그대로)은 어두운 지도·지하 투시만·고르는 단추 없음·각도 제한 없음
-if(SHOPMODE){day=true;document.body.classList.add('day')}else{see=true;document.querySelector('.chips')&&(document.querySelector('.chips').style.display='none')}
+if(SHOPMODE){day=true;document.body.classList.add('day','shop')}else{see=true;document.querySelector('.chips')&&(document.querySelector('.chips').style.display='none')}
 if(SHOPMODE){const la=+QS.get('lat'),ln=+QS.get('lng');if(la&&ln){HOME.center=[ln,la]}HOME.zoom=14.5;HOME.pitch=56;HOME.bearing=0;
  document.title=AN+' 동네 가게 지도 – 니즈콕';document.addEventListener('DOMContentLoaded',()=>{})}
 
