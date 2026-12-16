@@ -275,15 +275,18 @@ map.on('load',async()=>{
  try{const lj=await (await fetch(DATA+'lines_capital.json')).json();const fs=[];
   for(const l of lj.lines){if(l.l==='인천1호선')continue;for(const p of l.p)fs.push({type:'Feature',properties:{c:l.c||'#7ca8d5'},geometry:{type:'LineString',coordinates:p.map(q=>[q[1],q[0]])}})}
   map.addSource('all',{type:'geojson',data:{type:'FeatureCollection',features:fs}});
-  map.addLayer({id:'all-glow',type:'line',source:'all',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':['get','c'],'line-width':['interpolate',['linear'],['zoom'],9,4,14,14],'line-opacity':.25,'line-blur':5}});
-  map.addLayer({id:'all',type:'line',source:'all',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':['get','c'],'line-width':['interpolate',['linear'],['zoom'],9,1,14,2.5],'line-opacity':.85}});
+  // 12-16 대표님 「축소하면 선이 아니라 밤 위성사진처럼 불빛이 모여 선을 이루게 — 여러 노선이 겹쳐도 선판이 안 되게」
+  // 축소: 흐리고 가는 선 + 열차 자리에 모인 빛(참고 앱 방식) → 확대(13↑)하면 또렷한 실선으로
+  map.addLayer({id:'all-glow',type:'line',source:'all',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':['get','c'],'line-width':['interpolate',['linear'],['zoom'],8,5,12,9,14,14],'line-opacity':['interpolate',['linear'],['zoom'],8,.13,12,.16,14,.25],'line-blur':['interpolate',['linear'],['zoom'],8,4,12,6,14,5]}});
+
+  map.addLayer({id:'all',type:'line',source:'all',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':['get','c'],'line-width':['interpolate',['linear'],['zoom'],9,.8,14,2.5],'line-opacity':['interpolate',['linear'],['zoom'],9,.35,12,.5,13.4,.85]}});
  }catch(e){}
  map.addSource('line',{type:'geojson',data:{type:'Feature',geometry:{type:'LineString',coordinates:PT.map(p=>[p[1],p[0]])}}});
  // 12-16 대표님 「선이 밝은 선을 끊어 온 느낌 — 네온처럼 경계가 퍼지게, 축소하면 반쯤 가늘게」: 가는 흰 심 + 두 겹 번짐(가까운 빛·넓은 빛)
  const FADE=v=>['interpolate',['linear'],['zoom'],13.6,v,14.6,0];
- map.addLayer({id:'line-glow',type:'line',source:'line',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#4f9dff','line-width':['interpolate',['linear'],['zoom'],9,7,12,13,16,30],'line-opacity':FADE(.22),'line-blur':['interpolate',['linear'],['zoom'],9,5,12,9,16,14]}});
- map.addLayer({id:'line-glow2',type:'line',source:'line',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#8cc8ff','line-width':['interpolate',['linear'],['zoom'],9,2.6,12,4.2,16,10],'line-opacity':FADE(.5),'line-blur':['interpolate',['linear'],['zoom'],9,1.6,12,2.6,16,5]}});
- map.addLayer({id:'line',type:'line',source:'line',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':['interpolate',['linear'],['zoom'],13,'#eef7ff',15,'#a9d4ff'],'line-width':['interpolate',['linear'],['zoom'],9,.9,12,1.4,14,2.6,16,6],'line-opacity':['interpolate',['linear'],['zoom'],13.6,.95,14.6,.3]}});
+ map.addLayer({id:'line-glow',type:'line',source:'line',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#4f9dff','line-width':['interpolate',['linear'],['zoom'],9,7,12,13,16,30],'line-opacity':['interpolate',['linear'],['zoom'],8,.14,12,.2,13.6,.22,14.6,0],'line-blur':['interpolate',['linear'],['zoom'],9,5,12,9,16,14]}});
+ map.addLayer({id:'line-glow2',type:'line',source:'line',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#8cc8ff','line-width':['interpolate',['linear'],['zoom'],9,2.6,12,4.2,16,10],'line-opacity':['interpolate',['linear'],['zoom'],8,.16,12,.25,13.2,.5,13.6,.5,14.6,0],'line-blur':['interpolate',['linear'],['zoom'],9,1.6,12,2.6,16,5]}});
+ map.addLayer({id:'line',type:'line',source:'line',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':['interpolate',['linear'],['zoom'],13,'#eef7ff',15,'#a9d4ff'],'line-width':['interpolate',['linear'],['zoom'],9,.9,12,1.4,14,2.6,16,6],'line-opacity':['interpolate',['linear'],['zoom'],9,.45,12,.6,13.2,.95,13.6,.95,14.6,.3]}});
  map.addSource('tr',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
  // 12-16 대표님 「네이버 지도를 대신할 수 있게 — 전화번호부 가게를 이 지도에 찍어 보자」: 니즈콕 송도 가게 자료(web/data/songdo.json)를 업종 색 점 + 이름으로
  if(SHOPMODE)loadShops();
@@ -297,11 +300,11 @@ map.on('load',async()=>{
   c.filter='blur(6px)';const r=c.createRadialGradient(cx,cy,0,cx,cy,22);r.addColorStop(0,'rgba(190,224,255,.9)');r.addColorStop(1,'rgba(190,224,255,0)');c.fillStyle=r;c.fillRect(cx-24,cy-24,48,48);
   c.filter='none';const im=c.getImageData(0,0,128,256);map.addImage('nk-beam',{width:128,height:256,data:new Uint8Array(im.data.buffer)})}
  map.addLayer({id:'tp-glow',type:'symbol',source:'tp',maxzoom:16.6,layout:{'icon-image':'nk-beam','icon-rotate':['get','b'],'icon-rotation-alignment':'map','icon-pitch-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true,
-  'icon-size':['interpolate',['linear'],['zoom'],10,.3,12,.45,14,.8,16,1.5]},paint:{'icon-opacity':['interpolate',['linear'],['zoom'],10.4,0,11.4,.95,15.6,.95,16.5,0]}}); // 12-16 많이 줄이면 열차 불·빛줄기 없이 선만
+  'icon-size':['interpolate',['linear'],['zoom'],10,.3,12,.45,14,.8,16,1.5]},paint:{'icon-opacity':['interpolate',['linear'],['zoom'],9,.35,11.4,.95,15.6,.95,16.5,0]}}); // 12-16 많이 줄이면 열차 불·빛줄기 없이 선만
  if(SHOPMODE)setTimeout(()=>{for(const id of ['all','all-glow','line','line-glow','line-glow2','tp','tp-halo','tp-glow','tr'])if(map.getLayer(id))map.setLayoutProperty(id,'visibility','none')},0);
  // 12-16 대표님 「열차 불도 선 가늘어지는 만큼 작게, 경계가 반딧불처럼 퍼지게」: 작은 밝은 심 + 흐린 번짐 원
- map.addLayer({id:'tp-halo',type:'circle',source:'tp',maxzoom:14,paint:{'circle-radius':['interpolate',['linear'],['zoom'],9,4.5,12,7,14,10],'circle-color':['case',['==',['get','sel'],1],'#5fe09a','#ffcf6e'],'circle-opacity':['interpolate',['linear'],['zoom'],10.4,0,11.4,.38],'circle-blur':1}});
- map.addLayer({id:'tp',type:'circle',source:'tp',maxzoom:14,paint:{'circle-radius':['interpolate',['linear'],['zoom'],9,1.4,12,2.1,14,3.2],'circle-color':['case',['==',['get','sel'],1],'#bff5d6','#fffaf0'],'circle-opacity':['interpolate',['linear'],['zoom'],10.4,0,11.4,1],'circle-blur':.35}});
+ map.addLayer({id:'tp-halo',type:'circle',source:'tp',maxzoom:14,paint:{'circle-radius':['interpolate',['linear'],['zoom'],9,6,12,9,14,11],'circle-color':['case',['==',['get','sel'],1],'#5fe09a','#ffcf6e'],'circle-opacity':['interpolate',['linear'],['zoom'],9,.22,11.4,.42],'circle-blur':1}});
+ map.addLayer({id:'tp',type:'circle',source:'tp',maxzoom:14,paint:{'circle-radius':['interpolate',['linear'],['zoom'],9,1.4,12,2.1,14,3.2],'circle-color':['case',['==',['get','sel'],1],'#bff5d6','#fffaf0'],'circle-opacity':['interpolate',['linear'],['zoom'],9,.55,11.4,1],'circle-blur':.35}});
  // 역 이름표 (송도 구간은 늘, 그 밖은 확대했을 때만)
  NM.forEach((n,i)=>{const el=document.createElement('div');el.className='stm';el.innerHTML='<i></i><span></span>';el.querySelector('span').textContent=n;el.onclick=e=>{e.stopPropagation();pickStation(i)};
   if(!SHOPMODE)new maplibregl.Marker({element:el,anchor:'left'}).setLngLat(at(CUM[i]).p).addTo(map);ST[i].el=el});
