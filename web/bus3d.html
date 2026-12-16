@@ -64,7 +64,7 @@ button{cursor:pointer}
  <div id="body"></div>
  <div class="find"><input id="q" inputmode="text" placeholder="버스 번호로 찾기 (예: 6, M6405, 순환41)" autocomplete="off"><small id="cnt"></small></div>
  <div class="rl" id="rl"></div>
- <div class="note">버스 위치는 나라 버스 정보(국토교통부)로 20초마다 새로 받아요. 지도의 선을 눌러도 노선이 골라져요.</div>
+ <div class="note">버스 위치는 나라 버스 정보(국토교통부)로 받아 길을 따라 움직여요. 버스를 누르면 그 노선 길이 나와요.</div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -165,7 +165,7 @@ map.on('load',async()=>{
 
  // 모든 노선 (옅은 선) — 아무것도 안 골랐을 때 송도 버스망이 한눈에
  map.addSource('all-r',{type:'geojson',data:EMPTY});
- map.addLayer({id:'all-r',type:'line',source:'all-r',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':['get','c'],'line-width':['interpolate',['linear'],['zoom'],11,.8,14,1.8,17,3],'line-opacity':.38}},'nk-b');
+ map.addLayer({id:'all-r',type:'line',source:'all-r',layout:{visibility:'none','line-join':'round','line-cap':'round'},paint:{'line-color':['get','c'],'line-width':['interpolate',['linear'],['zoom'],11,.8,14,1.8,17,3],'line-opacity':.38}},'nk-b');
  // 고른 노선: 흰 테두리 + 노선 색 + 진행 방향 화살표
  map.addSource('r-line',{type:'geojson',data:EMPTY});
  map.addLayer({id:'r-case',type:'line',source:'r-line',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#ffffff','line-width':['interpolate',['linear'],['zoom'],11,4,14,8,17,14],'line-opacity':.95}});
@@ -204,7 +204,7 @@ map.on('load',async()=>{
 // ---- 노선 고르기 ----
 async function choose(r){
  sel=r;for(const k in ALLB)delete ALLB[k];info=null;stops=[];stopD=[];buses={};pickBus=null;errMsg='';PT=[];PD=[];clearInterval(poll);list();sheet();
- map.setPaintProperty('all-r','line-opacity',.16);
+ 
  const p=await shape(r);if(sel!==r)return;
  if(!p){errMsg='이 노선은 길 모양 자료가 아직 없어요';sheet();return}
  PT=p;PD=[0];for(let i=1;i<PT.length;i++)PD.push(PD[i-1]+hav(PT[i-1],PT[i]));window.__PT=PT;window.__PD=PD;
@@ -282,7 +282,7 @@ function draw(){const box=[],pts=[];if(sel&&!PT.length)return;
 // ---- 아래 판 ----
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function sheet(){const hd=$('hd'),bd=$('body');
- if(!sel){hd.innerHTML='<div><h2>송도를 지나는 버스 '+ROUTES.length+'개 노선</h2><p>'+(map.getZoom()<13.6?'지도를 조금 확대하면 지금 다니는 버스가 나와요':(window.__allMsg||'버스 위치 받는 중…')+' · 버스나 선을 누르면 그 노선만')+'</p></div>';bd.innerHTML=errMsg?'<p class="note err">'+esc(errMsg)+'</p>':'';return}
+ if(!sel){hd.innerHTML='<div><h2>송도를 지나는 버스 '+ROUTES.length+'개 노선</h2><p>'+(map.getZoom()<13.6?'지도를 조금 확대하면 지금 다니는 버스가 나와요':(window.__allMsg||'버스 위치 받는 중…')+' · 버스를 누르면 그 노선만')+'</p></div>';bd.innerHTML=errMsg?'<p class="note err">'+esc(errMsg)+'</p>':'';return}
  const c=col(sel),n=Object.keys(buses).length;
  hd.innerHTML='<span class="bn" style="--c:'+c+'">'+esc(sel.no)+'</span><div><h2>'+(info?esc(info.start)+' ↔ '+esc(info.end):'노선 정보 받는 중…')+'</h2><p>'+(info&&info.tp?esc(info.tp)+' · ':'')+'정류장 '+stops.length+'곳</p></div>';
  let h='<div class="info"><div><small>지금 운행</small><strong>'+n+'대</strong></div><div><small>첫차 · 막차</small><strong>'+(info&&info.first?info.first+'–'+info.last:'–')+'</strong></div><div><small>배차</small><strong>'+(info&&info.gap||'–')+'</strong></div></div>';
@@ -298,7 +298,7 @@ $('rl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const r=ROUT
 $('q').oninput=list;
 $('bAll').onclick=()=>{sel=null;clearInterval(poll);buses={};pickBus=null;errMsg='';PT=[];
  for(const s of ['r-line','r-stop','r-bus','r-busp'])map.getSource(s)&&map.getSource(s).setData(EMPTY);
- map.setPaintProperty('all-r','line-opacity',.38);$('clk').textContent='실시간';list();sheet();map.getSource('r-bus').setData(EMPTY);map.getSource('r-busp').setData(EMPTY);map.flyTo({...HOME,duration:900});setTimeout(allPoll,1200)};
+ $('clk').textContent='실시간';list();sheet();map.getSource('r-bus').setData(EMPTY);map.getSource('r-busp').setData(EMPTY);map.flyTo({...HOME,duration:900});setTimeout(allPoll,1200)};
 $('bk').onclick=()=>{if(history.length>1&&document.referrer){history.back();setTimeout(()=>{location.href='https://needzkok.com/app/'},700)}else location.href='https://needzkok.com/app/'};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(sel)live();else allPoll();kick()});
 }
