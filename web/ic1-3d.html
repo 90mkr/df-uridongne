@@ -27,11 +27,22 @@ button,select{font:inherit;color:inherit;cursor:pointer}
 .side button.on{border-color:var(--g);color:#7fe0aa}
 .side svg{display:block;margin:0 auto 3px;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.3}
 .stm{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:#e6eeff;text-shadow:0 1px 3px #000,0 0 6px #000;white-space:nowrap;cursor:pointer;transform:translateX(calc(50% - 6px))}
+/* 12-18 대표님 「지하철 지도도 조이스틱 버튼 도입」: 버스 3D와 같은 반투명 조이스틱(좌우 돌리기·위아래 기울기) + 확대·축소 — 밤 지도에 맞춘 어두운 색 */
+.joy{position:fixed;right:12px;bottom:300px;z-index:5;display:flex;flex-direction:column;align-items:center;gap:7px;opacity:.45;transition:opacity .35s;touch-action:none;user-select:none;-webkit-user-select:none}
+.joy.on{opacity:1}
+.joy .pad{position:relative;width:70px;height:70px;border-radius:50%;background:rgba(13,20,32,.72);border:1px solid rgba(255,255,255,.14);box-shadow:0 2px 10px rgba(0,0,0,.3);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.joy .pad:before,.joy .pad:after{content:'';position:absolute;left:50%;top:50%;border-radius:2px;background:rgba(255,255,255,.14)}.joy .pad:before{width:46px;height:1px;margin-left:-23px}.joy .pad:after{width:1px;height:46px;margin-top:-23px}
+.joy .pad em{position:absolute;font-style:normal;font-size:8.5px;color:#9da4ae;letter-spacing:-.3px}.joy .pad em.t{top:4px;left:50%;transform:translateX(-50%)}.joy .pad em.b{bottom:4px;left:50%;transform:translateX(-50%)}
+.joy .knob{position:absolute;left:50%;top:50%;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;background:#4f9dff;box-shadow:0 0 10px rgba(79,157,255,.55);border:2px solid #e6eeff}
+.joy .zb{display:flex;flex-direction:column;border-radius:20px;overflow:hidden;background:rgba(13,20,32,.82);border:1px solid rgba(255,255,255,.14);box-shadow:0 2px 10px rgba(0,0,0,.3)}
+.joy .zb button{width:36px;height:32px;border:0;background:none;font-size:19px;line-height:1;color:#e6eeff}.joy .zb button+button{border-top:1px solid rgba(255,255,255,.12)}
+body.day .joy .pad,body.day .joy .zb{background:rgba(255,255,255,.82);border-color:rgba(23,24,28,.12)}body.day .joy .zb button{color:#17181c}body.day .joy .pad:before,body.day .joy .pad:after{background:rgba(23,24,28,.12)}
 .nkpop .maplibregl-popup-content{background:rgba(13,20,32,.95);color:#edeff3;border:1px solid #2a323f;border-radius:10px;padding:10px 26px 10px 12px;font-size:12.5px;box-shadow:0 4px 18px rgba(0,0,0,.35)}
 .nkpop .maplibregl-popup-tip{display:none}.nkpop .maplibregl-popup-close-button{color:#9da4ae;font-size:16px;right:4px;top:3px}
 .nkp-h{font-size:14px;font-weight:800;margin-bottom:5px;display:flex;align-items:center;gap:6px}.nkp-r{line-height:1.5;color:#c9d0da}.nkp-r b{color:#fff}.nkp-r em{font-style:normal;color:#7fe0aa;font-weight:700;margin-left:4px}
 .nkp-h b,.nkp-r b[style]{display:inline-block;font-size:10.5px;font-weight:800;color:#fff;background:var(--c);border-radius:4px;padding:1px 6px;margin-right:5px}
 .nkp-go{margin-top:8px;width:100%;border:1px solid #2a323f;background:transparent;color:#7fb8ff;font-size:12px;font-weight:700;padding:6px;border-radius:6px}
+.farln .sheet{transform:translateY(115%)!important;transition:transform .35s}
 .eq .stm:not(.on){display:none}.eq .stm span{display:none}
 .lmk{font-size:11.5px;font-weight:700;letter-spacing:-.2px;color:#f3c879;text-shadow:0 1px 3px #000,0 0 6px #000;white-space:nowrap;pointer-events:none;padding-bottom:4px;opacity:.92;transition:opacity .2s}.lmk:after{content:'';display:block;width:1px;height:14px;margin:2px auto 0;background:linear-gradient(#f3c879,transparent)}body.day .lmk{color:#9a6512;text-shadow:0 0 4px #fff,0 0 8px #fff}body.day .lmk:after{background:linear-gradient(#9a6512,transparent)}body.lmoff .lmk{visibility:hidden}
 .stm i{width:11px;height:11px;border-radius:50%;background:#fff;border:2.5px solid var(--l1);flex:none;transform:scale(var(--s,1));transition:transform .15s}.stm.nodot i{visibility:hidden}
@@ -598,6 +609,7 @@ function paint(P){const L=map.getStyle().layers;
  try{map.setSky({'sky-color':P.sky,'horizon-color':P.hor,'fog-color':P.fog,'sky-horizon-blend':.6,'horizon-fog-blend':.6,'fog-ground-blend':.35});map.setLight({anchor:'viewport',color:P.light,intensity:P===NIGHT?.32:.45,position:[1.4,200,35]});window.__nkEdgeC&&window.__nkEdgeC(P.edge)}catch(e){}
   try{for(const B of ['nk-b','nk-b0'])if(map.getLayer(B)){map.setPaintProperty(B,'fill-extrusion-color',['interpolate',['linear'],['coalesce',['get','render_height'],8],0,P.b0,40,P.b1,140,P.b2]);{const o=see?.26:(day?.5:.55);map.setPaintProperty(B,'fill-extrusion-opacity',['interpolate',['linear'],['zoom'],10.2,0,11,o*.45,12.8,o*.55,14,o])}};if(map.getLayer('nk-lmt')){const nt=P!==DAY;map.setPaintProperty('nk-lmt','text-color',nt?'#f3c879':'#9a6512');if(map.getLayer('nk-brt')){map.setPaintProperty('nk-brt','text-color',nt?'#f3c879':'#9a6512');map.setPaintProperty('nk-brt','text-halo-color',nt?'#05070b':'#ffffff')}window.__nkStd&&window.__nkStd(!nt);if(map.getLayer('nk-uni'))map.setPaintProperty('nk-uni','fill-color',nt?'#e8d3a6':'#e9c98a');map.setPaintProperty('nk-lmt','text-halo-color',nt?'#05070b':'#ffffff');};for(const B of ['nk-lm'])if(map.getLayer(B)){const nt=P!==DAY;map.setPaintProperty(B,'fill-extrusion-color',nt?'#f0d29a':'#e0b25e');map.setPaintProperty(B,'fill-extrusion-opacity',['interpolate',['linear'],['zoom'],10.5,0,11.6,.75,14,see?.7:.92])};map.setPaintProperty('nk-shore','line-color',P.shore);map.setPaintProperty('nk-bo','line-color',P.edge);if(map.getLayer('line')){map.setPaintProperty('line','line-color',P===NIGHT?['interpolate',['linear'],['zoom'],13,'#eef7ff',15,P.l1]:P.l1);map.setPaintProperty('line-glow','line-color',P===NIGHT?'#4f9dff':P.l1g)}}catch(e){}}
 
+window.__nkmap=map;
 map.on('load',async()=>{
  // 우리 3D 건물 (오픈스트리트맵 건물 높이)
  const src=Object.keys(map.getStyle().sources).find(k=>map.getStyle().sources[k].type==='vector')||'openmaptiles';
@@ -708,6 +720,8 @@ map.on('load',async()=>{
    if(SHOPMODE)for(const id of ['tlb','otr','otp-halo','otp','olb'])map.setLayoutProperty(id,'visibility','none')}catch(e){}}
  olStart();
  if(EQ){for(const id of ['line-glow','line-glow2','line','tp','tp-halo','tp-glow','tlb'])if(map.getLayer(id))map.setLayoutProperty(id,'visibility','none');document.body.classList.add('eq');allStations();nightView();
+  // 12-18 대표님 「서울을 보는데 아래 판이 송도달빛축제공원역」: 처음 연 호선에서 멀리(4km 밖) 가면 아래 판을 내려 숨김 — 그곳 역·열차는 눌러서 작은 판으로
+  {const far=()=>{const c=map.getCenter();let d=1e9;for(const q of ST)d=Math.min(d,hav(q,[c.lat,c.lng]));document.body.classList.toggle('farln',d>4000&&selS==null||d>9000)};map.on('moveend',far);far()}
   // 22:34 대표님 「지하철 라이트가 고장남」: 전 호선 열차에도 앞 불빛(멀리선 바닥 빛줄기)
   try{map.addLayer({id:'otr-hit',type:'fill-extrusion',source:'otr',minzoom:13.9,paint:{'fill-extrusion-color':'#ffffff','fill-extrusion-height':5,'fill-extrusion-base':0,'fill-extrusion-opacity':.01}});
    for(const id of ['otp','otp-halo','otr','otr-hit'])map.on('click',id,e=>{const f=e.features&&e.features[0];if(!f)return;e.preventDefault();olTrainPop(f.properties,e.lngLat)})}catch(e){}
@@ -1097,6 +1111,19 @@ if(SHOPMODE){const t=document.querySelector('.ttl');t.textContent=AN+' ';t.inser
 $('bk').onclick=()=>{const go=()=>{location.href='https://needzkok.com/app/'};try{window.close()}catch(e){}setTimeout(()=>{if(history.length>1&&document.referrer){history.back();setTimeout(go,700)}else go()},300)};
 $('bAll').onclick=()=>{selShop=null;selT=null;selS=null;follow=false;ST.forEach(s=>s.el&&s.el.classList.remove('on'));map.easeTo({...HOME,duration:1100});sheet()};
 }
+
+// ---- 조이스틱 (12-18): 좌우로 끌면 돌리기, 위아래로 끌면 기울기. 손 떼면 제자리 ----
+;const joyInit=(()=>{const map=window.__nkmap;if(!map)return;const g=id=>document.getElementById(id),joy=g('joy'),pad=g('pad'),kn=g('knob');if(!joy)return;if(new URLSearchParams(location.search).get('m')==='shop'){joy.style.display='none';return}let on=false,dx=0,dy=0,fadeT=0,raf=0;
+ const wake=()=>{joy.classList.add('on');clearTimeout(fadeT);fadeT=setTimeout(()=>joy.classList.remove('on'),2500)};
+ const place=()=>{const sh=document.querySelector('.sheet');const r=sh&&sh.getBoundingClientRect();joy.style.bottom=((r?innerHeight-r.top:260)+14)+'px'};setInterval(place,500);addEventListener('resize',place);place();
+ const mv=e=>{const r=pad.getBoundingClientRect();let x=e.clientX-(r.left+r.width/2),y=e.clientY-(r.top+r.height/2);const d=Math.hypot(x,y),M=24;if(d>M){x*=M/d;y*=M/d}dx=x/M;dy=y/M;kn.style.transform='translate('+x+'px,'+y+'px)'};
+ const loop=()=>{if(!on)return;map.jumpTo({bearing:map.getBearing()+dx*1.1,pitch:Math.max(0,Math.min(80,map.getPitch()-dy*.9))});raf=requestAnimationFrame(loop)};
+ pad.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();on=true;pad.setPointerCapture(e.pointerId);wake();mv(e);cancelAnimationFrame(raf);loop()});
+ pad.addEventListener('pointermove',e=>{if(on){mv(e);wake()}});
+ const up=()=>{on=false;dx=dy=0;kn.style.transform='';wake()};pad.addEventListener('pointerup',up);pad.addEventListener('pointercancel',up);
+ g('zi').onclick=e=>{e.stopPropagation();wake();map.easeTo({zoom:Math.min(19.5,map.getZoom()+1),duration:350})};
+ g('zo').onclick=e=>{e.stopPropagation();wake();map.easeTo({zoom:Math.max(5,map.getZoom()-1),duration:350})};wake()});if(document.readyState==='loading')addEventListener('DOMContentLoaded',joyInit);else joyInit();
 </script>
+<div class="joy" id="joy"><div class="zb"><button id="zi" aria-label="확대">+</button><button id="zo" aria-label="축소">−</button></div><div class="pad" id="pad"><em class="t">멀리</em><em class="b">위에서</em><i class="knob" id="knob"></i></div></div>
 </body>
 </html>
