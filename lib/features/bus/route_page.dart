@@ -18,6 +18,7 @@ import '../../core/ui.dart';
 import '../../core/data.dart' show getJson, dataBase, storeBase;
 import 'data.dart';
 import 'widgets.dart';
+import 'page.dart' show busSongdo3d, openBus3dRoute;
 import '../../core/collapse_head.dart';
 import '../../core/icons.dart';
 
@@ -601,6 +602,8 @@ class _BusRoutePageState extends State<BusRoutePage> with SingleTickerProviderSt
             BusPillBtn('전체 노선 보기', Icons.directions_bus_outlined, _fitAll, iconColor: kBlue),
             const SizedBox(height: 8),
             BusPillBtn('내 정류장으로', Icons.location_on_rounded, _fitMine, iconColor: kBlue),
+            // 12-17 대표님: 송도는 3D 버스 지도로 다시 보기
+            if (busSongdo3d(widget.stop.pos)) ...[const SizedBox(height: 8), BusPillBtn('3D 지도로 보기', Icons.view_in_ar_outlined, () => openBus3dRoute(widget.stop, widget.arrival.routeNo), iconColor: kBlue)],
           ]),
         ),
         // 오른쪽 아래: 확대 · 축소 · 내 정류장

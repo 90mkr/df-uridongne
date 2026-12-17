@@ -1098,8 +1098,18 @@ class _Track extends StatelessWidget {
 }
 
 // ---------------- 노선 화면 (route_page.dart) ----------------
-Future<void> openRoute(BuildContext context, Stop s, Arrival a) =>
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => BusRoutePage(stop: s, arrival: a)));
+// 12-17 19시 대표님 「도착 줄을 눌러 나오는 노선 지도(2D)를 3D 지도로」: 송도 정류장이면 노선 화면을 깔아 두고 그 위에 3D 버스 지도를 바로 엶
+//   (3D 지도에서 ‹ 를 누르면 밑에 깔린 노선 화면 — 도착알림·즐겨찾기 — 으로 돌아옴). 지도는 그 정류장 둘레, 오는 버스 위주
+bool busSongdo3d(LatLng p) => p.latitude > 37.35 && p.latitude < 37.43 && p.longitude > 126.60 && p.longitude < 126.70;
+void openBus3dRoute(Stop s, String routeNo) => openUrl(
+    'https://needzkok.com/bus3d.html?lat=${s.pos.latitude.toStringAsFixed(5)}&lng=${s.pos.longitude.toStringAsFixed(5)}'
+    '&s=${Uri.encodeComponent(s.id)}&sy=${s.pos.latitude.toStringAsFixed(6)}&sx=${s.pos.longitude.toStringAsFixed(6)}&sn=${Uri.encodeComponent(s.name)}&r=${Uri.encodeComponent(routeNo)}',
+    inApp: true);
+Future<void> openRoute(BuildContext context, Stop s, Arrival a) {
+  final f = Navigator.of(context).push(MaterialPageRoute(builder: (_) => BusRoutePage(stop: s, arrival: a)));
+  if (busSongdo3d(s.pos)) openBus3dRoute(s, a.routeNo);
+  return f;
+}
 
 // 다른 기능 화면에서 이 정류장 상세를 바로 열 때
 void openBusStop(BuildContext context, Complex c, Stop s) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => BusPage(complex: c, startStop: s.id)));
