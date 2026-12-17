@@ -537,15 +537,8 @@ class _BusPageState extends State<BusPage> {
           ),
           const SizedBox(height: 12),
           _whereMap(s),
-          const SizedBox(height: 14),
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: Stack(children: [
-              Container(height: 1, color: kLine),
-              Container(height: 1, width: 64, color: kBlue),
-            ]),
-          ),
-          const SizedBox(height: 10),
+          // 12-17 22:30 대표님 「지도 밑 선 빼고 지도를 조금이라도 크게」: 구분선 없애고 그 자리만큼 지도 키움 (170 → 200)
+          const SizedBox(height: 12),
           _refreshRow(),
           const SizedBox(height: 10),
           Padding(padding: const EdgeInsets.only(right: 8), child: _arrivals(s)),
@@ -580,7 +573,7 @@ class _BusPageState extends State<BusPage> {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(8),
         child: SizedBox(
-          height: 170,
+          height: 200,
           child: Stack(children: [
             // 작은 지도는 손으로 움직이지 않게 (화면 스크롤과 엉킴) — 누르면 크게
             if (_songdo3d)
