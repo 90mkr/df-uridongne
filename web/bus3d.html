@@ -47,6 +47,10 @@ button{cursor:pointer}
 .rl::-webkit-scrollbar{display:none}
 .rl button{flex:none;padding:0;border:0;background:none}
 .rl button.on .bn{background:var(--c);color:#fff}
+.arr{margin-top:8px;max-height:min(34vh,260px);overflow-y:auto;scrollbar-width:thin}
+.ar{display:flex;align-items:center;gap:10px;width:100%;padding:7px 0;border:0;border-bottom:1px solid #eef0f3;background:none;text-align:left}
+.ar b{font-size:14px;letter-spacing:-.3px;min-width:52px;font-variant-numeric:tabular-nums}.ar span{font-size:12px;color:var(--sub)}.ar span.bn{color:var(--c)}
+.ar i{margin-left:auto;font-style:normal;font-size:11.5px;color:var(--g);white-space:nowrap}
 .note{margin-top:8px;font-size:10.5px;color:var(--nt);line-height:1.4}
 .err{color:#c25b2a}
 .maplibregl-ctrl-attrib{background:rgba(255,255,255,.7)!important;font-size:10px}
@@ -78,7 +82,7 @@ const DG='https://dongne-dari.dfmail.workers.dev/dg/1613000/';
 const QS=new URLSearchParams(location.search);
 const CITY=23;
 const HOME={center:[126.6400,37.3930],zoom:14,pitch:56,bearing:-20};
-let ROUTES=[],sel=null,info=null,stops=[],stopD=[],buses={},pickBus=null,errMsg='',PT=[],PD=[],poll=null,anim=false,TF=null;
+let selStop=null,stopT=null,ROUTES=[],sel=null,info=null,stops=[],stopD=[],buses={},pickBus=null,errMsg='',PT=[],PD=[],poll=null,anim=false,TF=null;
 
 // 노선 종류 색 (인천: 광역·M = 빨강, 지선·순환·연수·e음 = 녹색, 간선 = 파랑). 고르면 나라 자료(routetp)로 다시 맞춤
 const COL={blue:'#386de8',green:'#3c9a2e',red:'#e0443b',purple:'#8d5bd6'};
@@ -187,6 +191,11 @@ map.on('load',async()=>{
  map.addSource('r-busp',{type:'geojson',data:EMPTY});
  map.addLayer({id:'r-bus',type:'fill',source:'r-bus',minzoom:14.3,paint:{'fill-color':'#000','fill-opacity':.01}}); // 누르기용 (보이는 버스는 3D 모형)
  map.addSource('nk-stopn',{type:'geojson',data:EMPTY});
+ // 12-17 대표님 「정류소 선택(터치)부터 되게」: 정류소를 누르면 그 정류장 도착 버스 — 누르는 자리는 보이지 않는 넉넉한 원
+ map.addLayer({id:'nk-stophit',type:'circle',source:'nk-stopn',minzoom:14.8,paint:{'circle-radius':['interpolate',['linear'],['zoom'],15,10,18,26],'circle-color':'#000','circle-opacity':.01}});
+ map.addSource('nk-stopsel',{type:'geojson',data:EMPTY});
+ map.addLayer({id:'nk-stopsel',type:'circle',source:'nk-stopsel',paint:{'circle-radius':['interpolate',['linear'],['zoom'],13,7,18,30],'circle-color':'rgba(23,146,79,.14)','circle-stroke-color':'#17924f','circle-stroke-width':1}});
+ map.on('click','nk-stophit',e=>{const f=e.features&&e.features[0];if(!f||e.defaultPrevented)return;e.preventDefault();pickStop(f.properties,f.geometry.coordinates)});
  if(TF)map.addLayer({id:'nk-stopn',type:'symbol',source:'nk-stopn',minzoom:16.3,layout:{'text-field':['get','n'],'text-font':TF,'text-size':11,'text-anchor':'top','text-offset':[0,.9],'text-optional':true,'text-max-width':8},paint:{'text-color':'#4a525c','text-halo-color':'#ffffff','text-halo-width':1.6}});
  try{if(window.THREE)map.addLayer(busModel())}catch(e){}
  map.addLayer({id:'r-busg',type:'circle',source:'r-busp',maxzoom:14.6,paint:{'circle-radius':['interpolate',['linear'],['zoom'],10,6,14,12],'circle-color':['get','c'],'circle-opacity':.22,'circle-blur':.8}});
@@ -199,7 +208,7 @@ map.on('load',async()=>{
   g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(no,1+w/2,1+h/2+.5);map.addImage(id,g.getImageData(0,0,cv.width,cv.height),{pixelRatio:R2})});
  map.addLayer({id:'r-pill',type:'symbol',source:'r-busp',minzoom:13.6,layout:{'icon-image':['concat','pill|',['get','c'],'|',['get','no']],'icon-anchor':'bottom','icon-offset':['interpolate',['exponential',2],['zoom'],14,['literal',[0,-3]],16,['literal',[0,-10]],18,['literal',[0,-36]]],'icon-allow-overlap':true,'symbol-z-order':'viewport-y'},paint:{'icon-opacity':['interpolate',['linear'],['zoom'],13.6,0,14,1]}});
  for(const id of ['r-bus','r-busp','r-pill'])map.on('click',id,e=>{const f=e.features[0];if(!f)return;e.preventDefault();if(!sel&&f.properties.rid){const r=ROUTES.find(x=>x.id===f.properties.rid);if(r){choose(r).then(()=>{pickBus=f.properties.v;draw();sheet()})}return}pickBus=f.properties.v;sheet()});
- map.on('click',e=>{if(e.defaultPrevented)return;const p=e.point,r=8;const fs=map.queryRenderedFeatures([[p.x-r,p.y-r],[p.x+r,p.y+r]],{layers:['all-r']});if(fs.length){const id=fs[0].properties.id;const R=ROUTES.find(x=>x.id===id);if(R)choose(R)}});
+ map.on('click',e=>{if(e.defaultPrevented)return;if(selStop){selStop=null;clearInterval(stopT);map.getSource('nk-stopsel').setData(EMPTY);sheet()}const p=e.point,r=8;const fs=map.queryRenderedFeatures([[p.x-r,p.y-r],[p.x+r,p.y+r]],{layers:['all-r']});if(fs.length){const id=fs[0].properties.id;const R=ROUTES.find(x=>x.id===id);if(R)choose(R)}});
  map.on('mouseenter','all-r',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','all-r',()=>map.getCanvas().style.cursor='');
 
  try{const j=await (await fetch(SITE+'/data/bus/songdo_routes.json')).json();ROUTES=j.r.map(([id,no])=>({id,no,t:typeOf(no)}))}catch(e){errMsg='노선 목록을 못 받았어요'}
@@ -312,10 +321,10 @@ function busModel(){
    const MS=1500,mkS=(gs,mt)=>{const o=new THREE.InstancedMesh(merge(gs),mt,MS);o.frustumCulled=false;o.count=0;scene.add(o);return o};
    M.sh=[mkS(sf,mStd),mkS(sg,mGlass),mkS(sl,mLit)];M.shN=0;
    fetch(SITE+'/data/bus/songdo_stops.json').then(r=>r.json()).then(j=>{const mm=new THREE.Matrix4(),q=new THREE.Quaternion(),sc=new THREE.Vector3(SC,SC,SC),up=new THREE.Vector3(0,1,0);let k=0;const fs=[];
-    for(const [x,y,h,sd,nm] of j.s){if(k>=MS)break;const hh=sd>0?h:h+Math.PI,ang=Math.atan2(Math.cos(hh),Math.sin(hh));
+    for(const [x,y,h,sd,nm,no,sid] of j.s){if(k>=MS)break;const hh=sd>0?h:h+Math.PI,ang=Math.atan2(Math.cos(hh),Math.sin(hh));
      // 도로 쪽으로 붙지 않게 정류장 점에서 인도 쪽으로 2m 물림
      const p=loc([x,y]);p.add(new THREE.Vector3(Math.sin(ang)*2,0,Math.cos(ang)*2));
-     q.setFromAxisAngle(up,ang);mm.compose(p,q,sc);for(const o of M.sh)o.setMatrixAt(k,mm);k++;fs.push({type:'Feature',properties:{n:nm},geometry:{type:'Point',coordinates:[x,y]}})}
+     q.setFromAxisAngle(up,ang);mm.compose(p,q,sc);for(const o of M.sh)o.setMatrixAt(k,mm);k++;fs.push({type:'Feature',properties:{n:nm,no:no||'',id:sid||''},geometry:{type:'Point',coordinates:[x,y]}})}
     M.shN=k;for(const o of M.sh)o.instanceMatrix.needsUpdate=true;const sc2=m.getSource('nk-stopn');if(sc2)sc2.setData({type:'FeatureCollection',features:fs});m.triggerRepaint()}).catch(()=>{})}
   ren=new THREE.WebGLRenderer({canvas:m.getCanvas(),context:gl,antialias:true});ren.autoClear=false;ready=true},
  render(gl,matrix){if(!ready)return;const z=map.getZoom(),BL=window.__BL||[],vis=z>=14.3;
@@ -332,8 +341,21 @@ function busModel(){
   // 건물 뒤에 가려도 반쯤 비쳐 보이게 (지하철 3D와 같음): 깊이를 지우고 반투명으로 한 번 더
   ren.clearDepth();M.mats.forEach(mt=>{mt.transparent=true;mt.opacity=.35});ren.render(scene,cam);M.mats.forEach(mt=>{mt.transparent=false;mt.opacity=1})}}}
 
+// ---- 정류소 고르기 (도착 예정 버스) ----
+async function pickStop(pr,xy){selStop={id:pr.id,n:pr.n,no:pr.no,arr:null,err:''};clearInterval(stopT);
+ map.getSource('nk-stopsel').setData({type:'Feature',properties:{},geometry:{type:'Point',coordinates:xy}});
+ map.easeTo({center:xy,zoom:Math.max(map.getZoom(),16.4),duration:700,padding:{bottom:Math.min(innerHeight*.4,280)}});
+ sheet();await stopArr();stopT=setInterval(()=>{if(!document.hidden)stopArr()},20000)}
+async function stopArr(){const S=selStop;if(!S)return;if(!S.id){S.err='이 정류장은 번호 자료가 없어요';sheet();return}
+ try{const it=await tago('ArvlInfoInqireService/getSttnAcctoArvlPrearngeInfoList',{nodeId:S.id,numOfRows:'60',pageNo:'1'},15);if(selStop!==S)return;
+  const by={};for(const x of it){const id=String(x.routeid||''),t=+x.arrtime||0;const o=by[id]||(by[id]={id,no:String(x.routeno||''),tp:String(x.routetp||''),a:[]});o.a.push({t,c:+x.arrprevstationcnt||0})}
+  S.arr=Object.values(by).map(o=>(o.a.sort((p,q)=>p.t-q.t),o)).sort((p,q)=>p.a[0].t-q.a[0].t);S.err='';S.at=Date.now()}
+ catch(e){if(selStop!==S)return;S.err=e.message==='busy'||e.message==='gov'?'나라 버스 정보 서버가 붐벼요 — 잠시 뒤 다시 받아요':'도착 정보를 못 받았어요'}
+ sheet()}
+const mins=t=>{const m=Math.floor(t/60);return m<1?'곧 도착':m+'분'}; // 남은 시간은 내림 (12-06 대표님 기준)
+
 // ---- 노선 고르기 ----
-async function choose(r){
+async function choose(r){if(selStop){selStop=null;clearInterval(stopT);map.getSource('nk-stopsel').setData(EMPTY)}
  sel=r;for(const k in ALLB)delete ALLB[k];info=null;stops=[];stopD=[];buses={};pickBus=null;errMsg='';PT=[];PD=[];clearInterval(poll);list();sheet();
  
  const p=await shape(r);if(sel!==r)return;
@@ -422,6 +444,12 @@ function draw(){const box=[],pts=[];if(sel&&!PT.length)return;
 // ---- 아래 판 ----
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function sheet(){const hd=$('hd'),bd=$('body');
+ if(selStop){const S=selStop;hd.innerHTML='<div><h2>'+esc(S.n)+'</h2><p>정류장'+(S.no?' '+esc(S.no):'')+' · 도착 예정 버스'+(S.at?' · '+new Date(S.at+9*3600e3).toISOString().slice(11,16)+' 기준':'')+'</p></div>';
+  let h='';if(S.err)h='<p class="note err">'+esc(S.err)+'</p>';else if(!S.arr)h='<p class="note">도착 정보 받는 중…</p>';
+  else if(!S.arr.length)h='<p class="note">지금 이 정류장으로 오는 버스가 없어요'+(new Date(Date.now()+9*3600e3).getUTCHours()<5?' (막차 후)':'')+'</p>';
+  else h='<div class="arr">'+S.arr.slice(0,12).map(o=>{const r=ROUTES.find(x=>x.id===o.id),t=typeOf(o.no,o.tp),c=COL[t];
+   return '<button class="ar" data-id="'+esc(o.id)+'"><span class="bn" style="--c:'+c+'">'+esc(o.no)+'</span><b>'+mins(o.a[0].t)+'</b><span>'+(o.a[0].c?o.a[0].c+'정류장 전':'')+(o.a[1]?' · 다음 '+mins(o.a[1].t):'')+'</span>'+(r?'<i>노선 보기 ›</i>':'')+'</button>'}).join('')+'</div>';
+  bd.innerHTML=h;return}
  if(!sel){hd.innerHTML='<div><h2>송도를 지나는 버스 '+ROUTES.length+'개 노선</h2><p>'+(map.getZoom()<13.6?'지도를 조금 확대하면 지금 다니는 버스가 나와요':(window.__allMsg||'버스 위치 받는 중…')+' · 버스를 누르면 그 노선만')+'</p></div>';bd.innerHTML=errMsg?'<p class="note err">'+esc(errMsg)+'</p>':'';return}
  const c=col(sel),n=Object.keys(buses).length;
  hd.innerHTML='<span class="bn" style="--c:'+c+'">'+esc(sel.no)+'</span><div><h2>'+(info?esc(info.start)+' ↔ '+esc(info.end):'노선 정보 받는 중…')+'</h2><p>'+(info&&info.tp?esc(info.tp)+' · ':'')+'정류장 '+stops.length+'곳</p></div>';
@@ -434,6 +462,7 @@ function sheet(){const hd=$('hd'),bd=$('body');
 function list(){const q=$('q').value.replace(/\s/g,'').toLowerCase();const rs=ROUTES.filter(r=>!q||r.no.toLowerCase().includes(q));
  $('cnt').textContent=rs.length+'개';
  $('rl').innerHTML=rs.map(r=>'<button data-id="'+r.id+'" class="'+(sel&&sel.id===r.id?'on':'')+'"><span class="bn" style="--c:'+col(r)+'">'+esc(r.no)+'</span></button>').join('');}
+$('body').onclick=e=>{const b=e.target.closest('.ar');if(!b)return;const r=ROUTES.find(x=>x.id===b.dataset.id);if(r)choose(r)};
 $('rl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const r=ROUTES.find(x=>x.id===b.dataset.id);if(r){$('q').blur();choose(r)}};
 $('q').oninput=list;
 $('bAll').onclick=()=>{sel=null;clearInterval(poll);buses={};pickBus=null;errMsg='';PT=[];
