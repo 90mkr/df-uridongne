@@ -429,6 +429,40 @@ function compute(){const {s}=kst(),out=[],n=NM.length;
    const f=(s-t0)/(t1-t0),d=CUM[i]+(CUM[j]-CUM[i])*f;out.push({dir,sg,d,from:i,to:j,eta:t1-s,dest:x.to})}}
  return out}
 
+// ── 다른 호선 열차 (12-17): 호선마다 미리 묶어 둔 작은 운행표(data/subway/run)를 화면에 들어온 호선만 받아 같은 방식으로 움직임
+const OL={idx:null,ld:{},on:[],code:''};
+function olCtx(d){const PT=d.pt,PD=[0];for(let i=1;i<PT.length;i++)PD.push(PD[i-1]+hav(PT[i-1],PT[i]));const n=d.n.length,MT={};
+ const C={l:d.l,c:d.c,n,NM:d.n,CUM:d.cum,PT,PD,DIR:d.dir,LOOP:d.loop,tt:d.tt,
+  mt(i,dir){const k=i+dir;if(!MT[k]){const t=d.tt[i];MT[k]=(t&&t[dir]?t[dir]:[]).map(x=>({m:x[0],to:d.d[x[1]]})).filter(x=>nrm(x.to)!==nrm(d.n[i])).sort((a,b)=>a.m-b.m)}return MT[k]},
+  mv(i,sg){return sg>0?(i<n-1?d.dir[i]:null):(i>0?(d.dir[i-1]==='D'?'U':'D'):null)},
+  at(x){x=Math.max(0,Math.min(PD[PD.length-1],x));let lo=1,hi=PD.length-1;while(lo<hi){const m=(lo+hi)>>1;if(PD[m]<x)lo=m+1;else hi=m}const a=PT[lo-1],b=PT[lo],f=(x-PD[lo-1])/((PD[lo]-PD[lo-1])||1);
+   return{p:[a[1]+(b[1]-a[1])*f,a[0]+(b[0]-a[0])*f],h:Math.atan2((b[1]-a[1])*Math.cos(a[0]*Math.PI/180),b[0]-a[0])}}};return C}
+function olCompute(C){const {s}=kst(),out=[],n=C.n,CUM=C.CUM,NM=C.NM;
+ for(let i=0;i<n;i++)for(const sg of [1,-1]){const dir=C.mv(i,sg);if(!dir)continue;const A=C.mt(i,dir);
+  let lo=0,hi=A.length;while(lo<hi){const m=(lo+hi)>>1;if(A[m].m*60<s-900)lo=m+1;else hi=m}
+  for(let q=lo;q<A.length&&A[q].m*60<=s;q++){const x=A[q],ta=x.m,t0=ta*60+20;
+   if(s<t0){out.push({sg,d:CUM[i],dest:x.to});continue}
+   let j=i+sg,h=0,tb=null;while(j>=0&&j<n&&h<4){h++;const dj=C.mv(j,sg)||dir,B=C.mt(j,dj);if(!B.length&&C.tt[j]==null)break;
+    const dm=Math.abs(CUM[j]-CUM[i]),lo2=Math.max(1,Math.floor(dm/1500)),hi2=Math.max(6*h,Math.ceil(dm/300)+1);for(const y of B)if(y.m-ta>=lo2&&y.m-ta<=hi2){tb=y.m;break}
+    if(tb!=null||nrm(NM[j])===nrm(x.to))break;j+=sg}
+   if(tb==null){j=i+sg;if(j<0||j>=n)continue;if(C.tt[j]!=null&&nrm(NM[j])!==nrm(x.to)&&C.mt(j,C.mv(j,sg)||dir).length)continue;tb=ta+2.5}
+   const t1=tb*60;if(s>=t1)continue;out.push({sg,d:CUM[i]+(CUM[j]-CUM[i])*(s-t0)/(t1-t0),dest:x.to})}}
+ return out}
+function olCars(C,t,col){const fs=[];const sg=t.sg;for(let c=0;c<8;c++){const {p,h}=C.at(t.d+sg*HALF-sg*c*21);const L=9.5,W=6,cl=Math.cos(p[1]*Math.PI/180),dx=Math.sin(h),dy=Math.cos(h),off=sg*5;
+  const m=(u,v)=>[p[0]+((dx*u)+(dy*(v+off)))/(111320*cl),p[1]+((dy*u)-(dx*(v+off)))/110540];fs.push({type:'Feature',properties:{c:col},geometry:{type:'Polygon',coordinates:[[m(-L,-W/2),m(L,-W/2),m(L,W/2),m(-L,W/2),m(-L,-W/2)]]}})}return fs}
+async function olPick(){if(SHOPMODE||!OL.idx)return;const z=map.getZoom();if(z<11.4){OL.on=[];olTick();return}
+ const b=map.getBounds(),c=map.getCenter(),pad=.02,W=b.getWest()-pad,E=b.getEast()+pad,S=b.getSouth()-pad,N=b.getNorth()+pad;
+ const cand=Object.entries(OL.idx).filter(([l,v])=>l!==LN&&v.b[0]<E&&v.b[2]>W&&v.b[1]<N&&v.b[3]>S)
+  .map(([l,v])=>({l,v,dd:Math.min(...(v.p||[[ (v.b[0]+v.b[2])/2,(v.b[1]+v.b[3])/2]]).map(q=>Math.hypot(q[0]-c.lng,(q[1]-c.lat)*1.25)))})).filter(x=>x.dd<.12).sort((a,b)=>a.dd-b.dd).slice(0,LOWDEV?4:10);
+ const {code}=kst();if(code!==OL.code){OL.code=code;OL.ld={}}
+ OL.on=cand.map(x=>x.l);
+ for(const x of cand){if(OL.ld[x.l])continue;OL.ld[x.l]='…';fetch(DATA+'run/'+x.v.f+'_'+code+'.json').then(r=>r.json()).then(d=>{OL.ld[x.l]=olCtx(d);olTick()}).catch(()=>{OL.ld[x.l]=null})}
+ olTick()}
+function olTick(){const sp=map.getSource('otp'),sr=map.getSource('otr');if(!sp)return;const z=map.getZoom(),b=map.getBounds(),fp=[],fr=[];
+ for(const l of OL.on){const C=OL.ld[l];if(!C||C==='…')continue;const col=C.c||'#9fb3c8';
+  for(const t of olCompute(C)){const {p,h}=C.at(t.d);if(!b.contains(p))continue;fp.push({type:'Feature',properties:{c:col,dg:String(t.dest||'').replace(/\(.*?\)/g,'')+'행'},geometry:{type:'Point',coordinates:C.at(t.d+t.sg*(HALF+10)).p}});if(z>=13.6)fr.push(...olCars(C,t,col))}}
+ sp.setData({type:'FeatureCollection',features:fp});if(sr)sr.setData({type:'FeatureCollection',features:fr})}
+async function olStart(){try{OL.idx=await (await fetch(DATA+'run/idx.json')).json()}catch(e){return}map.on('moveend',olPick);olPick();setInterval(()=>{if(!document.hidden&&OL.on.length)olTick()},1000)}
 // 열차 모양 (8량) — 확대하면 입체 상자, 축소하면 빛나는 점
 function cars(t){const fs=[];const sgn=t.sg;for(let c=0;c<8;c++){const dd=t.d+sgn*HALF-sgn*c*21;const {p,h}=at(dd);
   const L=9.5,W=6,cl=Math.cos(p[1]*Math.PI/180),dx=Math.sin(h),dy=Math.cos(h),off=sgn*5;
@@ -580,6 +614,17 @@ map.on('load',async()=>{
   for(const[n,x,y]of LMK){const el=document.createElement('div');el.className='lmk';el.textContent=n;new maplibregl.Marker({element:el,anchor:'bottom'}).setLngLat([x,y]).addTo(map)}
   const lz=()=>document.body.classList.toggle('lmoff',map.getZoom()<12.6);map.on('zoom',lz);lz()}
  tick();setInterval(tick,250);setInterval(sheet,1000);sheet();
+ // 12-17 20시 대표님 「어느 방향 행인지 + 지도를 옮기면 다른 호선도 (참고 앱처럼)」
+ {const TF1=((map.getStyle().layers.find(l=>l.type==='symbol'&&l.layout&&l.layout['text-font'])||{}).layout||{})['text-font']||['Noto Sans Regular'];
+  const lb=(src,col)=>({type:'symbol',source:src,minzoom:14.6,layout:{'text-field':['get','dg'],'text-font':TF1,'text-size':11,'text-anchor':'bottom','text-offset':[0,-1.1],'text-padding':2,'text-optional':true},paint:{'text-color':col,'text-halo-color':'#05070b','text-halo-width':1.6}});
+  try{map.addLayer({id:'tlb',...lb('tp','#ffffff')});
+   map.addSource('otp',{type:'geojson',data:{type:'FeatureCollection',features:[]}});map.addSource('otr',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+   map.addLayer({id:'otr',type:'fill-extrusion',source:'otr',minzoom:13.6,paint:{'fill-extrusion-color':['get','c'],'fill-extrusion-height':3.6,'fill-extrusion-base':.4,'fill-extrusion-opacity':.9}});
+   map.addLayer({id:'otp-halo',type:'circle',source:'otp',maxzoom:13.8,paint:{'circle-radius':['interpolate',['linear'],['zoom'],10,4,13,8],'circle-color':['get','c'],'circle-blur':1,'circle-opacity':.45}});
+   map.addLayer({id:'otp',type:'circle',source:'otp',maxzoom:13.8,paint:{'circle-radius':['interpolate',['linear'],['zoom'],10,1.3,13,2.6],'circle-color':'#ffffff','circle-opacity':.9}});
+   map.addLayer({id:'olb',...lb('otp',['get','c'])});
+   if(SHOPMODE)for(const id of ['tlb','otr','otp-halo','otp','olb'])map.setLayoutProperty(id,'visibility','none')}catch(e){}}
+ olStart();
 });
 
 // ── 3D 모형 층 (12-15 대표님: 그 앱처럼 창문 불빛 열차·땅속 선로를 지도 위에) — 지도는 오픈프리맵, 모형은 니즈콕이 직접 그림
@@ -813,7 +858,7 @@ function tick(){if(!CUM.length)return;const t=compute();t.forEach(x=>x.key=(x.sg
  if(selT){const old=trains.find(x=>x.key===selT);if(old){let best=null,bd=400;t.forEach(x=>{if(x.sg===old.sg){const dd=Math.abs(x.d-old.d);if(dd<bd){bd=dd;best=x}}});if(best){best.key=selT}else selT=null}}
  trains=t;
  map.getSource('tr').setData({type:'FeatureCollection',features:t.flatMap(cars)});
- map.getSource('tp').setData({type:'FeatureCollection',features:t.map(x=>({type:'Feature',properties:{id:x.key,sel:x.key===selT?1:0,b:at(x.d).h*180/Math.PI+(x.sg<0?180:0)},geometry:{type:'Point',coordinates:at(x.d+x.sg*(HALF+10)).p}}))});
+ map.getSource('tp').setData({type:'FeatureCollection',features:t.map(x=>({type:'Feature',properties:{id:x.key,dg:x.dest?String(x.dest).replace(/\(.*?\)/g,'')+'행':'',sel:x.key===selT?1:0,b:at(x.d).h*180/Math.PI+(x.sg<0?180:0)},geometry:{type:'Point',coordinates:at(x.d+x.sg*(HALF+10)).p}}))});
  if(follow&&selT){const x=trains.find(y=>y.key===selT);if(x)map.easeTo({center:at(x.d).p,duration:240,easing:t=>t})}}
 
 const dirName=x=>(x.dest||'')+'행';
