@@ -447,14 +447,14 @@ function nightView(){if(day)return;const src=SRC0g();
  const first=(map.getStyle().layers.find(l=>l.type==='symbol')||{}).id;
  try{map.addLayer({id:'nk-city',type:'circle',source:src,'source-layer':'place',maxzoom:12.5,filter:['match',['get','class'],['city','town'],true,false],
    paint:{'circle-radius':['interpolate',['exponential',1.6],['zoom'],5,['match',['get','class'],'city',9,3],8,['match',['get','class'],'city',26,9],11,['match',['get','class'],'city',90,30]],
-    'circle-color':['match',['get','class'],'city','#ffd59a','#ffc98a'],'circle-blur':1,'circle-opacity':['interpolate',['linear'],['zoom'],5,.22,9,.2,11.5,.08,12.5,0]}},first);
+    'circle-color':['match',['get','class'],'city','#ffd59a','#ffc98a'],'circle-blur':1,'circle-opacity':['interpolate',['linear'],['zoom'],5,.176,9,.16,11.5,.064,12.5,0]}},first);
   map.addLayer({id:'nk-city2',type:'circle',source:src,'source-layer':'place',maxzoom:12.5,filter:['match',['get','class'],['city','town','suburb'],true,false],
    paint:{'circle-radius':['interpolate',['exponential',1.6],['zoom'],5,['match',['get','class'],'city',3,1],9,['match',['get','class'],'city',9,4],11,['match',['get','class'],'city',22,10]],
-    'circle-color':'#fff1d6','circle-blur':.8,'circle-opacity':['interpolate',['linear'],['zoom'],5,.35,10,.3,12.5,0]}},first)}catch(e){}
+    'circle-color':'#fff1d6','circle-blur':.8,'circle-opacity':['interpolate',['linear'],['zoom'],5,.28,10,.24,12.5,0]}},first)}catch(e){}
  // 노선·열차 빛: 멀리서 더 밝고 넓게 번지게
- try{map.setPaintProperty('all','line-opacity',['interpolate',['linear'],['zoom'],5,.45,9,.55,12,.6,13.4,.85]);map.setPaintProperty('all','line-width',['interpolate',['linear'],['zoom'],5,.6,9,1.1,14,2.5]);
-  map.setPaintProperty('all-glow','line-opacity',['interpolate',['linear'],['zoom'],5,.35,9,.3,12,.2,14,.25]);
-  map.setPaintProperty('otp-halo','circle-radius',['interpolate',['linear'],['zoom'],5,6,8,8,12,10,13.8,9]);map.setPaintProperty('otp-halo','circle-opacity',['interpolate',['linear'],['zoom'],5,.9,11,.7,13.8,.5]);
+ try{map.setPaintProperty('all','line-opacity',['interpolate',['linear'],['zoom'],5,.36,9,.44,12,.48,13.4,.85]); // 23:05 대표님 「지금 밝기에서 80%만」: 멀리서 보이는 빛들을 모두 0.8배map.setPaintProperty('all','line-width',['interpolate',['linear'],['zoom'],5,.6,9,1.1,14,2.5]);
+  map.setPaintProperty('all-glow','line-opacity',['interpolate',['linear'],['zoom'],5,.28,9,.24,12,.16,14,.25]);
+  map.setPaintProperty('otp-halo','circle-radius',['interpolate',['linear'],['zoom'],5,6,8,8,12,10,13.8,9]);map.setPaintProperty('otp-halo','circle-opacity',['interpolate',['linear'],['zoom'],5,.72,11,.56,13.8,.5]);
   map.setPaintProperty('otp','circle-radius',['interpolate',['linear'],['zoom'],5,1.1,10,1.6,13,2.6])}catch(e){}}
 // 다른 호선 열차·역을 누르면 바로 뜨는 작은 판 (22:54 대표님 「1호선과 똑같이」)
 let NKP=null;const pop=(ll,html)=>{if(NKP)NKP.remove();NKP=new maplibregl.Popup({closeButton:true,className:'nkpop',maxWidth:'260px',offset:12}).setLngLat(ll).setHTML(html).addTo(map)};
@@ -709,7 +709,7 @@ map.on('load',async()=>{
   // 22:34 대표님 「지하철 라이트가 고장남」: 전 호선 열차에도 앞 불빛(멀리선 바닥 빛줄기)
   try{map.addLayer({id:'otr-hit',type:'fill-extrusion',source:'otr',minzoom:13.9,paint:{'fill-extrusion-color':'#ffffff','fill-extrusion-height':5,'fill-extrusion-base':0,'fill-extrusion-opacity':.01}});
    for(const id of ['otp','otp-halo','otr','otr-hit'])map.on('click',id,e=>{const f=e.features&&e.features[0];if(!f)return;e.preventDefault();olTrainPop(f.properties,e.lngLat)})}catch(e){}
-  try{const L0=map.getStyle().layers.find(l=>l.id==='tp-glow');if(L0&&!map.getLayer('otp-glow')){const L={...L0,id:'otp-glow',source:'otp',layout:{...L0.layout,visibility:'visible'}};delete L.metadata;map.addLayer(L,'otp-halo')}}catch(e){}}
+  try{const L0=map.getStyle().layers.find(l=>l.id==='tp-glow');if(L0&&!map.getLayer('otp-glow')){const L={...L0,id:'otp-glow',source:'otp',layout:{...L0.layout,visibility:'visible'}};delete L.metadata;map.addLayer(L,'otp-halo');map.setPaintProperty('otp-glow','icon-opacity',['interpolate',['linear'],['zoom'],9,.28,11.4,.76,15.4,.95,16.2,0])}}catch(e){}}
 });
 
 // ── 3D 모형 층 (12-15 대표님: 그 앱처럼 창문 불빛 열차·땅속 선로를 지도 위에) — 지도는 오픈프리맵, 모형은 니즈콕이 직접 그림
