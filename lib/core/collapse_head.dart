@@ -39,6 +39,9 @@ class ArtScrollPage extends StatefulWidget {
   final double maxWidth;
   final EdgeInsets padding;
   final Color bg;
+  // 12-17 대표님 「길찾기 칸 눌러도 안 됨」: 내용을 그림 머리 아래쪽에 겹쳐 올리는 만큼 (지도 없는 화면만).
+  // 예전엔 화면마다 Transform 으로 올려서 보이는 자리와 누르는 자리가 어긋나 윗부분이 안 눌렸음 → 머리 칸을 줄이고 그림은 아래로 넘쳐 그리게
+  final double overlap;
   const ArtScrollPage({
     super.key,
     required this.header,
@@ -51,6 +54,7 @@ class ArtScrollPage extends StatefulWidget {
     this.maxWidth = 900,
     this.padding = const EdgeInsets.fromLTRB(kPad, 4, kPad, 30),
     this.bg = kBg,
+    this.overlap = 0,
   });
 
   @override
@@ -98,8 +102,10 @@ class _ArtScrollPageState extends State<ArtScrollPage> {
             SliverList(
               delegate: SliverChildListDelegate([
                 SizedBox(
-              height: widget.fullH + 10,
-              child: ClipRect(child: OverflowBox(alignment: Alignment.topCenter, minHeight: widget.fullH, maxHeight: widget.fullH, child: PillHide(child: widget.header))),
+              height: widget.fullH + 10 - widget.overlap,
+              child: widget.overlap > 0
+                  ? OverflowBox(alignment: Alignment.topCenter, minHeight: widget.fullH, maxHeight: widget.fullH, child: PillHide(child: widget.header))
+                  : ClipRect(child: OverflowBox(alignment: Alignment.topCenter, minHeight: widget.fullH, maxHeight: widget.fullH, child: PillHide(child: widget.header))),
             ),
                 SizedBox(height: widget.padding.top),
                 for (final c in widget.children) Padding(padding: EdgeInsets.only(left: widget.padding.left, right: widget.padding.right), child: inner(c, widget.padding.horizontal)),

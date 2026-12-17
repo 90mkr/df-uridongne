@@ -298,6 +298,7 @@ class _BusPageState extends State<BusPage> {
         maxWidth: mapView ? 900 : 720,
         padding: mapView ? const EdgeInsets.fromLTRB(kPad, 2, kPad, 28) : const EdgeInsets.fromLTRB(0, 18, 0, 30),
         onRefresh: !ready ? null : (mapView ? _refreshShown : _fetch),
+        overlap: !loading && stops.isNotEmpty && !mapView && stop != null ? _goLift : 0,
         children: loading
             ? const [BusSlow(child: Padding(padding: EdgeInsets.only(top: 60), child: Center(child: CircularProgressIndicator(strokeWidth: 2))))]
             : stops.isEmpty
@@ -335,8 +336,10 @@ class _BusPageState extends State<BusPage> {
     // 12-15 대표님: 길찾기 칸이 위 그림과 떨어져 보임 → 그림 아래쪽에 겹쳐 올림 (조금 덮어도 됨),
     //  길찾기와 정류장 고르기는 내용이 달라 사이를 두 배로 (14 → 28)
     return [
-      Transform.translate(
-        offset: const Offset(0, -_goLift),
+      // 12-17 대표님 「길찾기 링크 안 됨」: Transform 으로 올리면 보이는 자리만 올라가고 누르는 자리는 그대로라 길찾기 칸이 안 눌렸음
+      //  → 겹쳐 올리기는 ArtScrollPage(overlap) 가 머리 칸을 줄여서 함 (누르는 자리도 같이 올라감)
+      Align(
+        alignment: Alignment.topCenter,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
         Padding(padding: const EdgeInsets.symmetric(horizontal: kPad), child: GoBar(c: c)),
         const SizedBox(height: 28),
