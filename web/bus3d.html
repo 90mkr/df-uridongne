@@ -81,7 +81,7 @@ const SITE='.'; // 같은 곳의 data/ (needzkok.com 이든 시험 미리보기�
 const DG='https://dongne-dari.dfmail.workers.dev/dg/1613000/';
 const QS=new URLSearchParams(location.search);
 const CITY=23;
-const HOME={center:[126.6400,37.3930],zoom:14,pitch:56,bearing:-20};
+const HOME={center:[+QS.get('lng')||126.6400,+QS.get('lat')||37.3930],zoom:14,pitch:56,bearing:-20}; // 12-17 앱에서 열면 단지 자리부터
 let selStop=null,stopT=null,ROUTES=[],sel=null,info=null,stops=[],stopD=[],buses={},pickBus=null,errMsg='',PT=[],PD=[],poll=null,anim=false,TF=null;
 
 // 노선 종류 색 (인천: 광역·M = 빨강, 지선·순환·연수·e음 = 녹색, 간선 = 파랑). 고르면 나라 자료(routetp)로 다시 맞춤
@@ -213,6 +213,8 @@ map.on('load',async()=>{
 
  try{const j=await (await fetch(SITE+'/data/bus/songdo_routes.json')).json();ROUTES=j.r.map(([id,no])=>({id,no,t:typeOf(no)}))}catch(e){errMsg='노선 목록을 못 받았어요'}
  list();sheet();
+ // 12-17 앱 「정류장 지도」에서 열면 보던 정류장을 바로 골라 둠
+ if(QS.get('s')&&QS.get('sx'))pickStop({id:QS.get('s'),n:QS.get('sn')||'정류장',no:''},[+QS.get('sx'),+QS.get('sy')]);
  const want=(QS.get('r')||'').trim();const R0=want&&ROUTES.find(r=>r.no===want||r.id===want);if(R0)choose(R0);
  // 모든 노선 선은 6개씩 차례로 받아 그림
  let k=0;const fs=[];const go=async()=>{while(k<ROUTES.length){const r=ROUTES[k++];const p=await shape(r);if(p)fs.push({type:'Feature',properties:{id:r.id,c:col(r)},geometry:{type:'LineString',coordinates:p.map(q=>[q[1],q[0]])}})}};
