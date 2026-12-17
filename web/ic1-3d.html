@@ -223,14 +223,21 @@ function smooth(){const c0=Math.cos(ST[0][0]*Math.PI/180),X=q=>[q[1]*111320*c0,q
 // 12-17 대표님 「이대로 무거워요 — 전체 시작」: 건물 자료를 일꾼(백그라운드)에서 받아 풀고, 그 자리에서 건물 선까지 한 번만 만들어 둠
 // (전엔 화면을 움직일 때마다 지도에서 건물을 꺼내 선을 다시 계산 → 멈칫·득득득) 조각(약 2km 네모) 하나에 한 번만 계산
 // 12-17 대표님 「높은 거 삭제, 이름 있는 것만」: 강조는 아래 이름 있는 건물만 [이름, 경도, 위도, 몇 동(쌍둥이 2)]
-const LMK=[['포스코타워-송도',126.6442,37.3892,1],['포스코이앤씨타워',126.6341,37.3926,2],['G타워',126.6342,37.3964,1],['롯데월드타워',127.1025,37.5126,1],['63빌딩',126.9402,37.5198,1]];
+const LMK=[ // 12-17 대표님 「서울타워·국회의사당 등 사람들이 알 만한 명소 모두」 — [이름, 경도, 위도, 밝게 세울 동 수(0=이름만), 찾는 반경m, 탑 높이m(직접 세우는 탑)]
+ ['포스코타워-송도',126.6442,37.3892,1],['포스코이앤씨타워',126.6341,37.3926,2],['G타워',126.6342,37.3964,1],['인천국제공항',126.4510,37.4493,0],
+ ['남산서울타워',126.9882,37.5512,0,0,236],['국회의사당',126.9142,37.5319,1,90],['63빌딩',126.9402,37.5198,1],['롯데월드타워',127.1025,37.5126,1],['파크원',126.9277,37.5259,2,140],
+ ['서울시청',126.9779,37.5663,0],['경복궁',126.9770,37.5796,0],['광화문',126.9768,37.5760,0],['숭례문',126.9753,37.5600,0],['청와대',126.9748,37.5866,0],
+ ['동대문디자인플라자',127.0095,37.5667,0],['서울역',126.9707,37.5547,0],['코엑스',127.0590,37.5116,0],['롯데월드',127.0981,37.5111,0],
+ ['수원화성 팔달문',127.0170,37.2771,0],['엑스포 한빛탑',127.3873,36.3756,0,0,93],['83타워',128.5664,35.8531,0,0,202],['전주한옥마을',127.1530,35.8150,0],
+ ['첨성대',129.2190,35.8347,0],['불국사',129.3320,35.7900,0],['해운대 엘시티',129.1692,35.1605,1,200],['해운대해수욕장',129.1586,35.1587,0],
+ ['부산타워',129.0326,35.1010,0,0,120],['부산역',129.0414,35.1151,0]];
 const PROC=`const LMK=${JSON.stringify(LMK)};function procTile(buf,x,y,Z,O0,VT,Pbf){const t=new VT(new Pbf(new Uint8Array(buf)));const L=t.layers.building;const feats=[],P=[],C=[],lm=[];
  if(L){const E=L.extent,n=1<<Z,la0=O0[1]*Math.PI/180,S=1/(40075016.686*Math.cos(la0)),m0x=(O0[0]+180)/360,m0y=(1-Math.log(Math.tan(la0)+1/Math.cos(la0))/Math.PI)/2;
   const ins=(px,py)=>px>=0&&px<E&&py>=0&&py<E;
   const w0=(x/n)*360-180,w1=((x+1)/n)*360-180,la=v=>Math.atan(Math.sinh(Math.PI*(1-2*v/n)))*180/Math.PI,s0=la(y+1),s1=la(y),near=LMK.map((m,li)=>m[1]>w0-.003&&m[1]<w1+.003&&m[2]>s0-.003&&m[2]<s1+.003?li:-1).filter(v=>v>=0);
   for(let i=0;i<L.length;i++){const f=L.feature(i);if(f.properties.render_height==null)continue;const gj=f.toGeoJSON(x,y,Z);feats.push(gj);
    if(near.length&&gj.geometry.type==='Polygon'){const R=gj.geometry.coordinates[0];let cx=0,cy=0;for(const v of R){cx+=v[0];cy+=v[1]}cx/=R.length;cy/=R.length;
-    for(const li of near){const m=LMK[li],dx=(cx-m[1])*88000,dy=(cy-m[2])*111000,d=Math.hypot(dx,dy);if(d<130)lm.push({li,d,k:cx.toFixed(5)+','+cy.toFixed(5),h:+f.properties.render_height||8,b:+f.properties.render_min_height||0,g:gj.geometry.coordinates.map(r=>r.map(v=>[cx+(v[0]-cx)*1.025,cy+(v[1]-cy)*1.025]))})}}
+    for(const li of near){const m=LMK[li],dx=(cx-m[1])*88000,dy=(cy-m[2])*111000,d=Math.hypot(dx,dy);if(d<(m[4]||130)&&m[3])lm.push({li,d,k:cx.toFixed(5)+','+cy.toFixed(5),h:+f.properties.render_height||8,b:+f.properties.render_min_height||0,g:gj.geometry.coordinates.map(r=>r.map(v=>[cx+(v[0]-cx)*1.025,cy+(v[1]-cy)*1.025]))})}}
    const rings=f.loadGeometry();if(!rings.length||!rings[0].length)continue;
    const q=rings[0][0],my0=(y+q.y/E)/n,lat=Math.atan(Math.sinh(Math.PI*(1-2*my0))),kk=Math.cos(la0)/Math.cos(lat);
    const h=(+f.properties.render_height||8)*kk,b=(+f.properties.render_min_height||0)*kk;
@@ -278,7 +285,7 @@ function lowGot(d){LOW.fly--;if(d.o0!==O0[0]+','+O0[1]){LOW.done.delete(d.x+'/'+
 // 이름 있는 건물: 받아 둔 후보 중 표시 자리 가까이에서 가장 높은 건물(쌍둥이면 2동)만 밝게 — 한 번 찾으면 지도를 옮겨도 남겨 둠
 const LMC=new Map();let lmKey='';
 function lmApply(){const by={};LMC.forEach(c=>{(by[c.li]=by[c.li]||[]).push(c)});const fs=[];
- for(const li in by){const n=LMK[li][3]||1;const a=by[li].filter(c=>c.h>=40).sort((p,q)=>q.h-p.h||p.d-q.d).slice(0,n);for(const c of a)fs.push({type:'Feature',properties:{h:c.h+.6,b:c.b,n:LMK[li][0]},geometry:{type:'Polygon',coordinates:c.g}})}
+ for(const li in by){const n=LMK[li][3]||0;const a=by[li].filter(c=>c.h>=40).sort((p,q)=>q.h-p.h||p.d-q.d).slice(0,n);for(const c of a)fs.push({type:'Feature',properties:{h:c.h+.6,b:c.b,n:LMK[li][0]},geometry:{type:'Polygon',coordinates:c.g}})}
  const k=fs.map(f=>f.properties.n+f.properties.h+f.geometry.coordinates[0][0]).join('|');if(k===lmKey)return;lmKey=k;const sc=map.getSource('nk-lms');if(sc)sc.setData({type:'FeatureCollection',features:fs})}
 function lowApply(force){const c=map.getCenter(),[cx,cy]=tXY(c.lng,c.lat),cap=LOWDEV?60:105;
  if(LOW.tiles.size>cap){const ks=[...LOW.tiles.values()].sort((p,q)=>Math.hypot(q.x-cx,q.y-cy)-Math.hypot(p.x-cx,p.y-cy));for(let i=0;i<LOW.tiles.size-cap+10&&i<ks.length;i++){const k=ks[i].x+'/'+ks[i].y;LOW.tiles.delete(k);LOW.done.delete(k)}}
@@ -465,7 +472,7 @@ function paint(P){const L=map.getStyle().layers;
    if(!SHOPMODE){const f=/village|other|hamlet|suburb|neighbo/.test(id)?[12,0,12.8,1]:/town/.test(id)?[11,0,11.8,1]:/city/.test(id)?[9.5,0,10.5,.8]:[10,0,11,1];map.setPaintProperty(id,'text-opacity',['interpolate',['linear'],['zoom'],...f])}map.setPaintProperty(id,'text-halo-color',P.halo);map.setLayoutProperty(id,'text-field',['coalesce',['get','name:ko'],['get','name']])}else map.setLayoutProperty(id,'visibility','none')}
  }catch(e){}}
  try{map.setSky({'sky-color':P.sky,'horizon-color':P.hor,'fog-color':P.fog,'sky-horizon-blend':.6,'horizon-fog-blend':.6,'fog-ground-blend':.35});map.setLight({anchor:'viewport',color:P.light,intensity:P===NIGHT?.32:.45,position:[1.4,200,35]});window.__nkEdgeC&&window.__nkEdgeC(P.edge)}catch(e){}
-  try{for(const B of ['nk-b','nk-b0'])if(map.getLayer(B)){map.setPaintProperty(B,'fill-extrusion-color',['interpolate',['linear'],['coalesce',['get','render_height'],8],0,P.b0,40,P.b1,140,P.b2]);{const o=see?.26:(day?.5:.55);map.setPaintProperty(B,'fill-extrusion-opacity',['interpolate',['linear'],['zoom'],11.6,0,12.8,o*.55,14,o])}};if(map.getLayer('nk-lmt')){const nt=P!==DAY;map.setPaintProperty('nk-lmt','text-color',nt?'#f3c879':'#9a6512');window.__nkStd&&window.__nkStd(!nt);if(map.getLayer('nk-uni'))map.setPaintProperty('nk-uni','fill-color',nt?'#e8d3a6':'#e9c98a');map.setPaintProperty('nk-lmt','text-halo-color',nt?'#05070b':'#ffffff');map.setPaintProperty('nk-std','fill-color',nt?'#4f8fe0':'#7fb2ea');map.setPaintProperty('nk-stdl','line-color',nt?'#8cc0ff':'#4a86cc')};for(const B of ['nk-lm'])if(map.getLayer(B)){const nt=P!==DAY;map.setPaintProperty(B,'fill-extrusion-color',nt?'#f0d29a':'#e0b25e');map.setPaintProperty(B,'fill-extrusion-opacity',['interpolate',['linear'],['zoom'],10.5,0,11.6,.75,14,see?.7:.92])};map.setPaintProperty('nk-shore','line-color',P.shore);map.setPaintProperty('nk-bo','line-color',P.edge);if(map.getLayer('line')){map.setPaintProperty('line','line-color',P===NIGHT?['interpolate',['linear'],['zoom'],13,'#eef7ff',15,P.l1]:P.l1);map.setPaintProperty('line-glow','line-color',P===NIGHT?'#4f9dff':P.l1g)}}catch(e){}}
+  try{for(const B of ['nk-b','nk-b0'])if(map.getLayer(B)){map.setPaintProperty(B,'fill-extrusion-color',['interpolate',['linear'],['coalesce',['get','render_height'],8],0,P.b0,40,P.b1,140,P.b2]);{const o=see?.26:(day?.5:.55);map.setPaintProperty(B,'fill-extrusion-opacity',['interpolate',['linear'],['zoom'],11.6,0,12.8,o*.55,14,o])}};if(map.getLayer('nk-lmt')){const nt=P!==DAY;map.setPaintProperty('nk-lmt','text-color',nt?'#f3c879':'#9a6512');if(map.getLayer('nk-brt')){map.setPaintProperty('nk-brt','text-color',nt?'#f3c879':'#9a6512');map.setPaintProperty('nk-brt','text-halo-color',nt?'#05070b':'#ffffff')}window.__nkStd&&window.__nkStd(!nt);if(map.getLayer('nk-uni'))map.setPaintProperty('nk-uni','fill-color',nt?'#e8d3a6':'#e9c98a');map.setPaintProperty('nk-lmt','text-halo-color',nt?'#05070b':'#ffffff');map.setPaintProperty('nk-std','fill-color',nt?'#4f8fe0':'#7fb2ea');map.setPaintProperty('nk-stdl','line-color',nt?'#8cc0ff':'#4a86cc')};for(const B of ['nk-lm'])if(map.getLayer(B)){const nt=P!==DAY;map.setPaintProperty(B,'fill-extrusion-color',nt?'#f0d29a':'#e0b25e');map.setPaintProperty(B,'fill-extrusion-opacity',['interpolate',['linear'],['zoom'],10.5,0,11.6,.75,14,see?.7:.92])};map.setPaintProperty('nk-shore','line-color',P.shore);map.setPaintProperty('nk-bo','line-color',P.edge);if(map.getLayer('line')){map.setPaintProperty('line','line-color',P===NIGHT?['interpolate',['linear'],['zoom'],13,'#eef7ff',15,P.l1]:P.l1);map.setPaintProperty('line-glow','line-color',P===NIGHT?'#4f9dff':P.l1g)}}catch(e){}}
 
 map.on('load',async()=>{
  // 우리 3D 건물 (오픈스트리트맵 건물 높이)
@@ -480,6 +487,7 @@ map.on('load',async()=>{
    map.addLayer({id:'nk-uni',type:'fill',source:src,'source-layer':'landuse',minzoom:11,filter:['in',['get','class'],['literal',['university','college']]],paint:{'fill-color':'#e8d3a6','fill-opacity':['interpolate',['linear'],['zoom'],11,.16,15,.22]}},'nk-std');
    map.addLayer({id:'nk-stdl',type:'line',source:src,'source-layer':'landuse',minzoom:11,filter:['==',['get','class'],'stadium'],paint:{'line-color':'#8cc0ff','line-width':['interpolate',['linear'],['zoom'],11,.8,16,2],'line-blur':.8,'line-opacity':.7}});
    const ST_=['any',...['경기장','구장','스타디움','야구장','축구장','체육관','아레나','돔'].map(w=>['in',w,NMx])];
+   map.addLayer({id:'nk-brt',type:'symbol',source:src,'source-layer':'transportation_name',minzoom:12.4,filter:['all',['in','대교',NMx]],layout:{'symbol-placement':'line-center','text-field':NMx,'text-font':TF0,'text-size':11.5,'text-offset':[0,-1.2],'text-max-angle':40},paint:{'text-color':'#f3c879','text-halo-color':'#05070b','text-halo-width':1.4,'text-halo-blur':.6}});
    map.addLayer({id:'nk-lmt',type:'symbol',source:src,'source-layer':'poi',minzoom:13.6,filter:['any',['all',['==',['get','class'],'stadium'],ST_],['all',['==',['get','class'],'town_hall'],['any',['in','시청',NMx],['in','도청',NMx]]],['all',['==',['get','class'],'college'],['in','대학교',NMx]]],
     layout:{'text-field':NMx,'text-font':TF0,'text-size':11.5,'text-anchor':'bottom','text-offset':[0,-.4],'text-padding':4,'symbol-sort-key':0},paint:{'text-color':'#f3c879','text-halo-color':'#05070b','text-halo-width':1.4,'text-halo-blur':.6}})}catch(e){}}
  map.addLayer({id:'nk-shore',type:'line',source:src,'source-layer':'water',minzoom:10,paint:{'line-color':NIGHT.shore,'line-width':['interpolate',['linear'],['zoom'],11,.6,16,1.6],'line-opacity':.55,'line-blur':.6}});
@@ -693,22 +701,52 @@ function model3d(src){
      stIn=new THREE.MeshBasicMaterial({color:0x9fb0c8,transparent:true,opacity:.75,side:THREE.DoubleSide,depthWrite:false}),
      fdMat=new THREE.MeshBasicMaterial({color:0x2f7a52,transparent:true,opacity:.92,side:THREE.DoubleSide,depthWrite:false}),
      rimMat=new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.9});
+   const twMat=new THREE.MeshBasicMaterial({color:0xf0d29a,transparent:true,opacity:.92}),twMat2=new THREE.MeshBasicMaterial({color:0xffe7b0}),
+     brMat=new THREE.MeshBasicMaterial({color:0x8fa6c8,transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false}),brLine=new THREE.LineBasicMaterial({color:0xe6eeff,transparent:true,opacity:.85}),
+     brPier=new THREE.LineBasicMaterial({color:0x7d8ead,transparent:true,opacity:.6}),carMat=new THREE.PointsMaterial({size:3.2,sizeAttenuation:false,vertexColors:true,transparent:true,opacity:.95,depthWrite:false});
+   const CARS=[];window.__carOn=()=>CARS.length>0&&scene3.visible&&m.getZoom()>=12.6;window.__carTick=t=>{for(const b of CARS){const{P,cum,acc,nc,cp}=b;for(let j=0;j<nc*2;j++){const fw=j<nc,u=((j%nc)/nc+b.ph+t*(fw?1:-1)*(9/acc))%1,d=(u<0?u+1:u)*acc;let i=1;while(i<cum.length-1&&cum[i]<d)i++;
+      const f=(d-cum[i-1])/((cum[i]-cum[i-1])||1),a=P[i-1],bb=P[i],dx=bb[0]-a[0],dz=bb[1]-a[1],l=Math.hypot(dx,dz)||1,o=fw?b.off:-b.off;cp[j*3]=a[0]+dx*f-dz/l*o;cp[j*3+1]=b.Y;cp[j*3+2]=a[1]+dz*f+dx/l*o}b.g.attributes.position.needsUpdate=true}};
    const LA=n=>{const p=[];for(const[r,y]of n)p.push(new THREE.Vector2(r,y));return p};
    const gOut=new THREE.LatheGeometry(LA([[1,0],[1,1]]),56),gIn=new THREE.LatheGeometry(LA([[.66,.08],[1,1]]),56),gFd=new THREE.CircleGeometry(.62,48);gFd.rotateX(-Math.PI/2);
    const rimG=new THREE.BufferGeometry().setFromPoints(Array.from({length:57},(_,i)=>{const a=i/56*Math.PI*2;return new THREE.Vector3(Math.cos(a),1,Math.sin(a))}));
-   let lmtUp=false;const stdBuild=()=>{if(!lmtUp&&m.getLayer('nk-lmt')){try{m.moveLayer('nk-lmt');lmtUp=true}catch(e){}}const z=m.getZoom();if(z<11.2){scene3.visible=false;m.triggerRepaint();return}scene3.visible=true;
+   let lmtUp=false;const stdBuild=()=>{if(!lmtUp&&m.getLayer('nk-lmt')){try{m.moveLayer('nk-lmt');if(m.getLayer('nk-brt'))m.moveLayer('nk-brt');lmtUp=true}catch(e){}}const z=m.getZoom();if(z<11.2){scene3.visible=false;m.triggerRepaint();return}scene3.visible=true;
      let fs=[];try{fs=m.querySourceFeatures(SRC0(),{sourceLayer:'landuse',filter:['==',['get','class'],'stadium']})}catch(e){}
      const seen=new Map();for(const f of fs){const g=f.geometry;const rs=g.type==='Polygon'?[g.coordinates[0]]:g.type==='MultiPolygon'?g.coordinates.map(p=>p[0]):[];
       for(const R of rs){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const v of R){x0=Math.min(x0,v[0]);x1=Math.max(x1,v[0]);y0=Math.min(y0,v[1]);y1=Math.max(y1,v[1])}
        const cx=(x0+x1)/2,cy=(y0+y1)/2,k=cx.toFixed(3)+','+cy.toFixed(3),w=(x1-x0)*88000*Math.cos(cy*Math.PI/180)/Math.cos(37.5*Math.PI/180),h=(y1-y0)*111000;
        if(w<50||h<50||w>900||h>900)continue;const o=seen.get(k);if(!o||o.w*o.h<w*h)seen.set(k,{cx,cy,x0,x1,y0,y1,w,h})}}
-     const key=[...seen.keys()].sort().join('|');const c=m.getCenter();if(key===sKey&&sB&&Math.abs(c.lng-sB.lng)<.3&&Math.abs(c.lat-sB.lat)<.3)return;sKey=key;
-     while(scene3.children.length)scene3.remove(scene3.children[0]);if(!seen.size){m.triggerRepaint();return}
+     // 12-17 대표님 「대교도 포함, 대교는 버스도 지나가야」: 큰 다리(지도 자료의 다리 표시가 있는 큰길, 250m 이상)를 물 위로 띄운 상판으로 세우고 차 불빛이 오가게 함
+     let bf=[];try{bf=m.querySourceFeatures(SRC0(),{sourceLayer:'transportation',filter:['all',['==',['get','brunnel'],'bridge'],['in',['get','class'],['literal',['motorway','trunk','primary','secondary']]]]})}catch(e){}
+     const brs=new Map();for(const f of bf){const g=f.geometry;const ls=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];
+      for(const L of ls){if(L.length<2)continue;let len=0;for(let i=1;i<L.length;i++)len+=Math.hypot((L[i][0]-L[i-1][0])*88000,(L[i][1]-L[i-1][1])*111000);if(len<250)continue;
+       const k=L[0][0].toFixed(4)+','+L[0][1].toFixed(4)+'>'+L[L.length-1][0].toFixed(4);if(!brs.has(k))brs.set(k,{L,len,w:(f.properties.class==='motorway'||f.properties.class==='trunk')?26:20})}}
+     const key=[...seen.keys()].sort().join('|')+'#'+[...brs.keys()].sort().join('|');const c=m.getCenter();if(key===sKey&&sB&&Math.abs(c.lng-sB.lng)<.3&&Math.abs(c.lat-sB.lat)<.3)return;sKey=key;
+     while(scene3.children.length){const o=scene3.children[0];scene3.remove(o);o.traverse&&o.traverse(q=>{if(q.geometry&&q.userData.own)q.geometry.dispose()})}CARS.length=0;
      const la0=c.lat*Math.PI/180,S0=1/(40075016.686*Math.cos(la0)),mc=maplibregl.MercatorCoordinate.fromLngLat([c.lng,c.lat]);sB={x:mc.x,y:mc.y,S:S0,lng:c.lng,lat:c.lat};
      seen.forEach(st=>{const a=maplibregl.MercatorCoordinate.fromLngLat([st.x0,st.y1]),b=maplibregl.MercatorCoordinate.fromLngLat([st.x1,st.y0]);
       const rx=(b.x-a.x)/S0/2*.88,rz=(b.y-a.y)/S0/2*.88,px=((a.x+b.x)/2-mc.x)/S0,pz=((a.y+b.y)/2-mc.y)/S0,kk=Math.cos(la0)/Math.cos(st.cy*Math.PI/180),H=Math.min(30,Math.max(14,Math.min(rx,rz)*.22))*kk;
       const G=new THREE.Group();G.position.set(px,0,pz);G.scale.set(rx,H,rz);
       G.add(new THREE.Mesh(gOut,stMat),new THREE.Mesh(gIn,stIn),new THREE.Line(rimG,rimMat));const fd=new THREE.Mesh(gFd,fdMat);fd.position.y=.06;G.add(fd);scene3.add(G)});
+     const LP=(lng,lat)=>{const q=maplibregl.MercatorCoordinate.fromLngLat([lng,lat]);return[(q.x-mc.x)/S0,(q.y-mc.y)/S0]},KK=lat=>Math.cos(la0)/Math.cos(lat*Math.PI/180);
+     // 탑 (남산서울타워·부산타워·83타워·한빛탑): 지도 자료에 높이가 없어 직접 세움
+     for(const t of LMK){if(!t[5]||Math.abs(t[1]-c.lng)>.5||Math.abs(t[2]-c.lat)>.5)continue;const[px,pz]=LP(t[1],t[2]),k=KK(t[2]),H=t[5]*k,G=new THREE.Group();G.position.set(px,0,pz);
+      const sh=new THREE.Mesh(new THREE.CylinderGeometry(6.5*k,10*k,H*.78,16),twMat);sh.position.y=H*.39;sh.geometry.userData=1;sh.userData.own=1;
+      const pod=new THREE.Mesh(new THREE.CylinderGeometry(19*k,15*k,H*.09,24),twMat2);pod.position.y=H*.76;pod.userData.own=1;
+      const ant=new THREE.Mesh(new THREE.CylinderGeometry(.8*k,1.8*k,H*.2,8),twMat);ant.position.y=H*.9;ant.userData.own=1;G.add(sh,pod,ant);scene3.add(G)}
+     // 다리 상판 + 교각 + 양쪽 불빛 선 + 오가는 차 불빛
+     brs.forEach(b=>{const P=b.L.map(v=>LP(v[0],v[1])),k=KK(b.L[0][1]),Y=13*k,hw=b.w/2*k;const tri=[],ln=[],pier=[];let acc=0;const cum=[0];
+      for(let i=1;i<P.length;i++){acc+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);cum.push(acc)}
+      const nrm=i=>{const a=P[Math.max(0,i-1)],bb=P[Math.min(P.length-1,i+1)],dx=bb[0]-a[0],dz=bb[1]-a[1],l=Math.hypot(dx,dz)||1;return[-dz/l,dx/l]};
+      for(let i=0;i<P.length-1;i++){const n0=nrm(i),n1=nrm(i+1),a=P[i],bb=P[i+1];const A=[a[0]+n0[0]*hw,a[1]+n0[1]*hw],B=[a[0]-n0[0]*hw,a[1]-n0[1]*hw],C=[bb[0]+n1[0]*hw,bb[1]+n1[1]*hw],D=[bb[0]-n1[0]*hw,bb[1]-n1[1]*hw];
+       tri.push(A[0],Y,A[1],B[0],Y,B[1],C[0],Y,C[1],B[0],Y,B[1],D[0],Y,D[1],C[0],Y,C[1]);ln.push(A[0],Y+.6,A[1],C[0],Y+.6,C[1],B[0],Y+.6,B[1],D[0],Y+.6,D[1])}
+      for(let d=30;d<acc-10;d+=75){let i=1;while(i<cum.length-1&&cum[i]<d)i++;const f=(d-cum[i-1])/((cum[i]-cum[i-1])||1),x=P[i-1][0]+(P[i][0]-P[i-1][0])*f,z=P[i-1][1]+(P[i][1]-P[i-1][1])*f;pier.push(x,0,z,x,Y,z)}
+      const g1=new THREE.BufferGeometry();g1.setAttribute('position',new THREE.Float32BufferAttribute(tri,3));const dk=new THREE.Mesh(g1,brMat);dk.userData.own=1;
+      const g2=new THREE.BufferGeometry();g2.setAttribute('position',new THREE.Float32BufferAttribute(ln,3));const ed=new THREE.LineSegments(g2,brLine);ed.userData.own=1;
+      const g3=new THREE.BufferGeometry();g3.setAttribute('position',new THREE.Float32BufferAttribute(pier,3));const pr=new THREE.LineSegments(g3,brPier);pr.userData.own=1;
+      const nc=Math.max(4,Math.min(60,Math.round(acc/55)));const cp=new Float32Array(nc*2*3),cc=new Float32Array(nc*2*3);
+      for(let j=0;j<nc*2;j++){const fw=j<nc;cc.set(fw?[1,.96,.85]:[1,.32,.25],j*3)}
+      const g4=new THREE.BufferGeometry();g4.setAttribute('position',new THREE.BufferAttribute(cp,3));g4.setAttribute('color',new THREE.BufferAttribute(cc,3));const cs=new THREE.Points(g4,carMat);cs.frustumCulled=false;cs.userData.own=1;
+      CARS.push({P,cum,acc,nc,cp,g:g4,Y:Y+1.2*k,off:hw*.45,ph:Math.random()});scene3.add(dk,ed,pr,cs)});
      m.triggerRepaint()};
    window.__stdBuild=()=>{clearTimeout(sT);sT=setTimeout(stdBuild,250)};m.on('idle',window.__stdBuild);m.on('zoomend',window.__stdBuild);
    window.__nkStd=dy=>{stMat.color.set(dy?0xf4f6fa:0xdfe6f2);stIn.color.set(dy?0xcfd8e4:0x9fb0c8);fdMat.color.set(dy?0x69b07e:0x2f7a52);m.triggerRepaint()};
@@ -737,7 +775,7 @@ const vis=z>=13.9&&!SHOPMODE;
    cam.projectionMatrix=new THREE.Matrix4().fromArray(matrix).multiply(tf);
    ren.resetState();if(see)ren.clearDepth(); // 12-15 투시: 건물이 깊이를 막아 땅속 열차가 가려지던 것 → 투시 땐 건물 뒤·아래 열차까지 비쳐 보이게
    ren.render(scene,cam);
-   if(scene3&&sB&&scene3.visible&&scene3.children.length){const c3=cam3||(cam3=new THREE.Camera());c3.projectionMatrix=new THREE.Matrix4().fromArray(matrix).multiply(new THREE.Matrix4().makeTranslation(sB.x,sB.y,0).scale(new THREE.Vector3(sB.S,-sB.S,sB.S)).multiply(new THREE.Matrix4().makeRotationX(Math.PI/2)));ren.render(scene3,c3)}
+   if(scene3&&sB&&scene3.visible&&scene3.children.length){window.__carTick&&window.__carTick(performance.now()/1000);const c3=cam3||(cam3=new THREE.Camera());c3.projectionMatrix=new THREE.Matrix4().fromArray(matrix).multiply(new THREE.Matrix4().makeTranslation(sB.x,sB.y,0).scale(new THREE.Vector3(sB.S,-sB.S,sB.S)).multiply(new THREE.Matrix4().makeRotationX(Math.PI/2)));ren.render(scene3,c3)}
    if(scene2&&eB&&scene2.children.length){cam2.projectionMatrix=new THREE.Matrix4().fromArray(matrix).multiply(new THREE.Matrix4().makeTranslation(eB.x,eB.y,0).scale(new THREE.Vector3(eB.S,-eB.S,eB.S)).multiply(new THREE.Matrix4().makeRotationX(Math.PI/2)));ren.render(scene2,cam2)}
    // 12-15 대표님 「기차는 건물 뒤에 가려지면 안 됨 — 반쯤 비치듯이」: 한 번 더, 건물 무시하고 열차·선로 띠만 반투명으로 덧그림
    if(!see&&vis&&GH.length){ren.clearDepth();const hid=[];scene.children.forEach(o=>{if(o.visible&&!GH.includes(o)){o.visible=false;hid.push(o)}});
@@ -745,7 +783,7 @@ const vis=z>=13.9&&!SHOPMODE;
     ren.render(scene,cam);
     hid.forEach(o=>o.visible=true);rib.material.opacity=ro;GM.forEach(mt=>{mt.transparent=false;mt.opacity=1})}
    // 12-17 대표님 「우리 건 느림」: 손 안 댈 때도 1초 60번 전체를 다시 그리던 것 → 열차만 움직일 땐 1초 15번
-   if(vis&&!window.__rq)window.__rq=setTimeout(()=>{window.__rq=0;map.triggerRepaint()},66)}}}
+   if((vis||(window.__carOn&&window.__carOn()))&&!window.__rq)window.__rq=setTimeout(()=>{window.__rq=0;map.triggerRepaint()},66)}}}
 
 function tick(){if(!CUM.length)return;const t=compute();t.forEach(x=>x.key=(x.sg>0?'F':'B')+Math.round(x.d/60));
  // 고른 열차는 같은 방향의 가장 가까운 열차로 이어 따라감
