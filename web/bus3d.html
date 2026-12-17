@@ -104,11 +104,11 @@ function snap(p,lo,hi,G){const PT=G?G.PT:window.__PT,PD=G?G.PD:window.__PD;let b
 
 // 12-17 원인 확인: 나라 버스 서버가 붐비면 「가용한 세션이 존재하지 않습니다(30/30)」(코드 99)를 주는데, 전엔 이걸 「버스 0대」로 읽어 버스가 안 나오거나 사라졌음
 // → 코드가 00 이 아니면 잠깐 쉬고 최대 3번 다시 묻고, 그래도 안 되면 실패로 처리(버스를 지우지 않음)
-async function tago(path,q,c=30){for(let t=0;t<4;t++){
- const r=await fetch(DG+path+'?'+new URLSearchParams({...q,cityCode:String(CITY),_type:'json',_c:String(t?10:c),_t:String(t)}),{headers:{'X-App':'dongne'}});
+async function tago(path,q,c=30){for(let t=0;t<2;t++){
+ const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),8000);let r;try{r=await fetch(DG+path+'?'+new URLSearchParams({...q,cityCode:String(CITY),_type:'json',_c:String(t?10:c),_t:String(t)}),{headers:{'X-App':'dongne'},signal:ac.signal})}catch(e){clearTimeout(tm);if(t<1)continue;throw new Error('gov')}clearTimeout(tm);
  if(!r.ok)throw new Error(r.status>=500?'gov':'http'+r.status);const tx=(await r.text()).trim();if(!tx.startsWith('{'))throw new Error('gov');
  const j=JSON.parse(tx),rs=j&&j.response,code=String(rs&&rs.header&&rs.header.resultCode);
- if(code!=='00'&&code!=='0'){if(t<3){await new Promise(ok=>setTimeout(ok,600+t*700));continue}throw new Error('busy')}
+ if(code!=='00'&&code!=='0'){if(t<1){await new Promise(ok=>setTimeout(ok,1200));continue}throw new Error('busy')}
  const b=rs.body,it=b&&b.items&&b.items.item;return it?(Array.isArray(it)?it:[it]):[]}}
 const hm=v=>{v=String(v||'');return v.length>=4?v.slice(0,2)+':'+v.slice(2,4):''};
 
@@ -192,7 +192,7 @@ map.on('load',async()=>{
  map.addLayer({id:'r-bus',type:'fill',source:'r-bus',minzoom:14.3,paint:{'fill-color':'#000','fill-opacity':.01}}); // 누르기용 (보이는 버스는 3D 모형)
  map.addSource('nk-stopn',{type:'geojson',data:EMPTY});
  // 12-17 대표님 「정류소 선택(터치)부터 되게」: 정류소를 누르면 그 정류장 도착 버스 — 누르는 자리는 보이지 않는 넉넉한 원
- map.addLayer({id:'nk-stophit',type:'circle',source:'nk-stopn',minzoom:14.8,paint:{'circle-radius':['interpolate',['linear'],['zoom'],15,10,18,26],'circle-color':'#000','circle-opacity':.01}});
+ map.addLayer({id:'nk-stophit',type:'circle',source:'nk-stopn',minzoom:14.2,paint:{'circle-radius':['interpolate',['linear'],['zoom'],15,10,18,26],'circle-color':'#000','circle-opacity':.01}});
  map.addSource('nk-stopsel',{type:'geojson',data:EMPTY});
  map.addLayer({id:'nk-stopsel',type:'circle',source:'nk-stopsel',paint:{'circle-radius':['interpolate',['linear'],['zoom'],13,7,18,30],'circle-color':'rgba(23,146,79,.14)','circle-stroke-color':'#17924f','circle-stroke-width':1}});
  map.on('click','nk-stophit',e=>{const f=e.features&&e.features[0];if(!f||e.defaultPrevented)return;e.preventDefault();pickStop(f.properties,f.geometry.coordinates)});
@@ -219,7 +219,7 @@ map.on('load',async()=>{
  // 모든 노선 선은 6개씩 차례로 받아 그림
  let k=0;const fs=[];const go=async()=>{while(k<ROUTES.length){const r=ROUTES[k++];const p=await shape(r);if(p)fs.push({type:'Feature',properties:{id:r.id,c:col(r)},geometry:{type:'LineString',coordinates:p.map(q=>[q[1],q[0]])}})}};
  await Promise.all([go(),go(),go(),go(),go(),go()]);map.getSource('all-r').setData({type:'FeatureCollection',features:fs});
- allPoll();allT=setInterval(allPoll,20000);map.on('moveend',()=>{clearTimeout(window.__mvT);window.__mvT=setTimeout(allPoll,700)});
+ allPoll();allT=setInterval(allPoll,30000);map.on('moveend',()=>{clearTimeout(window.__mvT);window.__mvT=setTimeout(allPoll,700)});
 });
 
 
@@ -335,7 +335,7 @@ function busModel(){
    q.setFromAxisAngle(up,ang);mm.compose(loc(f.geometry.coordinates),q,sc);
    for(const o of [M.fx,M.pt,M.gl,M.lt])o.setMatrixAt(n,mm);M.pt.setColorAt(n,col.set(pr.c));n++}
   for(const o of [M.fx,M.pt,M.gl,M.lt]){o.count=n;o.instanceMatrix.needsUpdate=true}if(M.pt.instanceColor)M.pt.instanceColor.needsUpdate=true;
-  const sv=z>=14.8?M.shN:0;for(const o of M.sh)o.count=sv;
+  const sv=z>=14.2?M.shN:0;for(const o of M.sh)o.count=sv;
   if(!n&&!sv)return;
   const tf=new THREE.Matrix4().makeTranslation(mc.x,mc.y,mc.z).scale(new THREE.Vector3(S,-S,S)).multiply(new THREE.Matrix4().makeRotationX(Math.PI/2));
   cam.projectionMatrix=new THREE.Matrix4().fromArray(matrix).multiply(tf);
@@ -382,9 +382,9 @@ async function choose(r){if(selStop){selStop=null;clearInterval(stopT);map.getSo
 // 나라 자료 호출을 아끼려고 확대(13.6↑)했을 때만, 화면 가운데에 가까운 노선 16개까지. 다리가 30초 묶어 둠
 async function allPoll(){if(sel||allBusy||document.hidden||!map.getSource('r-busp'))return;window.__allMsg='버스 위치 받는 중…';if(map.getZoom()<13.6){if(Object.keys(ALLB).length){for(const k in ALLB)delete ALLB[k];draw()}return}
  const b=map.getBounds(),W=b.getWest(),E=b.getEast(),S=b.getSouth(),N=b.getNorth(),c=map.getCenter();
- const vis=ROUTES.filter(r=>{const g=GEO[r.id];return g&&!(g.bb[1]<S||g.bb[0]>N||g.bb[3]<W||g.bb[2]>E)}).map(r=>{const g=GEO[r.id];let m=1e9;for(let i=0;i<g.PT.length;i+=4){const q=g.PT[i];if(q[0]<S||q[0]>N||q[1]<W||q[1]>E)continue;const d=hav(q,[c.lat,c.lng]);if(d<m)m=d}return[r,m]}).filter(x=>x[1]<1e9).sort((a,b)=>a[1]-b[1]).slice(0,12).map(x=>x[0]);
+ const vis=ROUTES.filter(r=>{const g=GEO[r.id];return g&&!(g.bb[1]<S||g.bb[0]>N||g.bb[3]<W||g.bb[2]>E)}).map(r=>{const g=GEO[r.id];let m=1e9;for(let i=0;i<g.PT.length;i+=4){const q=g.PT[i];if(q[0]<S||q[0]>N||q[1]<W||q[1]>E)continue;const d=hav(q,[c.lat,c.lng]);if(d<m)m=d}return[r,m]}).filter(x=>x[1]<1e9).sort((a,b)=>a[1]-b[1]).slice(0,8).map(x=>x[0]);
  allBusy=true;const now0=performance.now(),seen=new Set(),okR=new Set();let k=0,fail=0;
- const run=async()=>{while(k<vis.length){const r=vis[k++],g=GEO[r.id];let it;try{it=await tago('BusLcInfoInqireService/getRouteAcctoBusLcList',{routeId:r.id,numOfRows:'100',pageNo:'1'},15)}catch(e){fail++;window.__lastErr=e.message;continue}
+ const run=async()=>{while(k<vis.length){const r=vis[k++],g=GEO[r.id];let it;try{it=await tago('BusLcInfoInqireService/getRouteAcctoBusLcList',{routeId:r.id,numOfRows:'100',pageNo:'1'},30)}catch(e){fail++;window.__lastErr=e.message;continue}
   okR.add(r.id);
   for(const x of it){const v=String(x.vehicleno||''),y=+x.gpslati,ln=+x.gpslong;if(!v||!y||!ln)continue;const key=r.id+'|'+v;seen.add(key);const o=ALLB[key];
    const h=(o&&snap([y,ln],o.cur-150,o.cur+3000,g))||snap([y,ln],0,1e9,g);if(!h||h.off>300)continue;
@@ -396,7 +396,7 @@ async function allPoll(){if(sel||allBusy||document.hidden||!map.getSource('r-bus
  window.__allN=Object.keys(ALLB).length;sheet();draw();kick()}
 
 async function live(){const r=sel;if(!r||!PT.length)return;let it;
- try{it=await tago('BusLcInfoInqireService/getRouteAcctoBusLcList',{routeId:r.id,numOfRows:'100',pageNo:'1'},15)}catch(e){if(sel===r){errMsg='실시간 버스 위치를 못 받았어요';sheet()}return}
+ try{it=await tago('BusLcInfoInqireService/getRouteAcctoBusLcList',{routeId:r.id,numOfRows:'100',pageNo:'1'},30)}catch(e){if(sel===r){errMsg='실시간 버스 위치를 못 받았어요';sheet()}return}
  if(sel!==r)return;errMsg='';const now=performance.now(),seen=new Set();
  for(const x of it){const v=String(x.vehicleno||'');if(!v)continue;seen.add(v);const ord=+x.nodeord||0,y=+x.gpslati,ln=+x.gpslong;
   const i=stops.findIndex(s=>s.ord===ord);let d=i>=0?stopD[i]:null;
