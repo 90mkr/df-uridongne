@@ -16,6 +16,7 @@ import '../../core/icons.dart';
 import 'data.dart';
 import 'go_page.dart' show GoBar;
 import 'route_page.dart';
+import 'bus3d_view.dart';
 import 'widgets.dart';
 
 const _refreshSec = 30;
@@ -582,6 +583,13 @@ class _BusPageState extends State<BusPage> {
           height: 170,
           child: Stack(children: [
             // 작은 지도는 손으로 움직이지 않게 (화면 스크롤과 엉킴) — 누르면 크게
+            if (_songdo3d)
+              Bus3dView(
+                key: ValueKey('where3d-${s.id}'),
+                url: 'https://needzkok.com/bus3d.html?e=1&lat=${s.pos.latitude.toStringAsFixed(5)}&lng=${s.pos.longitude.toStringAsFixed(5)}'
+                    '&s=${Uri.encodeComponent(s.id)}&sy=${s.pos.latitude.toStringAsFixed(6)}&sx=${s.pos.longitude.toStringAsFixed(6)}&sn=${Uri.encodeComponent(s.name)}',
+              )
+            else
             IgnorePointer(
               child: DongneMap(
                 key: ValueKey('where-${s.id}'),

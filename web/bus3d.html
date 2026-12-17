@@ -29,6 +29,7 @@ button{cursor:pointer}
 /* 12-17 대표님 「지도 안에 정류소를 선택하세요 멘트」 */
 .hint{position:fixed;left:50%;transform:translateX(-50%);top:calc(60px + env(safe-area-inset-top));z-index:5;display:flex;align-items:center;gap:6px;background:rgba(23,146,79,.93);color:#fff;font-size:12.5px;font-weight:600;letter-spacing:-.3px;padding:7px 14px;border-radius:20px;box-shadow:0 2px 8px rgba(0,0,0,.08);white-space:nowrap;pointer-events:none;transition:opacity .25s}
 .hint svg{width:15px;height:15px;fill:none;stroke:#fff;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+html.emb .top,html.emb .side,html.emb .hint,html.emb .sheet,html.emb .maplibregl-ctrl-bottom-right,html.emb .maplibregl-ctrl-bottom-left{display:none!important}
 .grip{width:36px;height:4px;border-radius:4px;background:#cfd5dc;margin:0 auto 9px}
 .hd{display:flex;align-items:center;gap:10px;min-height:40px}
 .hd h2{margin:0;font-size:15.5px;letter-spacing:-.4px;line-height:1.3}
@@ -84,6 +85,8 @@ const $=id=>document.getElementById(id);
 const SITE='.'; // 같은 곳의 data/ (needzkok.com 이든 시험 미리보기든)
 const DG='https://dongne-dari.dfmail.workers.dev/dg/1613000/';
 const QS=new URLSearchParams(location.search);
+// 12-17 20시 대표님 「정류장 화면 안 작은 지도도 3D로」: e=1 이면 앱 안에 끼워 넣는 작은 지도 — 단추·아래 판 없이, 손으로 안 움직이고, 정류장 도착 버스만 (버스 정보 접속 아끼려 전체 버스는 안 받음)
+const EMB=QS.get('e')==='1';if(EMB)document.documentElement.classList.add('emb');
 const CITY=23;
 const HOME={center:[+QS.get('lng')||126.6400,+QS.get('lat')||37.3930],zoom:14,pitch:56,bearing:-20}; // 12-17 앱에서 열면 단지 자리부터
 let selStop=null,stopT=null,ROUTES=[],sel=null,info=null,stops=[],stopD=[],buses={},pickBus=null,errMsg='',PT=[],PD=[],poll=null,anim=false,TF=null;
@@ -120,7 +123,7 @@ async function tago0(path,q,c=30){for(let t=0;t<2;t++){
  const b=rs.body,it=b&&b.items&&b.items.item;return it?(Array.isArray(it)?it:[it]):[]}}
 const hm=v=>{v=String(v||'');return v.length>=4?v.slice(0,2)+':'+v.slice(2,4):''};
 
-const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',...HOME,maxZoom:19.5,fadeDuration:80,maxPitch:75,
+const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',...HOME,interactive:!EMB,maxZoom:19.5,fadeDuration:80,maxPitch:75,
  attributionControl:{compact:false,customAttribution:'니즈콕'}});
 
 // 바탕 = 동네 가게 3D 지도와 같은 낮 지도 (ic1-3d.html DAY)
@@ -369,7 +372,7 @@ function busModel(){
 // ---- 정류소 고르기 (도착 예정 버스) ----
 async function pickStop(pr,xy){window.__lastXY=xy;selStop={id:pr.id,n:pr.n,no:pr.no,arr:null,err:''};clearInterval(stopT);
  map.getSource('nk-stopsel').setData({type:'Feature',properties:{},geometry:{type:'Point',coordinates:xy}});
- map.easeTo({center:xy,zoom:Math.max(map.getZoom(),16.4),duration:700,padding:{bottom:Math.min(innerHeight*.4,280)}});
+ if(EMB)map.jumpTo({center:xy,zoom:16.9,pitch:58,bearing:-20});else map.easeTo({center:xy,zoom:Math.max(map.getZoom(),16.4),duration:700,padding:{bottom:Math.min(innerHeight*.4,280)}});
  sheet();await stopArr();stopT=setInterval(()=>{if(!document.hidden)stopArr()},20000)}
 async function stopArr(){const S=selStop;if(!S)return;if(!S.id){S.err='이 정류장은 번호 자료가 없어요';sheet();return}
  try{const it=await tago('ArvlInfoInqireService/getSttnAcctoArvlPrearngeInfoList',{nodeId:S.id,numOfRows:'60',pageNo:'1'},15);if(selStop!==S)return;
@@ -420,7 +423,7 @@ async function choose(r){const anc=selStop&&window.__lastXY?window.__lastXY:[map
 
 // ---- 노선을 안 골랐을 때: 지금 보는 곳을 지나는 노선들의 버스를 한꺼번에 (12-16 참고 앱처럼) ----
 // 나라 자료 호출을 아끼려고 확대(13.6↑)했을 때만, 화면 가운데에 가까운 노선 16개까지. 다리가 30초 묶어 둠
-async function allPoll(){if(sel||allBusy||document.hidden||!map.getSource('r-busp'))return;window.__allMsg='버스 위치 받는 중…';if(map.getZoom()<13.6){if(Object.keys(ALLB).length){for(const k in ALLB)delete ALLB[k];draw()}return}
+async function allPoll(){if(EMB)return;if(sel||allBusy||document.hidden||!map.getSource('r-busp'))return;window.__allMsg='버스 위치 받는 중…';if(map.getZoom()<13.6){if(Object.keys(ALLB).length){for(const k in ALLB)delete ALLB[k];draw()}return}
  const b=map.getBounds(),W=b.getWest(),E=b.getEast(),S=b.getSouth(),N=b.getNorth(),c=map.getCenter();
  // 12-17 대표님 「버스도 안 나옴」: 예전엔 노선 점을 4개에 1개만 보고, 그것도 화면 안에 든 점만 쳐서 — 많이 확대하면 지나가는 노선도 0개로 셈 → 버스가 하나도 안 뜸
  //  이제 화면을 조금 넓힌 칸과 겹치는 노선마다 모든 점으로 화면 가운데까지 거리를 재고, 2km 안의 가까운 노선 8개
