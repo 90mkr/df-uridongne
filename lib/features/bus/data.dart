@@ -567,6 +567,14 @@ Future<String> towardOf(Stop s, [List<Arrival> arr = const []]) async {
     if (i >= 0 && i + 1 < list.length && list[i + 1].name.isNotEmpty) {
       final n = list[i + 1].name;
       _toward[s.id] = n;
+      // 12-17 대표님 「송도sk뷰 방면은 그 동네 사람만 알아」: 앞으로 15정거장 안의 큰 이정표(역·터미널·시청 등)
+      for (final x in list.skip(i + 1).take(15)) {
+        final m = _landRe.firstMatch(x.name.trim());
+        if (m != null) {
+          _landmark[s.id] = x.name.replaceAll(RegExp(r'\s*\([^)]*\)\s*$'), '').trim();
+          break;
+        }
+      }
       return n;
     }
   }
@@ -574,6 +582,28 @@ Future<String> towardOf(Stop s, [List<Arrival> arr = const []]) async {
 }
 
 String? towardCached(Stop s) => _toward[s.id];
+
+// 큰 이정표 — 이 정류장에서 타면 어디 쪽으로 가는지 한눈에 (「인천대입구역 쪽」)
+final Map<String, String> _landmark = {};
+final _landRe = RegExp(r'(역|터미널|시청|구청|군청|대학교|병원)(\s*\([^)]*\))?$');
+String landmarkCached(Stop s) => _landmark[s.id] ?? '';
+
+/// 어느 쪽에서 타는지 한 마디: 「인천대입구역 쪽으로 가요」, 이정표가 없으면 「다음 정류장 ○○」
+String dirText(Stop s, String toward, {bool short = false}) {
+  final lm = landmarkCached(s);
+  if (lm.isNotEmpty && lm != s.name) return short ? '$lm 쪽' : '$lm 쪽으로 가요';
+  if (toward.isNotEmpty) return short ? '다음 $toward' : '다음 정류장 $toward';
+  return '';
+}
+
+/// 같은 이름 정류장이 길 양쪽에 있을 때 이 정류장이 어느 쪽인지 — 기준(단지·집·내 위치)에 가까운 쪽 / 길 건너
+/// (12-17 대표님 「후문이라도 앞에도 후문, 길 건너도 후문이라 헷갈렸다」) 같은 이름이 250m 안에 없으면 빈칸
+String sideOf(Stop s, List<Stop> all, LatLng from, String near) {
+  final same = all.where((x) => x.id != s.id && x.name == s.name && meters(x.pos, s.pos) < 250).toList();
+  if (same.isEmpty) return '';
+  final d = meters(from, s.pos);
+  return same.every((x) => meters(from, x.pos) >= d) ? near : '길 건너';
+}
 
 // 처음 열 때 보여 줄 가까운 정류장 2곳 — 가장 가까운 곳 + 길 건너 같은 이름 정류장(없으면 그다음 가까운 곳)
 List<Stop> nearPair(List<Stop> all, LatLng p) {

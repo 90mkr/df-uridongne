@@ -251,8 +251,8 @@ const PROC=`const LMK=${JSON.stringify(LMK)};function procTile(buf,x,y,Z,O0,VT,P
    const h=(+f.properties.render_height||8)*kk,b=(+f.properties.render_min_height||0)*kk;
    for(const r of rings)for(let j=0;j<r.length-1;j++){const A=r[j],D=r[j+1];
     const ax=((x+A.x/E)/n-m0x)/S,az=((y+A.y/E)/n-m0y)/S,dx=((x+D.x/E)/n-m0x)/S,dz=((y+D.y/E)/n-m0y)/S;
-    if(ins((A.x+D.x)/2,(A.y+D.y)/2)){P.push(ax,b,az,dx,b,dz,ax,h,az,dx,h,dz);C.push(.55,.55,.55,.55,.55,.55,1,1,1,1,1,1)}
-    if(ins(A.x,A.y)){P.push(ax,b,az,ax,h,az);C.push(.55,.55,.55,1,1,1)}}}}
+    if(ins((A.x+D.x)/2,(A.y+D.y)/2)){P.push(ax,b,az,dx,b,dz,ax,h,az,dx,h,dz);C.push(.423,.423,.423,.423,.423,.423,1,1,1,1,1,1)}
+    if(ins(A.x,A.y)){P.push(ax,b,az,ax,h,az);C.push(.423,.423,.423,.77,.77,.77)}}}} /* 12-17 19시 대표님 「선 30% 더 밝게, 단 옥상 부분만 — 하단은 그대로」: 전체 진하기는 1.3배로 올리고 바닥·기둥은 1.3로 나눠 그대로, 옥상 테두리만 1.3배 */
  return{feats,lm,pos:new Float32Array(P),col:new Float32Array(C)}}`;
 const LOW={tpl:null,done:new Set(),tiles:new Map(),q:[],fly:0,w:null,pend:new Set(),VT:null,Pbf:null,dirty:false,ver:0,Z:14};
 const LOWDEV=(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4; // 12-17 3번: 느린 휴대폰은 선명도·선 범위를 낮춤
@@ -769,7 +769,7 @@ function model3d(src){
    setInterval(()=>{if(!document.hidden)window.__stdBuild()},1500); // 지도 조각이 늦게 들어와도 1.5초 안에 세움 (바뀐 게 없으면 바로 끝남)m.on('idle',window.__stdBuild);m.on('zoomend',window.__stdBuild);m.on('moveend',window.__stdBuild);m.on('sourcedata',e=>{if(e.sourceId===SRC0()&&e.tile)window.__stdBuild()}); // 열차가 계속 움직여 지도가 「멈춤」 상태가 거의 안 와서, 지도 조각이 들어올 때마다 다시 확인
    window.__nkStd=dy=>{stMat.color.set(dy?0xf4f6fa:0xdfe6f2);stIn.color.set(dy?0xcfd8e4:0x9fb0c8);fdMat.color.set(dy?0x69b07e:0x2f7a52);m.triggerRepaint()};
    m.on('zoomend',()=>window.__edgeDraw());window.__edgeDraw();
-   window.__nkEdgeC=c=>{em.color.set(c);m.triggerRepaint()};em.color.set(NIGHT.edge);window.__nkEM=em;window.__nkEdge=(o,dy)=>{o*=.5;window.__nkEB=o; /* 12-17 대표님 「선을 지금보다 50% 투명하게」 */em.opacity=o;em.blending=dy?THREE.NormalBlending:THREE.AdditiveBlending;em.needsUpdate=true;m.triggerRepaint()};window.__nkEdge(see?.39:(day?.286:.39),day||see); // 12-17 대표님 「낮에 보니 너무 약하니 30% 더 밝게」 // 12-17: 빛 더하기는 건물 많은 곳에서 선이 겹쳐 하얗게 번쩍임 → 투시 지도는 보통 겹치기if(SHOPMODE)scene.children.forEach(o=>o.visible=false);
+   window.__nkEdgeC=c=>{em.color.set(c);m.triggerRepaint()};em.color.set(NIGHT.edge);window.__nkEM=em;window.__nkEdge=(o,dy)=>{o*=.5;window.__nkEB=o; /* 12-17 대표님 「선을 지금보다 50% 투명하게」 */em.opacity=o;em.blending=dy?THREE.NormalBlending:THREE.AdditiveBlending;em.needsUpdate=true;m.triggerRepaint()};window.__nkEdge(see?.507:(day?.372:.507),day||see); // 12-17 대표님 「낮에 보니 너무 약하니 30% 더 밝게」 // 12-17: 빛 더하기는 건물 많은 곳에서 선이 겹쳐 하얗게 번쩍임 → 투시 지도는 보통 겹치기if(SHOPMODE)scene.children.forEach(o=>o.visible=false);
    ren=new THREE.WebGLRenderer({canvas:m.getCanvas(),context:gl,antialias:true});ren.autoClear=false;ready=true},
   render(gl,matrix){if(!ready||!CUM.length)return;const z=map.getZoom();
   // 12-16 대표님 「축소하면 건물 선이 오히려 밝아지다 팍 꺼짐」: 축소할수록 같은 화면에 선이 몰려 빛이 겹치므로, 줌에 따라 선을 차츰 옅게 (14.8 이상은 그대로)
