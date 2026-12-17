@@ -16,12 +16,12 @@ html,body{margin:0;height:100%;background:#eeefeb;color:var(--ink);font-family:"
 button,input{font:inherit;color:inherit}
 button{cursor:pointer}
 #map{position:fixed;inset:0}
-.top{position:fixed;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;display:flex;gap:8px;z-index:5}
-.bk{flex:none;width:40px;border-radius:8px;background:rgba(255,255,255,.94);border:1px solid var(--g);display:grid;place-items:center;color:var(--g)}
-.bk svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.ttl{flex:1;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.94);border:1px solid var(--ln);border-radius:8px;padding:8px 11px;font-size:14px;font-weight:700;letter-spacing:-.3px}
-.ttl b{margin-left:auto;font-size:11.5px;font-weight:600;color:var(--g);white-space:nowrap}
-.ttl .tst{font-size:10.5px;font-weight:600;color:var(--sub);border:1px solid var(--ln);border-radius:9px;padding:1px 7px}
+.top{position:fixed;top:calc(10px + env(safe-area-inset-top));left:0;right:10px;display:flex;align-items:center;gap:8px;z-index:5;pointer-events:none}
+.top>*{pointer-events:auto}
+/* 12-17 대표님 「시험 지우고 다른 화면처럼 뒤로가기 — 디자인 통일」: 앱 화면 머리(왼쪽 붙은 초록 알약 + 긴 화살표)와 같게 */
+.bk{flex:none;display:flex;align-items:center;gap:14px;height:44px;padding:0 26px 0 16px;border:0;border-radius:0 24px 24px 0;background:#17924f;color:#fff;font-size:17px;font-weight:800;letter-spacing:-.5px;box-shadow:0 2px 8px rgba(20,41,29,.12)}
+.bk svg{width:34px;height:18px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.clk{margin-left:auto;font-size:11.5px;font-weight:600;color:#17924f;background:rgba(255,255,255,.94);border:1px solid var(--ln);border-radius:14px;padding:4px 11px;white-space:nowrap}
 .side{position:fixed;right:10px;top:calc(58px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:7px;z-index:5}
 .side button{width:56px;padding:7px 0;background:rgba(255,255,255,.94);border:1px solid var(--ln);border-radius:8px;font-size:10.5px;line-height:1.25}
 .side svg{display:block;margin:0 auto 3px;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.3}
@@ -64,9 +64,9 @@ html.emb .top,html.emb .side,html.emb .hint,html.emb .sheet,html.emb .maplibregl
 </head>
 <body>
 <div id="map"></div>
-<div class="top"><button class="bk" id="bk" aria-label="이전으로"><svg viewBox="0 0 20 20"><path d="M12.5 4L6.5 10l6 6"/></svg></button><div class="ttl">송도 버스 노선 <span class="tst">시험</span><b id="clk">실시간</b></div></div>
+<div class="top"><button class="bk" id="bk" aria-label="이전으로"><svg viewBox="0 0 34 18"><path d="M1.5 9H33M9.5 1.5L1.5 9l8 7.5"/></svg><span>버스 3D 지도</span></button><b id="clk" class="clk">실시간</b></div>
 <div class="hint" id="hint"><svg viewBox="0 0 20 20"><path d="M8 10V4.2a1.3 1.3 0 012.6 0V9l3.7.8a1.6 1.6 0 011.2 1.9l-.9 4.3H8.2L5.2 12a1.3 1.3 0 011.9-1.8L8 11"/></svg><span id="hintT">지도에서 정류소를 눌러 고르세요</span></div>
-<div class="side"><button id="bAll"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5"/><path d="M10 2v3M10 15v3M2 10h3M15 10h3"/></svg>송도 전체</button></div>
+<div class="side"><button id="bAll"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5"/><path d="M10 2v3M10 15v3M2 10h3M15 10h3"/></svg>처음 위치</button></div>
 <div class="sheet">
  <div class="grip"></div>
  <div class="hd" id="hd"></div>
@@ -225,7 +225,7 @@ map.on('load',async()=>{
  map.addLayer({id:'nk-arrb-dot',type:'circle',source:'nk-arrb',paint:{'circle-radius':['interpolate',['linear'],['zoom'],12,5,17,11],'circle-color':['get','c'],'circle-stroke-color':'#fff','circle-stroke-width':2}});
  map.addLayer({id:'nk-arrb',type:'symbol',source:'nk-arrb',layout:{'icon-image':['concat','pill|',['get','c'],'|',['get','no']],'icon-anchor':'bottom','icon-offset':[0,-8],'icon-allow-overlap':true}});
  for(const id of ['r-bus','r-busp','r-pill'])map.on('click',id,e=>{const f=e.features[0];if(!f)return;e.preventDefault();if(!sel&&f.properties.rid){const r=ROUTES.find(x=>x.id===f.properties.rid);if(r){choose(r).then(()=>{pickBus=f.properties.v;draw();sheet()})}return}pickBus=f.properties.v;sheet()});
- map.on('click',e=>{if(e.defaultPrevented)return;if(selStop){selStop=null;clearInterval(stopT);map.getSource('nk-stopsel').setData(EMPTY);map.getSource('nk-arrb')&&map.getSource('nk-arrb').setData(EMPTY);sheet()}const p=e.point,r=8;const fs=map.queryRenderedFeatures([[p.x-r,p.y-r],[p.x+r,p.y+r]],{layers:['all-r']});if(fs.length){const id=fs[0].properties.id;const R=ROUTES.find(x=>x.id===id);if(R)choose(R)}});
+ map.on('click',e=>{if(e.defaultPrevented)return;if(selStop){window.__stopR=null;selStop=null;clearInterval(stopT);map.getSource('nk-stopsel').setData(EMPTY);map.getSource('nk-arrb')&&map.getSource('nk-arrb').setData(EMPTY);sheet()}const p=e.point,r=8;const fs=map.queryRenderedFeatures([[p.x-r,p.y-r],[p.x+r,p.y+r]],{layers:['all-r']});if(fs.length){const id=fs[0].properties.id;const R=ROUTES.find(x=>x.id===id);if(R)choose(R)}});
  map.on('mouseenter','all-r',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','all-r',()=>map.getCanvas().style.cursor='');
 
  try{const j=await (await fetch(SITE+'/data/bus/songdo_routes.json')).json();ROUTES=j.r.map(([id,no])=>({id,no,t:typeOf(no)}))}catch(e){errMsg='노선 목록을 못 받았어요'}
@@ -377,7 +377,7 @@ async function pickStop(pr,xy){window.__lastXY=xy;selStop={id:pr.id,n:pr.n,no:pr
 async function stopArr(){const S=selStop;if(!S)return;if(!S.id){S.err='이 정류장은 번호 자료가 없어요';sheet();return}
  try{const it=await tago('ArvlInfoInqireService/getSttnAcctoArvlPrearngeInfoList',{nodeId:S.id,numOfRows:'60',pageNo:'1'},15);if(selStop!==S)return;
   const by={};for(const x of it){const id=String(x.routeid||''),t=+x.arrtime||0;const o=by[id]||(by[id]={id,no:String(x.routeno||''),tp:String(x.routetp||''),a:[]});o.a.push({t,c:+x.arrprevstationcnt||0})}
-  S.arr=Object.values(by).map(o=>(o.a.sort((p,q)=>p.t-q.t),o)).sort((p,q)=>p.a[0].t-q.a[0].t);S.err='';S.at=Date.now();if(!S.polled){S.polled=1;allPoll()}arrPlace(S)}
+  S.arr=Object.values(by).map(o=>(o.a.sort((p,q)=>p.t-q.t),o)).sort((p,q)=>p.a[0].t-q.a[0].t);if(S.arr.length){window.__stopR=new Set(S.arr.map(o=>o.id));list()}S.err='';S.at=Date.now();if(!S.polled){S.polled=1;allPoll()}arrPlace(S)}
  catch(e){if(selStop!==S)return;S.err=e.message==='busy'||e.message==='gov'?'나라 버스 정보 서버가 붐벼요 — 잠시 뒤 다시 받아요':'도착 정보를 못 받았어요'}
  sheet()}
 // 도착 예정으로 버스 자리 찍기: 노선 정류장 목록에서 고른 정류장 앞 N번째 정류장 = 지금 버스가 있는 곳 (위치 자료로 이미 뜬 노선은 뺌)
@@ -513,7 +513,8 @@ function sheet(){const hd=$('hd'),bd=$('body');
  else if(!errMsg&&info&&!n)h+='<div class="pick" style="--c:'+c+'"><span>지금 이 노선에 다니는 버스가 없어요 (운행 시간 밖이거나 자료가 비어 있음)</span></div>';
  if(errMsg)h+='<p class="note err">'+esc(errMsg)+'</p>';
  bd.innerHTML=h}
-function list(){const q=$('q').value.replace(/\s/g,'').toLowerCase();const rs=ROUTES.filter(r=>!q||r.no.toLowerCase().includes(q));
+// 12-17 대표님 「정류소를 골랐으면 그 정류소에 서는 버스만」: 고른 정류장 도착 노선만 (지도 빈 곳·처음 위치 누르면 다시 전체)
+function list(){const q=$('q').value.replace(/\s/g,'').toLowerCase();const SR=window.__stopR;const rs=ROUTES.filter(r=>(!q||r.no.toLowerCase().includes(q))&&(!SR||SR.has(r.id)));
  $('cnt').textContent=rs.length+'개';
  $('rl').innerHTML=rs.map(r=>'<button data-id="'+r.id+'" class="'+(sel&&sel.id===r.id?'on':'')+'"><span class="bn" style="--c:'+col(r)+'">'+esc(r.no)+'</span></button>').join('');}
 $('body').onclick=e=>{const b=e.target.closest('.ar');if(!b)return;const r=ROUTES.find(x=>x.id===b.dataset.id);if(r)choose(r)};
@@ -532,7 +533,7 @@ function followTick(){const F=window.FOLLOW;if(!F||!sel||!PD.length)return;const
  map.easeTo({center:c.center,zoom:z,pitch:55,padding:pad,duration:2200,easing:t=>t})}
 setInterval(followTick,2500);
 map.on('dragstart',()=>{window.FOLLOW=null});
-$('bAll').onclick=()=>{sel=null;clearInterval(poll);buses={};pickBus=null;errMsg='';PT=[];
+$('bAll').onclick=()=>{window.__stopR=null;selStop=null;clearInterval(stopT);map.getSource('nk-stopsel')&&map.getSource('nk-stopsel').setData(EMPTY);sel=null;clearInterval(poll);buses={};pickBus=null;errMsg='';PT=[];
  for(const s of ['r-line','r-stop','r-bus','r-busp'])map.getSource(s)&&map.getSource(s).setData(EMPTY);
  $('clk').textContent='실시간';list();sheet();map.getSource('r-bus').setData(EMPTY);map.getSource('r-busp').setData(EMPTY);map.flyTo({...HOME,duration:900});setTimeout(allPoll,1200)};
 // 12-17 대표님 「뒤로 누르면 왜 이전이 아니라 첫 인트로로」: 앱이 새 탭으로 열어 줬으면 이 탭을 닫아 보던 앱 화면으로 돌아감 (안 닫히면 예전처럼)
