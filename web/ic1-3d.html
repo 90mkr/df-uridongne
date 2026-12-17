@@ -731,9 +731,14 @@ function model3d(src){
      if(near.length)try{bf=m.querySourceFeatures(SRC0(),{sourceLayer:'transportation',filter:['all',['==',['get','brunnel'],'bridge'],['match',['get','class'],['motorway','trunk','primary','secondary','tertiary'],true,false]]})}catch(e){}
      const DM=(a,b)=>Math.hypot((a[0]-b[0])*111320*Math.cos(b[1]*Math.PI/180),(a[1]-b[1])*110540);
      const pcs=[];for(const f of bf){const g=f.geometry;const ls=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];for(const L of ls)if(L.length>1)pcs.push({L,w:(f.properties.class==='motorway'||f.properties.class==='trunk')?26:20,used:0})}
+     let gf=[];if(near.length)try{gf=m.querySourceFeatures(SRC0(),{sourceLayer:'transportation',filter:['all',['!=',['get','brunnel'],'bridge'],['match',['get','class'],['motorway','trunk','primary','secondary'],true,false]]})}catch(e){}
+     const gaps=[];for(const f of gf){const g=f.geometry;const ls=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];for(const L of ls)if(L.length>1){let len=0;for(let t=1;t<L.length;t++)len+=DM(L[t],L[t-1]);if(len<700)gaps.push({L,w:(f.properties.class==='motorway'||f.properties.class==='trunk')?26:20,used:0})}}
      const brs=new Map();
      for(const B of near){const C=[B[1],B[2]],R=B[3],sr=Math.max(300,R*.12);const q=pcs.filter(p=>!p.used&&p.L.some(v=>DM(v,C)<sr));q.forEach(p=>p.used=1);
       for(let k=0;k<q.length&&k<400;k++){const a=q[k];for(const p of pcs){if(p.used||!p.L.every(v=>DM(v,C)<R))continue;const e=[p.L[0],p.L[p.L.length-1]],f=[a.L[0],a.L[a.L.length-1]];if(e.some(x=>f.some(y=>DM(x,y)<12))){p.used=1;q.push(p)}}}
+      // 12-17 19시 대표님 「다리 중간 끊김 보완」: 노들섬처럼 섬·둔치 위를 지나는 구간은 지도 자료에 다리 표시가 없어 빠짐 → 양쪽 끝이 다리 조각에 이어진 같은 길을 채움
+      if(q.length){const ends=[];q.forEach(p=>{ends.push(p.L[0],p.L[p.L.length-1])});const hit=v=>ends.some(e=>DM(v,e)<15);
+       for(const p of gaps){if(p.used||!p.L.every(v=>DM(v,C)<R))continue;if(hit(p.L[0])&&hit(p.L[p.L.length-1])){p.used=1;q.push(p)}}}
       q.forEach((p,i)=>{let len=0;for(let t=1;t<p.L.length;t++)len+=DM(p.L[t],p.L[t-1]);brs.set(B[0]+'#'+i+'#'+p.L[0][0].toFixed(5),{L:p.L,len,w:p.w,nm:B[0],C})})}
      {const best={};brs.forEach(b=>{for(const v of b.L){const d=DM(v,b.C);if(!best[b.nm]||best[b.nm].d>d)best[b.nm]={d,v}}});const lf=[];for(const nm in best)lf.push({type:'Feature',properties:{n:nm},geometry:{type:'Point',coordinates:best[nm].v}});
       const bs=m.getSource('nk-brl');if(bs)bs.setData({type:'FeatureCollection',features:lf})} // 강조한 다리는 반드시 이름 하나
