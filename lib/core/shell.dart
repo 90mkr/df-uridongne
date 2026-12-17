@@ -15,6 +15,7 @@ import 'fb.dart';
 import 'feature.dart';
 import 'home.dart';
 import 'home_widget.dart';
+import 'kk.dart' show fixComplexArea;
 import 'loc_ask.dart';
 import 'here.dart';
 import 'home_layout.dart';
@@ -104,9 +105,11 @@ class _ShellState extends State<Shell> {
     // 게시판 알림 주제: 앱 켤 때와 단지를 바꿀 때 다시 맞추기
     final c0 = complex.value;
     if (c0 != null) syncPush(c0);
+    fixComplexArea(); // 12-17 대표님: 동래구 단지가 연제구로 붙어 있던 것 바로잡기
     complex.addListener(() {
       final c = complex.value;
       if (c != null) syncPush(c);
+      fixComplexArea();
     });
     // 로그인·로그아웃하면 다시 맞추기 (관리자 의견 알림 포함, 11-28)
     authTick.addListener(() {

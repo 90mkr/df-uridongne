@@ -135,7 +135,19 @@ Future<void> loadAreas() async {
   areas = out;
 }
 
+// 12-17 대표님 제보 「동래구인데 연제구·해운대구로 나와」: 시군구 범위(bbox)는 네모라 옆 구와 크게 겹쳐
+// 가운데가 가까운 구가 뽑혔음 → 카카오 행정구역으로 정확한 구를 알아 두면(exactAreaOf) 그걸 먼저 씀
+final Map<String, String> _exactArea = {};
+String areaKey(LatLng p) => '${p.latitude.toStringAsFixed(3)},${p.longitude.toStringAsFixed(3)}';
+void rememberArea(LatLng p, String id) => _exactArea[areaKey(p)] = id;
+String? knownAreaId(LatLng p) => _exactArea[areaKey(p)];
+
 Area? areaAt(LatLng p) {
+  final k = _exactArea[areaKey(p)];
+  if (k != null) {
+    final a = areaById(k);
+    if (a != null) return a;
+  }
   Area? best;
   var bd = 30000.0;
   for (final a in areas) {

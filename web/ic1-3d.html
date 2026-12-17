@@ -232,8 +232,12 @@ const LMK=[ // 12-17 (오후: 숭례문·청와대·광화문·경복궁·시청
  ['첨성대',129.2190,35.8347,0],['불국사',129.3320,35.7900,0],['해운대 엘시티',129.1692,35.1605,1,200],['해운대해수욕장',129.1586,35.1587,0],
  ['부산타워',129.0326,35.1010,0,0,120],['부산역',129.0414,35.1151,0]];
 // 12-17 대표님 「그냥 다리·큰 건물 말고, 이름만 들어도 대충 아는 곳 기준」: 다리·경기장도 이름 목록에 있는 곳만 세움
-const FAMB=['행주대교','방화대교','마곡대교','가양대교','월드컵대교','성산대교','양화대교','서강대교','마포대교','원효대교','한강대교','동작대교','반포대교','잠수교','한남대교','동호대교','성수대교','영동대교','청담대교','잠실대교','올림픽대교','천호대교','광진교','강동대교','미사대교',
- '인천대교','영종대교','광안대교','부산항대교','남항대교','서해대교','이순신대교','거가대교','남해대교','목포대교','돌산대교','진도대교'];
+// 다리는 지도 자료에서 「다리 이름」이 아니라 도로 이름(한강대로 등)으로 들어 있어, 다리 한가운데 좌표로 찾음 [이름, 경도, 위도, 반경m]
+const FAMB=[['행주대교',126.8080,37.5985,900],['방화대교',126.8270,37.5860,1000],['가양대교',126.8645,37.5718,900],['월드컵대교',126.8804,37.5598,900],['성산대교',126.8935,37.5518,800],
+ ['양화대교',126.9023,37.5415,800],['서강대교',126.9254,37.5385,800],['마포대교',126.9353,37.5333,800],['원효대교',126.9452,37.5255,800],['한강대교',126.9593,37.5175,800],
+ ['동작대교',126.9810,37.5098,800],['반포대교',126.9958,37.5145,800],['한남대교',127.0128,37.5267,800],['동호대교',127.0192,37.5355,800],['성수대교',127.0353,37.5375,800],
+ ['영동대교',127.0567,37.5335,800],['청담대교',127.0665,37.5278,800],['잠실대교',127.0930,37.5247,800],['올림픽대교',127.1028,37.5335,800],['천호대교',127.1110,37.5392,700],['광진교',127.1157,37.5422,600],
+ ['인천대교',126.5947,37.4136,9000],['영종대교',126.5675,37.5390,3500],['광안대교',129.1177,35.1478,3500],['부산항대교',129.0590,35.0880,2000],['서해대교',126.8370,36.9500,4000],['이순신대교',127.7150,34.9030,1500]];
 const FAMS=['월드컵경기장','종합운동장','주경기장','야구장','돔','아시아드','라이온즈파크','챔피언스필드','위즈파크','랜더스필드','이글스파크','스타디움'];
 const PROC=`const LMK=${JSON.stringify(LMK)};function procTile(buf,x,y,Z,O0,VT,Pbf){const t=new VT(new Pbf(new Uint8Array(buf)));const L=t.layers.building;const feats=[],P=[],C=[],lm=[];
  if(L){const E=L.extent,n=1<<Z,la0=O0[1]*Math.PI/180,S=1/(40075016.686*Math.cos(la0)),m0x=(O0[0]+180)/360,m0y=(1-Math.log(Math.tan(la0)+1/Math.cos(la0))/Math.PI)/2;
@@ -488,7 +492,7 @@ map.on('load',async()=>{
  // 12-17 대표님 「랜드마크 — 경기장도, 시청」(+ 대학교 캠퍼스·이름, 랜드마크 글자는 참고 앱처럼 노란빛): 전국 경기장 땅은 은은하게 빛나게, 경기장·시청 이름은 지도 자료에서 자동으로 이름표
  {const NMx=['coalesce',['get','name:ko'],['get','name']],TF0=((map.getStyle().layers.find(l=>l.type==='symbol'&&l.layout&&l.layout['text-font'])||{}).layout||{})['text-font']||['Noto Sans Regular'];
   try{
-   map.addLayer({id:'nk-uni',type:'fill',source:src,'source-layer':'landuse',minzoom:11,filter:['in',['get','class'],['literal',['university','college']]],paint:{'fill-color':'#e8d3a6','fill-opacity':['interpolate',['linear'],['zoom'],11,.16,15,.22]}});
+   map.addLayer({id:'nk-uni',type:'fill',source:src,'source-layer':'landuse',minzoom:11,filter:['match',['get','class'],['university','college'],true,false],paint:{'fill-color':'#e8d3a6','fill-opacity':['interpolate',['linear'],['zoom'],11,.16,15,.22]}});
    
    const ST_=['any',...FAMS.map(w=>['in',w,NMx])];
    map.addSource('nk-brl',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
@@ -723,11 +727,15 @@ function model3d(src){
        const cx=(x0+x1)/2,cy=(y0+y1)/2,k=cx.toFixed(3)+','+cy.toFixed(3),w=(x1-x0)*88000*Math.cos(cy*Math.PI/180)/Math.cos(37.5*Math.PI/180),h=(y1-y0)*111000;
        if(w<50||h<50||w>900||h>900)continue;if(!spt.some(q=>q[0]>=x0&&q[0]<=x1&&q[1]>=y0&&q[1]<=y1))continue;const o=seen.get(k);if(!o||o.w*o.h<w*h)seen.set(k,{cx,cy,x0,x1,y0,y1,w,h})}}
      // 12-17 대표님 「대교도 포함, 대교는 버스도 지나가야」: 큰 다리(지도 자료의 다리 표시가 있는 큰길, 250m 이상)를 물 위로 띄운 상판으로 세우고 차 불빛이 오가게 함
-     let bf=[];try{bf=m.querySourceFeatures(SRC0(),{sourceLayer:'transportation_name',filter:['in',['coalesce',['get','name:ko'],['get','name']],['literal',FAMB]]})}catch(e){}
-     const brs=new Map();for(const f of bf){const g=f.geometry;const ls=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];
-      for(const L of ls){if(L.length<2)continue;let len=0;for(let i=1;i<L.length;i++)len+=Math.hypot((L[i][0]-L[i-1][0])*88000,(L[i][1]-L[i-1][1])*111000);if(len<3)continue;
-       const k=L[0][0].toFixed(4)+','+L[0][1].toFixed(4)+'>'+L[L.length-1][0].toFixed(4);if(!brs.has(k))brs.set(k,{L,len,nm:f.properties['name:ko']||f.properties.name,w:(f.properties.class==='motorway'||f.properties.class==='trunk')?26:20})}}
-     {const best={};brs.forEach(b=>{if(b.nm&&(!best[b.nm]||best[b.nm].len<b.len))best[b.nm]=b});const lf=[];for(const nm in best){const L=best[nm].L,i=Math.floor(L.length/2),p=L.length%2?L[i]:[(L[i-1][0]+L[i][0])/2,(L[i-1][1]+L[i][1])/2];lf.push({type:'Feature',properties:{n:nm},geometry:{type:'Point',coordinates:p}})}
+     const c0=m.getCenter();let bf=[];const near=FAMB.filter(b=>Math.abs(b[1]-c0.lng)<.6&&Math.abs(b[2]-c0.lat)<.6);
+     if(near.length)try{bf=m.querySourceFeatures(SRC0(),{sourceLayer:'transportation',filter:['all',['==',['get','brunnel'],'bridge'],['match',['get','class'],['motorway','trunk','primary','secondary','tertiary'],true,false]]})}catch(e){}
+     const DM=(a,b)=>Math.hypot((a[0]-b[0])*111320*Math.cos(b[1]*Math.PI/180),(a[1]-b[1])*110540);
+     const pcs=[];for(const f of bf){const g=f.geometry;const ls=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];for(const L of ls)if(L.length>1)pcs.push({L,w:(f.properties.class==='motorway'||f.properties.class==='trunk')?26:20,used:0})}
+     const brs=new Map();
+     for(const B of near){const C=[B[1],B[2]],R=B[3],sr=Math.max(300,R*.12);const q=pcs.filter(p=>!p.used&&p.L.some(v=>DM(v,C)<sr));q.forEach(p=>p.used=1);
+      for(let k=0;k<q.length&&k<400;k++){const a=q[k];for(const p of pcs){if(p.used||!p.L.every(v=>DM(v,C)<R))continue;const e=[p.L[0],p.L[p.L.length-1]],f=[a.L[0],a.L[a.L.length-1]];if(e.some(x=>f.some(y=>DM(x,y)<12))){p.used=1;q.push(p)}}}
+      q.forEach((p,i)=>{let len=0;for(let t=1;t<p.L.length;t++)len+=DM(p.L[t],p.L[t-1]);brs.set(B[0]+'#'+i+'#'+p.L[0][0].toFixed(5),{L:p.L,len,w:p.w,nm:B[0],C})})}
+     {const best={};brs.forEach(b=>{for(const v of b.L){const d=DM(v,b.C);if(!best[b.nm]||best[b.nm].d>d)best[b.nm]={d,v}}});const lf=[];for(const nm in best)lf.push({type:'Feature',properties:{n:nm},geometry:{type:'Point',coordinates:best[nm].v}});
       const bs=m.getSource('nk-brl');if(bs)bs.setData({type:'FeatureCollection',features:lf})} // 강조한 다리는 반드시 이름 하나
      const key=[...seen.keys()].sort().join('|')+'#'+[...brs.keys()].sort().join('|');const c=m.getCenter();if(key===sKey&&sB&&Math.abs(c.lng-sB.lng)<.3&&Math.abs(c.lat-sB.lat)<.3)return;sKey=key;
      while(scene3.children.length){const o=scene3.children[0];scene3.remove(o);o.traverse&&o.traverse(q=>{if(q.geometry&&q.userData.own)q.geometry.dispose()})}CARS.length=0;
@@ -757,7 +765,8 @@ function model3d(src){
       const g4=new THREE.BufferGeometry();g4.setAttribute('position',new THREE.BufferAttribute(cp,3));g4.setAttribute('color',new THREE.BufferAttribute(cc,3));const cs=new THREE.Points(g4,carMat);cs.frustumCulled=false;cs.userData.own=1;
       CARS.push({P,cum,acc,nc,cp,g:g4,Y:Y+1.2*k,off:hw*.45,ph:Math.random()});scene3.add(dk,ed,pr,cs)});
      m.triggerRepaint()};
-   window.__stdBuild=()=>{clearTimeout(sT);sT=setTimeout(stdBuild,250)};m.on('idle',window.__stdBuild);m.on('zoomend',window.__stdBuild);
+   window.__stdBuild=()=>{if(sT)return;sT=setTimeout(()=>{sT=null;stdBuild()},500)}; // 계속 들어오는 신호에 밀려 영영 안 도는 일 없게: 늦춰 미루지 않고 0.5초마다 한 번
+   setInterval(()=>{if(!document.hidden)window.__stdBuild()},1500); // 지도 조각이 늦게 들어와도 1.5초 안에 세움 (바뀐 게 없으면 바로 끝남)m.on('idle',window.__stdBuild);m.on('zoomend',window.__stdBuild);m.on('moveend',window.__stdBuild);m.on('sourcedata',e=>{if(e.sourceId===SRC0()&&e.tile)window.__stdBuild()}); // 열차가 계속 움직여 지도가 「멈춤」 상태가 거의 안 와서, 지도 조각이 들어올 때마다 다시 확인
    window.__nkStd=dy=>{stMat.color.set(dy?0xf4f6fa:0xdfe6f2);stIn.color.set(dy?0xcfd8e4:0x9fb0c8);fdMat.color.set(dy?0x69b07e:0x2f7a52);m.triggerRepaint()};
    m.on('zoomend',()=>window.__edgeDraw());window.__edgeDraw();
    window.__nkEdgeC=c=>{em.color.set(c);m.triggerRepaint()};em.color.set(NIGHT.edge);window.__nkEM=em;window.__nkEdge=(o,dy)=>{o*=.5;window.__nkEB=o; /* 12-17 대표님 「선을 지금보다 50% 투명하게」 */em.opacity=o;em.blending=dy?THREE.NormalBlending:THREE.AdditiveBlending;em.needsUpdate=true;m.triggerRepaint()};window.__nkEdge(see?.39:(day?.286:.39),day||see); // 12-17 대표님 「낮에 보니 너무 약하니 30% 더 밝게」 // 12-17: 빛 더하기는 건물 많은 곳에서 선이 겹쳐 하얗게 번쩍임 → 투시 지도는 보통 겹치기if(SHOPMODE)scene.children.forEach(o=>o.visible=false);
