@@ -517,7 +517,7 @@ async function olPick(){if(SHOPMODE||!OL.idx)return;const z=map.getZoom();if(z<5
  olTick()}
 function olTick(){const sp=map.getSource('otp'),sr=map.getSource('otr');if(!sp)return;const z=map.getZoom(),b=map.getBounds(),fp=[],fr=[];
  for(const l of OL.on){const C=OL.ld[l];if(!C||C==='…')continue;const col=C.c||'#9fb3c8';
-  for(const t of olCompute(C)){const {p,h}=C.at(t.d);if(!b.contains(p))continue;fp.push({type:'Feature',properties:{c:col,tc:mix(col,.5),dg:String(t.dest||'').replace(/\(.*?\)/g,'')+'행'},geometry:{type:'Point',coordinates:C.at(t.d+t.sg*(HALF+10)).p}});if(z>=13.6)fr.push(...olCars(C,t,col))}}
+  for(const t of olCompute(C)){const {p,h}=C.at(t.d);if(!b.contains(p))continue;fp.push({type:'Feature',properties:{b:h*180/Math.PI+(t.sg<0?180:0),c:col,tc:mix(col,.5),dg:String(t.dest||'').replace(/\(.*?\)/g,'')+'행'},geometry:{type:'Point',coordinates:C.at(t.d+t.sg*(HALF+10)).p}});if(z>=13.6)fr.push(...olCars(C,t,col))}}
  sp.setData({type:'FeatureCollection',features:fp});if(sr)sr.setData({type:'FeatureCollection',features:fr})}
 async function olStart(){try{OL.idx=await (await fetch(DATA+'run/idx.json')).json()}catch(e){return}map.on('moveend',olPick);olPick();setInterval(()=>{if(!document.hidden&&OL.on.length)olTick()},1000)}
 // 열차 모양 (8량) — 확대하면 입체 상자, 축소하면 빛나는 점
@@ -684,7 +684,9 @@ map.on('load',async()=>{
    map.addLayer({id:'olb',...lb('otp',['get','tc'])});
    if(SHOPMODE)for(const id of ['tlb','otr','otp-halo','otp','olb'])map.setLayoutProperty(id,'visibility','none')}catch(e){}}
  olStart();
- if(EQ){for(const id of ['line-glow','line-glow2','line','tp','tp-halo','tp-glow','tlb'])if(map.getLayer(id))map.setLayoutProperty(id,'visibility','none');document.body.classList.add('eq');allStations();nightView()}
+ if(EQ){for(const id of ['line-glow','line-glow2','line','tp','tp-halo','tp-glow','tlb'])if(map.getLayer(id))map.setLayoutProperty(id,'visibility','none');document.body.classList.add('eq');allStations();nightView();
+  // 22:34 대표님 「지하철 라이트가 고장남」: 전 호선 열차에도 앞 불빛(멀리선 바닥 빛줄기)
+  try{const L0=map.getStyle().layers.find(l=>l.id==='tp-glow');if(L0&&!map.getLayer('otp-glow')){const L={...L0,id:'otp-glow',source:'otp',layout:{...L0.layout,visibility:'visible'}};delete L.metadata;map.addLayer(L,'otp-halo')}}catch(e){}}
 });
 
 // ── 3D 모형 층 (12-15 대표님: 그 앱처럼 창문 불빛 열차·땅속 선로를 지도 위에) — 지도는 오픈프리맵, 모형은 니즈콕이 직접 그림
@@ -763,7 +765,8 @@ function model3d(src){
    {const OM=160,bm2=new THREE.MeshBasicMaterial({color:0xffffff});OG={OM,cars:new THREE.InstancedMesh(obodyG,smat,OM*8),wins:new THREE.InstancedMesh(litG,bmat,OM*8),band:new THREE.InstancedMesh(obandG,bm2,OM*8),
      nose:new THREE.InstancedMesh(onoseG,smat,OM*2),nband:new THREE.InstancedMesh(onbandG,bm2,OM*2),front:new THREE.InstancedMesh(frontG,bmat,OM),tail:new THREE.InstancedMesh(tailG,bmat,OM)};
     for(const k of ['cars','wins','band','nose','nband','front','tail']){const o=OG[k];o.frustumCulled=false;o.count=0;scene.add(o)}
-    OG.band.setColorAt(0,new THREE.Color(1,1,1));OG.nband.setColorAt(0,new THREE.Color(1,1,1))}
+    OG.band.setColorAt(0,new THREE.Color(1,1,1));OG.nband.setColorAt(0,new THREE.Color(1,1,1));
+    OG.beam=new THREE.InstancedMesh(beams.geometry,beams.material,OM);OG.beam2=new THREE.InstancedMesh(beams2.geometry,beams.material,OM);for(const o of [OG.beam,OG.beam2]){o.frustumCulled=false;o.count=0;scene.add(o)}}
    // 12-16 대표님 「지하철역을 승강장 느낌이 들게」: 양쪽 승강장(바닥·노란 안전선·스크린도어·기둥·천장 조명줄)과 역사 윤곽선
    // 12-16 대표님 「(지식정보단지처럼 굽은 역에서 열차가 승강장을 뚫고 지나감) 어쩔 수 없나요?」: 곧은 판 대신 선로를 4m마다 따라가며 휘어지게 그림
    const PL=86,FY=DEPTH+1.4,Z0=6.75,Z1=12.6,HT=5.2,STEP=4.1;
@@ -922,10 +925,10 @@ const vis=z>=13.9&&!SHOPMODE;
      for(const tr of olCompute(Cx)){if(of>=OG.OM)break;const mid=Cx.at(tr.d).p;if(Math.abs(mid[0]-cc.lng)>.045||Math.abs(mid[1]-cc.lat)>.035)continue;const sg=tr.sg;let last=null;
       for(let c=0;c<8;c++){const dd2=tr.d+sg*HALF-sg*c*20.5,A=Cx.at(dd2),p=loc(A.p,olY(Cx,dd2)),ang=Math.atan2(Math.cos(A.h)*sg,Math.sin(A.h)*sg);p.add(new THREE.Vector3(Math.sin(ang)*-3.5,0,Math.cos(ang)*-3.5));
        q.setFromAxisAngle(up,ang);mm.compose(p,q,sc);OG.cars.setMatrixAt(on,mm);OG.wins.setMatrixAt(on,mm);OG.band.setMatrixAt(on,mm);OG.band.setColorAt(on,col);on++;const f=new THREE.Vector3(Math.cos(ang),0,-Math.sin(ang));
-       if(c===0){const np=p.clone().addScaledVector(f,L/2-.15);mm.compose(np,q,sc);OG.nose.setMatrixAt(onn,mm);OG.nband.setMatrixAt(onn,mm);OG.nband.setColorAt(onn,col);onn++;OG.front.setMatrixAt(of++,mm)}last={p,ang,f}}
+       if(c===0){const np=p.clone().addScaledVector(f,L/2-.15);mm.compose(np,q,sc);OG.nose.setMatrixAt(onn,mm);OG.nband.setMatrixAt(onn,mm);OG.nband.setColorAt(onn,col);onn++;OG.front.setMatrixAt(of,mm);{const bq=new THREE.Quaternion().setFromAxisAngle(up,ang+Math.PI),hp=np.clone().addScaledVector(f,1.4);hp.y-=H/2+.15;mm.compose(hp,bq,sc);OG.beam.setMatrixAt(of,mm);OG.beam2.setMatrixAt(of,mm)}of++}last={p,ang,f}}
       if(last){const tq=new THREE.Quaternion().setFromAxisAngle(up,last.ang+Math.PI);const tp=last.p.clone().addScaledVector(last.f,-(L/2-.15));mm.compose(tp,tq,sc);OG.nose.setMatrixAt(onn,mm);OG.nband.setMatrixAt(onn,mm);OG.nband.setColorAt(onn,col);onn++;OG.tail.setMatrixAt(ot++,mm)}}}
-    OG.cars.count=OG.wins.count=OG.band.count=on;OG.nose.count=OG.nband.count=onn;OG.front.count=of;OG.tail.count=ot;
-    for(const k of ['cars','wins','band','nose','nband','front','tail'])OG[k].instanceMatrix.needsUpdate=true;if(OG.band.instanceColor)OG.band.instanceColor.needsUpdate=true;if(OG.nband.instanceColor)OG.nband.instanceColor.needsUpdate=true}
+    OG.cars.count=OG.wins.count=OG.band.count=on;OG.nose.count=OG.nband.count=onn;OG.front.count=OG.beam.count=OG.beam2.count=of;OG.tail.count=ot;
+    for(const k of ['cars','wins','band','nose','nband','front','tail','beam','beam2'])OG[k].instanceMatrix.needsUpdate=true;if(OG.band.instanceColor)OG.band.instanceColor.needsUpdate=true;if(OG.nband.instanceColor)OG.nband.instanceColor.needsUpdate=true}
    const tf=new THREE.Matrix4().makeTranslation(mc.x,mc.y,mc.z).scale(new THREE.Vector3(S,-S,S)).multiply(new THREE.Matrix4().makeRotationX(Math.PI/2));
    cam.projectionMatrix=new THREE.Matrix4().fromArray(matrix).multiply(tf);
    ren.resetState();if(see)ren.clearDepth(); // 12-15 투시: 건물이 깊이를 막아 땅속 열차가 가려지던 것 → 투시 땐 건물 뒤·아래 열차까지 비쳐 보이게
