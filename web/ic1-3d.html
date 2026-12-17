@@ -519,7 +519,7 @@ function olTick(){const sp=map.getSource('otp'),sr=map.getSource('otr');if(!sp)r
  for(const l of OL.on){const C=OL.ld[l];if(!C||C==='…')continue;const col=C.c||'#9fb3c8';
   for(const t of olCompute(C)){const {p,h}=C.at(t.d);if(!b.contains(p))continue;fp.push({type:'Feature',properties:{b:h*180/Math.PI+(t.sg<0?180:0),c:col,tc:mix(col,.5),dg:String(t.dest||'').replace(/\(.*?\)/g,'')+'행'},geometry:{type:'Point',coordinates:C.at(t.d+t.sg*(HALF+10)).p}});if(z>=13.6)fr.push(...olCars(C,t,col))}}
  sp.setData({type:'FeatureCollection',features:fp});if(sr)sr.setData({type:'FeatureCollection',features:fr})}
-async function olStart(){try{OL.idx=await (await fetch(DATA+'run/idx.json')).json()}catch(e){return}map.on('moveend',olPick);olPick();setInterval(()=>{if(!document.hidden&&OL.on.length)olTick()},1000)}
+async function olStart(){try{OL.idx=await (await fetch(DATA+'run/idx.json')).json()}catch(e){return}map.on('moveend',olPick);olPick();setInterval(()=>{if(!document.hidden&&OL.on.length){olTick();window.__olBuild&&window.__olBuild()}},1000)}
 // 열차 모양 (8량) — 확대하면 입체 상자, 축소하면 빛나는 점
 function cars(t){const fs=[];const sgn=t.sg;for(let c=0;c<8;c++){const dd=t.d+sgn*HALF-sgn*c*21;const {p,h}=at(dd);
   const L=9.5,W=6,cl=Math.cos(p[1]*Math.PI/180),dx=Math.sin(h),dy=Math.cos(h),off=sgn*5;
@@ -766,7 +766,7 @@ function model3d(src){
      nose:new THREE.InstancedMesh(onoseG,smat,OM*2),nband:new THREE.InstancedMesh(onbandG,bm2,OM*2),front:new THREE.InstancedMesh(frontG,bmat,OM),tail:new THREE.InstancedMesh(tailG,bmat,OM)};
     for(const k of ['cars','wins','band','nose','nband','front','tail']){const o=OG[k];o.frustumCulled=false;o.count=0;scene.add(o)}
     OG.band.setColorAt(0,new THREE.Color(1,1,1));OG.nband.setColorAt(0,new THREE.Color(1,1,1));
-    OG.beam=new THREE.InstancedMesh(beams.geometry,beams.material,OM);OG.beam2=new THREE.InstancedMesh(beams2.geometry,beams.material,OM);for(const o of [OG.beam,OG.beam2]){o.frustumCulled=false;o.count=0;scene.add(o)}}
+    OG.beam=new THREE.InstancedMesh(beams.geometry,beams.material,OM);setTimeout(()=>{for(const k of ['cars','wins','band','nose','nband','front','tail'])GH.push(OG[k])},0);OG.beam2=new THREE.InstancedMesh(beams2.geometry,beams.material,OM);for(const o of [OG.beam,OG.beam2]){o.frustumCulled=false;o.count=0;scene.add(o)}}
    // 12-16 대표님 「지하철역을 승강장 느낌이 들게」: 양쪽 승강장(바닥·노란 안전선·스크린도어·기둥·천장 조명줄)과 역사 윤곽선
    // 12-16 대표님 「(지식정보단지처럼 굽은 역에서 열차가 승강장을 뚫고 지나감) 어쩔 수 없나요?」: 곧은 판 대신 선로를 4m마다 따라가며 휘어지게 그림
    const PL=86,FY=DEPTH+1.4,Z0=6.75,Z1=12.6,HT=5.2,STEP=4.1;
@@ -801,6 +801,38 @@ function model3d(src){
    const PO=[new THREE.LineSegments(outG,new THREE.LineBasicMaterial({color:0x8fd3ff,transparent:true,opacity:.55,depthWrite:false}))];
    [plats,plLit,plGl,...PO].forEach(o=>{o.frustumCulled=false;scene.add(o)});
    GH=[rib,cars,wins,noses,fronts,tails,plats,plLit,plGl,...PO];GM=[smat,bmat,pmat,lmat];
+   // 12-17 22:41 대표님 「다른 노선도 승강장과 길(선로 띠) 들어가는 거지」: 전 호선 똑같이 — 처음 연 호선만의 띠·승강장은 끄고, 화면 둘레 역들을 호선 높이(땅속·땅 위·다리)에 맞춰 같은 모양으로 세움
+   if(EQ){[rib,plats,plLit,plGl,...PO].forEach(o=>o.visible=false);scene.children.forEach(o=>{if(o.isLine&&o.material===pm)o.visible=false})}
+   {const omats={rib:{},po:new THREE.LineBasicMaterial({color:0x8fd3ff,transparent:true,opacity:.55,depthWrite:false})};let OBK='',OBJ=[];
+    const ribMat=c=>omats.rib[c]||(omats.rib[c]=new THREE.MeshBasicMaterial({color:new THREE.Color(c),transparent:true,opacity:.36,side:THREE.DoubleSide,depthWrite:false}));
+    window.__olBuild=()=>{if(!EQ||!OG)return;const z=m.getZoom(),c=m.getCenter(),cl=Math.cos(c.lat*Math.PI/180);
+     const clear=()=>{for(const o of OBJ){scene.remove(o);o.geometry.dispose();const k=GH.indexOf(o);if(k>=0)GH.splice(k,1)}OBJ=[]};
+     if(z<13.2){if(OBK){OBK='';clear();m.triggerRepaint()}return}
+     const sel=[];for(const l of OL.on){const C=OL.ld[l];if(!C||C==='…')continue;C.CUM.forEach((d,i)=>{const p=C.at(d).p,dd=Math.hypot((p[0]-c.lng)*cl,p[1]-c.lat);if(dd<.03)sel.push({C,i,d,dd})})}
+     sel.sort((a,b)=>a.dd-b.dd);const use=sel.slice(0,LOWDEV?14:30);const key=use.map(u=>u.C.l+u.i+(u.C.Y?'y':'')).sort().join('|');if(key===OBK)return;OBK=key;clear();
+     const SV=[],SC=[],LV=[],LC=[],GV=[],GC=[],OV=[];
+     const put=(V,Cc,pts,hex)=>{const cc=new THREE.Color(hex);for(const q of pts){V.push(q.x,q.y,q.z);Cc.push(cc.r,cc.g,cc.b)}};
+     const W3=(f,zz,y)=>f.p.clone().addScaledVector(f.n,zz).setY(y);const quad=(V,Cc,a1,a2,b1,b2,hex)=>put(V,Cc,[a1,a2,b1,b1,a2,b2],hex);
+     const boxAt=(f,zz,y,w,h,d,hex)=>{const g=new THREE.BoxGeometry(w,h,d).toNonIndexed(),m4=new THREE.Matrix4().makeBasis(f.t,new THREE.Vector3(0,1,0),f.n).setPosition(W3(f,zz,y));g.applyMatrix4(m4);const ps=g.attributes.position,pts=[];for(let i=0;i<ps.count;i++)pts.push(new THREE.Vector3(ps.getX(i),ps.getY(i),ps.getZ(i)));put(SV,SC,pts,hex)};
+     const PL=86,Z0=6.75,Z1=12.6,HT=5.2,STEP=4.1;
+     for(const u of use){const C=u.C,sfr=d=>{const p=loc(C.at(d).p,0),t=loc(C.at(d+2).p,0).sub(loc(C.at(d-2).p,0)).setY(0).normalize();return{p,t,n:new THREE.Vector3(-t.z,0,t.x)}};
+      const D0=olY(C,u.d)-3,FY=D0+1.4,F=[];for(let x=-PL;x<PL+.01;x+=STEP)F.push(sfr(u.d+Math.min(x,PL)));
+      for(const sd of [1,-1]){const z0=sd*Z0,z1=sd*Z1;
+       for(let k=0;k<F.length-1;k++){const f=F[k],g=F[k+1];const Hh=(za,zb,y,hex,V=SV,Cc=SC)=>quad(V,Cc,W3(f,za,y),W3(f,zb,y),W3(g,za,y),W3(g,zb,y),hex);const Vt=(zz,ya,yb,hex,V=SV,Cc=SC)=>quad(V,Cc,W3(f,zz,ya),W3(f,zz,yb),W3(g,zz,ya),W3(g,zz,yb),hex);
+        Hh(z0,z1,FY,0x8b9aae);Vt(z0,FY-.6,FY,0x5d6a7c);Vt(z1,FY-.6,FY,0x5d6a7c);Hh(sd*(Z0+.33),sd*(Z0+.78),FY+.02,0xf2c230,LV,LC);Hh(sd*(Z0+.99),sd*(Z0+1.11),FY+.02,0xe8b21c,LV,LC);
+        Vt(z0,FY,FY+2.1,0xbfe9ff,GV,GC);Vt(z0,FY+2.1,FY+2.4,0x5b6676);Hh(z0,sd*(Z0+.22),FY+2.4,0x5b6676);Vt(sd*(Z0+.23),FY+2.15,FY+2.35,0x9fe2ff,LV,LC);
+        for(const dz of [2.4,4.6])Hh(sd*(Z0+dz-.11),sd*(Z0+dz+.11),FY+HT-.15,0xfff6dc,LV,LC);OV.push(...W3(f,sd*(Z1+.2),FY+HT).toArray(),...W3(g,sd*(Z1+.2),FY+HT).toArray())}
+       F.forEach((f,k)=>{if(k&&k<F.length-1)boxAt(f,z0,FY+1.05,.14,2.1,.16,0x6c7787);if(k%3===1)boxAt(f,sd*(Z1-1.4),FY+HT/2,.5,HT,.5,0x95a2b3)})}
+      for(const f of [F[0],F[F.length-1]]){OV.push(...W3(f,Z1+.2,FY+HT).toArray(),...W3(f,-Z1-.2,FY+HT).toArray());for(const zz of [Z1+.2,-Z1-.2])OV.push(...W3(f,zz,D0-.3).toArray(),...W3(f,zz,FY+HT).toArray())}}
+     const mk=(V,Cc)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(V,3));g.setAttribute('color',new THREE.Float32BufferAttribute(Cc,3));return g};
+     if(SV.length){const g1=mk(SV,SC);g1.computeVertexNormals();OBJ.push(new THREE.Mesh(g1,pmat),new THREE.Mesh(mk(LV,LC),lmat),new THREE.Mesh(mk(GV,GC),gmat));const og=new THREE.BufferGeometry();og.setAttribute('position',new THREE.Float32BufferAttribute(OV,3));OBJ.push(new THREE.LineSegments(og,omats.po))}
+     // 선로 띠: 화면 둘레(약 3km) 구간만, 호선 색으로
+     const lines=[...new Set(use.map(u=>u.C))];for(const C of OL.on.map(l=>OL.ld[l]).filter(C=>C&&C!=='…'))if(!lines.includes(C))lines.push(C);
+     for(const C of lines){const tot=C.PD[C.PD.length-1];let a=-1,b=-1;for(let d=0;d<=tot;d+=40){const p=C.at(d).p;if(Math.hypot((p[0]-c.lng)*cl,p[1]-c.lat)<.035){if(a<0)a=d;b=d}}if(a<0)continue;a=Math.max(0,a-200);b=Math.min(tot,b+200);
+      const pos=[];let prev=null;for(let d=a;d<=b+.1;d+=8){const dd=Math.min(d,b),q=loc(C.at(dd).p,olY(C,dd)-3),t=loc(C.at(dd+3).p,0).sub(loc(C.at(dd-3).p,0)).setY(0).normalize(),n=new THREE.Vector3(-t.z,0,t.x).multiplyScalar(9),L1=q.clone().add(n),L2=q.clone().sub(n);
+       if(prev)pos.push(...prev[0].toArray(),...prev[1].toArray(),...L1.toArray(),...L1.toArray(),...prev[1].toArray(),...L2.toArray());prev=[L1,L2]}
+      if(pos.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));OBJ.push(new THREE.Mesh(g,ribMat(C.c||'#4f9bff')))}}
+     for(const o of OBJ){o.frustumCulled=false;scene.add(o);GH.push(o)}m.triggerRepaint()}}
 
    // 12-15 대표님 「위는 밝고 밑은 약하게 → 거리감」: 선 색을 위(밝은 하늘색)→아래(거의 0)로, 밤엔 빛 더하기로 아래가 자연히 사라짐
    const em=new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.3,depthWrite:false,blending:THREE.AdditiveBlending});
