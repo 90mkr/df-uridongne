@@ -760,7 +760,7 @@ function model3d(src){
    window.__stdBuild=()=>{clearTimeout(sT);sT=setTimeout(stdBuild,250)};m.on('idle',window.__stdBuild);m.on('zoomend',window.__stdBuild);
    window.__nkStd=dy=>{stMat.color.set(dy?0xf4f6fa:0xdfe6f2);stIn.color.set(dy?0xcfd8e4:0x9fb0c8);fdMat.color.set(dy?0x69b07e:0x2f7a52);m.triggerRepaint()};
    m.on('zoomend',()=>window.__edgeDraw());window.__edgeDraw();
-   window.__nkEdgeC=c=>{em.color.set(c);m.triggerRepaint()};em.color.set(NIGHT.edge);window.__nkEM=em;window.__nkEdge=(o,dy)=>{o*=.5;window.__nkEB=o; /* 12-17 대표님 「선을 지금보다 50% 투명하게」 */em.opacity=o;em.blending=dy?THREE.NormalBlending:THREE.AdditiveBlending;em.needsUpdate=true;m.triggerRepaint()};window.__nkEdge(see?.3:(day?.286:.3),day||see); // 12-17 대표님 「낮에 보니 너무 약하니 30% 더 밝게」 // 12-17: 빛 더하기는 건물 많은 곳에서 선이 겹쳐 하얗게 번쩍임 → 투시 지도는 보통 겹치기if(SHOPMODE)scene.children.forEach(o=>o.visible=false);
+   window.__nkEdgeC=c=>{em.color.set(c);m.triggerRepaint()};em.color.set(NIGHT.edge);window.__nkEM=em;window.__nkEdge=(o,dy)=>{o*=.5;window.__nkEB=o; /* 12-17 대표님 「선을 지금보다 50% 투명하게」 */em.opacity=o;em.blending=dy?THREE.NormalBlending:THREE.AdditiveBlending;em.needsUpdate=true;m.triggerRepaint()};window.__nkEdge(see?.39:(day?.286:.39),day||see); // 12-17 대표님 「낮에 보니 너무 약하니 30% 더 밝게」 // 12-17: 빛 더하기는 건물 많은 곳에서 선이 겹쳐 하얗게 번쩍임 → 투시 지도는 보통 겹치기if(SHOPMODE)scene.children.forEach(o=>o.visible=false);
    ren=new THREE.WebGLRenderer({canvas:m.getCanvas(),context:gl,antialias:true});ren.autoClear=false;ready=true},
   render(gl,matrix){if(!ready||!CUM.length)return;const z=map.getZoom();
   // 12-16 대표님 「축소하면 건물 선이 오히려 밝아지다 팍 꺼짐」: 축소할수록 같은 화면에 선이 몰려 빛이 겹치므로, 줌에 따라 선을 차츰 옅게 (14.8 이상은 그대로)
