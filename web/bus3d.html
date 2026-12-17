@@ -104,7 +104,11 @@ function snap(p,lo,hi,G){const PT=G?G.PT:window.__PT,PD=G?G.PD:window.__PD;let b
 
 // 12-17 원인 확인: 나라 버스 서버가 붐비면 「가용한 세션이 존재하지 않습니다(30/30)」(코드 99)를 주는데, 전엔 이걸 「버스 0대」로 읽어 버스가 안 나오거나 사라졌음
 // → 코드가 00 이 아니면 잠깐 쉬고 최대 3번 다시 묻고, 그래도 안 되면 실패로 처리(버스를 지우지 않음)
-async function tago(path,q,c=30){for(let t=0;t<2;t++){
+const KEEP=/getRouteInfoIem|getRouteAcctoThrghSttnList/; // 12-17 대표님 「정류소 데이터는 매번 읽지 말고 저장」 — 바뀔 일이 드문 노선 정보·정류장 목록만 7일 저장
+async function tago(path,q,c=30){const ck=KEEP.test(path)?'nkbus:'+path.split('/').pop()+':'+(q.routeId||q.nodeId||''):null;
+ if(ck){try{const v=JSON.parse(localStorage.getItem(ck)||'null');if(v&&Date.now()-v.t<7*864e5&&v.d&&v.d.length)return v.d}catch(e){}}
+ const d=await tago0(path,q,c);if(ck&&d&&d.length){try{localStorage.setItem(ck,JSON.stringify({t:Date.now(),d}))}catch(e){}}return d}
+async function tago0(path,q,c=30){for(let t=0;t<2;t++){
  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),8000);let r;try{r=await fetch(DG+path+'?'+new URLSearchParams({...q,cityCode:String(CITY),_type:'json',_c:String(t?10:c),_t:String(t)}),{headers:{'X-App':'dongne'},signal:ac.signal})}catch(e){clearTimeout(tm);if(t<1)continue;throw new Error('gov')}clearTimeout(tm);
  if(!r.ok)throw new Error(r.status>=500?'gov':'http'+r.status);const tx=(await r.text()).trim();if(!tx.startsWith('{'))throw new Error('gov');
  const j=JSON.parse(tx),rs=j&&j.response,code=String(rs&&rs.header&&rs.header.resultCode);
@@ -381,7 +385,10 @@ async function choose(r){if(selStop){selStop=null;clearInterval(stopT);map.getSo
  PT=p;PD=[0];for(let i=1;i<PT.length;i++)PD.push(PD[i-1]+hav(PT[i-1],PT[i]));window.__PT=PT;window.__PD=PD;
  map.getSource('r-line').setData({type:'Feature',properties:{c:col(r)},geometry:{type:'LineString',coordinates:PT.map(q=>[q[1],q[0]])}});
  const b=new maplibregl.LngLatBounds();PT.forEach(q=>b.extend([q[1],q[0]]));
- map.fitBounds(b,{padding:{top:80,bottom:Math.min(innerHeight*.45,300),left:30,right:80},pitch:50,bearing:map.getBearing(),duration:900,maxZoom:15});
+ // 12-17 대표님 「노선 보기 누르면 너무 작아짐」: 비스듬한 각도(50°)로 맞추면 먼 쪽까지 넣느라 전국 지도까지 멀어짐
+ // → 위에서 본 기준으로 노선이 꽉 차는 높이를 구한 뒤 비스듬히 기울임 (최소 11.3단계 — 동네가 보이는 거리)
+ {const pad={top:70,bottom:Math.min(innerHeight*.42,300),left:24,right:24};const cam=map.cameraForBounds(b,{padding:pad,bearing:0,pitch:0});
+  if(cam)map.easeTo({center:cam.center,zoom:Math.max(11.3,Math.min(15,cam.zoom+.2)),pitch:45,bearing:0,padding:{top:0,bottom:pad.bottom*.6,left:0,right:0},duration:900})}
  try{const [inf,st]=await Promise.all([tago('BusRouteInfoInqireService/getRouteInfoIem',{routeId:r.id},43200),tago('BusRouteInfoInqireService/getRouteAcctoThrghSttnList',{routeId:r.id,numOfRows:'300',pageNo:'1'},43200)]);
   if(sel!==r)return;
   const x=inf[0];if(x){info={start:x.startnodenm||'',end:x.endnodenm||'',first:hm(x.startvehicletime),last:hm(x.endvehicletime),gap:x.intervaltime&&x.intervaltime!=='0'?x.intervaltime+'분':'',tp:x.routetp||''};
