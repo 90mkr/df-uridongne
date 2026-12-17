@@ -1,0 +1,17 @@
+name: 니즈콕 소식 올리기
+# 12-17: collector/news/ 에 글(json)을 넣고 올리면 운영자 이름으로 니즈콕 소식에 올라감 (같은 글은 한 번만)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['collector/news/**']
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: 올리기
+        run: pip install -q google-auth requests && python3 collector/news_post.py
