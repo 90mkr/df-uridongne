@@ -507,7 +507,8 @@ $('q').oninput=list;
 $('bAll').onclick=()=>{sel=null;clearInterval(poll);buses={};pickBus=null;errMsg='';PT=[];
  for(const s of ['r-line','r-stop','r-bus','r-busp'])map.getSource(s)&&map.getSource(s).setData(EMPTY);
  $('clk').textContent='실시간';list();sheet();map.getSource('r-bus').setData(EMPTY);map.getSource('r-busp').setData(EMPTY);map.flyTo({...HOME,duration:900});setTimeout(allPoll,1200)};
-$('bk').onclick=()=>{if(history.length>1&&document.referrer){history.back();setTimeout(()=>{location.href='https://needzkok.com/app/'},700)}else location.href='https://needzkok.com/app/'};
+// 12-17 대표님 「뒤로 누르면 왜 이전이 아니라 첫 인트로로」: 앱이 새 탭으로 열어 줬으면 이 탭을 닫아 보던 앱 화면으로 돌아감 (안 닫히면 예전처럼)
+$('bk').onclick=()=>{const go=()=>{location.href='https://needzkok.com/app/'};try{window.close()}catch(e){}setTimeout(()=>{if(history.length>1&&document.referrer){history.back();setTimeout(go,700)}else go()},300)};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(sel)live();else allPoll();kick()});
 }
 </script>
