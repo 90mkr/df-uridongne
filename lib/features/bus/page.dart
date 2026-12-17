@@ -60,7 +60,8 @@ class _BusPageState extends State<BusPage> {
 
   Complex get c => widget.complex;
   // 송도(단지 자료 songdo 또는 송도 국제도시 안 좌표)면 3D 버스 지도
-  bool get _songdo3d => c.areaId == 'songdo' || (c.pos.latitude > 37.35 && c.pos.latitude < 37.43 && c.pos.longitude > 126.60 && c.pos.longitude < 126.70);
+  // 12-18 대표님 「부산쪽은 버스 3D 안 했니」: 송도 + 니즈콕 서버 목록(data/bus/3d.json)에 든 도시는 3D (새 지역은 출시 없이 켜짐)
+  bool get _songdo3d => c.areaId == 'songdo' || bus3dOk(c.pos, city: stop?.city ?? (stops.isEmpty ? 0 : stops.first.city));
   // 기준 이름 (대표님 11-27: 내 위치 기준인데 「단지에서」로 나옴)
   String get _from => c.isHere ? '여기서' : (c.isHome ? '집에서' : '단지에서');
   String get _round => c.isHere ? '지금 있는 곳' : (c.isHome ? '우리 집' : '단지');
@@ -73,6 +74,9 @@ class _BusPageState extends State<BusPage> {
   @override
   void initState() {
     super.initState();
+    loadBus3dCities().then((_) {
+      if (mounted) setState(() {});
+    });
     _load();
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
@@ -268,7 +272,7 @@ class _BusPageState extends State<BusPage> {
       final s = stop;
       openUrl(
         'https://needzkok.com/bus3d.html?lat=${c.pos.latitude.toStringAsFixed(5)}&lng=${c.pos.longitude.toStringAsFixed(5)}'
-        '${s == null ? '' : '&s=${Uri.encodeComponent(s.id)}&sy=${s.pos.latitude.toStringAsFixed(6)}&sx=${s.pos.longitude.toStringAsFixed(6)}&sn=${Uri.encodeComponent(s.name)}'}',
+        '${s == null ? '' : '&c=${s.city}&s=${Uri.encodeComponent(s.id)}&sy=${s.pos.latitude.toStringAsFixed(6)}&sx=${s.pos.longitude.toStringAsFixed(6)}&sn=${Uri.encodeComponent(s.name)}'}',
         inApp: true,
       );
       return;
@@ -576,10 +580,10 @@ class _BusPageState extends State<BusPage> {
           height: 200,
           child: Stack(children: [
             // 작은 지도는 손으로 움직이지 않게 (화면 스크롤과 엉킴) — 누르면 크게
-            if (_songdo3d)
+            if (bus3dOk(s.pos, city: s.city))
               Bus3dView(
                 key: ValueKey('where3d-${s.id}'),
-                url: 'https://needzkok.com/bus3d.html?e=1&lat=${s.pos.latitude.toStringAsFixed(5)}&lng=${s.pos.longitude.toStringAsFixed(5)}'
+                url: 'https://needzkok.com/bus3d.html?e=1&c=${s.city}&lat=${s.pos.latitude.toStringAsFixed(5)}&lng=${s.pos.longitude.toStringAsFixed(5)}'
                     '&s=${Uri.encodeComponent(s.id)}&sy=${s.pos.latitude.toStringAsFixed(6)}&sx=${s.pos.longitude.toStringAsFixed(6)}&sn=${Uri.encodeComponent(s.name)}',
               )
             else
@@ -1102,13 +1106,24 @@ class _Track extends StatelessWidget {
 // 12-17 19시 대표님 「도착 줄을 눌러 나오는 노선 지도(2D)를 3D 지도로」: 송도 정류장이면 노선 화면을 깔아 두고 그 위에 3D 버스 지도를 바로 엶
 //   (3D 지도에서 ‹ 를 누르면 밑에 깔린 노선 화면 — 도착알림·즐겨찾기 — 으로 돌아옴). 지도는 그 정류장 둘레, 오는 버스 위주
 bool busSongdo3d(LatLng p) => p.latitude > 37.35 && p.latitude < 37.43 && p.longitude > 126.60 && p.longitude < 126.70;
+// 12-18 대표님 「부산쪽은 버스 3D」: 3D로 여는 도시를 앱에 박지 않고 니즈콕 서버 목록으로 — {"cities":[21, …]} (TAGO 도시 코드)
+Set<int> _bus3dCities = {};
+Future<void>? _bus3dLoad;
+Future<void> loadBus3dCities() => _bus3dLoad ??= getJsonKept('${dataBase}bus/3d.json', const Duration(hours: 6)).then((j) {
+      final l = j is Map ? j['cities'] : null;
+      if (l is List) _bus3dCities = {for (final x in l) if (x is num) x.toInt()};
+    }).catchError((_) {});
+bool bus3dOk(LatLng p, {int city = 0}) {
+  loadBus3dCities();
+  return busSongdo3d(p) || (city > 0 && _bus3dCities.contains(city));
+}
 void openBus3dRoute(Stop s, String routeNo, {bool follow = true}) => openUrl(
     'https://needzkok.com/bus3d.html?lat=${s.pos.latitude.toStringAsFixed(5)}&lng=${s.pos.longitude.toStringAsFixed(5)}'
-    '&s=${Uri.encodeComponent(s.id)}&sy=${s.pos.latitude.toStringAsFixed(6)}&sx=${s.pos.longitude.toStringAsFixed(6)}&sn=${Uri.encodeComponent(s.name)}&r=${Uri.encodeComponent(routeNo)}${follow ? '&f=1' : ''}',
+    '&c=${s.city}&s=${Uri.encodeComponent(s.id)}&sy=${s.pos.latitude.toStringAsFixed(6)}&sx=${s.pos.longitude.toStringAsFixed(6)}&sn=${Uri.encodeComponent(s.name)}&r=${Uri.encodeComponent(routeNo)}${follow ? '&f=1' : ''}',
     inApp: true);
 // 12-17 19:40 대표님 「곧 도착·4분 줄을 누르면 노선이 아니라 그 버스가 근처로 오는 게 바로 보여야」: 송도는 노선 화면 없이 3D 지도만 — 우리 정류장과 오는 버스를 따라가며 보여 줌
 Future<void> openRoute(BuildContext context, Stop s, Arrival a) async {
-  if (busSongdo3d(s.pos)) {
+  if (bus3dOk(s.pos, city: s.city)) {
     openBus3dRoute(s, a.routeNo);
     return;
   }
