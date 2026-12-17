@@ -193,7 +193,7 @@ map.on('load',async()=>{
  // 정류장
  map.addSource('r-stop',{type:'geojson',data:EMPTY});
  // 12-17 대표님 「정류소도 안 나옴」: 점이 작아 노선 선에 묻힘 → 더 크게, 멀리서부터
- map.addLayer({id:'r-stop',type:'circle',source:'r-stop',minzoom:11.5,paint:{'circle-radius':['interpolate',['linear'],['zoom'],11.5,3,14,5.5,17,8],'circle-color':'#ffffff','circle-stroke-color':['get','c'],'circle-stroke-width':['interpolate',['linear'],['zoom'],11.5,1.5,15,2.5]}});
+ map.addLayer({id:'r-stop',type:'circle',source:'r-stop',minzoom:11.5,maxzoom:13.8,paint:{'circle-radius':['interpolate',['linear'],['zoom'],11.5,3,14,5.5,17,8],'circle-color':'#ffffff','circle-stroke-color':['get','c'],'circle-stroke-width':['interpolate',['linear'],['zoom'],11.5,1.5,15,2.5]}});
  if(TF)map.addLayer({id:'r-stopn',type:'symbol',source:'r-stop',minzoom:15,layout:{'text-field':['get','n'],'text-font':TF,'text-size':11.5,'text-anchor':'left','text-offset':[.8,0],'text-optional':true},paint:{'text-color':'#3c4249','text-halo-color':'#ffffff','text-halo-width':1.6}});
  // 버스: 멀리선 점, 가까이선 입체 상자 (길이·폭은 잘 보이게 조금 크게)
  map.addSource('r-bus',{type:'geojson',data:EMPTY});
@@ -343,7 +343,7 @@ function busModel(){
     for(const [x,y,h,sd,nm,no,sid] of j.s){if(k>=MS)break;const hh=sd>0?h:h+Math.PI,ang=Math.atan2(Math.cos(hh),Math.sin(hh));
      // 도로 쪽으로 붙지 않게 정류장 점에서 인도 쪽으로 2m 물림
      const p=loc([x,y]);p.add(new THREE.Vector3(Math.sin(ang)*4,0,Math.cos(ang)*4));
-     q.setFromAxisAngle(up,ang);mm.compose(p,q,sc);for(const o of M.sh)o.setMatrixAt(k,mm);k++;fs.push({type:'Feature',properties:{n:nm,no:no||'',id:sid||''},geometry:{type:'Point',coordinates:[x,y]}})}
+     M.shP=M.shP||[];M.shP.push([p.clone(),ang]);q.setFromAxisAngle(up,ang);mm.compose(p,q,sc);for(const o of M.sh)o.setMatrixAt(k,mm);k++;fs.push({type:'Feature',properties:{n:nm,no:no||'',id:sid||''},geometry:{type:'Point',coordinates:[x,y]}})}
     M.shN=k;for(const o of M.sh)o.instanceMatrix.needsUpdate=true;const sc2=m.getSource('nk-stopn');if(sc2)sc2.setData({type:'FeatureCollection',features:fs});m.triggerRepaint()}).catch(()=>{})}
   ren=new THREE.WebGLRenderer({canvas:m.getCanvas(),context:gl,antialias:true});ren.autoClear=false;ready=true},
  render(gl,matrix){if(!ready)return;try{this._render(gl,matrix)}catch(e){ready=false;window.__busFallback&&window.__busFallback()}},
@@ -354,6 +354,9 @@ function busModel(){
    for(const o of [M.fx,M.pt,M.gl,M.lt])o.setMatrixAt(n,mm);M.pt.setColorAt(n,col.set(pr.c));n++}
   for(const o of [M.fx,M.pt,M.gl,M.lt]){o.count=n;o.instanceMatrix.needsUpdate=true}if(M.pt.instanceColor)M.pt.instanceColor.needsUpdate=true;
   const sv=z>=13.8?M.shN:0;for(const o of M.sh)o.count=sv;
+  // 12-17 대표님 「노선 보기에서 정류소 아이콘이 크게」: 멀리 볼수록 정류소 모형을 키움 (가까이 17 이상은 그대로 3배)
+  if(sv&&M.shP){const k2=Math.round(Math.min(3.2,Math.max(1,Math.pow(2,(17-z)*.75)))*10)/10;if(k2!==M.shK){M.shK=k2;const s3=SCS*k2,v=new THREE.Vector3(s3,s3,s3);
+   M.shP.forEach(([p,a],i)=>{q.setFromAxisAngle(up,a);mm.compose(p,q,v);for(const o of M.sh)o.setMatrixAt(i,mm)});for(const o of M.sh)o.instanceMatrix.needsUpdate=true}}
   if(!n&&!sv)return;
   const tf=new THREE.Matrix4().makeTranslation(mc.x,mc.y,mc.z).scale(new THREE.Vector3(S,-S,S)).multiply(new THREE.Matrix4().makeRotationX(Math.PI/2));
   cam.projectionMatrix=new THREE.Matrix4().fromArray(matrix).multiply(tf);
