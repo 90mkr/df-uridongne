@@ -27,6 +27,11 @@ button,select{font:inherit;color:inherit;cursor:pointer}
 .side button.on{border-color:var(--g);color:#7fe0aa}
 .side svg{display:block;margin:0 auto 3px;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.3}
 .stm{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:#e6eeff;text-shadow:0 1px 3px #000,0 0 6px #000;white-space:nowrap;cursor:pointer;transform:translateX(calc(50% - 6px))}
+.nkpop .maplibregl-popup-content{background:rgba(13,20,32,.95);color:#edeff3;border:1px solid #2a323f;border-radius:10px;padding:10px 26px 10px 12px;font-size:12.5px;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+.nkpop .maplibregl-popup-tip{display:none}.nkpop .maplibregl-popup-close-button{color:#9da4ae;font-size:16px;right:4px;top:3px}
+.nkp-h{font-size:14px;font-weight:800;margin-bottom:5px;display:flex;align-items:center;gap:6px}.nkp-r{line-height:1.5;color:#c9d0da}.nkp-r b{color:#fff}.nkp-r em{font-style:normal;color:#7fe0aa;font-weight:700;margin-left:4px}
+.nkp-h b,.nkp-r b[style]{display:inline-block;font-size:10.5px;font-weight:800;color:#fff;background:var(--c);border-radius:4px;padding:1px 6px;margin-right:5px}
+.nkp-go{margin-top:8px;width:100%;border:1px solid #2a323f;background:transparent;color:#7fb8ff;font-size:12px;font-weight:700;padding:6px;border-radius:6px}
 .eq .stm:not(.on){display:none}.eq .stm span{display:none}
 .lmk{font-size:11.5px;font-weight:700;letter-spacing:-.2px;color:#f3c879;text-shadow:0 1px 3px #000,0 0 6px #000;white-space:nowrap;pointer-events:none;padding-bottom:4px;opacity:.92;transition:opacity .2s}.lmk:after{content:'';display:block;width:1px;height:14px;margin:2px auto 0;background:linear-gradient(#f3c879,transparent)}body.day .lmk{color:#9a6512;text-shadow:0 0 4px #fff,0 0 8px #fff}body.day .lmk:after{background:linear-gradient(#9a6512,transparent)}body.lmoff .lmk{visibility:hidden}
 .stm i{width:11px;height:11px;border-radius:50%;background:#fff;border:2.5px solid var(--l1);flex:none;transform:scale(var(--s,1));transition:transform .15s}.stm.nodot i{visibility:hidden}
@@ -253,8 +258,8 @@ const PROC=`const LMK=${JSON.stringify(LMK)};function procTile(buf,x,y,Z,O0,VT,P
    const h=(+f.properties.render_height||8)*kk,b=(+f.properties.render_min_height||0)*kk;
    for(const r of rings)for(let j=0;j<r.length-1;j++){const A=r[j],D=r[j+1];
     const ax=((x+A.x/E)/n-m0x)/S,az=((y+A.y/E)/n-m0y)/S,dx=((x+D.x/E)/n-m0x)/S,dz=((y+D.y/E)/n-m0y)/S;
-    if(ins((A.x+D.x)/2,(A.y+D.y)/2)){P.push(ax,b,az,dx,b,dz,ax,h,az,dx,h,dz);C.push(.423,.423,.423,.423,.423,.423,1,1,1,1,1,1)}
-    if(ins(A.x,A.y)){P.push(ax,b,az,ax,h,az);C.push(.423,.423,.423,.77,.77,.77)}}}} /* 12-17 19시 대표님 「선 30% 더 밝게, 단 옥상 부분만 — 하단은 그대로」: 전체 진하기는 1.3배로 올리고 바닥·기둥은 1.3로 나눠 그대로, 옥상 테두리만 1.3배 */
+    if(ins((A.x+D.x)/2,(A.y+D.y)/2)){P.push(ax,b,az,dx,b,dz,ax,h,az,dx,h,dz);C.push(.282,.282,.282,.282,.282,.282,1,1,1,1,1,1)}
+    if(ins(A.x,A.y)){P.push(ax,b,az,ax,h,az);C.push(.282,.282,.282,.6,.6,.6)}}}} /* 12-17 22시 대표님 「건물 상단 선 더 밝게, 하단은 그대로」: 전체 진하기 1.5배 더 올리고 바닥은 1.5로 나눠 그대로 — 옥상 테두리만 1.5배 밝아짐 */ /* 12-17 19시 대표님 「선 30% 더 밝게, 단 옥상 부분만 — 하단은 그대로」: 전체 진하기는 1.3배로 올리고 바닥·기둥은 1.3로 나눠 그대로, 옥상 테두리만 1.3배 */
  return{feats,lm,pos:new Float32Array(P),col:new Float32Array(C)}}`;
 const LOW={tpl:null,done:new Set(),tiles:new Map(),q:[],fly:0,w:null,pend:new Set(),VT:null,Pbf:null,dirty:false,ver:0,Z:14};
 const LOWDEV=(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4; // 12-17 3번: 느린 휴대폰은 선명도·선 범위를 낮춤
@@ -451,6 +456,21 @@ function nightView(){if(day)return;const src=SRC0g();
   map.setPaintProperty('all-glow','line-opacity',['interpolate',['linear'],['zoom'],5,.35,9,.3,12,.2,14,.25]);
   map.setPaintProperty('otp-halo','circle-radius',['interpolate',['linear'],['zoom'],5,6,8,8,12,10,13.8,9]);map.setPaintProperty('otp-halo','circle-opacity',['interpolate',['linear'],['zoom'],5,.9,11,.7,13.8,.5]);
   map.setPaintProperty('otp','circle-radius',['interpolate',['linear'],['zoom'],5,1.1,10,1.6,13,2.6])}catch(e){}}
+// 다른 호선 열차·역을 누르면 바로 뜨는 작은 판 (22:54 대표님 「1호선과 똑같이」)
+let NKP=null;const pop=(ll,html)=>{if(NKP)NKP.remove();NKP=new maplibregl.Popup({closeButton:true,className:'nkpop',maxWidth:'260px',offset:12}).setLngLat(ll).setHTML(html).addTo(map)};
+const esc2=t=>String(t||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const mm2=sec=>sec<45?'곧 도착':Math.round(sec/60)+'분 뒤';
+function olTrainPop(p,ll){const C=OL.ld[p.l];const col=(C&&C.c)||'#9fb3c8';
+ pop(ll,`<div class="nkp-h"><b style="--c:${col}">${esc2(p.l)}</b>${esc2(p.dg)}</div><div class="nkp-r">${p.st?'지금 <b>'+esc2(p.nx)+'</b>역에 서 있어요':'다음 역 <b>'+esc2(p.nx)+'</b> · '+mm2(+p.eta)}</div>`)}
+async function olLoad(l){if(OL.ld[l]&&OL.ld[l]!=='…')return OL.ld[l];const v=OL.idx&&OL.idx[l];if(!v)return null;const {code}=kst();try{const d=await (await fetch(DATA+'run/'+v.f+'_'+code+'.json')).json();OL.ld[l]=olCtx(d);return OL.ld[l]}catch(e){return null}}
+async function olStationPop(n,ls,ll){const {s}=kst(),rows=[];
+ for(const l of ls){const C=await olLoad(l);if(!C)continue;const i=C.NM.findIndex(x=>nrm(x)===nrm(n));if(i<0)continue;
+  for(const dir of ['D','U']){const A=C.mt(i,dir).filter(x=>x.m*60>=s-20).slice(0,2);if(!A.length)continue;
+   rows.push(`<div class="nkp-r"><b style="--c:${C.c}">${esc2(l)}</b>${esc2(String(A[0].to).replace(/\(.*?\)/g,''))}행 <em>${A.map(x=>mm2(x.m*60-s)).join(' · ')}</em></div>`)}}
+ const go=`<button class="nkp-go" data-l="${esc2(ls[0])}" data-n="${esc2(n)}">이 호선으로 크게 보기 ›</button>`;
+ pop(ll,`<div class="nkp-h">${esc2(n)}역</div>${rows.join('')||'<div class="nkp-r">지금은 다니는 열차가 없어요</div>'}${go}`);
+ setTimeout(()=>{const b=document.querySelector('.nkp-go');if(b)b.onclick=()=>{try{sessionStorage.setItem('nkcam',JSON.stringify({t:Date.now(),c:map.getCenter().toArray(),z:map.getZoom(),p:map.getPitch(),b:map.getBearing()}))}catch(_){}
+  const u=new URL(location.href);u.searchParams.set('l',b.dataset.l);u.searchParams.set('st',b.dataset.n);u.searchParams.delete('y');u.searchParams.delete('x');location.replace(u.toString())}},0)}
 // 모든 호선 역: 흰 점 + 이름(멀리선 환승역·끝역만, 가까이선 전부 — 겹치면 지도 글자처럼 알아서 빠짐). 누르면 그 역으로
 function allStations(){if(!LJ||map.getSource('ast'))return;const cnt={},fs=[],seen={};
  for(const l of LJ.lines)for(const q of l.s){const k=nrm(q[0]);cnt[k]=(cnt[k]||new Set()).add(l.l)}
@@ -464,7 +484,8 @@ function allStations(){if(!LJ||map.getSource('ast'))return;const cnt={},fs=[],se
  map.addLayer({...LBL('ast-lb',13.2)});map.addLayer({...LBL('ast-lbb',11.2,['==',['get','big'],1]),maxzoom:13.2});map.setPaintProperty('ast-lbb','text-opacity',['interpolate',['linear'],['zoom'],11.2,0,12,.7]);map.setPaintProperty('ast-lbb','text-color','#c9d6ee');
  const tap=e=>{const f=e.features&&e.features[0];if(!f)return;e.preventDefault&&e.preventDefault();const n=f.properties.n,ls=String(f.properties.ls).split(',');
   if(ls.includes(LN)){const i=NM.findIndex(x=>nrm(x)===nrm(n));if(i>=0){pickStation(i);return}}
-  // 다른 호선 역: 그 호선·역으로 바꿔 엶 (보던 자리·각도 그대로)
+  // 다른 호선 역: 그 자리에서 방향별 다음 열차를 바로 (자세한 시간표는 「이 호선으로 보기」)
+  olStationPop(n,ls,f.geometry.coordinates);return;
   try{sessionStorage.setItem('nkcam',JSON.stringify({t:Date.now(),c:map.getCenter().toArray(),z:map.getZoom(),p:map.getPitch(),b:map.getBearing()}))}catch(_){}
   const u=new URL(location.href);u.searchParams.set('l',ls[0]);u.searchParams.set('st',n);u.searchParams.delete('y');u.searchParams.delete('x');location.replace(u.toString())};
  map.on('click','ast-dot',tap);map.on('click','ast-lb',tap);map.on('click','ast-lbb',tap);
@@ -498,12 +519,12 @@ function olCompute(C){const {s}=kst(),out=[],n=C.n,CUM=C.CUM,NM=C.NM;
  for(let i=0;i<n;i++)for(const sg of [1,-1]){const dir=C.mv(i,sg);if(!dir)continue;const A=C.mt(i,dir);
   let lo=0,hi=A.length;while(lo<hi){const m=(lo+hi)>>1;if(A[m].m*60<s-900)lo=m+1;else hi=m}
   for(let q=lo;q<A.length&&A[q].m*60<=s;q++){const x=A[q],ta=x.m,t0=ta*60+20;
-   if(s<t0){out.push({sg,d:CUM[i],dest:x.to});continue}
+   if(s<t0){out.push({sg,d:CUM[i],dest:x.to,to:i,eta:0,stop:1});continue}
    let j=i+sg,h=0,tb=null;while(j>=0&&j<n&&h<4){h++;const dj=C.mv(j,sg)||dir,B=C.mt(j,dj);if(!B.length&&C.tt[j]==null)break;
     const dm=Math.abs(CUM[j]-CUM[i]),lo2=Math.max(1,Math.floor(dm/1500)),hi2=Math.max(6*h,Math.ceil(dm/300)+1);for(const y of B)if(y.m-ta>=lo2&&y.m-ta<=hi2){tb=y.m;break}
     if(tb!=null||nrm(NM[j])===nrm(x.to))break;j+=sg}
    if(tb==null){j=i+sg;if(j<0||j>=n)continue;if(C.tt[j]!=null&&nrm(NM[j])!==nrm(x.to)&&C.mt(j,C.mv(j,sg)||dir).length)continue;tb=ta+2.5}
-   const t1=tb*60;if(s>=t1)continue;out.push({sg,d:CUM[i]+(CUM[j]-CUM[i])*(s-t0)/(t1-t0),dest:x.to})}}
+   const t1=tb*60;if(s>=t1)continue;out.push({sg,d:CUM[i]+(CUM[j]-CUM[i])*(s-t0)/(t1-t0),dest:x.to,to:j,eta:t1-s})}}
  return out}
 function olCars(C,t,col){const fs=[];const sg=t.sg;for(let c=0;c<8;c++){const {p,h}=C.at(t.d+sg*HALF-sg*c*21);const L=9.5,W=6,cl=Math.cos(p[1]*Math.PI/180),dx=Math.sin(h),dy=Math.cos(h),off=sg*5;
   const m=(u,v)=>[p[0]+((dx*u)+(dy*(v+off)))/(111320*cl),p[1]+((dy*u)-(dx*(v+off)))/110540];fs.push({type:'Feature',properties:{c:col},geometry:{type:'Polygon',coordinates:[[m(-L,-W/2),m(L,-W/2),m(L,W/2),m(-L,W/2),m(-L,-W/2)]]}})}return fs}
@@ -517,7 +538,7 @@ async function olPick(){if(SHOPMODE||!OL.idx)return;const z=map.getZoom();if(z<5
  olTick()}
 function olTick(){const sp=map.getSource('otp'),sr=map.getSource('otr');if(!sp)return;const z=map.getZoom(),b=map.getBounds(),fp=[],fr=[];
  for(const l of OL.on){const C=OL.ld[l];if(!C||C==='…')continue;const col=C.c||'#9fb3c8';
-  for(const t of olCompute(C)){const {p,h}=C.at(t.d);if(!b.contains(p))continue;fp.push({type:'Feature',properties:{b:h*180/Math.PI+(t.sg<0?180:0),c:col,tc:mix(col,.5),dg:String(t.dest||'').replace(/\(.*?\)/g,'')+'행'},geometry:{type:'Point',coordinates:C.at(t.d+t.sg*(HALF+10)).p}});if(z>=13.6)fr.push(...olCars(C,t,col))}}
+  for(const t of olCompute(C)){const {p,h}=C.at(t.d);if(!b.contains(p))continue;const inf={l,nx:C.NM[t.to]||'',eta:Math.round(t.eta),st:t.stop?1:0};fp.push({type:'Feature',properties:{...inf,b:h*180/Math.PI+(t.sg<0?180:0),c:col,tc:mix(col,.5),dg:String(t.dest||'').replace(/\(.*?\)/g,'')+'행'},geometry:{type:'Point',coordinates:C.at(t.d+t.sg*(HALF+10)).p}});if(z>=13.6)fr.push(...olCars(C,t,col).map(f=>(Object.assign(f.properties,inf,{dg:String(t.dest||'').replace(/\(.*?\)/g,'')+'행'}),f)))}}
  sp.setData({type:'FeatureCollection',features:fp});if(sr)sr.setData({type:'FeatureCollection',features:fr})}
 async function olStart(){try{OL.idx=await (await fetch(DATA+'run/idx.json')).json()}catch(e){return}map.on('moveend',olPick);olPick();setInterval(()=>{if(!document.hidden&&OL.on.length){olTick();window.__olBuild&&window.__olBuild()}},1000)}
 // 열차 모양 (8량) — 확대하면 입체 상자, 축소하면 빛나는 점
@@ -686,6 +707,8 @@ map.on('load',async()=>{
  olStart();
  if(EQ){for(const id of ['line-glow','line-glow2','line','tp','tp-halo','tp-glow','tlb'])if(map.getLayer(id))map.setLayoutProperty(id,'visibility','none');document.body.classList.add('eq');allStations();nightView();
   // 22:34 대표님 「지하철 라이트가 고장남」: 전 호선 열차에도 앞 불빛(멀리선 바닥 빛줄기)
+  try{map.addLayer({id:'otr-hit',type:'fill-extrusion',source:'otr',minzoom:13.9,paint:{'fill-extrusion-color':'#ffffff','fill-extrusion-height':5,'fill-extrusion-base':0,'fill-extrusion-opacity':.01}});
+   for(const id of ['otp','otp-halo','otr','otr-hit'])map.on('click',id,e=>{const f=e.features&&e.features[0];if(!f)return;e.preventDefault();olTrainPop(f.properties,e.lngLat)})}catch(e){}
   try{const L0=map.getStyle().layers.find(l=>l.id==='tp-glow');if(L0&&!map.getLayer('otp-glow')){const L={...L0,id:'otp-glow',source:'otp',layout:{...L0.layout,visibility:'visible'}};delete L.metadata;map.addLayer(L,'otp-halo')}}catch(e){}}
 });
 
@@ -932,11 +955,11 @@ function model3d(src){
    setInterval(()=>{if(!document.hidden)window.__stdBuild()},1500); // 지도 조각이 늦게 들어와도 1.5초 안에 세움 (바뀐 게 없으면 바로 끝남)m.on('idle',window.__stdBuild);m.on('zoomend',window.__stdBuild);m.on('moveend',window.__stdBuild);m.on('sourcedata',e=>{if(e.sourceId===SRC0()&&e.tile)window.__stdBuild()}); // 열차가 계속 움직여 지도가 「멈춤」 상태가 거의 안 와서, 지도 조각이 들어올 때마다 다시 확인
    window.__nkStd=dy=>{stMat.color.set(dy?0xf4f6fa:0xdfe6f2);stIn.color.set(dy?0xcfd8e4:0x9fb0c8);fdMat.color.set(dy?0x69b07e:0x2f7a52);m.triggerRepaint()};
    m.on('zoomend',()=>window.__edgeDraw());window.__edgeDraw();
-   window.__nkEdgeC=c=>{em.color.set(c);m.triggerRepaint()};em.color.set(NIGHT.edge);window.__nkEM=em;window.__nkEdge=(o,dy)=>{o*=.5;window.__nkEB=o; /* 12-17 대표님 「선을 지금보다 50% 투명하게」 */em.opacity=o;em.blending=dy?THREE.NormalBlending:THREE.AdditiveBlending;em.needsUpdate=true;m.triggerRepaint()};window.__nkEdge(see?.507:(day?.372:.507),day||see); // 12-17 대표님 「낮에 보니 너무 약하니 30% 더 밝게」 // 12-17: 빛 더하기는 건물 많은 곳에서 선이 겹쳐 하얗게 번쩍임 → 투시 지도는 보통 겹치기if(SHOPMODE)scene.children.forEach(o=>o.visible=false);
+   window.__nkEdgeC=c=>{em.color.set(c);m.triggerRepaint()};em.color.set(NIGHT.edge);window.__nkEM=em;window.__nkEdge=(o,dy)=>{o*=.5*1.5;window.__nkEB=o; /* 12-17 대표님 「선을 지금보다 50% 투명하게」 */em.opacity=o;em.blending=dy?THREE.NormalBlending:THREE.AdditiveBlending;em.needsUpdate=true;m.triggerRepaint()};window.__nkEdge(see?.507:(day?.372:.507),day||see); // 12-17 대표님 「낮에 보니 너무 약하니 30% 더 밝게」 // 12-17: 빛 더하기는 건물 많은 곳에서 선이 겹쳐 하얗게 번쩍임 → 투시 지도는 보통 겹치기if(SHOPMODE)scene.children.forEach(o=>o.visible=false);
    ren=new THREE.WebGLRenderer({canvas:m.getCanvas(),context:gl,antialias:true});ren.autoClear=false;ready=true},
   render(gl,matrix){if(!ready||!CUM.length)return;const z=map.getZoom();
   // 12-16 대표님 「축소하면 건물 선이 오히려 밝아지다 팍 꺼짐」: 축소할수록 같은 화면에 선이 몰려 빛이 겹치므로, 줌에 따라 선을 차츰 옅게 (14.8 이상은 그대로)
-  if(window.__nkEM&&window.__nkEB!=null){const f=Math.min(1,Math.max(0,(z-12.4)/2.4));window.__nkEM.opacity=window.__nkEB*f*Math.sqrt(f)}
+  if(window.__nkEM&&window.__nkEB!=null){const f=Math.min(1,Math.max(0,(z-12.4)/2.4));window.__nkEM.opacity=window.__nkEB*Math.sqrt(f)} // 12-17 22시 대표님 「멀어질수록 건물이 어두워짐」: 줄어드는 정도를 완만하게
 const vis=z>=13.9&&!SHOPMODE;
    const t=vis&&!EQ?compute():[];const mm=new THREE.Matrix4(),q=new THREE.Quaternion(),sc=new THREE.Vector3(1,1,1),up=new THREE.Vector3(0,1,0);let n=0,h=0;
    const {noses,fronts,tails}=heads;let nn=0,tt=0;
