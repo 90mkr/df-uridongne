@@ -197,12 +197,13 @@ map.on('load',async()=>{
  map.addLayer({id:'r-bus',type:'fill',source:'r-bus',minzoom:14.3,paint:{'fill-color':'#000','fill-opacity':.01}}); // 누르기용 (보이는 버스는 3D 모형)
  map.addSource('nk-stopn',{type:'geojson',data:EMPTY});
  // 12-17 대표님 「정류소 선택(터치)부터 되게」: 정류소를 누르면 그 정류장 도착 버스 — 누르는 자리는 보이지 않는 넉넉한 원
- map.addLayer({id:'nk-stophit',type:'circle',source:'nk-stopn',minzoom:14.2,paint:{'circle-radius':['interpolate',['linear'],['zoom'],15,10,18,26],'circle-color':'#000','circle-opacity':.01}});
+ map.addLayer({id:'nk-stophit',type:'circle',source:'nk-stopn',minzoom:13.8,paint:{'circle-radius':['interpolate',['linear'],['zoom'],15,10,18,26],'circle-color':'#000','circle-opacity':.01}});
  map.addSource('nk-stopsel',{type:'geojson',data:EMPTY});
  map.addLayer({id:'nk-stopsel',type:'circle',source:'nk-stopsel',paint:{'circle-radius':['interpolate',['linear'],['zoom'],13,7,18,30],'circle-color':'rgba(23,146,79,.14)','circle-stroke-color':'#17924f','circle-stroke-width':1}});
  map.on('click','nk-stophit',e=>{const f=e.features&&e.features[0];if(!f||e.defaultPrevented)return;e.preventDefault();pickStop(f.properties,f.geometry.coordinates)});
  if(TF)map.addLayer({id:'nk-stopn',type:'symbol',source:'nk-stopn',minzoom:16.3,layout:{'text-field':['get','n'],'text-font':TF,'text-size':11,'text-anchor':'top','text-offset':[0,.9],'text-optional':true,'text-max-width':8},paint:{'text-color':'#4a525c','text-halo-color':'#ffffff','text-halo-width':1.6}});
- try{if(window.THREE)map.addLayer(busModel())}catch(e){}
+ const busFallback=()=>{for(const id of ['r-busg','r-busp'])try{map.setLayerZoomRange(id,0,24)}catch(e){}};window.__busFallback=busFallback;
+ try{if(window.THREE)map.addLayer(busModel());else busFallback()}catch(e){busFallback()}
  map.addLayer({id:'r-busg',type:'circle',source:'r-busp',maxzoom:14.6,paint:{'circle-radius':['interpolate',['linear'],['zoom'],10,6,14,12],'circle-color':['get','c'],'circle-opacity':.22,'circle-blur':.8}});
  map.addLayer({id:'r-busp',type:'circle',source:'r-busp',maxzoom:14.6,paint:{'circle-radius':['interpolate',['linear'],['zoom'],10,3,14,5.5],'circle-color':['get','c'],'circle-stroke-color':'#ffffff','circle-stroke-width':1.8}});
  // 12-16 대표님 참고 앱(「지하철 버스 3D」 버스 탭): 버스마다 위에 번호 알약 (노선 색 바탕 + 흰 번호)
@@ -242,7 +243,8 @@ function busModel(){
  const SC=2,SCS=3,MAX=400,M={};
  let scene,cam,ren,parts=[],ready=false;
  return{id:'nk-bus3d',type:'custom',renderingMode:'3d',
- onAdd(m,gl){scene=new THREE.Scene();cam=new THREE.Camera();
+ onAdd(m,gl){try{this._add(m,gl)}catch(e){ready=false;window.__busFallback&&window.__busFallback()}},
+ _add(m,gl){scene=new THREE.Scene();cam=new THREE.Camera();
   scene.add(new THREE.AmbientLight(0xffffff,.72));const dl=new THREE.DirectionalLight(0xffffff,.65);dl.position.set(-40,120,60);scene.add(dl);
   const dl2=new THREE.DirectionalLight(0xdfe8ff,.25);dl2.position.set(60,40,-80);scene.add(dl2);
   const C=(g,hex)=>{g=g.index?g.toNonIndexed():g;const c=new THREE.Color(hex),n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++)c.toArray(a,i*3);g.setAttribute('color',new THREE.BufferAttribute(a,3));if(!g.attributes.uv)g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(n*2),2));return g};
@@ -340,13 +342,14 @@ function busModel(){
      q.setFromAxisAngle(up,ang);mm.compose(p,q,sc);for(const o of M.sh)o.setMatrixAt(k,mm);k++;fs.push({type:'Feature',properties:{n:nm,no:no||'',id:sid||''},geometry:{type:'Point',coordinates:[x,y]}})}
     M.shN=k;for(const o of M.sh)o.instanceMatrix.needsUpdate=true;const sc2=m.getSource('nk-stopn');if(sc2)sc2.setData({type:'FeatureCollection',features:fs});m.triggerRepaint()}).catch(()=>{})}
   ren=new THREE.WebGLRenderer({canvas:m.getCanvas(),context:gl,antialias:true});ren.autoClear=false;ready=true},
- render(gl,matrix){if(!ready)return;const z=map.getZoom(),BL=window.__BL||[],vis=z>=14.3;
+ render(gl,matrix){if(!ready)return;try{this._render(gl,matrix)}catch(e){ready=false;window.__busFallback&&window.__busFallback()}},
+ _render(gl,matrix){const z=map.getZoom(),BL=window.__BL||[],vis=z>=14.3;
   const mm=new THREE.Matrix4(),q=new THREE.Quaternion(),sc=new THREE.Vector3(SC,SC,SC),up=new THREE.Vector3(0,1,0),col=new THREE.Color();let n=0;
   if(vis)for(const f of BL){if(n>=MAX)break;const pr=f.properties,h=pr.h;const ang=Math.atan2(Math.cos(h),Math.sin(h));
    q.setFromAxisAngle(up,ang);mm.compose(loc(f.geometry.coordinates),q,sc);
    for(const o of [M.fx,M.pt,M.gl,M.lt])o.setMatrixAt(n,mm);M.pt.setColorAt(n,col.set(pr.c));n++}
   for(const o of [M.fx,M.pt,M.gl,M.lt]){o.count=n;o.instanceMatrix.needsUpdate=true}if(M.pt.instanceColor)M.pt.instanceColor.needsUpdate=true;
-  const sv=z>=14.2?M.shN:0;for(const o of M.sh)o.count=sv;
+  const sv=z>=13.8?M.shN:0;for(const o of M.sh)o.count=sv;
   if(!n&&!sv)return;
   const tf=new THREE.Matrix4().makeTranslation(mc.x,mc.y,mc.z).scale(new THREE.Vector3(S,-S,S)).multiply(new THREE.Matrix4().makeRotationX(Math.PI/2));
   cam.projectionMatrix=new THREE.Matrix4().fromArray(matrix).multiply(tf);
@@ -408,7 +411,7 @@ async function allPoll(){if(sel||allBusy||document.hidden||!map.getSource('r-bus
  // 12-17 대표님 「버스도 안 나옴」: 예전엔 노선 점을 4개에 1개만 보고, 그것도 화면 안에 든 점만 쳐서 — 많이 확대하면 지나가는 노선도 0개로 셈 → 버스가 하나도 안 뜸
  //  이제 화면을 조금 넓힌 칸과 겹치는 노선마다 모든 점으로 화면 가운데까지 거리를 재고, 2km 안의 가까운 노선 8개
  const pad=Math.max(N-S,E-W)*.5+.004,S2=S-pad,N2=N+pad,W2=W-pad,E2=E+pad;
- const vis0=ROUTES.filter(r=>{const g=GEO[r.id];return g&&!(g.bb[1]<S2||g.bb[0]>N2||g.bb[3]<W2||g.bb[2]>E2)}).map(r=>{const g=GEO[r.id];let m=1e9;for(let i=0;i<g.PT.length;i++){const q=g.PT[i];if(q[0]<S2||q[0]>N2||q[1]<W2||q[1]>E2)continue;const d=hav(q,[c.lat,c.lng]);if(d<m)m=d}return[r,m]}).filter(x=>x[1]<2000).sort((a,b)=>a[1]-b[1]).slice(0,8).map(x=>x[0]);
+ const vis0=ROUTES.filter(r=>{const g=GEO[r.id];return g&&!(g.bb[1]<S2||g.bb[0]>N2||g.bb[3]<W2||g.bb[2]>E2)}).map(r=>{const g=GEO[r.id];let m=1e9;for(let i=0;i<g.PT.length;i++){const q=g.PT[i];if(q[0]<S2||q[0]>N2||q[1]<W2||q[1]>E2)continue;const d=hav(q,[c.lat,c.lng]);if(d<m)m=d}return[r,m]}).filter(x=>x[1]<2000).sort((a,b)=>a[1]-b[1]).slice(0,6).map(x=>x[0]); // 출시 안정화: 나라 서버 동시 30개를 앱과 나눠 쓰므로 6개까지
  // 12-17 대표님 「정류소 누르면 지금 어디 오는지 안 나옴」: 고른 정류장에 곧 오는 노선(최대 6개)을 먼저 받아 지도에 버스를 띄움
  //  (전엔 화면 가운데에서 가까운 노선 8개만 받아서, 도착 목록의 버스가 지도에 없을 때가 많았음)
  let vis=vis0;if(selStop&&selStop.arr&&selStop.arr.length){const pri=[];for(const o of selStop.arr.slice(0,6)){const r=ROUTES.find(x=>x.id===o.id);if(!r)continue;if(!GEO[r.id])await shape(r);if(GEO[r.id])pri.push(r)}
