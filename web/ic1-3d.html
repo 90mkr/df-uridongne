@@ -896,7 +896,8 @@ document.querySelectorAll('.chips button').forEach(b=>b.onclick=()=>setShopCat(s
 (document.querySelector(`.chips button[data-k="${shopCat}"]`)||document.querySelector('.chips button[data-k="all"]')).classList.add('on');
 if(SHOPMODE){const t=document.querySelector('.ttl');t.textContent=AN+' ';t.insertAdjacentHTML('beforeend','<b style="margin-left:4px;color:inherit;font-weight:800;font-size:inherit">동네 가게</b>');const ba=$('bAll');ba.lastChild.textContent='처음 위치'}
 // 12-16 대표님 「크롬으로 열면 하단 바가 안 보여 되돌아갈 수가 없음」: 맨 위 왼쪽 되돌아가기 — 앞 화면이 있으면 그리로, 없으면 니즈콕 앱 화면으로
-$('bk').onclick=()=>{if(history.length>1&&document.referrer){history.back();setTimeout(()=>{location.href='https://needzkok.com/app/'},700)}else location.href='https://needzkok.com/app/'};
+// 12-17 대표님 「뒤로 누르면 왜 이전이 아니라 첫 인트로로」: 앱이 새 탭으로 열어 줬으면 이 탭을 닫아 보던 앱 화면으로 돌아감 (안 닫히면 예전처럼)
+$('bk').onclick=()=>{const go=()=>{location.href='https://needzkok.com/app/'};try{window.close()}catch(e){}setTimeout(()=>{if(history.length>1&&document.referrer){history.back();setTimeout(go,700)}else go()},300)};
 $('bAll').onclick=()=>{selShop=null;selT=null;selS=null;follow=false;ST.forEach(s=>s.el&&s.el.classList.remove('on'));map.easeTo({...HOME,duration:1100});sheet()};
 }
 </script>
