@@ -30,6 +30,17 @@ button{cursor:pointer}
 .hint{position:fixed;left:50%;transform:translateX(-50%);top:calc(60px + env(safe-area-inset-top));z-index:5;display:flex;align-items:center;gap:6px;background:rgba(23,146,79,.93);color:#fff;font-size:12.5px;font-weight:600;letter-spacing:-.3px;padding:7px 14px;border-radius:20px;box-shadow:0 2px 8px rgba(0,0,0,.08);white-space:nowrap;pointer-events:none;transition:opacity .25s}
 .hint svg{width:15px;height:15px;fill:none;stroke:#fff;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 html.emb .top,html.emb .side,html.emb .hint,html.emb .sheet,html.emb .maplibregl-ctrl-bottom-right,html.emb .maplibregl-ctrl-bottom-left{display:none!important}
+.fw{padding:2px 0 4px}
+.fw .big{display:flex;align-items:baseline;gap:8px;margin:2px 0 1px}.fw .big b{font-size:30px;font-weight:800;letter-spacing:-1px;color:var(--g);font-variant-numeric:tabular-nums}.fw .big span{font-size:13px;color:var(--sub)}
+.fw .now{font-size:13px;color:var(--ink);letter-spacing:-.3px}.fw .now em{font-style:normal;font-weight:700}
+.fw .nx{display:flex;gap:8px;align-items:center;margin-top:9px;padding-top:9px;border-top:1px solid #eef0f3;font-size:13px;color:var(--sub)}.fw .nx b{color:var(--ink);font-size:15px}
+.strip{position:relative;display:flex;justify-content:space-between;margin:14px 4px 4px;padding-top:24px}
+.strip:before{content:'';position:absolute;left:6px;right:6px;top:30px;height:3px;border-radius:2px;background:#dfe9e3}
+.strip .s{position:relative;flex:1;text-align:center;font-size:10.5px;color:var(--sub);letter-spacing:-.4px;line-height:1.25;padding-top:16px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.strip .s:before{content:'';position:absolute;left:50%;top:1px;width:9px;height:9px;margin-left:-5.5px;border-radius:50%;background:#fff;border:1px solid #b9c7bf}
+.strip .s.me{color:var(--g);font-weight:800}.strip .s.me:before{background:var(--g);border-color:var(--g)}
+.strip .bus{position:absolute;top:-2px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;font-size:10px;font-weight:700;color:#fff;transition:left 1s}
+.strip .bus i{font-style:normal;background:var(--c,#386de8);border-radius:9px;padding:1px 6px;white-space:nowrap}.strip .bus i.n2{opacity:.55}
 .grip{width:36px;height:4px;border-radius:4px;background:#cfd5dc;margin:0 auto 9px}
 .hd{display:flex;align-items:center;gap:10px;min-height:40px}
 .hd h2{margin:0;font-size:15.5px;letter-spacing:-.4px;line-height:1.3}
@@ -233,7 +244,7 @@ map.on('load',async()=>{
  // 12-17 앱 「정류장 지도」에서 열면 보던 정류장을 바로 골라 둠
  if(QS.get('s')&&QS.get('sx'))pickStop({id:QS.get('s'),n:QS.get('sn')||'정류장',no:''},[+QS.get('sx'),+QS.get('sy')]);
  // 12-17 19:40 대표님 「곧 도착·4분 줄을 누르면 노선 말고 그 버스가 근처로 오는 게 바로 보여야」: f=1 이면 따라가기 — 우리 정류장과 오는 버스 둘만 화면에 담고 버스를 따라감 (지도를 손으로 움직이면 멈춤)
- if(QS.get('f')==='1'&&QS.get('s'))window.FOLLOW={s:QS.get('s')};
+ if(QS.get('f')==='1'&&QS.get('s')){window.FOLLOW={s:QS.get('s')};window.FS={s:QS.get('s'),n:QS.get('sn')||'우리 정류장',arr:null,at:0}}
  const want=(QS.get('r')||'').trim();const R0=want&&ROUTES.find(r=>r.no===want||r.id===want);if(R0)choose(R0);
  // 모든 노선 선은 6개씩 차례로 받아 그림
  let k=0;const fs=[];const go=async()=>{while(k<ROUTES.length){const r=ROUTES[k++];const p=await shape(r);if(p)fs.push({type:'Feature',properties:{id:r.id,c:col(r)},geometry:{type:'LineString',coordinates:p.map(q=>[q[1],q[0]])}})}};
@@ -496,6 +507,18 @@ function draw(){const box=[],pts=[];if(sel&&!PT.length)return;
 // ---- 아래 판 ----
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function sheet(){const hd=$('hd'),bd=$('body');
+ // 12-17 20:26 대표님 「도착 줄을 누르면 곧 올 버스가 몇 분 뒤·어디쯤 오는지, 다음 버스는 몇 분 뒤인지 지하철처럼」: 따라가기로 열면 노선 안내 대신 도착 판
+ if(window.FS&&sel){const F=window.FS,c=col(sel),A=F.arr||[];hd.innerHTML='<span class="bn" style="--c:'+c+'">'+esc(sel.no)+'</span><div><h2>'+esc(F.n)+'</h2><p>오는 버스 · '+(F.at?new Date(F.at+9*3600e3).toISOString().slice(11,16)+' 기준 · 20초마다':'받는 중…')+'</p></div>';
+  let h='';const a0=A[0],a1=A[1];
+  if(F.err)h='<p class="note err">'+esc(F.err)+'</p>';else if(!F.at)h='<p class="note">도착 정보 받는 중…</p>';else if(!a0)h='<p class="note">지금 이 정류장으로 오는 '+esc(sel.no)+'번 버스가 없어요</p>';
+  else{const m=t=>t<90?'곧 도착':Math.floor(t/60)+'분';const bb=pickBus&&buses[pickBus];
+   h='<div class="fw"><div class="big"><b>'+m(a0.t)+'</b><span>'+(a0.c?a0.c+'정거장 전':'이번 정류장')+'</span></div>'+(bb&&bb.node?'<div class="now">지금 <em>'+esc(bb.node)+'</em> 근처를 지나는 중</div>':'');
+   // 지하철처럼: 우리 정류장 앞 정류장들 위에 버스 표시
+   const i=stops.findIndex(t=>t.id===F.s);if(i>0){const N=Math.min(i,Math.max(5,Math.min(8,(a1&&a1.c<=8?a1.c:a0.c)+1))),from=i-N;let sh='';for(let k=from;k<=i;k++)sh+='<div class="s'+(k===i?' me':'')+'">'+esc(k===i?'여기':stops[k].n.replace(/\(.*\)/,''))+'</div>';
+    const pos=cnt=>((N-Math.min(cnt,N))/N*100);let bs='';[a0,a1].forEach((a,j)=>{if(a&&a.c<=N)bs+='<div class="bus" style="left:'+((N-Math.min(a.c,N)+.5)/(N+1)*100)+'%;--c:'+c+'"><i class="'+(j?'n2':'')+'">'+(j?'다음':m(a.t))+'</i></div>'});
+    h+='<div class="strip" style="--c:'+c+'">'+sh+bs+'</div>'}
+   h+=a1?'<div class="nx">다음 버스 <b>'+m(a1.t)+'</b>'+(a1.c?' · '+a1.c+'정거장 전':'')+'</div>':'<div class="nx">다음 버스 정보는 아직 없어요</div>';h+='</div>'}
+  bd.innerHTML=h;return}
  if(selStop){const S=selStop;hd.innerHTML='<div><h2>'+esc(S.n)+'</h2><p>정류장'+(S.no?' '+esc(S.no):'')+' · 도착 예정 버스'+(S.at?' · '+new Date(S.at+9*3600e3).toISOString().slice(11,16)+' 기준':'')+'</p></div>';
   let h='';if(S.err)h='<p class="note err">'+esc(S.err)+'</p>';else if(!S.arr)h='<p class="note">도착 정보 받는 중…</p>';
   else if(!S.arr.length)h='<p class="note">지금 이 정류장으로 오는 버스가 없어요'+(new Date(Date.now()+9*3600e3).getUTCHours()<5?' (막차 후)':'')+'</p>';
@@ -518,9 +541,12 @@ function list(){const q=$('q').value.replace(/\s/g,'').toLowerCase();const SR=wi
  $('cnt').textContent=rs.length+'개';
  $('rl').innerHTML=rs.map(r=>'<button data-id="'+r.id+'" class="'+(sel&&sel.id===r.id?'on':'')+'"><span class="bn" style="--c:'+col(r)+'">'+esc(r.no)+'</span></button>').join('');}
 $('body').onclick=e=>{const b=e.target.closest('.ar');if(!b)return;const r=ROUTES.find(x=>x.id===b.dataset.id);if(r)choose(r)};
-$('rl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const r=ROUTES.find(x=>x.id===b.dataset.id);if(r){$('q').blur();choose(r)}};
+$('rl').onclick=e=>{const b=e.target.closest('button');if(!b)return;window.FS=null;window.FOLLOW=null;const r=ROUTES.find(x=>x.id===b.dataset.id);if(r){$('q').blur();choose(r)}};
 $('q').oninput=list;
 setInterval(()=>{const h=$('hint');if(!h||!window.map&&typeof map==='undefined')return;const z=map.getZoom();h.style.opacity=sel?0:1;$('hintT').textContent=z<13.8?'지도를 가까이 당기면 정류소가 나와요':selStop?'다른 정류소를 누르면 바꿔 볼 수 있어요':'지도에서 정류소를 눌러 고르세요'},400);
+async function fsArr(){const F=window.FS;if(!F||!sel||document.hidden)return;try{const it=await tago('ArvlInfoInqireService/getSttnAcctoArvlPrearngeInfoList',{nodeId:F.s,numOfRows:'60',pageNo:'1'},15);
+ F.arr=it.filter(x=>String(x.routeid||'')===sel.id||String(x.routeno||'')===sel.no).map(x=>({t:+x.arrtime||0,c:+x.arrprevstationcnt||0})).sort((p,q)=>p.t-q.t);F.err='';F.at=Date.now()}catch(e){F.err='도착 정보를 잠시 못 받았어요 — 다시 받는 중'}sheet()}
+setInterval(fsArr,20000);setTimeout(fsArr,1500);
 function followTick(){const F=window.FOLLOW;if(!F||!sel||!PD.length)return;const xy=window.__lastXY;let i=stops.findIndex(t=>t.id===F.s);
  const dS=i>=0&&stopD[i]!=null?stopD[i]:(xy?(snap([xy[1],xy[0]],0,1e9)||{}).d:null);if(dS==null)return;
  let bb=null;for(const v in buses){const o=buses[v];if(o.cur<=dS+30&&(!bb||o.cur>bb.cur))bb=o}
@@ -533,7 +559,7 @@ function followTick(){const F=window.FOLLOW;if(!F||!sel||!PD.length)return;const
  map.easeTo({center:c.center,zoom:z,pitch:55,padding:pad,duration:2200,easing:t=>t})}
 setInterval(followTick,2500);
 map.on('dragstart',()=>{window.FOLLOW=null});
-$('bAll').onclick=()=>{window.__stopR=null;selStop=null;clearInterval(stopT);map.getSource('nk-stopsel')&&map.getSource('nk-stopsel').setData(EMPTY);sel=null;clearInterval(poll);buses={};pickBus=null;errMsg='';PT=[];
+$('bAll').onclick=()=>{window.FS=null;window.FOLLOW=null;window.__stopR=null;selStop=null;clearInterval(stopT);map.getSource('nk-stopsel')&&map.getSource('nk-stopsel').setData(EMPTY);sel=null;clearInterval(poll);buses={};pickBus=null;errMsg='';PT=[];
  for(const s of ['r-line','r-stop','r-bus','r-busp'])map.getSource(s)&&map.getSource(s).setData(EMPTY);
  $('clk').textContent='실시간';list();sheet();map.getSource('r-bus').setData(EMPTY);map.getSource('r-busp').setData(EMPTY);map.flyTo({...HOME,duration:900});setTimeout(allPoll,1200)};
 // 12-17 대표님 「뒤로 누르면 왜 이전이 아니라 첫 인트로로」: 앱이 새 탭으로 열어 줬으면 이 탭을 닫아 보던 앱 화면으로 돌아감 (안 닫히면 예전처럼)
