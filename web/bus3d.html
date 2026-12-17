@@ -41,6 +41,18 @@ html.emb .top,html.emb .side,html.emb .hint,html.emb .sheet,html.emb .maplibregl
 .strip .s.me{color:var(--g);font-weight:800}.strip .s.me:before{background:var(--g);border-color:var(--g)}
 .strip .bus{position:absolute;top:-2px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;font-size:10px;font-weight:700;color:#fff;transition:left 1s}
 .strip .bus i{font-style:normal;background:var(--c,#386de8);border-radius:9px;padding:1px 6px;white-space:nowrap}.strip .bus i.n2{opacity:.55}
+/* 12-17 대표님 「손가락 두 개 기울이기는 사람들이 잘 모름 — 게임처럼 확대·축소·시점 조절」: 반투명 작은 조이스틱 + −/+ + 버스 시점 */
+.joy{position:fixed;right:12px;bottom:300px;z-index:5;display:flex;flex-direction:column;align-items:center;gap:7px;opacity:.42;transition:opacity .35s;touch-action:none;user-select:none;-webkit-user-select:none}
+.joy.on{opacity:1}
+.joy .pad{position:relative;width:70px;height:70px;border-radius:50%;background:rgba(255,255,255,.72);border:1px solid rgba(23,24,28,.12);box-shadow:0 2px 8px rgba(20,41,29,.1);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.joy .pad:before,.joy .pad:after{content:'';position:absolute;left:50%;top:50%;border-radius:2px;background:rgba(23,24,28,.12)}.joy .pad:before{width:46px;height:1px;margin-left:-23px}.joy .pad:after{width:1px;height:46px;margin-top:-23px}
+.joy .pad em{position:absolute;font-style:normal;font-size:8.5px;color:var(--sub);letter-spacing:-.3px}.joy .pad em.t{top:4px;left:50%;transform:translateX(-50%)}.joy .pad em.b{bottom:4px;left:50%;transform:translateX(-50%)}
+.joy .knob{position:absolute;left:50%;top:50%;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;background:#17924f;box-shadow:0 2px 6px rgba(20,41,29,.25);border:2px solid #fff}
+.joy .zb{display:flex;flex-direction:column;border-radius:20px;overflow:hidden;background:rgba(255,255,255,.85);border:1px solid rgba(23,24,28,.12);box-shadow:0 2px 8px rgba(20,41,29,.1)}
+.joy .zb button{width:36px;height:32px;border:0;background:none;font-size:19px;line-height:1;color:var(--ink)}.joy .zb button+button{border-top:1px solid rgba(23,24,28,.1)}
+.joy .bv{padding:6px 10px;border-radius:16px;border:1px solid rgba(23,24,28,.12);background:rgba(255,255,255,.85);font-size:11px;font-weight:700;color:var(--ink);white-space:nowrap;box-shadow:0 2px 8px rgba(20,41,29,.1)}
+.joy .bv.on{background:#17924f;color:#fff;border-color:#17924f}
+html.emb .joy{display:none!important}
 .grip{width:36px;height:4px;border-radius:4px;background:#cfd5dc;margin:0 auto 9px}
 .hd{display:flex;align-items:center;gap:10px;min-height:40px}
 .hd h2{margin:0;font-size:15.5px;letter-spacing:-.4px;line-height:1.3}
@@ -77,6 +89,7 @@ html.emb .top,html.emb .side,html.emb .hint,html.emb .sheet,html.emb .maplibregl
 <div id="map"></div>
 <div class="top"><button class="bk" id="bk" aria-label="이전으로"><svg viewBox="0 0 34 18"><path d="M1.5 9H33M9.5 1.5L1.5 9l8 7.5"/></svg><span>버스 3D 지도</span></button><b id="clk" class="clk">실시간</b></div>
 <div class="hint" id="hint"><svg viewBox="0 0 20 20"><path d="M8 10V4.2a1.3 1.3 0 012.6 0V9l3.7.8a1.6 1.6 0 011.2 1.9l-.9 4.3H8.2L5.2 12a1.3 1.3 0 011.9-1.8L8 11"/></svg><span id="hintT">지도에서 정류소를 눌러 고르세요</span></div>
+<div class="joy" id="joy"><button class="bv" id="bv">버스 시점</button><div class="zb"><button id="zi" aria-label="확대">+</button><button id="zo" aria-label="축소">−</button></div><div class="pad" id="pad"><em class="t">멀리</em><em class="b">위에서</em><i class="knob" id="knob"></i></div></div>
 <div class="side"><button id="bAll"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5"/><path d="M10 2v3M10 15v3M2 10h3M15 10h3"/></svg>처음 위치</button></div>
 <div class="sheet">
  <div class="grip"></div>
@@ -548,18 +561,40 @@ setInterval(()=>{const h=$('hint');if(!h||!window.map&&typeof map==='undefined')
 async function fsArr(){const F=window.FS;if(!F||!sel||document.hidden)return;try{const it=await tago('ArvlInfoInqireService/getSttnAcctoArvlPrearngeInfoList',{nodeId:F.s,numOfRows:'60',pageNo:'1'},15);
  F.arr=it.filter(x=>String(x.routeid||'')===sel.id||String(x.routeno||'')===sel.no).map(x=>({t:+x.arrtime||0,c:+x.arrprevstationcnt||0})).sort((p,q)=>p.t-q.t);F.err='';F.at=Date.now()}catch(e){F.err='도착 정보를 잠시 못 받았어요 — 다시 받는 중'}sheet()}
 setInterval(fsArr,20000);setTimeout(fsArr,1500);
-function followTick(){const F=window.FOLLOW;if(!F||!sel||!PD.length)return;const xy=window.__lastXY;let i=stops.findIndex(t=>t.id===F.s);
+function followTick(){const F=window.FOLLOW;if(!F||!sel||!PD.length||window.BV)return;const xy=window.__lastXY;let i=stops.findIndex(t=>t.id===F.s);
  const dS=i>=0&&stopD[i]!=null?stopD[i]:(xy?(snap([xy[1],xy[0]],0,1e9)||{}).d:null);if(dS==null)return;
  let bb=null;for(const v in buses){const o=buses[v];if(o.cur<=dS+30&&(!bb||o.cur>bb.cur))bb=o}
  const sp=xy||at(dS).p;
  if(!bb){if(!F.lone){F.lone=1;map.easeTo({center:sp,zoom:16.2,pitch:55,duration:800})}return}F.lone=0;pickBus=bb.v;
  const bp=at(bb.cur).p;const B=new maplibregl.LngLatBounds();B.extend(sp);B.extend(bp);
  const sh=(document.querySelector('.sheet')||{}).offsetHeight||260;const pad={top:90,bottom:Math.min(sh+30,innerHeight*.6),left:50,right:70};
- let c=map.cameraForBounds(B,{padding:pad,pitch:55,bearing:map.getBearing()});if(!c)return;if(c.zoom<14.3){const B2=new maplibregl.LngLatBounds();B2.extend(sp);B2.extend(at(Math.max(0,dS-1400)).p);c=map.cameraForBounds(B2,{padding:pad,pitch:55,bearing:map.getBearing()})||c} // 버스가 아직 멀면: 우리 정류장 + 버스가 올 쪽 1.4km만const z=Math.max(14.3,Math.min(17,c.zoom));
+ const PIT=Math.max(30,map.getPitch());let c=map.cameraForBounds(B,{padding:pad,pitch:PIT,bearing:map.getBearing()});if(!c)return;if(c.zoom<14.3){const B2=new maplibregl.LngLatBounds();B2.extend(sp);B2.extend(at(Math.max(0,dS-1400)).p);c=map.cameraForBounds(B2,{padding:pad,pitch:55,bearing:map.getBearing()})||c} // 버스가 아직 멀면: 우리 정류장 + 버스가 올 쪽 1.4km만const z=Math.max(14.3,Math.min(17,c.zoom));
  const z=Math.max(14.3,Math.min(17,c.zoom));const cc=map.getCenter(),mv=Math.abs(cc.lng-c.center.lng)+Math.abs(cc.lat-c.center.lat);if(mv<1.5e-5&&Math.abs(map.getZoom()-z)<.08)return;
- map.easeTo({center:c.center,zoom:z,pitch:55,padding:pad,duration:2200,easing:t=>t})}
+ map.easeTo({center:c.center,zoom:z,pitch:PIT,padding:pad,duration:2200,easing:t=>t})}
 setInterval(followTick,2500);
 map.on('dragstart',()=>{window.FOLLOW=null});
+
+// ---- 조이스틱: 좌우로 끌면 돌리기, 위아래로 끌면 시점(기울기). 손 떼면 제자리 ----
+(()=>{const joy=$('joy'),pad=$('pad'),kn=$('knob');let on=false,dx=0,dy=0,fadeT=0,raf=0;
+ const wake=()=>{joy.classList.add('on');clearTimeout(fadeT);fadeT=setTimeout(()=>joy.classList.remove('on'),2500)};
+ const place=()=>{const sh=document.querySelector('.sheet');joy.style.bottom=((sh?sh.offsetHeight:260)+14)+'px'};setInterval(place,500);addEventListener('resize',place);place();
+ const mv=e=>{const r=pad.getBoundingClientRect();let x=e.clientX-(r.left+r.width/2),y=e.clientY-(r.top+r.height/2);const d=Math.hypot(x,y),M=24;if(d>M){x*=M/d;y*=M/d}dx=x/M;dy=y/M;kn.style.transform='translate('+x+'px,'+y+'px)'};
+ const loop=()=>{if(!on)return;const b=map.getBearing()+dx*1.1,p=Math.max(0,Math.min(75,map.getPitch()-dy*.9));if(!window.BV)map.jumpTo({bearing:b,pitch:p});else{window.BV.pitch=Math.max(45,Math.min(80,window.BV.pitch-dy*.9))}raf=requestAnimationFrame(loop)};
+ pad.addEventListener('pointerdown',e=>{e.preventDefault();on=true;pad.setPointerCapture(e.pointerId);wake();mv(e);cancelAnimationFrame(raf);loop()});
+ pad.addEventListener('pointermove',e=>{if(on){mv(e);wake()}});
+ const up=()=>{on=false;dx=dy=0;kn.style.transform='';wake()};pad.addEventListener('pointerup',up);pad.addEventListener('pointercancel',up);
+ $('zi').onclick=()=>{wake();map.easeTo({zoom:Math.min(19.5,map.getZoom()+1),duration:350})};
+ $('zo').onclick=()=>{wake();map.easeTo({zoom:Math.max(9,map.getZoom()-1),duration:350})};
+ // 버스 시점: 버스 바로 뒤에서 버스를 타고 따라가는 화면 (고른 버스, 없으면 화면 가운데에서 가장 가까운 버스)
+ const bv=$('bv');
+ const pickV=()=>{const BL=window.__BL||[];if(!BL.length)return null;if(pickBus&&BL.some(f=>f.properties.v===pickBus))return pickBus;const c=map.getCenter();let best=null,bd=1e9;for(const f of BL){const [x,y]=f.geometry.coordinates,d=Math.hypot(x-c.lng,y-c.lat);if(d<bd){bd=d;best=f.properties.v}}return best};
+ const stopBV=()=>{if(!window.BV)return;window.BV=null;bv.classList.remove('on');bv.textContent='버스 시점';map.easeTo({pitch:55,zoom:16.3,duration:700})};
+ const run=()=>{const B=window.BV;if(!B)return;const f=(window.__BL||[]).find(q=>q.properties.v===B.v);if(f){const tb=f.properties.h*180/Math.PI;let db=((tb-B.b+540)%360)-180;B.b+=db*.08;map.jumpTo({center:f.geometry.coordinates,bearing:B.b,pitch:B.pitch,zoom:18.4})}else if(Date.now()-B.t0>8000){stopBV();return}requestAnimationFrame(run)};
+ bv.onclick=()=>{wake();if(window.BV){stopBV();return}const v=pickV();if(!v){bv.textContent='버스가 없어요';setTimeout(()=>{if(!window.BV)bv.textContent='버스 시점'},1500);return}
+  const f=(window.__BL||[]).find(q=>q.properties.v===v);window.BV={v,b:f?f.properties.h*180/Math.PI:map.getBearing(),pitch:72,t0:Date.now()};bv.classList.add('on');bv.textContent='버스 시점 끄기';
+  if(f)map.easeTo({center:f.geometry.coordinates,bearing:window.BV.b,pitch:72,zoom:18.4,duration:900});setTimeout(run,950)};
+ map.on('dragstart',()=>{if(window.BV)stopBV()});
+})();
 $('bAll').onclick=()=>{window.FS=null;window.FOLLOW=null;window.__stopR=null;selStop=null;clearInterval(stopT);map.getSource('nk-stopsel')&&map.getSource('nk-stopsel').setData(EMPTY);sel=null;clearInterval(poll);buses={};pickBus=null;errMsg='';PT=[];
  for(const s of ['r-line','r-stop','r-bus','r-busp'])map.getSource(s)&&map.getSource(s).setData(EMPTY);
  $('clk').textContent='실시간';list();sheet();map.getSource('r-bus').setData(EMPTY);map.getSource('r-busp').setData(EMPTY);map.flyTo({...HOME,duration:900});setTimeout(allPoll,1200)};
