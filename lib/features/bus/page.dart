@@ -57,6 +57,8 @@ class _BusPageState extends State<BusPage> {
   Timer? _tick;
 
   Complex get c => widget.complex;
+  // 송도(단지 자료 songdo 또는 송도 국제도시 안 좌표)면 3D 버스 지도
+  bool get _songdo3d => c.areaId == 'songdo' || (c.pos.latitude > 37.35 && c.pos.latitude < 37.43 && c.pos.longitude > 126.60 && c.pos.longitude < 126.70);
   // 기준 이름 (대표님 11-27: 내 위치 기준인데 「단지에서」로 나옴)
   String get _from => c.isHere ? '여기서' : (c.isHome ? '집에서' : '단지에서');
   String get _round => c.isHere ? '지금 있는 곳' : (c.isHome ? '우리 집' : '단지');
@@ -255,6 +257,16 @@ class _BusPageState extends State<BusPage> {
         _pick(i);
         return;
       }
+    }
+    // 12-17 대표님 「송도부터 정류소 지도를 누르면 3D로」: 송도는 앱 지도 대신 새 3D 버스 지도(needzkok.com/bus3d.html)를 열고, 보던 정류장을 바로 골라 둠
+    if (!mapView && _songdo3d) {
+      final s = stop;
+      openUrl(
+        'https://needzkok.com/bus3d.html?lat=${c.pos.latitude.toStringAsFixed(5)}&lng=${c.pos.longitude.toStringAsFixed(5)}'
+        '${s == null ? '' : '&s=${Uri.encodeComponent(s.id)}&sy=${s.pos.latitude.toStringAsFixed(6)}&sx=${s.pos.longitude.toStringAsFixed(6)}&sn=${Uri.encodeComponent(s.name)}'}',
+        inApp: true,
+      );
+      return;
     }
     setState(() => mapView = !mapView);
     if (mapView) {
