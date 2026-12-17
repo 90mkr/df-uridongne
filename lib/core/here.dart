@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
 import 'data.dart';
+import 'kk.dart';
 import 'theme.dart';
 import 'ui.dart';
 
@@ -88,6 +89,12 @@ void setHereChoice(bool? v) {
 void _onMyPos() {
   final p = myPos.value;
   if (p == null) return;
+  // 12-17 대표님 「동래구인데 해운대구로 나와」: 지금 자리의 정확한 구를 카카오로 알아 두고 다시 그림
+  if (knownAreaId(p) == null) {
+    exactAreaOf(p).then((a) {
+      if (a != null) baseTick.value++;
+    });
+  }
   // 고른 곳에서 10km 넘게 움직이면 고른 것을 잊고 다시 저절로
   // 고른 자리를 모르면(위치 없이 고름) 처음 받은 위치를 고른 자리로
   if (hereChoice.value != null && _choiceAt == null) {

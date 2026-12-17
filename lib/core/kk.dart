@@ -56,6 +56,36 @@ Future<List<Map>> kkAll(String kind, Map<String, String> q, {int pages = 3, int 
 const _aptKinds = {'아파트', '주상복합', '오피스텔', '도시형생활주택'};
 const _aptSkip = ['상가', '관리사무소', '부동산', '공인중개', '경로당', '어린이집', '주차', '놀이터', '독서실', '유치원', '헬스', '커뮤니티'];
 
+/// 이 자리의 정확한 시군구 동네 (카카오 행정구역 → k<코드>) — 12-17 대표님 「동래구인데 연제구로 나와」
+/// 알면 data.dart 에 적어 두어 areaAt 이 그걸 먼저 쓴다. 못 알면 null (네모 범위 어림 그대로)
+Future<Area?> exactAreaOf(LatLng p) async {
+  await loadAreas();
+  final had = knownAreaId(p);
+  if (had != null) return areaById(had);
+  final j = await kkGet('v2/local/geo/coord2regioncode.json', {'x': '${p.longitude}', 'y': '${p.latitude}'});
+  var code = '';
+  for (final d in (j?['documents'] as List? ?? const [])) {
+    if (d is Map && d['region_type'] == 'B') code = '${d['code'] ?? ''}';
+  }
+  if (code.length < 5) return null;
+  final c5 = code.substring(0, 5);
+  final a = areaById('k$c5') ?? areaById('k${c5.substring(0, 4)}0') ?? (c5 == '28185' ? areaById('songdo') : null);
+  if (a != null) rememberArea(p, a.id);
+  return a;
+}
+
+/// 저장된 단지의 동네가 네모 범위 어림으로 잘못 붙어 있으면 바로잡아 저장 (앱 켤 때·단지 고를 때)
+Future<void> fixComplexArea() async {
+  final c = complex.value;
+  if (c == null || c.id.startsWith('here_')) return;
+  final a = await exactAreaOf(c.pos);
+  final now = complex.value;
+  if (a == null || now == null || now.id != c.id || now.areaId == a.id) return;
+  // 동네 범위 밖(빈칸)으로 둔 단지는 그대로 — 준비된 동네에 든 단지만 바로잡음
+  if (now.areaId.isEmpty && !a.ready) return;
+  await setComplex(Complex(id: now.id, name: now.name, addr: now.addr, areaId: a.id, lat: now.lat, lng: now.lng));
+}
+
 // 단지가 어느 동네 소속인지: 준비된 동네 범위 안이면 그 동네, 아니면 빈칸(그 자리에서 불러오기 모드)
 String areaIdAt(LatLng p) {
   final a = areaAt(p);
