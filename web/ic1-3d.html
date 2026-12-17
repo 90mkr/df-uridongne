@@ -450,13 +450,30 @@ function allStations(){if(!LJ||map.getSource('ast'))return;const cnt={},fs=[],se
  map.on('click','ast-dot',tap);map.on('click','ast-lb',tap);map.on('click','ast-lbb',tap);
  for(const id of ['ast-dot','ast-lb','ast-lbb']){map.on('mouseenter',id,()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave',id,()=>map.getCanvas().style.cursor='')}}
 // ── 다른 호선 열차 (12-17): 호선마다 미리 묶어 둔 작은 운행표(data/subway/run)를 화면에 들어온 호선만 받아 같은 방식으로 움직임
-const OL={idx:null,ld:{},on:[],code:''};
+const OL={idx:null,ld:{},on:[],code:''};const SRC0g=()=>{const st=map.getStyle();return Object.keys(st.sources).find(k=>st.sources[k].type==='vector')||'openmaptiles'};
 function olCtx(d){const PT=d.pt,PD=[0];for(let i=1;i<PT.length;i++)PD.push(PD[i-1]+hav(PT[i-1],PT[i]));const n=d.n.length,MT={};
- const C={l:d.l,c:d.c,n,NM:d.n,CUM:d.cum,PT,PD,DIR:d.dir,LOOP:d.loop,tt:d.tt,
+ const C={dep:olDepth(d.l),l:d.l,c:d.c,n,NM:d.n,CUM:d.cum,PT,PD,DIR:d.dir,LOOP:d.loop,tt:d.tt,
   mt(i,dir){const k=i+dir;if(!MT[k]){const t=d.tt[i];MT[k]=(t&&t[dir]?t[dir]:[]).map(x=>({m:x[0],to:d.d[x[1]]})).filter(x=>nrm(x.to)!==nrm(d.n[i])).sort((a,b)=>a.m-b.m)}return MT[k]},
   mv(i,sg){return sg>0?(i<n-1?d.dir[i]:null):(i>0?(d.dir[i-1]==='D'?'U':'D'):null)},
   at(x){x=Math.max(0,Math.min(PD[PD.length-1],x));let lo=1,hi=PD.length-1;while(lo<hi){const m=(lo+hi)>>1;if(PD[m]<x)lo=m+1;else hi=m}const a=PT[lo-1],b=PT[lo],f=(x-PD[lo-1])/((PD[lo]-PD[lo-1])||1);
    return{p:[a[1]+(b[1]-a[1])*f,a[0]+(b[0]-a[0])*f],h:Math.atan2((b[1]-a[1])*Math.cos(a[0]*Math.PI/180),b[0]-a[0])}}};return C}
+// 열차 높이: 터널은 호선마다 조금씩 다른 깊이, 땅 위는 지면, 다리·고가는 공중 (40m 간격 표본, 400m에 걸쳐 부드럽게 오르내림)
+const RAIL_STEP=40,DEEP={'9호선':-26,'신분당선':-28,'GTX-A':-34,'신림선':-22,'우이신설선':-20,'공항철도':-18};
+function olDepth(l){if(DEEP[l]!=null)return DEEP[l];let h=0;for(const ch of l)h=(h*31+ch.charCodeAt(0))%97;return -(12+(h%4)*3)}
+function olY(C,d){const Y=C.Y;if(!Y)return C.dep+3;const k=d/RAIL_STEP,i=Math.max(0,Math.min(Y.length-1,Math.floor(k))),j=Math.min(Y.length-1,i+1),f=k-Math.floor(k);return Y[i]+(Y[j]-Y[i])*f}
+function railProfile(){if(!EQ||!OL.on.length)return;const z=map.getZoom();if(z<12.4)return;let rf=[];try{rf=map.querySourceFeatures(SRC0g(),{sourceLayer:'transportation',filter:['match',['get','class'],['rail','transit'],true,false]})}catch(e){return}if(!rf.length)return;
+ const G={},cell=.002,K=(x,y)=>Math.floor(x/cell)+','+Math.floor(y/cell);
+ const RB=[];window.__RB=RB;for(const f of rf){const g=f.geometry,ty=f.properties.brunnel==='bridge'?2:f.properties.brunnel==='tunnel'?0:1;const ls=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];
+  if(ty===2)for(const L of ls)RB.push(L);
+  for(const L of ls)for(let i=1;i<L.length;i++){const a=L[i-1],b=L[i],sg={a,b,ty};const x0=Math.min(a[0],b[0]),x1=Math.max(a[0],b[0]),y0=Math.min(a[1],b[1]),y1=Math.max(a[1],b[1]);
+   for(let x=Math.floor(x0/cell);x<=Math.floor(x1/cell);x++)for(let y=Math.floor(y0/cell);y<=Math.floor(y1/cell);y++)(G[x+','+y]=G[x+','+y]||[]).push(sg)}}
+ const b=map.getBounds(),W=b.getWest()-.01,E=b.getEast()+.01,S=b.getSouth()-.01,N=b.getNorth()+.01;
+ for(const l of OL.on){const C=OL.ld[l];if(!C||C==='…')continue;const tot=C.PD[C.PD.length-1],n=Math.ceil(tot/RAIL_STEP)+1;if(!C.T){C.T=new Int8Array(n).fill(-1);C.dep=olDepth(l)}
+  let ch=false;for(let i=0;i<n;i++){const p=C.at(i*RAIL_STEP).p;if(p[0]<W||p[0]>E||p[1]<S||p[1]>N)continue;const cl=Math.cos(p[1]*Math.PI/180);let best=40,bt=-1;
+   const cx=Math.floor(p[0]/cell),cy=Math.floor(p[1]/cell);for(let x=cx-1;x<=cx+1;x++)for(let y=cy-1;y<=cy+1;y++){const A=G[x+','+y];if(!A)continue;
+    for(const g of A){const ax=(g.a[0]-p[0])*111320*cl,ay=(g.a[1]-p[1])*110540,bx=(g.b[0]-p[0])*111320*cl,by=(g.b[1]-p[1])*110540,dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,-(ax*dx+ay*dy)/L2)),d=Math.hypot(ax+dx*t,ay+dy*t);if(d<best){best=d;bt=g.ty}}}
+   const v=bt<0?0:bt;if(C.T[i]!==v){C.T[i]=v;ch=true}}
+  if(ch||!C.Y){const raw=Array.from(C.T,t=>t===2?14:t===1?2.6:C.dep+3),Y=new Float32Array(n);for(let i=0;i<n;i++){let s2=0,w=0;for(let k=-5;k<=5;k++){const j=i+k;if(j<0||j>=n)continue;const ww=6-Math.abs(k);s2+=raw[j]*ww;w+=ww}Y[i]=s2/w}C.Y=Y}}}
 function olCompute(C){const {s}=kst(),out=[],n=C.n,CUM=C.CUM,NM=C.NM;
  for(let i=0;i<n;i++)for(const sg of [1,-1]){const dir=C.mv(i,sg);if(!dir)continue;const A=C.mt(i,dir);
   let lo=0,hi=A.length;while(lo<hi){const m=(lo+hi)>>1;if(A[m].m*60<s-900)lo=m+1;else hi=m}
@@ -788,7 +805,7 @@ function model3d(src){
      rimMat=new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.9});
    const twMat=new THREE.MeshBasicMaterial({color:0xf0d29a,transparent:true,opacity:.92}),twMat2=new THREE.MeshBasicMaterial({color:0xffe7b0}),
      brMat=new THREE.MeshBasicMaterial({color:0x8fa6c8,transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false}),brLine=new THREE.LineBasicMaterial({color:0xe6eeff,transparent:true,opacity:.85}),
-     brPier=new THREE.LineBasicMaterial({color:0x7d8ead,transparent:true,opacity:.6}),carMat=new THREE.PointsMaterial({size:3.2,sizeAttenuation:false,vertexColors:true,transparent:true,opacity:.95,depthWrite:false});
+     brPier=new THREE.LineBasicMaterial({color:0x7d8ead,transparent:true,opacity:.6}),rbMat=new THREE.MeshBasicMaterial({color:0x3a4a63,transparent:true,opacity:.75,side:THREE.DoubleSide,depthWrite:false}),carMat=new THREE.PointsMaterial({size:3.2,sizeAttenuation:false,vertexColors:true,transparent:true,opacity:.95,depthWrite:false});
    const CARS=[];window.__carOn=()=>CARS.length>0&&scene3.visible&&m.getZoom()>=12.6;window.__carTick=t=>{for(const b of CARS){const{P,cum,acc,nc,cp}=b;for(let j=0;j<nc*2;j++){const fw=j<nc,u=((j%nc)/nc+b.ph+t*(fw?1:-1)*(9/acc))%1,d=(u<0?u+1:u)*acc;let i=1;while(i<cum.length-1&&cum[i]<d)i++;
       const f=(d-cum[i-1])/((cum[i]-cum[i-1])||1),a=P[i-1],bb=P[i],dx=bb[0]-a[0],dz=bb[1]-a[1],l=Math.hypot(dx,dz)||1,o=fw?b.off:-b.off;cp[j*3]=a[0]+dx*f-dz/l*o;cp[j*3+1]=b.Y;cp[j*3+2]=a[1]+dz*f+dx/l*o}b.g.attributes.position.needsUpdate=true}};
    const LA=n=>{const p=[];for(const[r,y]of n)p.push(new THREE.Vector2(r,y));return p};
@@ -803,6 +820,8 @@ function model3d(src){
        const cx=(x0+x1)/2,cy=(y0+y1)/2,k=cx.toFixed(3)+','+cy.toFixed(3),w=(x1-x0)*88000*Math.cos(cy*Math.PI/180)/Math.cos(37.5*Math.PI/180),h=(y1-y0)*111000;
        if(w<50||h<50||w>900||h>900)continue;if(!spt.some(q=>q[0]>=x0&&q[0]<=x1&&q[1]>=y0&&q[1]<=y1))continue;const o=seen.get(k);if(!o||o.w*o.h<w*h)seen.set(k,{cx,cy,x0,x1,y0,y1,w,h})}}
      // 12-17 대표님 「대교도 포함, 대교는 버스도 지나가야」: 큰 다리(지도 자료의 다리 표시가 있는 큰길, 250m 이상)를 물 위로 띄운 상판으로 세우고 차 불빛이 오가게 함
+     // 12-17 22시 대표님 추천안 「땅속·땅 위·다리 구분 + 호선마다 깊이 조금씩」: 지도 자료 철도 선의 다리·터널 표시를 열차 길에 맞춰 높이를 정함
+     try{railProfile()}catch(e){}
      const c0=m.getCenter();let bf=[];const near=FAMB.filter(b=>Math.abs(b[1]-c0.lng)<.6&&Math.abs(b[2]-c0.lat)<.6);
      if(near.length)try{bf=m.querySourceFeatures(SRC0(),{sourceLayer:'transportation',filter:['all',['==',['get','brunnel'],'bridge'],['match',['get','class'],['motorway','trunk','primary','secondary','tertiary'],true,false]]})}catch(e){}
      const DM=(a,b)=>Math.hypot((a[0]-b[0])*111320*Math.cos(b[1]*Math.PI/180),(a[1]-b[1])*110540);
@@ -818,7 +837,8 @@ function model3d(src){
       q.forEach((p,i)=>{let len=0;for(let t=1;t<p.L.length;t++)len+=DM(p.L[t],p.L[t-1]);brs.set(B[0]+'#'+i+'#'+p.L[0][0].toFixed(5),{L:p.L,len,w:p.w,nm:B[0],C})})}
      {const best={};brs.forEach(b=>{for(const v of b.L){const d=DM(v,b.C);if(!best[b.nm]||best[b.nm].d>d)best[b.nm]={d,v}}});const lf=[];for(const nm in best)lf.push({type:'Feature',properties:{n:nm},geometry:{type:'Point',coordinates:best[nm].v}});
       const bs=m.getSource('nk-brl');if(bs)bs.setData({type:'FeatureCollection',features:lf})} // 강조한 다리는 반드시 이름 하나
-     const key=[...seen.keys()].sort().join('|')+'#'+[...brs.keys()].sort().join('|');const c=m.getCenter();if(key===sKey&&sB&&Math.abs(c.lng-sB.lng)<.3&&Math.abs(c.lat-sB.lat)<.3)return;sKey=key;
+     const RBk=(window.__RB||[]).length;
+     const key=[...seen.keys()].sort().join('|')+'#'+[...brs.keys()].sort().join('|')+'#'+RBk;const c=m.getCenter();if(key===sKey&&sB&&Math.abs(c.lng-sB.lng)<.3&&Math.abs(c.lat-sB.lat)<.3)return;sKey=key;
      while(scene3.children.length){const o=scene3.children[0];scene3.remove(o);o.traverse&&o.traverse(q=>{if(q.geometry&&q.userData.own)q.geometry.dispose()})}CARS.length=0;
      const la0=c.lat*Math.PI/180,S0=1/(40075016.686*Math.cos(la0)),mc=maplibregl.MercatorCoordinate.fromLngLat([c.lng,c.lat]);sB={x:mc.x,y:mc.y,S:S0,lng:c.lng,lat:c.lat};
      seen.forEach(st=>{const a=maplibregl.MercatorCoordinate.fromLngLat([st.x0,st.y1]),b=maplibregl.MercatorCoordinate.fromLngLat([st.x1,st.y0]);
@@ -831,6 +851,13 @@ function model3d(src){
       const sh=new THREE.Mesh(new THREE.CylinderGeometry(6.5*k,10*k,H*.78,16),twMat);sh.position.y=H*.39;sh.geometry.userData=1;sh.userData.own=1;
       const pod=new THREE.Mesh(new THREE.CylinderGeometry(19*k,15*k,H*.09,24),twMat2);pod.position.y=H*.76;pod.userData.own=1;
       const ant=new THREE.Mesh(new THREE.CylinderGeometry(.8*k,1.8*k,H*.2,8),twMat);ant.position.y=H*.9;ant.userData.own=1;G.add(sh,pod,ant);scene3.add(G)}
+     // 철도 다리 밑판 (지하철이 다리로 건널 때 공중에 뜬 것처럼 안 보이게 — 불빛·이름 없이 어두운 판만)
+     for(const L of (window.__RB||[])){if(L.length<2)continue;const P=L.map(v=>LP(v[0],v[1])),k=KK(L[0][1]),Y=11.4*k,hw=5.5*k,tri=[],pier=[];let acc=0;
+      for(let i=0;i<P.length-1;i++){const a=P[i],bb=P[i+1],dx=bb[0]-a[0],dz=bb[1]-a[1],l=Math.hypot(dx,dz)||1,nx=-dz/l*hw,nz=dx/l*hw;
+       tri.push(a[0]+nx,Y,a[1]+nz,a[0]-nx,Y,a[1]-nz,bb[0]+nx,Y,bb[1]+nz,a[0]-nx,Y,a[1]-nz,bb[0]-nx,Y,bb[1]-nz,bb[0]+nx,Y,bb[1]+nz);
+       for(let t=(60-acc%60);t<l;t+=60){const x=a[0]+dx*t/l,z2=a[1]+dz*t/l;pier.push(x,0,z2,x,Y,z2)}acc+=l}
+      const g1=new THREE.BufferGeometry();g1.setAttribute('position',new THREE.Float32BufferAttribute(tri,3));const dk=new THREE.Mesh(g1,rbMat);dk.userData.own=1;
+      const g3=new THREE.BufferGeometry();g3.setAttribute('position',new THREE.Float32BufferAttribute(pier,3));const pr=new THREE.LineSegments(g3,brPier);pr.userData.own=1;scene3.add(dk,pr)}
      // 다리 상판 + 교각 + 양쪽 불빛 선 + 오가는 차 불빛
      brs.forEach(b=>{const P=b.L.map(v=>LP(v[0],v[1])),k=KK(b.L[0][1]),Y=13*k,hw=b.w/2*k;const tri=[],ln=[],pier=[];let acc=0;const cum=[0];
       for(let i=1;i<P.length;i++){acc+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);cum.push(acc)}
@@ -873,7 +900,7 @@ const vis=z>=13.9&&!SHOPMODE;
    if(OG){let on=0,onn=0,of=0,ot=0;const cc=map.getCenter(),col=new THREE.Color();
     if(vis&&OL.on.length)for(const l of OL.on){const Cx=OL.ld[l];if(!Cx||Cx==='…')continue;col.set(Cx.c||'#9fb3c8');
      for(const tr of olCompute(Cx)){if(of>=OG.OM)break;const mid=Cx.at(tr.d).p;if(Math.abs(mid[0]-cc.lng)>.045||Math.abs(mid[1]-cc.lat)>.035)continue;const sg=tr.sg;let last=null;
-      for(let c=0;c<8;c++){const A=Cx.at(tr.d+sg*HALF-sg*c*20.5),p=loc(A.p,DEPTH+3),ang=Math.atan2(Math.cos(A.h)*sg,Math.sin(A.h)*sg);p.add(new THREE.Vector3(Math.sin(ang)*-3.5,0,Math.cos(ang)*-3.5));
+      for(let c=0;c<8;c++){const dd2=tr.d+sg*HALF-sg*c*20.5,A=Cx.at(dd2),p=loc(A.p,olY(Cx,dd2)),ang=Math.atan2(Math.cos(A.h)*sg,Math.sin(A.h)*sg);p.add(new THREE.Vector3(Math.sin(ang)*-3.5,0,Math.cos(ang)*-3.5));
        q.setFromAxisAngle(up,ang);mm.compose(p,q,sc);OG.cars.setMatrixAt(on,mm);OG.wins.setMatrixAt(on,mm);OG.band.setMatrixAt(on,mm);OG.band.setColorAt(on,col);on++;const f=new THREE.Vector3(Math.cos(ang),0,-Math.sin(ang));
        if(c===0){const np=p.clone().addScaledVector(f,L/2-.15);mm.compose(np,q,sc);OG.nose.setMatrixAt(onn,mm);OG.nband.setMatrixAt(onn,mm);OG.nband.setColorAt(onn,col);onn++;OG.front.setMatrixAt(of++,mm)}last={p,ang,f}}
       if(last){const tq=new THREE.Quaternion().setFromAxisAngle(up,last.ang+Math.PI);const tp=last.p.clone().addScaledVector(last.f,-(L/2-.15));mm.compose(tp,tq,sc);OG.nose.setMatrixAt(onn,mm);OG.nband.setMatrixAt(onn,mm);OG.nband.setColorAt(onn,col);onn++;OG.tail.setMatrixAt(ot++,mm)}}}
