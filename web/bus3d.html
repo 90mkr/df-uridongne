@@ -365,7 +365,7 @@ function busModel(){
   ren.clearDepth();M.mats.forEach(mt=>{mt.transparent=true;mt.opacity=.35});ren.render(scene,cam);M.mats.forEach(mt=>{mt.transparent=false;mt.opacity=1})}}}
 
 // ---- 정류소 고르기 (도착 예정 버스) ----
-async function pickStop(pr,xy){selStop={id:pr.id,n:pr.n,no:pr.no,arr:null,err:''};clearInterval(stopT);
+async function pickStop(pr,xy){window.__lastXY=xy;selStop={id:pr.id,n:pr.n,no:pr.no,arr:null,err:''};clearInterval(stopT);
  map.getSource('nk-stopsel').setData({type:'Feature',properties:{},geometry:{type:'Point',coordinates:xy}});
  map.easeTo({center:xy,zoom:Math.max(map.getZoom(),16.4),duration:700,padding:{bottom:Math.min(innerHeight*.4,280)}});
  sheet();await stopArr();stopT=setInterval(()=>{if(!document.hidden)stopArr()},20000)}
@@ -387,7 +387,7 @@ async function arrPlace(S){if(!S||!S.arr)return;const fs=[];
 const mins=t=>{const m=Math.floor(t/60);return m<1?'곧 도착':m+'분'}; // 남은 시간은 내림 (12-06 대표님 기준)
 
 // ---- 노선 고르기 ----
-async function choose(r){if(selStop){selStop=null;clearInterval(stopT);map.getSource('nk-stopsel').setData(EMPTY);map.getSource('nk-arrb')&&map.getSource('nk-arrb').setData(EMPTY)}
+async function choose(r){const anc=selStop&&window.__lastXY?window.__lastXY:[map.getCenter().lng,map.getCenter().lat];if(selStop){selStop=null;clearInterval(stopT);map.getSource('nk-stopsel').setData(EMPTY);map.getSource('nk-arrb')&&map.getSource('nk-arrb').setData(EMPTY)}
  sel=r;for(const k in ALLB)delete ALLB[k];info=null;stops=[];stopD=[];buses={};pickBus=null;errMsg='';PT=[];PD=[];clearInterval(poll);list();sheet();
  
  const p=await shape(r);if(sel!==r)return;
@@ -400,7 +400,9 @@ async function choose(r){if(selStop){selStop=null;clearInterval(stopT);map.getSo
  // 12-17 18시 대표님 「노선 보기 필요 이상으로 멀리」: 아래 판의 실제 높이를 빼고, 같은 여백·같은 각도(35°)로 맞춤 — 노선이 남은 화면에 꽉 차게
  {const sh=(document.querySelector('.sheet')||{}).offsetHeight||260;const pad={top:76,bottom:Math.min(sh+16,innerHeight*.6),left:28,right:28};
   const cam=map.cameraForBounds(b,{padding:pad,bearing:0,pitch:35});
-  if(cam)map.easeTo({center:cam.center,zoom:Math.min(15.5,cam.zoom),pitch:35,bearing:0,padding:pad,duration:900})}
+  // 12-17 18:22 대표님 「노선 보기 누를 때 지도가 너무 작아짐」: 노선 전체가 길어 13단계보다 멀어지면, 고른 정류장(없으면 보던 곳) 둘레 4km 구간만 꽉 차게 — 나머지는 끌어서 봄
+  let cz=cam;if(cam&&cam.zoom<13){const part=PT.filter(q=>hav(q,[anc[1],anc[0]])<4000);if(part.length>1){const b2=new maplibregl.LngLatBounds();part.forEach(q=>b2.extend([q[1],q[0]]));b2.extend(anc);const c2=map.cameraForBounds(b2,{padding:pad,bearing:0,pitch:35});if(c2&&c2.zoom>cam.zoom)cz=c2}}
+  if(cz)map.easeTo({center:cz.center,zoom:Math.min(15.5,cz.zoom),pitch:35,bearing:0,padding:pad,duration:900})}
  try{const [inf,st]=await Promise.all([tago('BusRouteInfoInqireService/getRouteInfoIem',{routeId:r.id},43200),tago('BusRouteInfoInqireService/getRouteAcctoThrghSttnList',{routeId:r.id,numOfRows:'300',pageNo:'1'},43200)]);
   if(sel!==r)return;
   const x=inf[0];if(x){info={start:x.startnodenm||'',end:x.endnodenm||'',first:hm(x.startvehicletime),last:hm(x.endvehicletime),gap:x.intervaltime&&x.intervaltime!=='0'?x.intervaltime+'분':'',tp:x.routetp||''};
