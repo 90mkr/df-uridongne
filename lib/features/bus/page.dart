@@ -547,14 +547,11 @@ class _BusPageState extends State<BusPage> {
   Widget _refreshRow() => Padding(
         padding: const EdgeInsets.only(right: 8),
         child: Row(children: [
-          SizedBox(
-            width: 18,
-            height: 18,
-            child: fetching
-                ? const Padding(padding: EdgeInsets.all(2), child: CircularProgressIndicator(strokeWidth: 1.6))
-                : const Icon(Icons.autorenew_rounded, size: 18, color: kBlue),
-          ),
-          const SizedBox(width: 8),
+          // 12-17: 돌아가는 화살표 그림도 막대와 같은 말이라 뺌 — 받는 중일 때만 작은 동그라미
+          if (fetching) ...[
+            const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 1.4)),
+            const SizedBox(width: 8),
+          ],
           Expanded(child: RefreshTicks(ago: at == null ? 0 : _ago, total: _gap, busy: fetching)),
           const SizedBox(width: 12),
           OutlinedButton.icon(

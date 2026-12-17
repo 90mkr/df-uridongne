@@ -216,28 +216,30 @@ class BusNoBadge extends StatelessWidget {
 class RefreshTicks extends StatelessWidget {
   final int ago, total; // 지난 초 · 한 바퀴 초
   final bool busy;
-  final int n;
+  final int n; // (예전 칸 수 — 이제 안 씀, 부르는 곳 그대로 두려고 남김)
   final double h;
   const RefreshTicks({super.key, required this.ago, required this.total, this.busy = false, this.n = 10, this.h = 6});
   @override
   Widget build(BuildContext context) {
-    final on = busy ? n : ((ago / total) * n).floor().clamp(0, n);
-    return Row(children: [
-      for (var i = 0; i < n; i++) ...[
-        if (i > 0) const SizedBox(width: 3),
-        Expanded(
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 280),
-            curve: Curves.easeOut,
-            height: h,
-            decoration: BoxDecoration(
-              color: i < on ? (busy ? kBlue.withValues(alpha: 0.35) : kBlue) : const Color(0xFFE3E8E5),
-              borderRadius: BorderRadius.circular(2),
-            ),
+    // 12-17 대표님 「점선 칸 막대가 너무 눈에 띄고 답답」: 칸 10개 → 아주 가는 한 줄이 조용히 차오름 (옅은 녹색)
+    final f = busy ? 1.0 : (total <= 0 ? 0.0 : (ago / total).clamp(0.0, 1.0));
+    final th = h > 3 ? 2.0 : h;
+    return Center(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(th),
+        child: Container(
+          height: th,
+          color: const Color(0xFFEEF1EF),
+          alignment: Alignment.centerLeft,
+          child: AnimatedFractionallySizedBox(
+            duration: const Duration(milliseconds: 900),
+            curve: Curves.linear,
+            widthFactor: f,
+            child: Container(color: kBlue.withValues(alpha: busy ? 0.18 : 0.38)),
           ),
         ),
-      ],
-    ]);
+      ),
+    );
   }
 }
 
