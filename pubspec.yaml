@@ -36,6 +36,7 @@ dependencies:
   video_player: ^2.9.2 # 교통 CCTV 실시간 영상 (HLS, 12-10)
   sensors_plus: ^6.1.1 # 편의 도구 수평계 — 기울기 센서 (12-13)
   record: ^6.0.0 # 편의 도구 소음 측정기 — 마이크 소리 크기만 (녹음·저장 안 함, 12-13)
+  webview_flutter: ^4.10.0 # 정류장 화면 안 3D 버스 지도 (12-17, youtube_player_iframe 이 이미 쓰는 부품)
   youtube_player_iframe: ^5.2.0 # 유튜브 공식 플레이어 앱 안 재생 (반려동물 추천 영상 등 공용, 11-26)
 
 dev_dependencies:

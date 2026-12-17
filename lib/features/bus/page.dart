@@ -16,6 +16,7 @@ import '../../core/icons.dart';
 import 'data.dart';
 import 'go_page.dart' show GoBar;
 import 'route_page.dart';
+import 'bus3d_view.dart';
 import 'widgets.dart';
 
 const _refreshSec = 30;
@@ -582,6 +583,13 @@ class _BusPageState extends State<BusPage> {
           height: 170,
           child: Stack(children: [
             // 작은 지도는 손으로 움직이지 않게 (화면 스크롤과 엉킴) — 누르면 크게
+            if (_songdo3d)
+              Bus3dView(
+                key: ValueKey('where3d-${s.id}'),
+                url: 'https://needzkok.com/bus3d.html?e=1&lat=${s.pos.latitude.toStringAsFixed(5)}&lng=${s.pos.longitude.toStringAsFixed(5)}'
+                    '&s=${Uri.encodeComponent(s.id)}&sy=${s.pos.latitude.toStringAsFixed(6)}&sx=${s.pos.longitude.toStringAsFixed(6)}&sn=${Uri.encodeComponent(s.name)}',
+              )
+            else
             IgnorePointer(
               child: DongneMap(
                 key: ValueKey('where-${s.id}'),
@@ -1101,14 +1109,17 @@ class _Track extends StatelessWidget {
 // 12-17 19시 대표님 「도착 줄을 눌러 나오는 노선 지도(2D)를 3D 지도로」: 송도 정류장이면 노선 화면을 깔아 두고 그 위에 3D 버스 지도를 바로 엶
 //   (3D 지도에서 ‹ 를 누르면 밑에 깔린 노선 화면 — 도착알림·즐겨찾기 — 으로 돌아옴). 지도는 그 정류장 둘레, 오는 버스 위주
 bool busSongdo3d(LatLng p) => p.latitude > 37.35 && p.latitude < 37.43 && p.longitude > 126.60 && p.longitude < 126.70;
-void openBus3dRoute(Stop s, String routeNo) => openUrl(
+void openBus3dRoute(Stop s, String routeNo, {bool follow = true}) => openUrl(
     'https://needzkok.com/bus3d.html?lat=${s.pos.latitude.toStringAsFixed(5)}&lng=${s.pos.longitude.toStringAsFixed(5)}'
-    '&s=${Uri.encodeComponent(s.id)}&sy=${s.pos.latitude.toStringAsFixed(6)}&sx=${s.pos.longitude.toStringAsFixed(6)}&sn=${Uri.encodeComponent(s.name)}&r=${Uri.encodeComponent(routeNo)}',
+    '&s=${Uri.encodeComponent(s.id)}&sy=${s.pos.latitude.toStringAsFixed(6)}&sx=${s.pos.longitude.toStringAsFixed(6)}&sn=${Uri.encodeComponent(s.name)}&r=${Uri.encodeComponent(routeNo)}${follow ? '&f=1' : ''}',
     inApp: true);
-Future<void> openRoute(BuildContext context, Stop s, Arrival a) {
-  final f = Navigator.of(context).push(MaterialPageRoute(builder: (_) => BusRoutePage(stop: s, arrival: a)));
-  if (busSongdo3d(s.pos)) openBus3dRoute(s, a.routeNo);
-  return f;
+// 12-17 19:40 대표님 「곧 도착·4분 줄을 누르면 노선이 아니라 그 버스가 근처로 오는 게 바로 보여야」: 송도는 노선 화면 없이 3D 지도만 — 우리 정류장과 오는 버스를 따라가며 보여 줌
+Future<void> openRoute(BuildContext context, Stop s, Arrival a) async {
+  if (busSongdo3d(s.pos)) {
+    openBus3dRoute(s, a.routeNo);
+    return;
+  }
+  await Navigator.of(context).push(MaterialPageRoute(builder: (_) => BusRoutePage(stop: s, arrival: a)));
 }
 
 // 다른 기능 화면에서 이 정류장 상세를 바로 열 때
