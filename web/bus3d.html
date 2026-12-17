@@ -382,7 +382,10 @@ async function choose(r){if(selStop){selStop=null;clearInterval(stopT);map.getSo
 // 나라 자료 호출을 아끼려고 확대(13.6↑)했을 때만, 화면 가운데에 가까운 노선 16개까지. 다리가 30초 묶어 둠
 async function allPoll(){if(sel||allBusy||document.hidden||!map.getSource('r-busp'))return;window.__allMsg='버스 위치 받는 중…';if(map.getZoom()<13.6){if(Object.keys(ALLB).length){for(const k in ALLB)delete ALLB[k];draw()}return}
  const b=map.getBounds(),W=b.getWest(),E=b.getEast(),S=b.getSouth(),N=b.getNorth(),c=map.getCenter();
- const vis0=ROUTES.filter(r=>{const g=GEO[r.id];return g&&!(g.bb[1]<S||g.bb[0]>N||g.bb[3]<W||g.bb[2]>E)}).map(r=>{const g=GEO[r.id];let m=1e9;for(let i=0;i<g.PT.length;i+=4){const q=g.PT[i];if(q[0]<S||q[0]>N||q[1]<W||q[1]>E)continue;const d=hav(q,[c.lat,c.lng]);if(d<m)m=d}return[r,m]}).filter(x=>x[1]<1e9).sort((a,b)=>a[1]-b[1]).slice(0,8).map(x=>x[0]);
+ // 12-17 대표님 「버스도 안 나옴」: 예전엔 노선 점을 4개에 1개만 보고, 그것도 화면 안에 든 점만 쳐서 — 많이 확대하면 지나가는 노선도 0개로 셈 → 버스가 하나도 안 뜸
+ //  이제 화면을 조금 넓힌 칸과 겹치는 노선마다 모든 점으로 화면 가운데까지 거리를 재고, 2km 안의 가까운 노선 8개
+ const pad=Math.max(N-S,E-W)*.5+.004,S2=S-pad,N2=N+pad,W2=W-pad,E2=E+pad;
+ const vis0=ROUTES.filter(r=>{const g=GEO[r.id];return g&&!(g.bb[1]<S2||g.bb[0]>N2||g.bb[3]<W2||g.bb[2]>E2)}).map(r=>{const g=GEO[r.id];let m=1e9;for(let i=0;i<g.PT.length;i++){const q=g.PT[i];if(q[0]<S2||q[0]>N2||q[1]<W2||q[1]>E2)continue;const d=hav(q,[c.lat,c.lng]);if(d<m)m=d}return[r,m]}).filter(x=>x[1]<2000).sort((a,b)=>a[1]-b[1]).slice(0,8).map(x=>x[0]);
  // 12-17 대표님 「정류소 누르면 지금 어디 오는지 안 나옴」: 고른 정류장에 곧 오는 노선(최대 6개)을 먼저 받아 지도에 버스를 띄움
  //  (전엔 화면 가운데에서 가까운 노선 8개만 받아서, 도착 목록의 버스가 지도에 없을 때가 많았음)
  let vis=vis0;if(selStop&&selStop.arr&&selStop.arr.length){const pri=[];for(const o of selStop.arr.slice(0,6)){const r=ROUTES.find(x=>x.id===o.id);if(!r)continue;if(!GEO[r.id])await shape(r);if(GEO[r.id])pri.push(r)}
