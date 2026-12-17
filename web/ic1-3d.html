@@ -269,7 +269,7 @@ async function lowBuildings(src){try{
  for(let w=0;w<40&&!LOW.tpl;w++){LOW.tpl=((map.getSource(src)||{}).tiles||[])[0];if(!LOW.tpl)await new Promise(r=>setTimeout(r,250))}if(!LOW.tpl)return;
  try{const code=`import {VectorTile as VT} from 'https://cdn.jsdelivr.net/npm/@mapbox/vector-tile@2.0.3/+esm';import * as pb from 'https://cdn.jsdelivr.net/npm/pbf@4.0.1/+esm';const Pbf=pb.default||pb.Pbf;
 ${PROC}
-self.onmessage=async e=>{const {url,x,y,Z,O0}=e.data;try{const r=await fetch(url);if(!r.ok)throw 0;const o=procTile(await r.arrayBuffer(),x,y,Z,O0,VT,Pbf);self.postMessage({x,y,o0:O0[0]+','+O0[1],...o},[o.pos.buffer,o.col.buffer])}catch(err){self.postMessage({x,y,o0:O0[0]+','+O0[1],fail:1})}};`;
+self.onmessage=async e=>{const {url,x,y,Z,O0}=e.data;try{const r=await fetch(url);if(!r.ok)throw 0;const o=procTile(await r.arrayBuffer(),x,y,Z,O0,VT,Pbf);self.postMessage({x,y,z:Z,o0:O0[0]+','+O0[1],...o},[o.pos.buffer,o.col.buffer])}catch(err){self.postMessage({x,y,o0:O0[0]+','+O0[1],fail:1})}};`;
   LOW.w=new Worker(URL.createObjectURL(new Blob([code],{type:'text/javascript'})),{type:'module'});LOW.w.onmessage=e=>{LOW.pend.delete(e.data.x+'/'+e.data.y);lowGot(e.data)};
   // 일꾼이 안 되는 휴대폰이면 화면 쪽에서 직접 (맡겨 둔 조각도 다시)
   LOW.w.onerror=async()=>{LOW.w=null;await lowMain();const again=[...LOW.pend];LOW.pend.clear();for(const k of again){LOW.fly--;LOW.done.delete(k);const [x,y]=k.split('/').map(Number);LOW.q.unshift([x,y])}lowPump()}}catch(e){LOW.w=null}
@@ -285,16 +285,18 @@ self.onmessage=async e=>{const {url,x,y,Z,O0}=e.data;try{const r=await fetch(url
  lowFill();map.on('moveend',lowFill);map.on('zoomend',()=>{if(LOW.dirty&&map.getZoom()<14.6)lowApply(true)});
  window.__lowPrefetch=ll=>{const [cx,cy]=tXY(ll[0],ll[1]);const add=[];for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){const k=(cx+dx)+'/'+(cy+dy);if(!LOW.done.has(k))add.push([cx+dx,cy+dy])}LOW.q.unshift(...add);lowPump()};
 }catch(e){}}
-function lowFill(){if(!LOW.tpl||map.getZoom()<11.6)return;
+function lowFill(){const zm=map.getZoom();if(!LOW.tpl||zm<10.2)return;
+ // 12-18 대표님 「조금 더 줄이면 건물이 꺼지는데 안 끌 수 없니」: 멀리(12 아래)서는 한 단계 큰 조각(13)으로 넓은 범위를 받아 건물을 계속 세움
+ const wantZ=zm<11.9?13:zm>12.3?14:LOW.Z;if(wantZ!==LOW.Z){LOW.Z=wantZ;LOW.tiles.clear();LOW.done.clear();LOW.q=[];LOW.pend.clear();LOW.ver++}
  const b=map.getBounds(),c=map.getCenter(),[cx,cy]=tXY(c.lng,c.lat),[x0,y0]=tXY(b.getWest(),b.getNorth()),[x1,y1]=tXY(b.getEast(),b.getSouth()),jobs=[];
  for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const k=x+'/'+y;if(!LOW.done.has(k))jobs.push([x,y])}
- jobs.sort((p,q)=>Math.hypot(p[0]-cx,p[1]-cy)-Math.hypot(q[0]-cx,q[1]-cy));LOW.q=jobs.slice(0,45);lowPump();window.__edgeDraw&&window.__edgeDraw()}
+ jobs.sort((p,q)=>Math.hypot(p[0]-cx,p[1]-cy)-Math.hypot(q[0]-cx,q[1]-cy));LOW.q=jobs.slice(0,LOW.Z===13?70:45);lowPump();window.__edgeDraw&&window.__edgeDraw()}
 function lowPump(){while(LOW.fly<(LOWDEV?3:6)&&LOW.q.length){const [x,y]=LOW.q.shift(),k=x+'/'+y;if(LOW.done.has(k))continue;LOW.done.add(k);LOW.fly++;
   const o0=O0[0]+','+O0[1],url=LOW.tpl.replace('{z}',LOW.Z).replace('{x}',x).replace('{y}',y);
   if(LOW.w){LOW.pend.add(k);LOW.w.postMessage({url,x,y,Z:LOW.Z,O0})}
-  else if(LOW.proc)fetch(url).then(r=>r.arrayBuffer()).then(buf=>lowGot({x,y,o0,...LOW.proc(buf,x,y,LOW.Z,O0,LOW.VT,LOW.Pbf)})).catch(()=>lowGot({x,y,o0,fail:1}));else{LOW.fly--;LOW.done.delete(k);break}}}
+  else if(LOW.proc){const zz=LOW.Z;fetch(url).then(r=>r.arrayBuffer()).then(buf=>lowGot({x,y,z:zz,o0,...LOW.proc(buf,x,y,zz,O0,LOW.VT,LOW.Pbf)})).catch(()=>lowGot({x,y,z:zz,o0,fail:1}))}else{LOW.fly--;LOW.done.delete(k);break}}}
 let lowT=null;
-function lowGot(d){LOW.fly--;if(d.o0!==O0[0]+','+O0[1]){LOW.done.delete(d.x+'/'+d.y);lowPump();return} // 12-17 대표님 「좌표가 엄청 틀어짐」: 역을 정해 열면 기준 자리가 늦게 바뀌는데, 그 전 기준으로 만든 선이 섞였음
+function lowGot(d){LOW.fly--;if(d.z!=null&&d.z!==LOW.Z)return;if(d.o0!==O0[0]+','+O0[1]){LOW.done.delete(d.x+'/'+d.y);lowPump();return} // 12-17 대표님 「좌표가 엄청 틀어짐」: 역을 정해 열면 기준 자리가 늦게 바뀌는데, 그 전 기준으로 만든 선이 섞였음
  if(!d.fail){LOW.tiles.set(d.x+'/'+d.y,{x:d.x,y:d.y,feats:d.feats,lm:d.lm||[],pos:d.pos,col:d.col});if(d.lm&&d.lm.length){for(const c of d.lm)LMC.set(c.li+'|'+c.k,c);lmApply()}}else LOW.done.delete(d.x+'/'+d.y);
  clearTimeout(lowT);lowT=setTimeout(()=>lowApply(false),180);lowPump()}
 // 이름 있는 건물: 받아 둔 후보 중 표시 자리 가까이에서 가장 높은 건물(쌍둥이면 2동)만 밝게 — 한 번 찾으면 지도를 옮겨도 남겨 둠
@@ -594,7 +596,7 @@ function paint(P){const L=map.getStyle().layers;
    if(!SHOPMODE){const f=/village|other|hamlet|suburb|neighbo/.test(id)?[12,0,12.8,1]:/town/.test(id)?[11,0,11.8,1]:/city/.test(id)?[9.5,0,10.5,.8]:[10,0,11,1];map.setPaintProperty(id,'text-opacity',['interpolate',['linear'],['zoom'],...f])}map.setPaintProperty(id,'text-halo-color',P.halo);map.setLayoutProperty(id,'text-field',['coalesce',['get','name:ko'],['get','name']])}else map.setLayoutProperty(id,'visibility','none')}
  }catch(e){}}
  try{map.setSky({'sky-color':P.sky,'horizon-color':P.hor,'fog-color':P.fog,'sky-horizon-blend':.6,'horizon-fog-blend':.6,'fog-ground-blend':.35});map.setLight({anchor:'viewport',color:P.light,intensity:P===NIGHT?.32:.45,position:[1.4,200,35]});window.__nkEdgeC&&window.__nkEdgeC(P.edge)}catch(e){}
-  try{for(const B of ['nk-b','nk-b0'])if(map.getLayer(B)){map.setPaintProperty(B,'fill-extrusion-color',['interpolate',['linear'],['coalesce',['get','render_height'],8],0,P.b0,40,P.b1,140,P.b2]);{const o=see?.26:(day?.5:.55);map.setPaintProperty(B,'fill-extrusion-opacity',['interpolate',['linear'],['zoom'],11.6,0,12.8,o*.55,14,o])}};if(map.getLayer('nk-lmt')){const nt=P!==DAY;map.setPaintProperty('nk-lmt','text-color',nt?'#f3c879':'#9a6512');if(map.getLayer('nk-brt')){map.setPaintProperty('nk-brt','text-color',nt?'#f3c879':'#9a6512');map.setPaintProperty('nk-brt','text-halo-color',nt?'#05070b':'#ffffff')}window.__nkStd&&window.__nkStd(!nt);if(map.getLayer('nk-uni'))map.setPaintProperty('nk-uni','fill-color',nt?'#e8d3a6':'#e9c98a');map.setPaintProperty('nk-lmt','text-halo-color',nt?'#05070b':'#ffffff');};for(const B of ['nk-lm'])if(map.getLayer(B)){const nt=P!==DAY;map.setPaintProperty(B,'fill-extrusion-color',nt?'#f0d29a':'#e0b25e');map.setPaintProperty(B,'fill-extrusion-opacity',['interpolate',['linear'],['zoom'],10.5,0,11.6,.75,14,see?.7:.92])};map.setPaintProperty('nk-shore','line-color',P.shore);map.setPaintProperty('nk-bo','line-color',P.edge);if(map.getLayer('line')){map.setPaintProperty('line','line-color',P===NIGHT?['interpolate',['linear'],['zoom'],13,'#eef7ff',15,P.l1]:P.l1);map.setPaintProperty('line-glow','line-color',P===NIGHT?'#4f9dff':P.l1g)}}catch(e){}}
+  try{for(const B of ['nk-b','nk-b0'])if(map.getLayer(B)){map.setPaintProperty(B,'fill-extrusion-color',['interpolate',['linear'],['coalesce',['get','render_height'],8],0,P.b0,40,P.b1,140,P.b2]);{const o=see?.26:(day?.5:.55);map.setPaintProperty(B,'fill-extrusion-opacity',['interpolate',['linear'],['zoom'],10.2,0,11,o*.45,12.8,o*.55,14,o])}};if(map.getLayer('nk-lmt')){const nt=P!==DAY;map.setPaintProperty('nk-lmt','text-color',nt?'#f3c879':'#9a6512');if(map.getLayer('nk-brt')){map.setPaintProperty('nk-brt','text-color',nt?'#f3c879':'#9a6512');map.setPaintProperty('nk-brt','text-halo-color',nt?'#05070b':'#ffffff')}window.__nkStd&&window.__nkStd(!nt);if(map.getLayer('nk-uni'))map.setPaintProperty('nk-uni','fill-color',nt?'#e8d3a6':'#e9c98a');map.setPaintProperty('nk-lmt','text-halo-color',nt?'#05070b':'#ffffff');};for(const B of ['nk-lm'])if(map.getLayer(B)){const nt=P!==DAY;map.setPaintProperty(B,'fill-extrusion-color',nt?'#f0d29a':'#e0b25e');map.setPaintProperty(B,'fill-extrusion-opacity',['interpolate',['linear'],['zoom'],10.5,0,11.6,.75,14,see?.7:.92])};map.setPaintProperty('nk-shore','line-color',P.shore);map.setPaintProperty('nk-bo','line-color',P.edge);if(map.getLayer('line')){map.setPaintProperty('line','line-color',P===NIGHT?['interpolate',['linear'],['zoom'],13,'#eef7ff',15,P.l1]:P.l1);map.setPaintProperty('line-glow','line-color',P===NIGHT?'#4f9dff':P.l1g)}}catch(e){}}
 
 map.on('load',async()=>{
  // 우리 3D 건물 (오픈스트리트맵 건물 높이)
