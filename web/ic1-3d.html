@@ -450,17 +450,17 @@ function olCompute(C){const {s}=kst(),out=[],n=C.n,CUM=C.CUM,NM=C.NM;
  return out}
 function olCars(C,t,col){const fs=[];const sg=t.sg;for(let c=0;c<8;c++){const {p,h}=C.at(t.d+sg*HALF-sg*c*21);const L=9.5,W=6,cl=Math.cos(p[1]*Math.PI/180),dx=Math.sin(h),dy=Math.cos(h),off=sg*5;
   const m=(u,v)=>[p[0]+((dx*u)+(dy*(v+off)))/(111320*cl),p[1]+((dy*u)-(dx*(v+off)))/110540];fs.push({type:'Feature',properties:{c:col},geometry:{type:'Polygon',coordinates:[[m(-L,-W/2),m(L,-W/2),m(L,W/2),m(-L,W/2),m(-L,-W/2)]]}})}return fs}
-async function olPick(){if(SHOPMODE||!OL.idx)return;const z=map.getZoom();if(z<11.4){OL.on=[];olTick();return}
+async function olPick(){if(SHOPMODE||!OL.idx)return;const z=map.getZoom();if(z<9.5){OL.on=[];olTick();return}
  const b=map.getBounds(),c=map.getCenter(),pad=.02,W=b.getWest()-pad,E=b.getEast()+pad,S=b.getSouth()-pad,N=b.getNorth()+pad;
  const cand=Object.entries(OL.idx).filter(([l,v])=>l!==LN&&v.b[0]<E&&v.b[2]>W&&v.b[1]<N&&v.b[3]>S)
-  .map(([l,v])=>({l,v,dd:Math.min(...(v.p||[[ (v.b[0]+v.b[2])/2,(v.b[1]+v.b[3])/2]]).map(q=>Math.hypot(q[0]-c.lng,(q[1]-c.lat)*1.25)))})).filter(x=>x.dd<.12).sort((a,b)=>a.dd-b.dd).slice(0,LOWDEV?4:10);
+  .map(([l,v])=>({l,v,dd:Math.min(...(v.p||[[ (v.b[0]+v.b[2])/2,(v.b[1]+v.b[3])/2]]).map(q=>Math.hypot(q[0]-c.lng,(q[1]-c.lat)*1.25)))})).sort((a,b)=>a.dd-b.dd).slice(0,LOWDEV?14:99); // 21:36 대표님 「지하철 전 노선 다 동시에」: 화면에 걸친 호선은 모두
  const {code}=kst();if(code!==OL.code){OL.code=code;OL.ld={}}
  OL.on=cand.map(x=>x.l);
  for(const x of cand){if(OL.ld[x.l])continue;OL.ld[x.l]='…';fetch(DATA+'run/'+x.v.f+'_'+code+'.json').then(r=>r.json()).then(d=>{OL.ld[x.l]=olCtx(d);olTick()}).catch(()=>{OL.ld[x.l]=null})}
  olTick()}
 function olTick(){const sp=map.getSource('otp'),sr=map.getSource('otr');if(!sp)return;const z=map.getZoom(),b=map.getBounds(),fp=[],fr=[];
  for(const l of OL.on){const C=OL.ld[l];if(!C||C==='…')continue;const col=C.c||'#9fb3c8';
-  for(const t of olCompute(C)){const {p,h}=C.at(t.d);if(!b.contains(p))continue;fp.push({type:'Feature',properties:{c:col,dg:String(t.dest||'').replace(/\(.*?\)/g,'')+'행'},geometry:{type:'Point',coordinates:C.at(t.d+t.sg*(HALF+10)).p}});if(z>=13.6)fr.push(...olCars(C,t,col))}}
+  for(const t of olCompute(C)){const {p,h}=C.at(t.d);if(!b.contains(p))continue;fp.push({type:'Feature',properties:{c:col,tc:mix(col,.5),dg:String(t.dest||'').replace(/\(.*?\)/g,'')+'행'},geometry:{type:'Point',coordinates:C.at(t.d+t.sg*(HALF+10)).p}});if(z>=13.6)fr.push(...olCars(C,t,col))}}
  sp.setData({type:'FeatureCollection',features:fp});if(sr)sr.setData({type:'FeatureCollection',features:fr})}
 async function olStart(){try{OL.idx=await (await fetch(DATA+'run/idx.json')).json()}catch(e){return}map.on('moveend',olPick);olPick();setInterval(()=>{if(!document.hidden&&OL.on.length)olTick()},1000)}
 // 열차 모양 (8량) — 확대하면 입체 상자, 축소하면 빛나는 점
@@ -619,10 +619,10 @@ map.on('load',async()=>{
   const lb=(src,col)=>({type:'symbol',source:src,minzoom:14.6,layout:{'text-field':['get','dg'],'text-font':TF1,'text-size':11,'text-anchor':'bottom','text-offset':[0,-1.1],'text-padding':2,'text-optional':true},paint:{'text-color':col,'text-halo-color':'#05070b','text-halo-width':1.6}});
   try{map.addLayer({id:'tlb',...lb('tp','#ffffff')});
    map.addSource('otp',{type:'geojson',data:{type:'FeatureCollection',features:[]}});map.addSource('otr',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
-   map.addLayer({id:'otr',type:'fill-extrusion',source:'otr',minzoom:13.6,paint:{'fill-extrusion-color':['get','c'],'fill-extrusion-height':3.6,'fill-extrusion-base':.4,'fill-extrusion-opacity':.9}});
+   map.addLayer({id:'otr',type:'fill-extrusion',source:'otr',minzoom:13.6,maxzoom:13.9,paint:{'fill-extrusion-color':['get','c'],'fill-extrusion-height':3.6,'fill-extrusion-base':.4,'fill-extrusion-opacity':.9}});
    map.addLayer({id:'otp-halo',type:'circle',source:'otp',maxzoom:13.8,paint:{'circle-radius':['interpolate',['linear'],['zoom'],10,4,13,8],'circle-color':['get','c'],'circle-blur':1,'circle-opacity':.45}});
    map.addLayer({id:'otp',type:'circle',source:'otp',maxzoom:13.8,paint:{'circle-radius':['interpolate',['linear'],['zoom'],10,1.3,13,2.6],'circle-color':'#ffffff','circle-opacity':.9}});
-   map.addLayer({id:'olb',...lb('otp',['get','c'])});
+   map.addLayer({id:'olb',...lb('otp',['get','tc'])});
    if(SHOPMODE)for(const id of ['tlb','otr','otp-halo','otp','olb'])map.setLayoutProperty(id,'visibility','none')}catch(e){}}
  olStart();
 });
@@ -633,7 +633,7 @@ function model3d(src){
  const KX=111320*Math.cos(O0[1]*Math.PI/180),KY=110540;
  // 12-15 대표님 「건물 선 핀트가 맞다 안 맞다」: 위경도→미터 어림 대신 지도와 같은 메르카토르 좌표로 바로 계산
  const loc=(ll,alt)=>{const p=maplibregl.MercatorCoordinate.fromLngLat(ll,0);return new THREE.Vector3((p.x-mc.x)/S,alt,(p.y-mc.y)/S)};
- let scene2=null,cam2=null,eB=null,scene3=null,sB=null,cam3=null;const SRC0=()=>Object.keys(map.getStyle().sources).find(k=>map.getStyle().sources[k].type==='vector')||'openmaptiles';const DEPTH=-16,L=18.4,W=5.4,H=4.6,BAND=IC1?0x5aa2e6:parseInt(LC.slice(1),16);let scene,cam,ren,cars,wins,heads,beams,beams2,ready=false,rib,GH=[],GM=[];
+ let scene2=null,cam2=null,eB=null,scene3=null,sB=null,cam3=null,OG=null;const SRC0=()=>Object.keys(map.getStyle().sources).find(k=>map.getStyle().sources[k].type==='vector')||'openmaptiles';const DEPTH=-16,L=18.4,W=5.4,H=4.6,BAND=IC1?0x5aa2e6:parseInt(LC.slice(1),16);let scene,cam,ren,cars,wins,heads,beams,beams2,ready=false,rib,GH=[],GM=[];
  return{id:'nk-3d',type:'custom',renderingMode:'3d',
   onAdd(m,gl){scene=new THREE.Scene();cam=new THREE.Camera();
    scene.add(new THREE.AmbientLight(0xaab8ff,.75));const dl=new THREE.DirectionalLight(0xfff1d6,.8);dl.position.set(-60,120,80);scene.add(dl);
@@ -665,6 +665,9 @@ function model3d(src){
     for(let k=0;k<3;k++){const c=(DX[k]+DX[k+1])/2;frame.push(B(c,.45,z,3.75,1.6,.04,0x1d2430));for(const dx of [-.93,.93])lit.push(B(c+dx,.45,z2,1.7,1.3,.03,0xffeec4))}
     for(const x of [-L/2+.8,L/2-.8]){frame.push(B(x,.45,z,1.05,1.6,.04,0x1d2430));lit.push(B(x,.45,z2,.75,1.3,.03,0xffeec4))}}
    const bodyG=merge([...body,...frame]),litG=merge(lit);
+   // 12-17 21시 대표님 「다른 노선은 디테일이 다른데 일부러? — 참고 앱은 버스·지하철 전 노선을 같이 띄워도 부하가 없음」: 다른 호선도 같은 입체 모형, 띠만 그 노선 색
+   const obodyG=merge([C(shell.clone(),0xc9d1dc),B(0,-hh-.4,0,L-2,.7,W-1,0x1b222e),B(-4.5,TOP+.18,0,3.4,.4,2.6,0x8a94a3),B(4.5,TOP+.18,0,3.4,.4,2.6,0x8a94a3),B(0,TOP+.05,0,L-1,.1,.5,0x9aa4b2),...frame.map(g=>g.clone())]),
+     obandG=merge([B(0,-1.35,SZ+.03,L-.2,.42,.05,0xffffff),B(0,-1.35,-SZ-.03,L-.2,.42,.05,0xffffff)]);
    // 앞머리(운전실): 아래는 곧게, 위는 뒤로 살짝 눕는 큰 앞유리 — 겉면(+bevel) 바깥에 유리·표시판·등을 붙임
    const CB=.12,FX=1.15,TX=.75,YB=-.3,YT=hh-.45,TILT=Math.atan((FX-TX)/(YT-YB));
    const pf=new THREE.Shape();pf.moveTo(0,-hh);pf.lineTo(FX-.25,-hh);pf.lineTo(FX,-hh+.45);pf.lineTo(FX,YB);pf.lineTo(TX,YT);pf.quadraticCurveTo(TX-.1,hh+.08,TX-.45,hh+.08);pf.lineTo(0,hh);pf.lineTo(0,-hh);
@@ -683,6 +686,7 @@ function model3d(src){
      slant(.22,1.9,.7,0,.06,0x3a4556),slant(W-.9,.36,1.55,0,.06,hex)];
    const hl=hex=>[B(FX+CB+.04,-.85,1.75,.06,.3,.75,hex),B(FX+CB+.04,-.85,-1.75,.06,.3,.75,hex),B(FX+CB+.04,-.85,1.0,.06,.22,.32,hex===0xffffff?0xffcf7a:0x8a1d1d),B(FX+CB+.04,-.85,-1.0,.06,.22,.32,hex===0xffffff?0xffcf7a:0x8a1d1d)];
    const frontG=merge([...shield(0xffa63d),...hl(0xffffff)]),tailG=merge([...shield(0x3a4458),...hl(0xff3b3b)]);
+   const onoseG=merge([C(cab.clone(),0xc9d1dc),B(.35,.55,CZ+.02,.5,1.1,.04,0x7f9cbd),B(.35,.55,-CZ-.02,.5,1.1,.04,0x7f9cbd)]),onbandG=merge([B(.55,-1.35,CZ+.03,1.1,.42,.05,0xffffff),B(.55,-1.35,-CZ-.03,1.1,.42,.05,0xffffff),B(FX+CB+.03,-1.35,0,.05,.42,W-.6,0xffffff)]);
    const smat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.32,metalness:.55,emissive:0x141c2a}),bmat=new THREE.MeshBasicMaterial({vertexColors:true});
    cars=new THREE.InstancedMesh(bodyG,smat,MAX);wins=new THREE.InstancedMesh(litG,bmat,MAX);
    const noses=new THREE.InstancedMesh(noseG,smat,80),fronts=new THREE.InstancedMesh(frontG,bmat,40),tails=new THREE.InstancedMesh(tailG,bmat,40);
@@ -696,6 +700,10 @@ function model3d(src){
    // 12-16 대표님 「앞 불빛 2배쯤 밝게 — 오고 있다는 느낌」: 가운데 좁은 빛을 한 겹 더 겹침
    {const pg2=new THREE.PlaneGeometry(3.4,30);pg2.rotateX(-Math.PI/2);pg2.rotateY(Math.PI/2);pg2.translate(-15,.05,0);beams2=new THREE.InstancedMesh(pg2,beams.material,40)}
    [cars,wins,beams,beams2].forEach(o=>{o.frustumCulled=false;o.count=0;scene.add(o)});
+   {const OM=160,bm2=new THREE.MeshBasicMaterial({color:0xffffff});OG={OM,cars:new THREE.InstancedMesh(obodyG,smat,OM*8),wins:new THREE.InstancedMesh(litG,bmat,OM*8),band:new THREE.InstancedMesh(obandG,bm2,OM*8),
+     nose:new THREE.InstancedMesh(onoseG,smat,OM*2),nband:new THREE.InstancedMesh(onbandG,bm2,OM*2),front:new THREE.InstancedMesh(frontG,bmat,OM),tail:new THREE.InstancedMesh(tailG,bmat,OM)};
+    for(const k of ['cars','wins','band','nose','nband','front','tail']){const o=OG[k];o.frustumCulled=false;o.count=0;scene.add(o)}
+    OG.band.setColorAt(0,new THREE.Color(1,1,1));OG.nband.setColorAt(0,new THREE.Color(1,1,1))}
    // 12-16 대표님 「지하철역을 승강장 느낌이 들게」: 양쪽 승강장(바닥·노란 안전선·스크린도어·기둥·천장 조명줄)과 역사 윤곽선
    // 12-16 대표님 「(지식정보단지처럼 굽은 역에서 열차가 승강장을 뚫고 지나감) 어쩔 수 없나요?」: 곧은 판 대신 선로를 4m마다 따라가며 휘어지게 그림
    const PL=86,FY=DEPTH+1.4,Z0=6.75,Z1=12.6,HT=5.2,STEP=4.1;
@@ -839,6 +847,15 @@ const vis=z>=13.9&&!SHOPMODE;
     if(last&&nn<80){const tq=new THREE.Quaternion().setFromAxisAngle(up,last.ang+Math.PI);const tp=last.p.clone().addScaledVector(last.f,-(L/2-.15));mm.compose(tp,tq,sc);noses.setMatrixAt(nn,mm);if(tt<40)tails.setMatrixAt(tt++,mm);nn++}}
    cars.count=wins.count=n;beams.count=beams2.count=fronts.count=h;noses.count=nn;tails.count=tt;
    [cars,wins,beams,beams2,noses,fronts,tails].forEach(o=>o.instanceMatrix.needsUpdate=true);
+   if(OG){let on=0,onn=0,of=0,ot=0;const cc=map.getCenter(),col=new THREE.Color();
+    if(vis&&OL.on.length)for(const l of OL.on){const Cx=OL.ld[l];if(!Cx||Cx==='…')continue;col.set(Cx.c||'#9fb3c8');
+     for(const tr of olCompute(Cx)){if(of>=OG.OM)break;const mid=Cx.at(tr.d).p;if(Math.abs(mid[0]-cc.lng)>.045||Math.abs(mid[1]-cc.lat)>.035)continue;const sg=tr.sg;let last=null;
+      for(let c=0;c<8;c++){const A=Cx.at(tr.d+sg*HALF-sg*c*20.5),p=loc(A.p,DEPTH+3),ang=Math.atan2(Math.cos(A.h)*sg,Math.sin(A.h)*sg);p.add(new THREE.Vector3(Math.sin(ang)*-3.5,0,Math.cos(ang)*-3.5));
+       q.setFromAxisAngle(up,ang);mm.compose(p,q,sc);OG.cars.setMatrixAt(on,mm);OG.wins.setMatrixAt(on,mm);OG.band.setMatrixAt(on,mm);OG.band.setColorAt(on,col);on++;const f=new THREE.Vector3(Math.cos(ang),0,-Math.sin(ang));
+       if(c===0){const np=p.clone().addScaledVector(f,L/2-.15);mm.compose(np,q,sc);OG.nose.setMatrixAt(onn,mm);OG.nband.setMatrixAt(onn,mm);OG.nband.setColorAt(onn,col);onn++;OG.front.setMatrixAt(of++,mm)}last={p,ang,f}}
+      if(last){const tq=new THREE.Quaternion().setFromAxisAngle(up,last.ang+Math.PI);const tp=last.p.clone().addScaledVector(last.f,-(L/2-.15));mm.compose(tp,tq,sc);OG.nose.setMatrixAt(onn,mm);OG.nband.setMatrixAt(onn,mm);OG.nband.setColorAt(onn,col);onn++;OG.tail.setMatrixAt(ot++,mm)}}}
+    OG.cars.count=OG.wins.count=OG.band.count=on;OG.nose.count=OG.nband.count=onn;OG.front.count=of;OG.tail.count=ot;
+    for(const k of ['cars','wins','band','nose','nband','front','tail'])OG[k].instanceMatrix.needsUpdate=true;if(OG.band.instanceColor)OG.band.instanceColor.needsUpdate=true;if(OG.nband.instanceColor)OG.nband.instanceColor.needsUpdate=true}
    const tf=new THREE.Matrix4().makeTranslation(mc.x,mc.y,mc.z).scale(new THREE.Vector3(S,-S,S)).multiply(new THREE.Matrix4().makeRotationX(Math.PI/2));
    cam.projectionMatrix=new THREE.Matrix4().fromArray(matrix).multiply(tf);
    ren.resetState();if(see)ren.clearDepth(); // 12-15 투시: 건물이 깊이를 막아 땅속 열차가 가려지던 것 → 투시 땐 건물 뒤·아래 열차까지 비쳐 보이게
@@ -851,7 +868,7 @@ const vis=z>=13.9&&!SHOPMODE;
     ren.render(scene,cam);
     hid.forEach(o=>o.visible=true);rib.material.opacity=ro;GM.forEach(mt=>{mt.transparent=false;mt.opacity=1})}
    // 12-17 대표님 「우리 건 느림」: 손 안 댈 때도 1초 60번 전체를 다시 그리던 것 → 열차만 움직일 땐 1초 15번
-   if((vis||(window.__carOn&&window.__carOn()))&&!window.__rq)window.__rq=setTimeout(()=>{window.__rq=0;map.triggerRepaint()},66)}}}
+   if((vis||(window.__carOn&&window.__carOn())||(OL.on.length&&z>=9.5))&&!window.__rq)window.__rq=setTimeout(()=>{window.__rq=0;map.triggerRepaint()},66)}}}
 
 function tick(){if(!CUM.length)return;const t=compute();t.forEach(x=>x.key=(x.sg>0?'F':'B')+Math.round(x.d/60));
  // 고른 열차는 같은 방향의 가장 가까운 열차로 이어 따라감
