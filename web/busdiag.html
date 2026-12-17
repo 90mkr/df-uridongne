@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>버스 위치 자료 점검 (내부용)</title>
+<style>body{font:13px/1.45 monospace;margin:12px;white-space:pre-wrap}</style></head>
+<body><div id="o">점검 중…</div>
+<script>
+// 12-17 버스 3D 시험 「거의 작동 안 함」 원인 찾기용 내부 점검 화면 — 송도 노선 몇 개의 버스 위치 응답을 그대로 보여 줌
+(async()=>{const o=document.getElementById('o');const DG='https://dongne-dari.dfmail.workers.dev/dg/1613000/';let out='';
+ const j=await (await fetch('data/bus/songdo_routes.json')).json();const pick=j.r.filter(r=>['3-2','6','8','16','41','순환41','M6405','9','92'].includes(r[1])).slice(0,8);
+ for(const [id,no] of pick){for(const [nm,path] of [['위치','BusLcInfoInqireService/getRouteAcctoBusLcList'],['정류장','BusRouteInfoInqireService/getRouteAcctoThrghSttnList']]){
+  try{const r=await fetch(DG+path+'?_type=json&cityCode=23&routeId='+id+'&numOfRows=100&pageNo=1&_c=10',{headers:{'X-App':'dongne'}});const t=await r.text();
+   let n='?';try{const it=JSON.parse(t).response.body;n=(it.totalCount??'')+' / items '+(it.items?((Array.isArray(it.items.item)?it.items.item.length:1)):0)}catch(e){}
+   out+=no+' '+id+' ['+nm+'] '+r.status+' 개수 '+n+'\n  '+t.slice(0,260).replace(/\n/g,' ')+'\n';}catch(e){out+=no+' '+nm+' 오류 '+e.message+'\n'}
+  o.textContent=out}}
+ out+='\n끝 '+new Date().toISOString();o.textContent=out})();
+</script></body></html>
