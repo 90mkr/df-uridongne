@@ -451,6 +451,13 @@ function compute(){const {s}=kst(),out=[],n=NM.length;
 
 // 12-17 22:23 대표님 「참고 앱은 인공위성 뷰, 우리는 북한 뷰」: 멀리서 볼 때 도시 불빛(넓게 번지는 따뜻한 빛)·노선 빛·열차 빛을 살려 밤 위성사진처럼
 function nightView(){if(day)return;const src=SRC0g();
+ // 12-18 대표님 「지도를 줄여도 건물 안 꺼지게」: 멀리(12.6 아래)서는 주거·상업·공장 땅에 작은 건물이 빼곡한 무늬를 깔아 도시 결을 남김 → 확대하면 진짜 입체 건물로 넘어감
+ try{const cv=document.createElement('canvas'),N=48;cv.width=cv.height=N;const x=cv.getContext('2d');let sd=7;const rnd=()=>(sd=(sd*9301+49297)%233280)/233280;
+  for(let i=0;i<46;i++){const w=2+rnd()*5,h=2+rnd()*4,px=rnd()*(N-w),py=rnd()*(N-h);x.fillStyle=`rgba(${120+rnd()*50|0},${145+rnd()*45|0},${200+rnd()*40|0},${.35+rnd()*.4})`;x.fillRect(px,py,w,h);if(rnd()<.25){x.fillStyle='rgba(255,226,170,.55)';x.fillRect(px+w*.4,py+h*.4,1,1)}}
+  if(!map.hasImage('nk-bldtex'))map.addImage('nk-bldtex',x.getImageData(0,0,N,N),{pixelRatio:2});
+  const before=map.getLayer('nk-b0')?'nk-b0':(map.getStyle().layers.find(l=>l.type==='symbol')||{}).id;
+  map.addLayer({id:'nk-bldtex',type:'fill',source:src,'source-layer':'landuse',minzoom:8,maxzoom:12.8,filter:['match',['get','class'],['residential','commercial','retail','industrial','neighbourhood','quarter'],true,false],
+   paint:{'fill-pattern':'nk-bldtex','fill-opacity':['interpolate',['linear'],['zoom'],8,.25,10,.55,11.6,.6,12.6,0]}},before)}catch(e){}
  // 다른 지역(부산·대구·대전·광주 등) 노선도 같이 — 전국을 멀리서 봐도 빛줄기가 다 보이게
  const addRegions=async(tries)=>{try{const sc=map.getSource('all');if(!sc||!window.__allFS){if(tries<40)setTimeout(()=>addRegions(tries+1),500);return}const fs=[...window.__allFS];
   for(const r of ['capital','busan','daegu','daejeon','gwangju']){if(r===REG)continue;const j=await (await fetch(DATA+'lines_'+r+'.json')).json();for(const l of j.lines)for(const p of l.p)fs.push({type:'Feature',properties:{c:l.c||'#7ca8d5'},geometry:{type:'LineString',coordinates:p.map(q=>[q[1],q[0]])}})}
@@ -1115,7 +1122,7 @@ $('bAll').onclick=()=>{selShop=null;selT=null;selS=null;follow=false;ST.forEach(
 // ---- 조이스틱 (12-18): 좌우로 끌면 돌리기, 위아래로 끌면 기울기. 손 떼면 제자리 ----
 ;const joyInit=(()=>{const map=window.__nkmap;if(!map)return;const g=id=>document.getElementById(id),joy=g('joy'),pad=g('pad'),kn=g('knob');if(!joy)return;if(new URLSearchParams(location.search).get('m')==='shop'){joy.style.display='none';return}let on=false,dx=0,dy=0,fadeT=0,raf=0;
  const wake=()=>{joy.classList.add('on');clearTimeout(fadeT);fadeT=setTimeout(()=>joy.classList.remove('on'),2500)};
- const place=()=>{const sh=document.querySelector('.sheet');const r=sh&&sh.getBoundingClientRect();joy.style.bottom=((r?innerHeight-r.top:260)+14)+'px'};setInterval(place,500);addEventListener('resize',place);place();
+ const place=()=>{const b=document.getElementById('bAll'),r=b&&b.getBoundingClientRect();joy.style.bottom='auto';joy.style.top=((r&&r.bottom>0?r.bottom:120)+12)+'px'};setInterval(place,1000);addEventListener('resize',place);place(); // 12-18 대표님 「조이스틱이 너무 밑」: 오른쪽 위 「처음 위치」 바로 아래로
  const mv=e=>{const r=pad.getBoundingClientRect();let x=e.clientX-(r.left+r.width/2),y=e.clientY-(r.top+r.height/2);const d=Math.hypot(x,y),M=24;if(d>M){x*=M/d;y*=M/d}dx=x/M;dy=y/M;kn.style.transform='translate('+x+'px,'+y+'px)'};
  const loop=()=>{if(!on)return;map.jumpTo({bearing:map.getBearing()+dx*1.1,pitch:Math.max(0,Math.min(80,map.getPitch()-dy*.9))});raf=requestAnimationFrame(loop)};
  pad.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();on=true;pad.setPointerCapture(e.pointerId);wake();mv(e);cancelAnimationFrame(raf);loop()});
