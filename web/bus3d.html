@@ -212,7 +212,7 @@ map.on('load',async()=>{
   g.beginPath();g.roundRect(1,1,w,h,6);g.fillStyle=c;g.fill();g.lineWidth=1.2;g.strokeStyle='#ffffff';g.stroke();
   g.beginPath();g.moveTo(1+w/2-4,h+.5);g.lineTo(1+w/2,h+5);g.lineTo(1+w/2+4,h+.5);g.closePath();g.fillStyle=c;g.fill();
   g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(no,1+w/2,1+h/2+.5);map.addImage(id,g.getImageData(0,0,cv.width,cv.height),{pixelRatio:R2})});
- map.addLayer({id:'r-pill',type:'symbol',source:'r-busp',minzoom:13.6,layout:{'icon-image':['concat','pill|',['get','c'],'|',['get','no']],'icon-anchor':'bottom','icon-offset':['interpolate',['exponential',2],['zoom'],14,['literal',[0,-4]],16,['literal',[0,-18]],18,['literal',[0,-70]]],'icon-allow-overlap':true,'symbol-z-order':'viewport-y'},paint:{'icon-opacity':['interpolate',['linear'],['zoom'],13.6,0,14,1]}});
+ map.addLayer({id:'r-pill',type:'symbol',source:'r-busp',minzoom:10,layout:{'icon-image':['concat','pill|',['get','c'],'|',['get','no']],'icon-anchor':'bottom','icon-offset':['interpolate',['exponential',2],['zoom'],14,['literal',[0,-4]],16,['literal',[0,-18]],18,['literal',[0,-70]]],'icon-allow-overlap':true,'symbol-z-order':'viewport-y'},paint:{'icon-opacity':['interpolate',['linear'],['zoom'],13.6,0,14,1]}});
  // 12-17: 나라 「버스 위치」 자료가 비어 올 때 — 고른 정류장의 「도착 예정(몇 정류장 전)」으로 그 정류장 자리에 버스 표시
  map.addSource('nk-arrb',{type:'geojson',data:EMPTY});
  map.addLayer({id:'nk-arrb-dot',type:'circle',source:'nk-arrb',paint:{'circle-radius':['interpolate',['linear'],['zoom'],12,5,17,11],'circle-color':['get','c'],'circle-stroke-color':'#fff','circle-stroke-width':2}});
@@ -390,8 +390,10 @@ async function choose(r){if(selStop){selStop=null;clearInterval(stopT);map.getSo
  const b=new maplibregl.LngLatBounds();PT.forEach(q=>b.extend([q[1],q[0]]));
  // 12-17 대표님 「노선 보기 누르면 너무 작아짐」: 비스듬한 각도(50°)로 맞추면 먼 쪽까지 넣느라 전국 지도까지 멀어짐
  // → 위에서 본 기준으로 노선이 꽉 차는 높이를 구한 뒤 비스듬히 기울임 (긴 노선도 한 화면에 — 최소 10단계)
- {const pad={top:70,bottom:Math.min(innerHeight*.42,300),left:24,right:24};const cam=map.cameraForBounds(b,{padding:pad,bearing:0,pitch:0});
-  if(cam)map.easeTo({center:cam.center,zoom:Math.max(10,Math.min(15,cam.zoom+.2)),pitch:45,bearing:0,padding:{top:0,bottom:pad.bottom*.6,left:0,right:0},duration:900})}
+ // 12-17 18시 대표님 「노선 보기 필요 이상으로 멀리」: 아래 판의 실제 높이를 빼고, 같은 여백·같은 각도(35°)로 맞춤 — 노선이 남은 화면에 꽉 차게
+ {const sh=(document.querySelector('.sheet')||{}).offsetHeight||260;const pad={top:76,bottom:Math.min(sh+16,innerHeight*.6),left:28,right:28};
+  const cam=map.cameraForBounds(b,{padding:pad,bearing:0,pitch:35});
+  if(cam)map.easeTo({center:cam.center,zoom:Math.min(15.5,cam.zoom),pitch:35,bearing:0,padding:pad,duration:900})}
  try{const [inf,st]=await Promise.all([tago('BusRouteInfoInqireService/getRouteInfoIem',{routeId:r.id},43200),tago('BusRouteInfoInqireService/getRouteAcctoThrghSttnList',{routeId:r.id,numOfRows:'300',pageNo:'1'},43200)]);
   if(sel!==r)return;
   const x=inf[0];if(x){info={start:x.startnodenm||'',end:x.endnodenm||'',first:hm(x.startvehicletime),last:hm(x.endvehicletime),gap:x.intervaltime&&x.intervaltime!=='0'?x.intervaltime+'분':'',tp:x.routetp||''};
