@@ -234,7 +234,9 @@ map.on('load',async()=>{
 function busModel(){
  const O0=HOME.center,mc=maplibregl.MercatorCoordinate.fromLngLat(O0,0),S=mc.meterInMercatorCoordinateUnits();
  const loc=ll=>{const q=maplibregl.MercatorCoordinate.fromLngLat(ll,0);return new THREE.Vector3((q.x-mc.x)/S,0,(q.y-mc.y)/S)};
- const SC=2,SCS=3,MAX=400,M={}; // 12-17 10시: 실물 크기는 너무 작아 정류소가 안 보임 → 버스 2배(처음 정하신 크기)·정류소 3배 // 12-17 09시 대표님: 버스·정류소 실물 크기로 되돌림 let scene,cam,ren,parts=[],ready=false;
+ // 12-17 09시: 버스·정류소 실물로 줄였다가, 10시: 너무 작아 안 보여 버스 2배·정류소 3배로
+ const SC=2,SCS=3,MAX=400,M={};
+ let scene,cam,ren,parts=[],ready=false;
  return{id:'nk-bus3d',type:'custom',renderingMode:'3d',
  onAdd(m,gl){scene=new THREE.Scene();cam=new THREE.Camera();
   scene.add(new THREE.AmbientLight(0xffffff,.72));const dl=new THREE.DirectionalLight(0xffffff,.65);dl.position.set(-40,120,60);scene.add(dl);
