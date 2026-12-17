@@ -192,7 +192,7 @@ map.on('load',async()=>{
   g.beginPath();g.roundRect(1,1,w,h,6);g.fillStyle=c;g.fill();g.lineWidth=1.2;g.strokeStyle='#ffffff';g.stroke();
   g.beginPath();g.moveTo(1+w/2-4,h+.5);g.lineTo(1+w/2,h+5);g.lineTo(1+w/2+4,h+.5);g.closePath();g.fillStyle=c;g.fill();
   g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(no,1+w/2,1+h/2+.5);map.addImage(id,g.getImageData(0,0,cv.width,cv.height),{pixelRatio:R2})});
- map.addLayer({id:'r-pill',type:'symbol',source:'r-busp',minzoom:13.6,layout:{'icon-image':['concat','pill|',['get','c'],'|',['get','no']],'icon-anchor':'bottom','icon-offset':['interpolate',['exponential',2],['zoom'],14,['literal',[0,-5]],16,['literal',[0,-26]],18,['literal',[0,-105]]],'icon-allow-overlap':true,'symbol-z-order':'viewport-y'},paint:{'icon-opacity':['interpolate',['linear'],['zoom'],13.6,0,14,1]}});
+ map.addLayer({id:'r-pill',type:'symbol',source:'r-busp',minzoom:13.6,layout:{'icon-image':['concat','pill|',['get','c'],'|',['get','no']],'icon-anchor':'bottom','icon-offset':['interpolate',['exponential',2],['zoom'],14,['literal',[0,-3]],16,['literal',[0,-10]],18,['literal',[0,-36]]],'icon-allow-overlap':true,'symbol-z-order':'viewport-y'},paint:{'icon-opacity':['interpolate',['linear'],['zoom'],13.6,0,14,1]}});
  for(const id of ['r-bus','r-busp','r-pill'])map.on('click',id,e=>{const f=e.features[0];if(!f)return;e.preventDefault();if(!sel&&f.properties.rid){const r=ROUTES.find(x=>x.id===f.properties.rid);if(r){choose(r).then(()=>{pickBus=f.properties.v;draw();sheet()})}return}pickBus=f.properties.v;sheet()});
  map.on('click',e=>{if(e.defaultPrevented)return;const p=e.point,r=8;const fs=map.queryRenderedFeatures([[p.x-r,p.y-r],[p.x+r,p.y+r]],{layers:['all-r']});if(fs.length){const id=fs[0].properties.id;const R=ROUTES.find(x=>x.id===id);if(R)choose(R)}});
  map.on('mouseenter','all-r',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','all-r',()=>map.getCanvas().style.cursor='');
@@ -213,7 +213,7 @@ map.on('load',async()=>{
 function busModel(){
  const O0=HOME.center,mc=maplibregl.MercatorCoordinate.fromLngLat(O0,0),S=mc.meterInMercatorCoordinateUnits();
  const loc=ll=>{const q=maplibregl.MercatorCoordinate.fromLngLat(ll,0);return new THREE.Vector3((q.x-mc.x)/S,0,(q.y-mc.y)/S)};
- const SC=3,MAX=400,M={}; let scene,cam,ren,parts=[],ready=false;
+ const SC=1,MAX=400,M={}; // 12-17 09시 대표님: 버스·정류소 실물 크기로 되돌림 let scene,cam,ren,parts=[],ready=false;
  return{id:'nk-bus3d',type:'custom',renderingMode:'3d',
  onAdd(m,gl){scene=new THREE.Scene();cam=new THREE.Camera();
   scene.add(new THREE.AmbientLight(0xffffff,.72));const dl=new THREE.DirectionalLight(0xffffff,.65);dl.position.set(-40,120,60);scene.add(dl);
@@ -401,15 +401,15 @@ function draw(){const box=[],pts=[];if(sel&&!PT.length)return;
  const L0=sel?Object.values(buses).map(b=>({...b,no:sel.no,t:sel.t,G:null})):Object.values(ALLB).map(b=>({...b,G:GEO[b.rid]}));
  // 12-17 대표님 「두 버스가 그대로 통과·박치기」: ① 노선 선은 도로 가운데라 마주 오는 버스가 겹침 → 가는 방향 오른쪽 차로로 옮김
  // ② 같은 방향으로 겹친 버스(정류장에 여러 대 등)는 뒤로 한 대 길이씩 물려 줄 서게 (3배 크기 버스 길이 약 33m)
- const LANE=5.5,GAP=36,K=[];
+ const LANE=1.8,GAP=12.5,K=[];
  for(const b of L0){if(!sel&&!b.G)continue;const {p,h}=at(b.cur,b.G);const cl=Math.cos(p[1]*Math.PI/180);
   K.push({b,h,cl,x:p[0]*111320*cl+Math.cos(h)*LANE,y:p[1]*110540-Math.sin(h)*LANE})}
  K.sort((u,v)=>v.b.cur-u.b.cur);
  for(let i=0;i<K.length;i++)for(let j=0;j<i;j++){const A=K[j],B=K[i];let dh=Math.abs(A.h-B.h)%(2*Math.PI);if(dh>Math.PI)dh=2*Math.PI-dh;if(dh>.6)continue;
   const ex=Math.sin(A.h),ey=Math.cos(A.h),rx=B.x-A.x,ry=B.y-A.y,along=rx*ex+ry*ey,side=Math.abs(rx*ey-ry*ex);
-  if(side<6&&along>-GAP&&along<GAP){const mv=GAP+along;B.x-=Math.sin(B.h)*mv;B.y-=Math.cos(B.h)*mv}}
+  if(side<2.2&&along>-GAP&&along<GAP){const mv=GAP+along;B.x-=Math.sin(B.h)*mv;B.y-=Math.cos(B.h)*mv}}
  for(const k of K){const b=k.b,h=k.h,c=COL[b.t]||COL.blue,p=[k.x/(111320*k.cl),k.y/110540];pts.push({type:'Feature',properties:{v:b.v,c,no:b.no,rid:b.rid||'',h},geometry:{type:'Point',coordinates:p}});
-  const L=16.5,W=7.5,off=0,cl=k.cl,dx=Math.sin(h),dy=Math.cos(h),on=b.v===pickBus;
+  const L=7,W=3.5,off=0,cl=k.cl,dx=Math.sin(h),dy=Math.cos(h),on=b.v===pickBus;
   const m=(u,w)=>[p[0]+(dx*u+dy*(w+off))/(111320*cl),p[1]+(dy*u-dx*(w+off))/110540];
   box.push({type:'Feature',properties:{v:b.v,c:on?'#17924f':c},geometry:{type:'Polygon',coordinates:[[m(-L,-W/2),m(L-2.5,-W/2),m(L,0),m(L-2.5,W/2),m(-L,W/2),m(-L,-W/2)]]}})}
  window.__BL=pts;map.getSource('r-bus').setData({type:'FeatureCollection',features:box});map.getSource('r-busp').setData({type:'FeatureCollection',features:pts});map.triggerRepaint()}
