@@ -458,6 +458,8 @@ function sheet(){const hd=$('hd'),bd=$('body');
   else if(!S.arr.length)h='<p class="note">지금 이 정류장으로 오는 버스가 없어요'+(new Date(Date.now()+9*3600e3).getUTCHours()<5?' (막차 후)':'')+'</p>';
   else h='<div class="arr">'+S.arr.slice(0,12).map(o=>{const r=ROUTES.find(x=>x.id===o.id),t=typeOf(o.no,o.tp),c=COL[t];
    return '<button class="ar" data-id="'+esc(o.id)+'"><span class="bn" style="--c:'+c+'">'+esc(o.no)+'</span><b>'+mins(o.a[0].t)+'</b><span>'+(o.a[0].c?o.a[0].c+'정류장 전':'')+(o.a[1]?' · 다음 '+mins(o.a[1].t):'')+'</span>'+(r?'<i>노선 보기 ›</i>':'')+'</button>'}).join('')+'</div>';
+  // 12-17: 정류장 판에서도 지도 버스 받기 상태를 작게 (「버스가 안 떠요」 원인 찾기용)
+  h+='<p class="note" style="margin-top:8px">지도: '+esc(window.__allMsg||'버스 위치 받는 중…')+(errMsg?' · '+esc(errMsg):'')+'</p>';
   bd.innerHTML=h;return}
  if(!sel){hd.innerHTML='<div><h2>송도를 지나는 버스 '+ROUTES.length+'개 노선</h2><p>'+(map.getZoom()<13.6?'지도를 조금 확대하면 지금 다니는 버스가 나와요':(window.__allMsg||'버스 위치 받는 중…')+' · 버스를 누르면 그 노선만')+'</p></div>';bd.innerHTML=errMsg?'<p class="note err">'+esc(errMsg)+'</p>':'';return}
  const c=col(sel),n=Object.keys(buses).length;
