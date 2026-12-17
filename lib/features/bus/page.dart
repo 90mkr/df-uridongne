@@ -3,6 +3,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../core/data.dart';
 import '../../core/feature.dart' show MapPoint;
@@ -63,6 +64,9 @@ class _BusPageState extends State<BusPage> {
   String get _from => c.isHere ? '여기서' : (c.isHome ? '집에서' : '단지에서');
   String get _round => c.isHere ? '지금 있는 곳' : (c.isHome ? '우리 집' : '단지');
   Stop? get stop => stops.isEmpty ? null : stops[sel.clamp(0, stops.length - 1)];
+  // 12-17 대표님: 같은 이름 정류장이 길 양쪽에 있으면 「단지 쪽 / 길 건너」
+  String get _near => c.isHere ? '내 쪽' : (c.isHome ? '집 쪽' : '단지 쪽');
+  String _side(Stop s) => sideOf(s, stops, c.pos, _near);
   int get _ago => at == null ? 0 : DateTime.now().difference(at!).inSeconds;
 
   @override
@@ -467,7 +471,8 @@ class _BusPageState extends State<BusPage> {
                     return Text.rich(
                       TextSpan(children: [
                         TextSpan(text: short(s), style: TextStyle(fontSize: 13, fontWeight: on ? FontWeight.w800 : FontWeight.w600, color: on ? kBlue : kInk)),
-                        if (dir.isNotEmpty) TextSpan(text: '  $dir 방면', style: TextStyle(fontSize: 12, color: on ? kBlue : kSub)),
+                        if (_side(s).isNotEmpty) TextSpan(text: '  ${_side(s)}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: on ? kBlue : kInk)),
+                        if (dirText(s, dir, short: true).isNotEmpty) TextSpan(text: '  ${dirText(s, dir, short: true)}', style: TextStyle(fontSize: 12, color: on ? kBlue : kSub)),
                       ]),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -520,7 +525,8 @@ class _BusPageState extends State<BusPage> {
           Padding(
             padding: const EdgeInsets.only(right: 8),
             child: BusDotLine([
-              if (toward.isNotEmpty) TextSpan(text: '$toward 방면'),
+              if (_side(s).isNotEmpty) TextSpan(text: _side(s), style: const TextStyle(color: kBlue, fontWeight: FontWeight.w800)),
+              if (dirText(s, toward).isNotEmpty) TextSpan(text: dirText(s, toward), style: const TextStyle(color: kInk, fontWeight: FontWeight.w700)),
               if (s.no.isNotEmpty) stopNoSpan(s.no, size: 12), // 12-15 대표님: 위 정류장 고르기와 똑같이 「정류장 번호」 글자 없이 테두리만
               TextSpan(children: [
                 TextSpan(text: '$_from '),
@@ -528,6 +534,8 @@ class _BusPageState extends State<BusPage> {
               ]),
             ], size: 12.5),
           ),
+          const SizedBox(height: 12),
+          _whereMap(s),
           const SizedBox(height: 14),
           Padding(
             padding: const EdgeInsets.only(right: 8),
@@ -542,6 +550,95 @@ class _BusPageState extends State<BusPage> {
           Padding(padding: const EdgeInsets.only(right: 8), child: _arrivals(s)),
         ]),
       );
+
+  // 12-17 대표님 추천안: 정류장 카드 위에 「타는 곳」 작은 지도 — 고른 정류장과 길 건너 같은 이름 정류장, 기준(단지) 자리.
+  //  처음(아직 「자주 타요」로 고정 안 한 정류장)엔 지도를 펼쳐 두고, 고정한 정류장은 한 줄로 접음 (매일 타는 사람은 시간만 빨리)
+  //  누르면 송도는 3D 버스 지도, 다른 곳은 앱 지도
+  final Set<String> _mapOpen = {};
+  Widget _whereMap(Stop s) {
+    final same = stops.where((x) => x.id != s.id && x.name == s.name && meters(x.pos, s.pos) < 250).toList();
+    final open = !pins.contains(s.id) || _mapOpen.contains(s.id);
+    final label = _songdo3d ? '3D로 크게 보기' : '지도로 크게 보기';
+    if (!open) {
+      return InkWell(
+        onTap: () => setState(() => _mapOpen.add(s.id)),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(children: const [
+            Icon(Icons.place_outlined, size: 16, color: kBlue),
+            SizedBox(width: 4),
+            Text('타는 곳 지도 보기', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kBlue)),
+            Icon(Icons.chevron_right_rounded, size: 16, color: kBlue),
+          ]),
+        ),
+      );
+    }
+    final mid = LatLng((s.pos.latitude * 2 + c.pos.latitude) / 3, (s.pos.longitude * 2 + c.pos.longitude) / 3);
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: SizedBox(
+          height: 170,
+          child: Stack(children: [
+            // 작은 지도는 손으로 움직이지 않게 (화면 스크롤과 엉킴) — 누르면 크게
+            IgnorePointer(
+              child: DongneMap(
+                key: ValueKey('where-${s.id}'),
+                center: mid,
+                zoom: 17.4,
+                icon: 'bus',
+                names: true,
+                pick: s.id,
+                points: [
+                  MapPoint(id: s.id, name: same.isEmpty ? '여기서 타요' : '여기서 타요 · ${_side(s)}', sub: '', pos: s.pos),
+                  for (final x in same) MapPoint(id: x.id, name: '${_side(x)} · 반대 방향', sub: '', pos: x.pos),
+                ],
+              ),
+            ),
+            Positioned.fill(
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(onTap: () {
+                  picked = s; // 앱 지도로 열 때도 이 정류장이 골라진 채로
+                  _toggleMap();
+                }),
+              ),
+            ),
+            Positioned(
+              right: 8,
+              bottom: 8,
+              child: IgnorePointer(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(color: kBlue, borderRadius: BorderRadius.circular(5)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.open_in_full_rounded, size: 13, color: Colors.white),
+                    const SizedBox(width: 4),
+                    Text(label, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.white)),
+                  ]),
+                ),
+              ),
+            ),
+            if (pins.contains(s.id))
+              Positioned(
+                right: 6,
+                top: 6,
+                child: Material(
+                  color: Colors.white,
+                  shape: const CircleBorder(),
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: () => setState(() => _mapOpen.remove(s.id)),
+                    child: const Padding(padding: EdgeInsets.all(4), child: Icon(Icons.close_rounded, size: 16, color: kSub)),
+                  ),
+                ),
+              ),
+          ]),
+        ),
+      ),
+    );
+  }
 
   // 12-15 대표님: 「27초 전 갱신 | 3초 뒤 새로고침」 글자가 계속 바뀌어 복잡 → 글자 없이 칸이 착착 차오르는 막대 + 새로고침 단추
   Widget _refreshRow() => Padding(
@@ -724,7 +821,7 @@ class _BusPageState extends State<BusPage> {
               MapPoint(
                 id: s.id,
                 name: s.name,
-                sub: [if ((towardMap[s.id] ?? '').isNotEmpty) '${towardMap[s.id]} 방면', distText(meters(c.pos, s.pos))].join(' · '),
+                sub: [if (_side(s).isNotEmpty) _side(s), if (dirText(s, towardMap[s.id] ?? '', short: true).isNotEmpty) dirText(s, towardMap[s.id] ?? '', short: true), distText(meters(c.pos, s.pos))].join(' · '),
                 pos: s.pos,
               ),
           ],
@@ -840,8 +937,9 @@ class _BusPageState extends State<BusPage> {
               const SizedBox(height: 2),
               Text.rich(
                 TextSpan(children: [
-                  if (tw.isNotEmpty) TextSpan(text: '$tw 방면', style: const TextStyle(color: kInk, fontWeight: FontWeight.w700)),
-                  if (tw.isNotEmpty) const TextSpan(text: '  ·  '),
+                  if (_side(s).isNotEmpty) TextSpan(text: '${_side(s)}  ·  ', style: const TextStyle(color: kBlue, fontWeight: FontWeight.w800)),
+                  if (dirText(s, tw, short: true).isNotEmpty) TextSpan(text: dirText(s, tw, short: true), style: const TextStyle(color: kInk, fontWeight: FontWeight.w700)),
+                  if (dirText(s, tw, short: true).isNotEmpty) const TextSpan(text: '  ·  '),
                   TextSpan(text: '$_from ${distText(meters(c.pos, s.pos))}'),
                   if (s.no.isNotEmpty) ...[const TextSpan(text: '  '), stopNoSpan(s.no)],
                 ]),
