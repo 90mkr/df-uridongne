@@ -261,7 +261,7 @@ map.on('load',async()=>{
  if(QS.get('f')==='1'&&QS.get('s')){window.FOLLOW={s:QS.get('s')};window.FS={s:QS.get('s'),n:QS.get('sn')||'우리 정류장',arr:null,at:0}}
  const want=(QS.get('r')||'').trim();const R0=want&&ROUTES.find(r=>r.no===want||r.id===want);if(R0)choose(R0);
  // 모든 노선 선은 6개씩 차례로 받아 그림
- let k=0;const fs=[];const go=async()=>{while(k<ROUTES.length){const r=ROUTES[k++];const p=await shape(r);if(p&&nearHome(p)&&!window.__nearR.has(r.id)){window.__nearR.add(r.id);clearTimeout(window.__nlT);window.__nlT=setTimeout(()=>{list();sheet()},200)}if(p)fs.push({type:'Feature',properties:{id:r.id,c:col(r)},geometry:{type:'LineString',coordinates:p.map(q=>[q[1],q[0]])}})}};
+ let k=0;const fs=[];const go=async()=>{while(k<ROUTES.length){const r=ROUTES[k++];const p=await shape(r);if(p&&!window.__nearFix&&nearHome(p)&&!window.__nearR.has(r.id)){window.__nearR.add(r.id);clearTimeout(window.__nlT);window.__nlT=setTimeout(()=>{list();sheet()},200)}if(p)fs.push({type:'Feature',properties:{id:r.id,c:col(r)},geometry:{type:'LineString',coordinates:p.map(q=>[q[1],q[0]])}})}};
  await Promise.all([go(),go(),go(),go(),go(),go()]);map.getSource('all-r').setData({type:'FeatureCollection',features:fs});
  allPoll();allT=setInterval(allPoll,30000);map.on('moveend',()=>{clearTimeout(window.__mvT);window.__mvT=setTimeout(allPoll,700)});
 });
@@ -542,7 +542,7 @@ function sheet(){const hd=$('hd'),bd=$('body');
   // 12-17: 정류장 판에서도 지도 버스 받기 상태를 작게 (「버스가 안 떠요」 원인 찾기용)
   h+='<p class="note" style="margin-top:8px">지도: '+esc(window.__allMsg||'버스 위치 받는 중…')+(errMsg?' · '+esc(errMsg):'')+'</p>';
   bd.innerHTML=h;return}
- if(!sel){hd.innerHTML='<div><h2>'+(!showAll&&window.__nearR&&window.__nearR.size?'우리 단지 앞을 지나는 버스 '+window.__nearR.size+'개':'송도를 지나는 버스 '+ROUTES.length+'개 노선')+'</h2><p>'+(map.getZoom()<13.6?'지도를 조금 확대하면 지금 다니는 버스가 나와요':(window.__allMsg||'버스 위치 받는 중…')+' · 버스를 누르면 그 노선만')+'</p></div>';bd.innerHTML=errMsg?'<p class="note err">'+esc(errMsg)+'</p>':'';return}
+ if(!sel){hd.innerHTML='<div><h2>'+(!showAll&&window.__nearR&&window.__nearR.size?'우리 단지 앞 정류장 버스 '+window.__nearR.size+'개':'송도를 지나는 버스 '+ROUTES.length+'개 노선')+'</h2><p>'+(map.getZoom()<13.6?'지도를 조금 확대하면 지금 다니는 버스가 나와요':(window.__allMsg||'버스 위치 받는 중…')+' · 버스를 누르면 그 노선만')+'</p></div>';bd.innerHTML=errMsg?'<p class="note err">'+esc(errMsg)+'</p>':'';return}
  const c=col(sel),n=Object.keys(buses).length;
  hd.innerHTML='<span class="bn" style="--c:'+c+'">'+esc(sel.no)+'</span><div><h2>'+(info?esc(info.start)+' ↔ '+esc(info.end):'노선 정보 받는 중…')+'</h2><p>'+(info&&info.tp?esc(info.tp)+' · ':'')+'정류장 '+stops.length+'곳</p></div>';
  let h='<div class="info"><div><small>지금 운행</small><strong>'+n+'대</strong></div><div><small>첫차 · 막차</small><strong>'+(info&&info.first?info.first+'–'+info.last:'–')+'</strong></div><div><small>배차</small><strong>'+(info&&info.gap||'–')+'</strong></div></div>';
@@ -555,6 +555,11 @@ function sheet(){const hd=$('hd'),bd=$('body');
 // 12-17 20:56 대표님 「아래 버스 번호를 다 넣을 필요가 있나」 → 처음엔 우리 단지 둘레(약 300m)를 지나는 노선만, 정류소를 고르면 그 정류소 노선만,
 //   번호를 치면 96개 중에서 찾고, 끝의 「전체 보기」로 다 볼 수도 있음
 window.__nearR=new Set();let showAll=false;
+// 12-18 대표님 「해당되는 노선만 보인다며」(300m 길 기준이라 19개): 단지에서 가까운 정류장 최대 4곳의 실제 도착 노선으로 바꿈 (길 기준은 받기 전·실패 때만)
+(async()=>{try{const j=await (await fetch(SITE+'/data/bus/songdo_stops.json')).json();const h=[HOME.center[1],HOME.center[0]];
+ const ns=j.s.map(t=>({id:t[6],d:hav(h,[t[1],t[0]])})).filter(t=>t.d<450).sort((a,b)=>a.d-b.d).filter((t,i)=>i<2||t.d<260).slice(0,4);if(!ns.length)return;
+ const U=new Set();for(const t of ns){try{const it=await tago('ArvlInfoInqireService/getSttnAcctoArvlPrearngeInfoList',{nodeId:t.id,numOfRows:'60',pageNo:'1'},120);it.forEach(x=>U.add(String(x.routeid||'')))}catch(e){}}
+ const R=new Set(ROUTES.filter(r=>U.has(r.id)).map(r=>r.id));if(R.size){window.__nearR=R;window.__nearFix=1;list();sheet()}}catch(e){}})();
 function nearHome(p){const h=[HOME.center[1],HOME.center[0]],cl=Math.cos(h[0]*Math.PI/180);for(let i=1;i<p.length;i++){const ax=(p[i-1][1]-h[1])*111320*cl,ay=(p[i-1][0]-h[0])*110540,bx=(p[i][1]-h[1])*111320*cl,by=(p[i][0]-h[0])*110540,dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy;let t=L?-(ax*dx+ay*dy)/L:0;t=Math.max(0,Math.min(1,t));const x=ax+dx*t,y=ay+dy*t;if(x*x+y*y<300*300)return true}return false}
 function list(){const q=$('q').value.replace(/\s/g,'').toLowerCase();const SR=window.__stopR,NR=window.__nearR;
  const base=SR?SR:(!q&&!showAll&&NR.size?NR:null);const rs=ROUTES.filter(r=>(!q||r.no.toLowerCase().includes(q))&&(!base||base.has(r.id)));
