@@ -146,7 +146,28 @@ const KEEP=/getRouteInfoIem|getRouteAcctoThrghSttnList/; // 12-17 대표님 「�
 async function tago(path,q,c=30){const ck=KEEP.test(path)?'nkbus:'+path.split('/').pop()+':'+(q.routeId||q.nodeId||''):null;
  if(ck){try{const v=JSON.parse(localStorage.getItem(ck)||'null');if(v&&Date.now()-v.t<7*864e5&&v.d&&v.d.length)return v.d}catch(e){}}
  const d=await tago0(path,q,c);if(ck&&d&&d.length){try{localStorage.setItem(ck,JSON.stringify({t:Date.now(),d}))}catch(e){}}return d}
-async function tago0(path,q,c=30){for(let t=0;t<2;t++){
+// 12-19 대표님 「나머지 지역도 3D로」: 서울은 나라 자료(TAGO)가 아니라 서울시 버스정보시스템(같은 다리 /sb/) — 같은 모양으로 바꿔 돌려줌
+const SEOUL=1100,inSeoulP=([x,y])=>y>37.42&&y<37.72&&x>126.76&&x<127.19;
+const SBT={'1':'공항','2':'마을','3':'간선','4':'지선','5':'순환','6':'광역','7':'인천','8':'경기','0':'공용'};
+async function sb(op,q,c=30){for(let t=0;t<2;t++){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),8000);let r;
+ try{r=await fetch(DG0.replace(/\/dg\/$/,'/sb/')+op+'?'+new URLSearchParams({...q,resultType:'json',_c:String(t?10:c),_t:String(t)}),{headers:{'X-App':'dongne'},signal:ac.signal})}catch(e){clearTimeout(tm);if(t<1)continue;throw new Error('gov')}clearTimeout(tm);
+ if(!r.ok)throw new Error(r.status>=500?'gov':'http'+r.status);let j;try{j=await r.json()}catch(e){throw new Error('gov')}
+ const cd=String(((j||{}).msgHeader||{}).headerCd);if(cd!=='0'&&cd!=='4'){if(t<1){await new Promise(ok=>setTimeout(ok,1200));continue}throw new Error('busy')}
+ const it=((j||{}).msgBody||{}).itemList;return it?(Array.isArray(it)?it:[it]):[]}}
+const sHm=v=>{v=String(v||'').replace(/\D/g,'');return v.length>=12?v.slice(8,12):v.length===4?v:''};
+async function seoulTago(path,q,c){
+ if(/getSttnAcctoArvlPrearngeInfoList/.test(path)){const it=await sb('stationinfo/getStationByUid',{arsId:q.nodeId},c),out=[];
+  for(const x of it)for(const n of ['1','2']){const m=String(x['arrmsg'+n]||'');if(!m||/운행종료|출발대기/.test(m))continue;const lf=(m.match(/\[(\d+)번째/)||[])[1];
+   out.push({routeid:String(x.busRouteId||''),routeno:String(x.rtNm||''),routetp:SBT[String(x.routeType)]||'',arrtime:+x['traTime'+n]||0,arrprevstationcnt:lf!=null?+lf:(/곧 도착/.test(m)?0:99)})}
+  return out}
+ if(/getRouteAcctoBusLcList/.test(path)){const it=await sb('buspos/getBusPosByRtid',{busRouteId:q.routeId},c);
+  return it.map(x=>({vehicleno:String(x.plainNo||x.vehId||''),gpslati:+x.gpsY||0,gpslong:+x.gpsX||0,nodeord:+x.sectOrd||0,nodenm:''}))}
+ if(/getRouteAcctoThrghSttnList/.test(path)){const it=await sb('busRouteInfo/getStaionByRoute',{busRouteId:q.routeId},c);let turned=false;
+  return it.map(x=>{const o={nodeid:String(x.arsId||''),nodenm:String(x.stationNm||''),nodeord:+x.seq||0,updowncd:turned?1:0,gpslati:+x.gpsY||0,gpslong:+x.gpsX||0};if(String(x.transYn)==='Y')turned=true;return o})}
+ if(/getRouteInfoIem/.test(path)){const it=await sb('busRouteInfo/getRouteInfo',{busRouteId:q.routeId},c);
+  return it.map(x=>({startnodenm:x.stStationNm||'',endnodenm:x.edStationNm||'',startvehicletime:sHm(x.firstBusTm),endvehicletime:sHm(x.lastBusTm),intervaltime:String(x.term||''),routetp:SBT[String(x.routeType)]||''}))}
+ return[]}
+async function tago0(path,q,c=30){if(CITY===SEOUL)return seoulTago(path,q,c);for(let t=0;t<2;t++){
  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),8000);let r;try{r=await fetch(DG+path+'?'+new URLSearchParams({...q,cityCode:String(CITY),_type:'json',_c:String(t?10:c),_t:String(t)}),{headers:{'X-App':'dongne'},signal:ac.signal})}catch(e){clearTimeout(tm);if(t<1)continue;throw new Error('gov')}clearTimeout(tm);
  if(!r.ok)throw new Error(r.status>=500?'gov':'http'+r.status);const tx=(await r.text()).trim();if(!tx.startsWith('{'))throw new Error('gov');
  const j=JSON.parse(tx),rs=j&&j.response,code=String(rs&&rs.header&&rs.header.resultCode);
@@ -226,7 +247,10 @@ let STOPS_P=null;function getStops(){return STOPS_P||(STOPS_P=(async()=>{
  for(const dy of [-.03,0,.03])for(const dx of [-.04,0,.04])K.add(key(cy+dy)+'_'+key(cx+dx));
  let all=[];await Promise.all([...K].map(async k=>{try{const j=await (await fetch(STORE+'bus/grid/'+k+'.json')).json();all=all.concat(j.stops||[])}catch(e){}}));
  all=all.map(t=>({...t,d:hav([cy,cx],[t.y,t.x])})).filter(t=>t.d<3000).sort((a,b)=>a.d-b.d).slice(0,1400);
- if(!QS.get('c')&&all.length){const cc={};all.slice(0,30).forEach(t=>cc[t.c]=(cc[t.c]||0)+1);CITY=+Object.keys(cc).sort((a,b)=>cc[b]-cc[a])[0]}
+ // 서울: 전국 정류장 칸에는 서울 정류장이 없음 → 서울시 정보로 둘레 정류장 (정류소 번호 arsId)
+ if(+QS.get('c')===SEOUL||(!QS.get('c')&&inSeoulP(HOME.center))){CITY=SEOUL;try{const it=await sb('stationinfo/getStationByPos',{tmX:cx.toFixed(6),tmY:cy.toFixed(6),radius:'1990'},43200);
+   all=it.filter(x=>x.arsId&&x.arsId!=='0'&&+x.gpsY).map(x=>({i:String(x.arsId),n:String(x.stationNm||''),no:String(x.arsId),c:SEOUL,y:+x.gpsY,x:+x.gpsX,d:hav([cy,cx],[+x.gpsY,+x.gpsX])})).sort((a,b)=>a.d-b.d)}catch(e){all=[]}}
+ else if(!QS.get('c')&&all.length){const cc={};all.slice(0,30).forEach(t=>cc[t.c]=(cc[t.c]||0)+1);CITY=+Object.keys(cc).sort((a,b)=>cc[b]-cc[a])[0]}
  window.__CITY_R=await (CITY_P||(CITY_P=loadCity()));
  const out=[];for(const t of all){if(t.c&&t.c!==CITY)continue;let best=null,bd=1e9;const cl=Math.cos(t.y*Math.PI/180);
   for(const id in GEO){const g=GEO[id];if(t.y<g.bb[0]-.002||t.y>g.bb[1]+.002||t.x<g.bb[2]-.002||t.x>g.bb[3]+.002)continue;const P=g.PT;
