@@ -57,6 +57,14 @@ jobs:
           git -c user.name=df-uridongne -c user.email=dfmail@naver.com commit -q -m "버스 노선 모양 $(date -u +%F)"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" store
           du -sh . bus/shape ; ls bus/shape | wc -l
+      - name: 버스 3D 도시 묶음 새로 (12-19 전국 3D — 바뀐 것만 main 에)
+        run: |
+          python3 tools/bus_city3d.py /tmp/store/bus/shape | tail -1
+          git add web/data/bus/city web/data/bus/3d.json
+          if ! git diff --cached --quiet; then
+            git -c user.name=df-uridongne -c user.email=dfmail@naver.com commit -q -m "버스 3D 도시 묶음 새로 $(date -u +%F)"
+            git pull -q --rebase origin main && git push -q origin HEAD:main
+          fi
       - name: R2에 올리기 (비밀이 있으면)
         if: env.R2_KEY != ''
         run: python3 collector/r2.py /tmp/store

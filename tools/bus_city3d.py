@@ -67,6 +67,12 @@ def build(c):
     if not out:
         return 0
     os.makedirs(OUT, exist_ok=True)
+    fp = os.path.join(OUT, f'{c}.json')
+    try:  # 노선이 그대로면 파일을 건드리지 않음 (날짜만 바뀌어 매일 올라가지 않게)
+        if json.load(open(fp, encoding='utf-8')).get('r') == out:
+            return len(out)
+    except Exception:
+        pass
     json.dump({'c': c, 'u': datetime.date.today().isoformat(), 'e': 'delta 1e-5 [lat,lng]', 'r': out},
               open(os.path.join(OUT, f'{c}.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     return len(out)
@@ -81,3 +87,11 @@ if __name__ == '__main__':
         if n:
             done.append(c)
     print('도시', len(done))
+    # 3d.json 도시 목록도 맞춤 (전체로 돌렸을 때만)
+    if not sys.argv[2:]:
+        p3 = os.path.join(OUT, '..', '3d.json')
+        d = json.load(open(p3, encoding='utf-8'))
+        have = sorted(int(n[:-5]) for n in os.listdir(OUT) if n.endswith('.json'))
+        if d.get('cities') != have:
+            d['cities'] = have
+            json.dump(d, open(p3, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
