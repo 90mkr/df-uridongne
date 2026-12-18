@@ -582,7 +582,7 @@ function draw(){const box=[],pts=[];if(sel&&!PT.length)return;
   const L=11,W=5,off=0,cl=k.cl,dx=Math.sin(h),dy=Math.cos(h),on=b.v===pickBus;
   const m=(u,w)=>[p[0]+(dx*u+dy*(w+off))/(111320*cl),p[1]+(dy*u-dx*(w+off))/110540];
   box.push({type:'Feature',properties:{v:b.v,c:on?'#17924f':c},geometry:{type:'Polygon',coordinates:[[m(-L,-W/2),m(L-2.5,-W/2),m(L,0),m(L-2.5,W/2),m(-L,W/2),m(-L,-W/2)]]}})}
- window.__BL=pts;map.getSource('r-bus').setData({type:'FeatureCollection',features:box});map.getSource('r-busp').setData({type:'FeatureCollection',features:pts});map.triggerRepaint()}
+ window.__BL=pts;if(!map.getSource('r-bus'))return;map.getSource('r-bus').setData({type:'FeatureCollection',features:box});map.getSource('r-busp').setData({type:'FeatureCollection',features:pts});map.triggerRepaint()}
 
 // ---- 아래 판 ----
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
