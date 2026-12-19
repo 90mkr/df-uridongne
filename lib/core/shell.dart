@@ -25,6 +25,8 @@ import 'me.dart';
 import 'theme.dart';
 import 'tools_tab.dart';
 import 'guide.dart';
+import 'home_fit.dart';
+import 'home_smart.dart' show countUse;
 import 'installstat.dart' show logUse;
 import 'push.dart';
 import 'remote.dart';
@@ -120,6 +122,8 @@ class _ShellState extends State<Shell> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await showIntroIfNew(context);
       if (mounted && complex.value == null) await pickComplex(context, first: true);
+      // 12-19 대표님: 단지를 고른 뒤 질문 세 개로 홈을 내게 맞게 (건너뛸 수 있음, 처음 한 번)
+      if (mounted) await showHomeFitIfNew(context);
       // 위치는 처음 한 번 이유를 보여 주고 바로 허용 창 (대표님 12-05: 허용하라는데 설명도 방법도 없음)
       if (mounted) await askLocationOnce(context);
     });
@@ -236,6 +240,8 @@ class _ShellState extends State<Shell> {
                     // 12-10 사용 순위: 하단 칸 전화번호부·동네 이야기도 세어 봄
                     if (items[i].$3 == 1) logUse('phonebook');
                     if (items[i].$3 == 2) logUse('board');
+                    if (items[i].$3 == 1) countUse('phonebook'); // 12-19 홈 맞춤: 이 휴대폰에서 많이 쓴 칸 위로
+                    if (items[i].$3 == 2) countUse('board');
                   },
                   // 고른 칸 (대표님 11-24 「이전 방식이 더 좋음」): 원래 색 아이콘 + 옅은 파랑 바탕 + 파랑 글자 + 위 파랑 줄
                   child: Stack(children: [

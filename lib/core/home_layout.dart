@@ -330,3 +330,95 @@ void resetHomeLayout() {
   _size = {};
   _save();
 }
+
+// ---- 처음 질문 3개로 홈 맞추기 (12-19 대표님: 「창고형」 → 안내 데스크처럼 내게 맞는 것만 앞에) ----
+// 다니는 방법 · 아이 · 반려동물 세 가지 답으로 홈 순서·켜고 끄기를 한 번에 정한다. 이 휴대폰에만 저장, 언제든 다시 할 수 있음.
+
+/// 다니는 방법: bus(버스·지하철) · car(자가용) · ev(전기차) · both(둘 다)
+/// 아이: student(학교 다니는 아이) · little(어린 아이) · none
+class HomeFit {
+  final String move, kid;
+  final bool pet;
+  const HomeFit({required this.move, required this.kid, required this.pet});
+  Map<String, dynamic> toJson() => {'move': move, 'kid': kid, 'pet': pet};
+  static HomeFit? fromJson(Map j) => j['move'] == null ? null : HomeFit(move: '${j['move']}', kid: '${j['kid'] ?? 'none'}', pet: j['pet'] == true);
+}
+
+const kHomeFitKey = 'home.fit';
+
+Future<HomeFit?> loadHomeFit() async {
+  try {
+    final s = await prefGet(kHomeFitKey);
+    if (s == null || s.isEmpty) return null;
+    return HomeFit.fromJson(jsonDecode(s));
+  } catch (_) {
+    return null;
+  }
+}
+
+/// 답에 맞춘 홈 순서 (앞에 둘 칸) · 끌 칸 · 켤 칸 — 화면 없이 계산만 (시험에서도 씀)
+({List<String> first, Set<String> hide, Set<String> on}) homeFitPlan(HomeFit f) {
+  final first = <String>[];
+  final hide = <String>{};
+  final on = <String>{};
+  switch (f.move) {
+    case 'bus':
+      first.addAll(['f:bus', 'f:subway', 'w:go']);
+      hide.addAll(['m:gas', 'm:charger', 'm:parking', 'm:mycar']);
+    case 'car':
+      first.addAll(['m:mycar', 'm:gas', 'm:parking', 'w:go']);
+      hide.add('m:charger');
+    case 'ev':
+      first.addAll(['m:mycar', 'm:charger', 'm:parking', 'w:go']);
+      hide.add('m:gas');
+    default: // both
+      first.addAll(['f:bus', 'f:subway', 'm:mycar', 'm:gas', 'w:go']);
+      hide.add('m:charger');
+  }
+  first.add('r:trash');
+  if (f.kid == 'student') {
+    first.add('m:school');
+    on.add('m:school');
+  } else {
+    hide.add('m:school');
+    if (f.kid == 'little') first.add('i:baby'); // 육아는 아이콘 줄 맨 앞
+  }
+  first.addAll(['m:schedule', 'f:phonebook', 'm:board']);
+  if (f.pet) {
+    first.add('m:pet');
+    on.add('m:pet');
+  } else {
+    hide.add('m:pet');
+  }
+  return (first: first, hide: hide, on: on);
+}
+
+/// 답대로 홈을 꾸민다. [base] = defaultBlocks(...) 그대로
+Future<void> applyHomeFit(HomeFit f, List<HomeBlock> base) async {
+  final plan = homeFitPlan(f);
+  final def = [for (final b in _byDefaultOrder(base)) b.id];
+  final first = [for (final id in plan.first) if (def.contains(id)) id];
+  _order = [...first, ...def.where((id) => !first.contains(id))];
+  _hide = {...plan.hide};
+  _on = {...plan.on};
+  _size = {};
+  _keepSubwayMap();
+  await prefSet(kHomeFitKey, jsonEncode(f.toJson()));
+  await _save();
+}
+
+// ---- 자주 쓰는 칸 위로 (③) · 빈자리 없이 위로 올리기 ----
+
+/// 이 칸을 큰 카드 묶음의 [at] 번째로 옮기고(꺼져 있으면 켜고), 옮기기 전 배치를 돌려준다 (되돌리기용)
+Future<Map<String, dynamic>> moveBlockUp(String id, List<HomeBlock> base, {int at = 0}) async {
+  final before = homeLayoutJson();
+  if (isHidden(id)) _setOn(id, true);
+  final all = [for (final b in arrange(base, withHidden: true)) b.id];
+  all.remove(id);
+  final bigIdx = [for (var i = 0; i < all.length; i++) if (isBig(all[i]) && !isHidden(all[i])) i];
+  final pos = bigIdx.isEmpty ? 0 : (at < bigIdx.length ? bigIdx[at] : bigIdx.last + 1);
+  all.insert(pos.clamp(0, all.length), id);
+  _order = all;
+  await _save();
+  return jsonDecode(jsonEncode(before));
+}

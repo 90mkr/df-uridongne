@@ -17,6 +17,7 @@ import '../features/board/noti.dart';
 import 'back_nav.dart';
 import 'here.dart';
 import 'installstat.dart' show logUse;
+import 'find.dart' show FindBar;
 import '../features/subway/lines_page.dart';
 import '../features/bus/go_page.dart' show GoPage;
 
@@ -85,6 +86,9 @@ class ToolsTab extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(kPad, 4, kPad, 28),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              // 12-19 대표님: 기능이 많아 찾기 어려움 → 맨 위에 말하듯 찾기 칸
+              const FindBar(),
+              const SizedBox(height: 22),
               // 12-09 대표님: 항목이 많아 묶음으로 — 묶음 제목 + 아이콘 한 줄 (넘치면 옆으로 밀기)
               LayoutBuilder(builder: (context, c) {
                 // 12-09 대표님: 옆으로 밀지 말고 길면 2줄로 — 휴대폰 4칸, 넓은 화면 6칸씩 줄바꿈

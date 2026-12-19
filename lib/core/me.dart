@@ -9,6 +9,7 @@ import 'font_size.dart';
 import 'data.dart';
 import 'fb.dart';
 import 'guide.dart';
+import 'home_fit.dart';
 import 'home.dart';
 import 'icons.dart';
 import 'loc_ask.dart';
@@ -126,6 +127,20 @@ class MeTab extends StatelessWidget {
                               ),
                             ]),
                           ),
+                        ),
+                      ),
+                      // 12-19 대표님: 질문 세 개로 홈을 통째로 내게 맞게
+                      InkWell(
+                        borderRadius: BorderRadius.circular(kRadius),
+                        onTap: () => openHomeFit(context),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 14, 2),
+                          child: Row(children: const [
+                            Icon(Icons.auto_awesome_rounded, size: 18, color: kBlue),
+                            SizedBox(width: 8),
+                            Expanded(child: Text('질문 세 개로 홈을 내게 맞게 다시 꾸미기', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: kBlue))),
+                            Icon(Icons.chevron_right_rounded, color: kBlue, size: 20),
+                          ]),
                         ),
                       ),
                       const SizedBox(height: 12),
