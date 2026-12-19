@@ -84,6 +84,7 @@ class _ShellState extends State<Shell> {
     if (const bool.fromEnvironment('SHOT')) {
       await prefSet('intro.seen', '1');
       await prefSet('loc.asked', '1');
+      await prefSet('home.fitAsked', '1'); // 12-19 처음 질문 세 개도 건너뜀
       await setComplex(Complex(id: '11361943', name: '더샵센트럴파크1차아파트', addr: '인천 연수구 센트럴로 232', areaId: 'songdo', lat: 37.396735, lng: 126.637689));
     }
     await Future.wait([loadAreas(), loadSavedComplex(), Future.delayed(Duration(milliseconds: fromWidget != null ? 0 : 1900))]);

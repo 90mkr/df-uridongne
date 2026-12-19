@@ -39,10 +39,10 @@ class _Opt {
 
 const _qs = <(String, String, List<_Opt>)>[
   ('주로 어떻게', '다니세요?', [
-    _Opt('bus', 'bus', '버스·지하철', '도착 시간·길찾기를 위로'),
-    _Opt('car', 'car', '자가용', '주유소·주차·내 차를 위로'),
-    _Opt('ev', 'charger', '전기차', '충전소·주차를 위로'),
-    _Opt('both', 'goroute', '둘 다 타요', '버스와 차 정보 모두'),
+    _Opt('bus', 'bus', '버스·지하철', '도착·길찾기를 맨 위에'),
+    _Opt('car', 'car', '자가용', '주유소·주차·내 차를 앞에'),
+    _Opt('ev', 'charger', '전기차', '충전소·주차를 앞에'),
+    _Opt('both', 'goroute', '둘 다 타요', '버스·차 정보 모두'),
   ]),
   ('집에 아이가', '있나요?', [
     _Opt('student', 'school', '학교 다니는 아이', '급식·시간표를 홈에'),
@@ -177,29 +177,34 @@ class _HomeFitPageState extends State<HomeFitPage> {
 
   Widget _tile(_Opt o) {
     final sel = picks[step] == o.key;
+    // 12-19: 칸 안 설명이 잘려 보여(「위…」) — 그림을 위에, 이름·설명을 아래 두 줄까지
     return InkWell(
       borderRadius: BorderRadius.circular(kRadius),
       onTap: () => _pick(o.key),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
+        padding: const EdgeInsets.fromLTRB(14, 14, 10, 14),
         decoration: BoxDecoration(
           color: sel ? kSoftGreen : Colors.white,
           borderRadius: BorderRadius.circular(kRadius),
           border: Border.all(color: sel ? kBlue : kCardLine),
         ),
-        child: Row(children: [
-          LineIcon(o.icon, size: 38),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(o.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
-              if (o.sub.isNotEmpty) ...[
-                const SizedBox(height: 2),
-                Text(o.sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: kSub)),
-              ],
-            ]),
-          ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            LineIcon(o.icon, size: 46),
+            const Spacer(),
+            AnimatedOpacity(
+              opacity: sel ? 1 : 0,
+              duration: const Duration(milliseconds: 160),
+              child: const Icon(Icons.check_circle_rounded, color: kBlue, size: 20),
+            ),
+          ]),
+          const SizedBox(height: 10),
+          Text(o.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
+          if (o.sub.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text(o.sub, maxLines: 2, style: const TextStyle(fontSize: 11.5, color: kSub, height: 1.3)),
+          ],
         ]),
       ),
     );
