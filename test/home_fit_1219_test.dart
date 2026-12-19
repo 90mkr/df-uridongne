@@ -38,10 +38,10 @@ void main() {
     expect(r?.id, 'f:subway');
   });
 
-  test('② 점심엔 뭐 먹지, 밤엔 약국, 주말 낮엔 행사', () {
+  test('② 점심엔 뭐 먹지, 밤엔 약국, 주말 낮엔 약국(빈 행사 카드는 안 올림)', () {
     expect(situationalLift(DateTime(2026, 12, 22, 12), vis)?.id, 'f:roulette');
     expect(situationalLift(DateTime(2026, 12, 22, 23), vis)?.id, 'm:pharmacy');
-    expect(situationalLift(DateTime(2026, 12, 19, 14), vis)?.id, 'm:events'); // 토요일
+    expect(situationalLift(DateTime(2026, 12, 19, 14), vis)?.id, 'm:pharmacy'); // 토요일
   });
 
   test('② 이미 맨 위면 건드리지 않음 · 낮엔 그대로', () {

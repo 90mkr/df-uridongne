@@ -105,8 +105,9 @@ Future<void> setHomeSmart(bool v) async {
     final id = pick(['m:pharmacy']);
     if (id != null) r = (id: id, why: '늦은 시간이라 문 연 약국을 위로 올렸어요');
   } else if (weekend && h >= 9 && h < 18) {
-    final id = pick(['m:events', 'm:pharmacy']);
-    if (id != null) r = (id: id, why: id == 'm:events' ? '주말이라 주변 행사를 위로 올렸어요' : '주말이라 문 연 약국을 위로 올렸어요');
+    // 12-19: 주변 행사는 근처에 행사가 없으면 빈 카드라 올리지 않음 — 주말엔 문 연 약국
+    final id = pick(['m:pharmacy']);
+    if (id != null) r = (id: id, why: '주말이라 문 연 약국을 위로 올렸어요');
   }
   if (r == null || visible.isEmpty || visible.first == r.id) return null; // 이미 맨 위면 그대로
   return r;
