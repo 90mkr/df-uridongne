@@ -162,13 +162,13 @@ Matched? matchIn(SggDeals all, {String kapt = '', required String name, String a
 
 // ---------------- 보기 좋게 ----------------
 
-// 만원 → 「9억 2,000」 · 「8,500만」
+// 만원 → 「9억 2,000만」 · 「8,500만」 · 「3억」 (12-19 수정 지시서 1-4: 「4억 100」처럼 만이 빠지지 않게)
 String won(int man) {
   if (man <= 0) return '-';
   final eok = man ~/ 10000, rest = man % 10000;
   String c(int v) => v.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');
   if (eok == 0) return '${c(rest)}만';
-  return rest == 0 ? '$eok억' : '$eok억 ${c(rest)}';
+  return rest == 0 ? '$eok억' : '$eok억 ${c(rest)}만';
 }
 
 // 짧게 「9.2억」
@@ -180,7 +180,10 @@ String wonShort(int man) {
   return '${(man / 1000).toStringAsFixed(1).replaceAll('.0', '')}천';
 }
 
-String rentText(Rent r) => r.jeonse ? '전세 ${won(r.deposit)}' : '월세 ${won(r.deposit)} / ${r.monthly}';
+// 전세 「전세 3억 2,000만」 · 월세 「보증금 2,000만 · 월 170만」 (숫자 두 개만 붙이지 않기)
+String rentText(Rent r) => r.jeonse ? '전세 ${won(r.deposit)}' : '보증금 ${won(r.deposit)} · 월 ${won(r.monthly)}';
+// 요약 칸용 짧은 월세 「2천 · 월 170만」
+String rentShort(Rent r) => '${wonShort(r.deposit)} · 월 ${won(r.monthly)}';
 
 // 전용면적 → 「84㎡」, 공급 평형 어림 「34평형」
 String sqm(double a) => '${a.floor()}㎡';

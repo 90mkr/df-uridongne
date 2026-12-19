@@ -252,6 +252,34 @@ Future<List<Shop>> _coverGap(List<Shop> list, Complex? at) async {
   return [...list, ...live.where((s) => !ids.contains(s.id))];
 }
 
+// 12-19 수정 지시서 1-2: 공공(소상공인) 자료 정리
+//  - 이름이 「***」로 가려진 가게는 뺌 (전화·찾기가 안 됨)
+//  - 같은 이름·같은 주소로 두 번 들어온 가게는 한 번만 (「지에스25현대더 테라스점」 2번)
+//  - 전자담배 가게가 편의점으로 들어온 것은 편의점에서 뺌
+List<Shop> cleanShops(List<Shop> all) {
+  String key(Shop s) => '${s.name.replaceAll(RegExp(r'\s'), '')}|${s.addr.replaceAll(RegExp(r'\s'), '')}';
+  final seen = <String, Shop>{};
+  final out = <Shop>[];
+  for (final s in all) {
+    if (s.name.trim().isEmpty || s.name.contains('***')) continue;
+    if (s.cats.contains('cvs') && RegExp(r'담배|베이프|vape', caseSensitive: false).hasMatch(s.name)) {
+      s.cats.remove('cvs');
+      if (s.cats.isEmpty) continue;
+    }
+    final k = key(s);
+    final old = seen[k];
+    if (old != null) {
+      for (final c in s.cats) {
+        if (!old.cats.contains(c)) old.cats.add(c);
+      }
+      continue;
+    }
+    seen[k] = s;
+    out.add(s);
+  }
+  return out;
+}
+
 // at: 이 단지(또는 「지금 내 위치」) 둘레 — 모아 둔 동네 자료가 없으면 그 자리에서 바로 부른다 (대표님 11-29 신사동: 집 둘레로 불러 아무것도 안 나오던 것)
 Future<List<Shop>> shopsOf(String areaId, {Complex? at}) async {
   if (areaId.isEmpty) {
@@ -262,12 +290,12 @@ Future<List<Shop>> shopsOf(String areaId, {Complex? at}) async {
   if (have != null) return have.isEmpty && at != null ? _liveShops(at) : _withPublic(await _coverGap(have, at), at);
   final r = await Future.wait([getJsonKept('$storeBase$areaId.json', kKeepDay), getJsonKept('$kKokpleDataUrl$areaId.json', kKeepDay)]);
   final j = r[0] is Map ? r[0] as Map : const {};
-  final list = <Shop>[
+  final list = cleanShops(<Shop>[
     for (final s in (j['shops'] as List? ?? const []))
       if (s is Map && s['y'] != null && s['x'] != null)
         Shop('${s['id']}', '${s['n'] ?? ''}', _cats(s), '${s['s'] ?? ''}', '${s['a'] ?? ''}', '${s['t'] ?? ''}',
             (s['y'] as num).toDouble(), (s['x'] as num).toDouble())
-  ];
+  ]);
   _updated[areaId] = '${j['updated'] ?? ''}';
   // 동네 목록에는 있지만 아직 가게를 안 모은 곳(서울 등) → 그 자리 둘레를 바로 부른다
   if (list.isEmpty && at != null) return _liveShops(at);

@@ -52,7 +52,8 @@ class PharmacyFeature extends Feature {
       kicker: night ? '밤에도 · 지금 문 연 약국' : '주말 · 지금 문 연 약국',
       bold: p.name,
       rest: ' ${distText(meters(c.pos, p.pos))}',
-      sub: '${p.stateAt(now).untilText}${list.length > 1 ? ' · 5km 안 ${list.length}곳 영업 중' : ''}',
+      // 12-19 수정 지시서 1-6: 30분 안에 닫으면 「곧 마감」 (상세 화면·약국 카드와 같은 말)
+      sub: '${p.stateAt(now).closingSoon ? '곧 마감 (${p.stateAt(now).minsLeft}분)' : p.stateAt(now).untilText}${list.length > 1 ? ' · 5km 안 ${list.length}곳 영업 중' : ''}',
       score: night ? 75 : 45,
     );
   }

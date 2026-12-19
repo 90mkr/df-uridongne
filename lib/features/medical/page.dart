@@ -174,7 +174,7 @@ class _MedicalPageState extends State<MedicalPage> {
             bold: '가까운',
             thin: '병·의원',
             loading: s.connectionState != ConnectionState.done,
-            empty: l.isEmpty ? '정부 공공데이터에 3km 안 병·의원 자료가 아직 없어요. 자료가 들어오면 바로 보여 드려요.' : null,
+            empty: l.isEmpty ? '3km 안에서 병·의원을 찾지 못했어요. 정부 자료 서버가 늦을 수 있으니 잠시 뒤 다시 열어 주세요.' : null,
             rows: [
               for (final (p, m) in l.take(20))
                 _Row(

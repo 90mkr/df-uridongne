@@ -327,7 +327,8 @@ class StationPeanut extends StatelessWidget {
                     padding: EdgeInsets.only(left: left ? 6 : 4, right: left ? 4 : 6),
                     child: Row(mainAxisAlignment: left ? MainAxisAlignment.start : MainAxisAlignment.end, children: [
                       if (left) const Icon(Icons.chevron_left_rounded, size: 18, color: Colors.white),
-                      Flexible(child: Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: narrow ? 11.5 : 12, fontWeight: FontWeight.w700, color: Colors.white, letterSpacing: -0.3))),
+                      // 12-19 수정 지시서 2-1: 「국제…」처럼 역 이름이 잘리지 않게 — 자리가 모자라면 글자를 줄여 다 보이게
+                      Flexible(child: FittedBox(fit: BoxFit.scaleDown, alignment: left ? Alignment.centerLeft : Alignment.centerRight, child: Text(t, maxLines: 1, style: TextStyle(fontSize: narrow ? 11.5 : 12, fontWeight: FontWeight.w700, color: Colors.white, letterSpacing: -0.3)))),
                       if (!left) const Icon(Icons.chevron_right_rounded, size: 18, color: Colors.white),
                     ]),
                   ),

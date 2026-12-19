@@ -73,7 +73,12 @@ class _BoardPageState extends State<BoardPage> {
   void _pick(String id) async {
     if (id == 'dong' && dong.isEmpty) {
       final d = await _askDong(context, widget.c);
-      if (d == null) return;
+      if (!mounted) return;
+      if (d == null) {
+        // 12-19 수정 지시서 2-8: 동 번호 창을 그냥 닫으면 전체로 되돌림 (이전 거르기 이름·숫자가 남아 헷갈리지 않게)
+        setState(() => cat = '');
+        return;
+      }
       dong = d;
     }
     setState(() => cat = id);

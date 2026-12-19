@@ -186,8 +186,15 @@ def shop_of(it):
         return None
     name = (it.get("bizesNm") or "").strip()
     br = (it.get("brchNm") or "").strip()
-    if br and br not in name:
+    # 이미 「…점」으로 끝나면 지점명을 뒤에 또 붙이지 않음 (12-19 「CU송도앰코점 코리아」)
+    if br and br not in name and not name.endswith("점"):
         name = f"{name} {br}"
+    # 이름이 가려진(***) 가게는 찾기·전화가 안 돼 뺌 (12-19 수정 지시서 1-2)
+    if not name or "***" in name:
+        return None
+    # 전자담배 가게가 편의점 업종으로 들어오는 것 (12-19 「송도전자담배」)
+    if c == "cvs" and re.search(r"담배|베이프|vape", name, re.I):
+        return None
     return {
         "id": it.get("bizesId", ""),
         "n": name,
@@ -990,6 +997,9 @@ def main():
         if not raw:
             continue
         shops = [s for s in (shop_of(it) for it in raw) if s]
+        # 같은 이름·같은 주소 두 번은 하나로 (12-19 「지에스25현대더 테라스점」 2번)
+        _seen = set()
+        shops = [s for s in shops if not ((re.sub(r"\s", "", s["n"]), re.sub(r"\s", "", s["a"])) in _seen or _seen.add((re.sub(r"\s", "", s["n"]), re.sub(r"\s", "", s["a"]))))]
         if lic:
             print(f"  전화번호 붙임 {add_phones(shops, lic):,}곳")
         regions = build_regions(sname, shops)
