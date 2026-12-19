@@ -1009,6 +1009,8 @@ const vis=z>=13.9&&!SHOPMODE;
     for(const k of ['cars','wins','band','nose','nband','front','tail','beam','beam2'])OG[k].instanceMatrix.needsUpdate=true;if(OG.band.instanceColor)OG.band.instanceColor.needsUpdate=true;if(OG.nband.instanceColor)OG.nband.instanceColor.needsUpdate=true}
    const tf=new THREE.Matrix4().makeTranslation(mc.x,mc.y,mc.z).scale(new THREE.Vector3(S,-S,S)).multiply(new THREE.Matrix4().makeRotationX(Math.PI/2));
    cam.projectionMatrix=new THREE.Matrix4().fromArray(matrix).multiply(tf);
+   // 12-19 대표님 쇼츠: 보이는 열차(땅속 3D 모형)를 눌러도 안 골라지던 것 — 누르기용 칸은 땅 위에 있어 비스듬히 보면 열차와 어긋남. 열차 모형이 화면에 그려진 자리를 기억해 두고 그 근처를 누르면 고름
+   try{const PM=cam.projectionMatrix,cv=map.getCanvas(),cw=cv.clientWidth,ch=cv.clientHeight;window.__trScr=t.map(tr=>({k:(tr.sg>0?'F':'B')+Math.round(tr.d/60),pts:[0,3.5,7].map(c=>{const v=loc(at(tr.d+tr.sg*HALF-tr.sg*c*20.5).p,DEPTH+3).applyMatrix4(PM);return[(v.x+1)/2*cw,(1-v.y)/2*ch]})}))}catch(e){window.__trScr=[]}
    ren.resetState();if(see)ren.clearDepth(); // 12-15 투시: 건물이 깊이를 막아 땅속 열차가 가려지던 것 → 투시 땐 건물 뒤·아래 열차까지 비쳐 보이게
    ren.render(scene,cam);
    if(scene3&&sB&&scene3.visible&&scene3.children.length){window.__carTick&&window.__carTick(performance.now()/1000);const c3=cam3||(cam3=new THREE.Camera());c3.projectionMatrix=new THREE.Matrix4().fromArray(matrix).multiply(new THREE.Matrix4().makeTranslation(sB.x,sB.y,0).scale(new THREE.Vector3(sB.S,-sB.S,sB.S)).multiply(new THREE.Matrix4().makeRotationX(Math.PI/2)));ren.render(scene3,c3)}
@@ -1098,6 +1100,11 @@ new ResizeObserver(()=>{if(shDown)SH.style.transform=`translateY(${shMax()}px)`}
  SH.addEventListener('pointerup',end);SH.addEventListener('pointercancel',end)}
 // 지도를 움직이면 판이 내려가 지도를 가리지 않게, 무엇을 고르면 다시 올라옴
 map.on('dragstart',()=>{if(SH.offsetHeight>innerHeight*.28)sheetDown(true)});
+// 12-19 화면에 보이는 열차 모형 근처(28px 안)를 누르면 그 열차를 고름 (모형은 땅속 깊이에 그려져 누르기용 칸과 어긋남)
+function nearTrainAt(pt){const L=window.__trScr||[];let best=null,bd=28;
+ for(const tr of L){const P=tr.pts;for(let i=0;i<P.length-1;i++){const[ax,ay]=P[i],[bx,by]=P[i+1],dx=bx-ax,dy=by-ay,l2=dx*dx+dy*dy||1;let u=((pt.x-ax)*dx+(pt.y-ay)*dy)/l2;u=Math.max(0,Math.min(1,u));const d=Math.hypot(pt.x-(ax+u*dx),pt.y-(ay+u*dy));if(d<bd){bd=d;best=tr.k}}}
+ return best}
+map.on('click',e=>{if(e.defaultPrevented||SHOPMODE||EQ)return;const k=nearTrainAt(e.point);if(k&&trains.some(x=>x.key===k)){e.preventDefault();pickTrain(k)}});
 map.on('click',e=>{if(!e.defaultPrevented&&!map.queryRenderedFeatures(e.point,{layers:['tr','tp'].filter(l=>map.getLayer(l))}).length){// 빈 곳을 누르면: 판이 올라와 있으면 내리기만(고른 역은 그대로), 내려가 있으면 다시 올림
   if(!shDown){sheetDown(true);return}if(selS==null&&!selT&&!selShop){sheetDown(false);return}sheetDown(false)}});
 map.on('dragstart',()=>{if(follow){follow=false;sheet()}});
