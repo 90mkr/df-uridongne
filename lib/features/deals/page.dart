@@ -229,7 +229,7 @@ class _DealsPageState extends State<DealsPage> {
     return [
       Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
         _stat('최근 전세', js.isEmpty ? '-' : won(js.first.deposit), hot: true),
-        _stat('최근 월세', ws.isEmpty ? '-' : '${wonShort(ws.first.deposit)}/${ws.first.monthly}'),
+        _stat('최근 월세', ws.isEmpty ? '-' : rentShort(ws.first)),
         _stat('갱신 비율', '${(rents.where((r) => r.renew).length * 100 / rents.length).round()}%'),
       ]),
       if (js.length >= 2) ...[

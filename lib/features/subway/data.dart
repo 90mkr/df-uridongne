@@ -108,7 +108,7 @@ class Station {
 
   /// 이 열차가 방향 대표 종착역과 다른 곳까지만 가면 「계양행」, 같으면 '' (12-16 대표님: 막차 무렵 종점이 다름)
   String shortEnd(Departure d, String ud, DateTime now) {
-    final e = d.end.replaceAll(RegExp(r'역$'), '').replaceAll(RegExp(r'행$'), '').trim();
+    final e = cleanEnd(d.end);
     if (e.isEmpty) return '';
     final main = dest(ud, now).replaceAll(RegExp(r'행$'), '');
     return e == main ? '' : '$e행';
@@ -116,7 +116,7 @@ class Station {
 
   /// 열차 한 대의 행선지 (그 열차의 종착역, 없으면 방향 대표)
   String destOf(Departure d, String ud, DateTime now) {
-    final e = d.end.replaceAll(RegExp(r'역$'), '').replaceAll(RegExp(r'행$'), '').trim();
+    final e = cleanEnd(d.end);
     return e.isEmpty ? dest(ud, now) : '$e행';
   }
 
@@ -132,7 +132,7 @@ class Station {
     if (list.isEmpty) return ud == 'U' ? '상행' : '하행';
     final counts = <String, int>{};
     for (final (_, e) in list) {
-      if (e.isNotEmpty) counts[e] = (counts[e] ?? 0) + 1;
+      if (okEnd(e)) counts[e] = (counts[e] ?? 0) + 1;
     }
     if (counts.isEmpty) return ud == 'U' ? '상행' : '하행';
     final top = (counts.entries.toList()..sort((a, b) => b.value.compareTo(a.value))).first.key;
@@ -160,7 +160,7 @@ class Station {
   String lastDest(String ud, DateTime now) {
     final src = full.isNotEmpty ? full : tt;
     final list = _ofIn(src, dayCode(now.hour < 4 ? now.subtract(const Duration(hours: 4)) : now), ud);
-    final e = list.isEmpty ? '' : list.last.$2.replaceAll(RegExp(r'역$'), '').replaceAll(RegExp(r'행$'), '').trim();
+    final e = list.isEmpty ? '' : cleanEnd(list.last.$2);
     return e.isEmpty ? dest(ud, now) : '$e행';
   }
 
@@ -324,7 +324,8 @@ Future<Map<String, List<(String, String)>>> _seoulLive(String name0, String line
         if (secs <= 0) continue;
       }
       final t = now.add(Duration(seconds: secs));
-      final dest = '${x['bstatnNm'] ?? ''}'.replaceAll('행', '').trim();
+      var dest = '${x['bstatnNm'] ?? ''}'.replaceAll('행', '').trim();
+      if (!okEnd(dest)) dest = ''; // 12-19 수정 지시서 1-5: 「-2」 같은 값이 와도 「-2행」으로 내보내지 않음 (비우면 방향 대표 행선지)
       // 실시간은 초까지 (hhmmss) — 남은 분을 정확히 내림하려고 (12-06)
       final th = t.day != now.day ? t.hour + 24 : t.hour; // 밤 11시 58분 + 3분 = 「2401」 (0001 이면 이미 지난 열차로 빠짐, 12-16)
       out.putIfAbsent(ud, () => []).add(('${th.toString().padLeft(2, '0')}${t.minute.toString().padLeft(2, '0')}${t.second.toString().padLeft(2, '0')}', dest));
@@ -586,3 +587,13 @@ class NearKeeper {
 }
 
 final nearKeeper = NearKeeper();
+
+
+/// 행선지로 쓸 수 있는 이름인가 — 글자(한글·영문)가 하나도 없으면 깨진 값 (12-19 「-2행 7분 30초」)
+bool okEnd(String e) => RegExp(r'[가-힣A-Za-z]').hasMatch(e);
+
+/// 종착역 이름 정리 (「역」「행」 떼기, 깨진 값은 '')
+String cleanEnd(String e) {
+  final t = e.replaceAll(RegExp(r'역$'), '').replaceAll(RegExp(r'행$'), '').trim();
+  return okEnd(t) ? t : '';
+}

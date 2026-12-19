@@ -185,16 +185,31 @@ def fresh(folder, days):
         return False
 
 
+# 바뀐 행정구역 이름 (12-19 「인천광역시 남구 수봉안길」 → 미추홀구, 2018년 변경)
+_OLD_GU = [(r"^(인천(?:광역시)?)\s+남구\b", r"\1 미추홀구")]
+
+
+def fix_addr(a):
+    for pat, rep in _OLD_GU:
+        a = re.sub(pat, rep, a)
+    return a
+
+
 def save(folder, places, source, minimum=50, sample=None):
     """장소 목록 → 칸 파일. 너무 적으면 지난 자료를 지킨다. 저장한 수를 돌려줌."""
     seen, tiles = set(), {}
     for o in places:
         if not o or "y" not in o:
             continue
+        if o.get("a"):
+            o["a"] = fix_addr(o["a"])
         k = o.get("id") or f"{o['n']}{o['y']}{o['x']}"
-        if k in seen:
+        # 같은 이름·같은 주소는 한 번만 (12-19 「인천광역시립박물관」 좌표만 조금 달라 두 번)
+        k2 = (re.sub(r"\s", "", str(o.get("n", ""))), re.sub(r"\s", "", str(o.get("a", ""))))
+        if k in seen or (k2[1] and k2 in seen):
             continue
         seen.add(k)
+        seen.add(k2)
         o = {kk: v for kk, v in o.items() if v not in ("", None, [], 0) or kk in ("y", "x", "n")}
         t = f"{math.floor(o['y'] * TILE)}_{math.floor(o['x'] * TILE)}"
         tiles.setdefault(t, []).append(o)
