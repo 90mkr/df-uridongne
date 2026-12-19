@@ -349,7 +349,11 @@ def main():
             if codes:
                 json.dump(codes, open(cl, "w", encoding="utf-8"))
         codes = list(codes) + [SEOUL]
-    codes = city_order(codes)
+    if not only:
+        # 12-19 안정화: 다 만든 도시부터 다시 도느라 카카오 하루 한도를 앞에서 쓰고 끝나는 일이 있어서,
+        # 노선 모양이 하나도 없는 도시를 맨 앞으로 (대표님 「양산 아직 네이버 지도」)
+        have = {n.split("_", 1)[0] for n in os.listdir(OUT) if "_" in n and n[0].isdigit()}
+        codes = sorted(city_order(codes), key=lambda c: str(c) in have)
     print(f"도시 {len(codes)}곳 · 쓸 시간 {int(BUDGET)}초")
 
     stat = {}

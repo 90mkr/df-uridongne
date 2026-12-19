@@ -463,7 +463,7 @@ class _Ghost extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
         height: 46,
         child: Row(children: [
-          Container(width: 50, height: 22, decoration: BoxDecoration(color: kBg, borderRadius: BorderRadius.circular(4))),
+          Container(width: 54, height: 22, decoration: BoxDecoration(color: kBg, borderRadius: BorderRadius.circular(4))),
           const SizedBox(width: 10),
           Expanded(child: Container(height: 10, margin: const EdgeInsets.only(right: 60), decoration: BoxDecoration(color: kBg, borderRadius: BorderRadius.circular(5)))),
           Container(width: 40, height: 16, decoration: BoxDecoration(color: kBg, borderRadius: BorderRadius.circular(5))),

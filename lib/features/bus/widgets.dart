@@ -186,13 +186,13 @@ class BusNoBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final k = scale;
     return SizedBox(
-      width: 50 * k,
+      width: 54 * k, // 12-19 수정 지시서 2-2: 네 자리(4402)도 앞 유리 선에 닿지 않게 폭을 늘림
       height: 21 * k,
       child: Stack(children: [
         Positioned.fill(
           child: Container(
             alignment: Alignment.center,
-            padding: EdgeInsets.only(left: 3 * k, right: 9 * k), // 오른쪽 앞 유리 자리만큼
+            padding: EdgeInsets.only(left: 4 * k, right: 12 * k), // 오른쪽 앞 유리(8) + 여백 4 — 왼쪽 여백과 같게
             decoration: BoxDecoration(
               color: Colors.white,
               border: Border.all(color: col, width: 1),

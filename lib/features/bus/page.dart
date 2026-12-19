@@ -1109,10 +1109,16 @@ bool busSongdo3d(LatLng p) => p.latitude > 37.35 && p.latitude < 37.43 && p.long
 // 12-18 대표님 「부산쪽은 버스 3D」: 3D로 여는 도시를 앱에 박지 않고 니즈콕 서버 목록으로 — {"cities":[21, …]} (TAGO 도시 코드)
 Set<int> _bus3dCities = {};
 Future<void>? _bus3dLoad;
-Future<void> loadBus3dCities() => _bus3dLoad ??= getJsonKept('${dataBase}bus/3d.json', const Duration(hours: 6)).then((j) {
-      final l = j is Map ? j['cities'] : null;
-      if (l is List) _bus3dCities = {for (final x in l) if (x is num) x.toInt()};
-    }).catchError((_) {});
+DateTime _bus3dAt = DateTime(2000);
+// 12-19 안정화: 앱을 켜 둔 채로 새 도시가 켜져도 반영되게 — 30분마다 다시 받음 (휴대폰 보관도 1시간)
+Future<void> loadBus3dCities() {
+  if (_bus3dLoad != null && DateTime.now().difference(_bus3dAt) < const Duration(minutes: 30)) return _bus3dLoad!;
+  _bus3dAt = DateTime.now();
+  return _bus3dLoad = getJsonKept('${dataBase}bus/3d.json', const Duration(hours: 1)).then((j) {
+    final l = j is Map ? j['cities'] : null;
+    if (l is List) _bus3dCities = {for (final x in l) if (x is num) x.toInt()};
+  }).catchError((_) {});
+}
 bool bus3dOk(LatLng p, {int city = 0}) {
   loadBus3dCities();
   return busSongdo3d(p) || (city > 0 && _bus3dCities.contains(city));

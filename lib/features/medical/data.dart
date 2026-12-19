@@ -11,6 +11,7 @@ import '../../core/data.dart';
 import '../../core/dg.dart';
 import '../../core/places.dart' as cp;
 import '../pharmacy/data.dart' as ph;
+import '../phonebook/data.dart' as pb;
 
 String _tag(String x, String t) => RegExp('<$t>([^<]*)</$t>').firstMatch(x)?.group(1)?.trim() ?? '';
 String _digits(String s) => s.replaceAll(RegExp(r'\D'), '');
@@ -170,6 +171,22 @@ Future<List<(cp.Place, double)>> hospsNear(LatLng at) async {
       );
       final d = meters(at, p.pos);
       if (d <= 3000) out.add((p, d));
+    }
+  }
+  // 12-19 수정 지시서 1-3: 정부 두 곳이 다 비어도 같은 앱 「동네 가게」엔 병원이 수백 곳 — 그 자료(소상공인·카카오)로 3km 안을 보여 준다
+  //   (진료시간은 없으니 「진료시간 확인」으로 나옴, 「정부 자료가 없어요」는 정말 한 곳도 없을 때만)
+  if (out.isEmpty) {
+    final c = complex.value;
+    if (c != null) {
+      try {
+        for (final s in await pb.shopsOf(c.areaId, at: c)) {
+          if (!s.cats.contains('hosp') || s.name.contains('*')) continue;
+          final pos = LatLng(s.lat, s.lng);
+          final d = meters(at, pos);
+          if (d > 3000) continue;
+          out.add((cp.Place(id: 'pb-${s.id}', name: s.name, sub: s.sub, addr: s.addr, tel: s.tel, pos: pos), d));
+        }
+      } catch (_) {}
     }
   }
   final now = DateTime.now();

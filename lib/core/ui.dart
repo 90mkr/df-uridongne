@@ -454,10 +454,11 @@ class TransitCard extends StatelessWidget {
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
                           MixTitle(bold, thin, size: 17),
                           const SizedBox(height: 2),
-                          Row(children: [
+                          // 12-19 수정 지시서 2-1: 정류장 방향(후문·건너편)·호선·거리가 잘리면 뜻이 달라짐 → 두 줄까지
+                          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Icon(subIcon, size: 13, color: kSub),
                             const SizedBox(width: 2),
-                            Flexible(child: Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: kSub, height: 1.3))),
+                            Flexible(child: Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: kSub, height: 1.25))),
                           ]),
                         ]),
                       ),

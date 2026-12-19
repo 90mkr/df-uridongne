@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 
 import '../features/board/noti.dart';
+import 'back_nav.dart';
 import 'complex_pick.dart';
 import 'data.dart';
 import 'home.dart';
@@ -20,7 +21,7 @@ const kIntroKey = 'intro.seen';
 Future<bool> showIntroIfNew(BuildContext context) async {
   if (await prefGet(kIntroKey) == '1') return false;
   if (!context.mounted) return false;
-  await Navigator.of(context).push(MaterialPageRoute(fullscreenDialog: true, builder: (_) => const IntroPage()));
+  await Navigator.of(context).push(MaterialPageRoute(fullscreenDialog: true, settings: const RouteSettings(name: kNoBackFab), builder: (_) => const IntroPage()));
   return true;
 }
 
@@ -211,7 +212,7 @@ class GuidePage extends StatelessWidget {
                   borderRadius: BorderRadius.circular(10),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(10),
-                    onTap: () => Navigator.push(context, MaterialPageRoute(fullscreenDialog: true, builder: (_) => const IntroPage())),
+                    onTap: () => Navigator.push(context, MaterialPageRoute(fullscreenDialog: true, settings: const RouteSettings(name: kNoBackFab), builder: (_) => const IntroPage())),
                     child: const Padding(
                       padding: EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                       child: Text('처음 안내 다시 보기', style: TextStyle(fontSize: 12.5, color: Colors.white, fontWeight: FontWeight.w600)),

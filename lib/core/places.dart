@@ -13,6 +13,9 @@ import 'nav.dart';
 import 'theme.dart';
 import 'ui.dart';
 
+/// 바뀐 행정구역 이름으로 (12-19: 「인천광역시 남구」 → 미추홀구, 2018년 변경)
+String fixOldAddr(String a) => a.replaceFirstMapped(RegExp(r'^(인천(?:광역시)?)\s+남구(?=\s)'), (m) => '${m[1]} 미추홀구');
+
 class Place {
   final String id, name, sub, addr, tel, url, off, img;
   final LatLng pos;
@@ -44,7 +47,7 @@ class Place {
       id: '${j['id'] ?? j['n']}',
       name: '${j['n'] ?? ''}',
       sub: '${j['s'] ?? ''}',
-      addr: '${j['a'] ?? ''}',
+      addr: fixOldAddr('${j['a'] ?? ''}'),
       tel: '${j['tel'] ?? ''}',
       url: '${j['u'] ?? ''}',
       off: '${j['off'] ?? ''}',

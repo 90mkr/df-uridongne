@@ -539,7 +539,8 @@ class _Header extends StatelessWidget {
                       ? const Text('단지 고르기', style: T.h1)
                       : Text.rich(
                           TextSpan(children: [
-                            if (c!.town.isNotEmpty) TextSpan(text: '${c!.town} ', style: const TextStyle(fontWeight: FontWeight.w800)),
+                            // 12-19 수정 지시서 2-1: 이름에 이미 동네 이름이 있으면(「송도 힐스테이트송도…」) 앞 동네 이름을 빼 단지 이름이 더 보이게
+                            if (c!.town.isNotEmpty && !c!.name.replaceAll(' ', '').contains(c!.town.replaceAll(' ', ''))) TextSpan(text: '${c!.town} ', style: const TextStyle(fontWeight: FontWeight.w800)),
                             TextSpan(text: c!.name, style: const TextStyle(fontWeight: FontWeight.w700)),
                           ]),
                           maxLines: 1,

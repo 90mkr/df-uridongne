@@ -9,6 +9,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 final navKey = GlobalKey<NavigatorState>();
 
+/// 이 이름으로 연 화면에서는 아래 「‹ 이전」 단추를 띄우지 않음 — 처음 안내처럼 자기 「이전·다음」이 있는 화면 (12-19 수정 지시서 2-4)
+const kNoBackFab = 'no-back-fab';
+
 class BackNavObserver extends NavigatorObserver {
   final depth = ValueNotifier<int>(0); // 홈 위에 쌓인 화면 수
   final popup = ValueNotifier<bool>(false); // 맨 위가 아래 창·알림 창인지
@@ -110,7 +113,8 @@ class _BackFabState extends State<BackFab> {
           final canPop = navKey.currentState?.canPop() ?? false;
           // 녹색 알약(PillHead) 머리가 있는 화면·하단바 칸(1~4)은 알약이 대신하므로 숨김 (12-11)
           final pillTop = d > 0 && pillRoutes.contains(backNav.top);
-          final show = ((tab == 5 && d == 0) || (d > 0 && canPop && !pillTop)) && !pop && !kb;
+          final noFab = backNav.top?.settings.name == kNoBackFab;
+          final show = ((tab == 5 && d == 0) || (d > 0 && canPop && !pillTop && !noFab)) && !pop && !kb;
           // 하단바가 있는 칸(전화번호부 등)에서는 하단바 위로 띄움
           final y = (d > 0 && canPop) ? top : top.clamp(minY, (size.height - _h - 88).clamp(minY, size.height));
           return Positioned(

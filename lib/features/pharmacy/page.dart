@@ -31,6 +31,15 @@ Color stateColor(OpenState s) => !s.open ? kOffC : (s.closingSoon ? kSoonC : kOp
 
 enum PFilter { all, open, late }
 
+// 닫혀 있을 때 가까운 순으로 다음에 여는 약국 한 곳: 「 다음 여는 곳: ○○약국 내일 오전 9시.」
+String _nextOpen(List<Place> pharm, When w) {
+  for (final p in pharm) {
+    final s = p.stateBy(w);
+    if (!s.open && s.next.isNotEmpty) return ' 다음 여는 곳: ${p.name} ${s.next}.';
+  }
+  return '';
+}
+
 String filterName(PFilter f, When w) => switch (f) {
       PFilter.all => '전체',
       PFilter.open => w.live ? '지금 영업 중' : '그 시각 영업 중',
@@ -181,7 +190,14 @@ class _PharmacyPageState extends State<PharmacyPage> {
                         style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -0.6, height: 1.25),
                       ),
                       const SizedBox(height: 4),
-                      Text(openCount > 0 ? '아플 때, 가까운 약국을 빠르게 찾아보세요.' : '정부(국립중앙의료원) 자료에 지금 문 연 약국이 없어요. 아래 대안을 확인해 주세요.', style: T.tiny),
+                      // 12-19 수정 지시서 1-6: 「전체」 탭에서는 「문 연 약국 없어요」를 띄우지 않음 · 0곳이면 다음에 여는 곳을 알려 줌
+                      Text(
+                          openCount > 0
+                              ? '아플 때, 가까운 약국을 빠르게 찾아보세요.'
+                              : filter == PFilter.all
+                                  ? '5km 안 약국 전체와 오늘 영업시간이에요. 지금 연 곳은 없어요.'
+                                  : '${ww.live ? '지금' : '그 시각에'} 5km 안에 문 연 약국이 없어요.${_nextOpen(pharm, ww)} 아래 대안을 확인해 주세요.',
+                          style: T.tiny),
                       const SizedBox(height: 3),
                       const Row(children: [Icon(Icons.info_outline_rounded, size: 12, color: kMute), SizedBox(width: 3), Text(kCallNote, style: T.tiny)]),
                     ]),

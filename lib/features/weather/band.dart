@@ -94,7 +94,8 @@ class _WeatherBandState extends State<WeatherBand> with SingleTickerProviderStat
 
   InlineSpan _tip() {
     final x = w;
-    if (x == null || x.temp == null) return const TextSpan(text: '날씨를 불러오고 있어요');
+    // 12-19 수정 지시서 2-6: 위 줄(최고·최저 자리)에 이미 「날씨를 불러오고 있어요」가 나오니 여기선 비움 (두 번 겹치지 않게)
+    if (x == null || x.temp == null) return const TextSpan(text: '');
     final b = weatherBrief(x, DateTime.now());
     // 12-06 대표님: 기온·날씨는 바로 위에 크게 나오니 한마디 앞 「12° 흐림」은 뺌
     final temp = RegExp(r'^-?\d+°');
@@ -132,7 +133,7 @@ class _WeatherBandState extends State<WeatherBand> with SingleTickerProviderStat
     if (!day) out.add(('일출', _hm(_sky.sunrise)));
     if (day && h < _sky.sunset) out.add(('일몰', _hm(_sky.sunset)));
     final tm = x.tomorrow;
-    if (tm != null && tm.min != null && tm.max != null && (!day || out.length < 3)) out.add(('내일', '${tm.max!.round()}° / ${tm.min!.round()}°'));
+    if (tm != null && tm.min != null && tm.max != null && (!day || out.length < 3)) out.add(('내일', '최고 ${tm.max!.round()}° · 최저 ${tm.min!.round()}°')); // 12-19 수정 지시서 2-9: 어느 쪽이 최고인지 알게
     final td = x.today;
     if (td != null) out.add(('강수', '${td.pop}%'));
     return out;
