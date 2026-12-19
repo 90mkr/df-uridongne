@@ -14,6 +14,9 @@ import 'home_layout.dart';
 import 'complex_pick.dart';
 import 'data.dart';
 import 'feature.dart';
+import 'find.dart';
+import 'home_fit.dart';
+import 'home_smart.dart';
 import 'icons.dart';
 import 'banners.dart';
 import 'review_ask.dart';
@@ -39,6 +42,9 @@ class _HomeTabState extends State<HomeTab> {
   int gen = 0; // 새로고침마다 카드들을 새로 만든다
   bool editing = false; // 「홈 편집」: 카드들을 작은 막대로 줄여 끌어 옮기기 · 끄기 · 켜기
 
+  bool _smartRan = false; // 12-19 홈 맞춤: 앱을 켠 뒤 한 번 (일주일 위로 올리기·추천 알림)
+  bool _busFirst = true; // 출퇴근 때 버스·지하철 중 이 휴대폰에서 더 쓴 쪽
+
   Timer? _when; // 12-15: 저녁 6시가 되면 문 연 약국 카드가 앱을 다시 안 열어도 나타나게 (1분마다 확인)
   String _showSig = '';
 
@@ -51,6 +57,10 @@ class _HomeTabState extends State<HomeTab> {
   void initState() {
     super.initState();
     homeEditAsk.addListener(_askEdit);
+    loadHomeSmart();
+    Future.wait([usedCount('bus', days: 28), usedCount('subway', days: 28)]).then((n) {
+      if (mounted && (n[1] > n[0]) == _busFirst) setState(() => _busFirst = n[1] <= n[0]);
+    });
     _showSig = _sig();
     _when = Timer.periodic(const Duration(minutes: 1), (_) {
       final s = _sig();
@@ -135,12 +145,49 @@ class _HomeTabState extends State<HomeTab> {
     // 12-15 대표님: 때에 따라 의미 없는 카드(낮의 문 연 약국)는 그때만 자리 없이 빠짐 — 설정으로 껐다 켤 필요 없게
     final now = DateTime.now();
     final blocks = all.where((b) => isBig(b.id) && (featureById(b.fid)?.showOnHome(now) ?? true)).toList();
+    // 12-19 ② 시간·상황 맞춤: 출퇴근엔 버스·지하철, 점심엔 뭐 먹지, 밤엔 약국, 주말엔 행사를 잠깐 맨 위로 (저장된 순서는 그대로)
+    final lift = homeSmartOn.value ? situationalLift(now, [for (final b in blocks) b.id], busFirst: _busFirst) : null;
+    if (lift != null) {
+      final i = blocks.indexWhere((b) => b.id == lift.id);
+      if (i > 0) blocks.insert(0, blocks.removeAt(i));
+    }
+    // 12-19 ③④: 앱을 켠 뒤 한 번 — 일주일에 한 번 많이 쓴 칸 위로 · 이번 주 추천 알림 맞추기
+    if (!_smartRan) {
+      _smartRan = true;
+      final onHome = {for (final b in blocks) b.fid};
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        await weeklyPromote(base);
+        scheduleTipNote(await tipOfWeek(onHome));
+      });
+    }
     final seen = <String>{};
     final icons = [for (final b in all) if (!isBig(b.id) && seen.add(b.fid) && featureById(b.fid) != null) b];
     Widget hold(HomeBlock b, Widget child) => GestureDetector(onLongPress: () => _sizeMenu(context, b, big: true), child: child);
-    final kids = <Widget>[];
+    final kids = <Widget>[
+      // 12-19 ⑤ 말하듯 찾기 — 「밤에 여는 약국」처럼 적으면 그 기능으로 바로
+      const FindBar(),
+      const SizedBox(height: 12),
+      // 12-19 ③ 「자주 쓰시는 ○○을 위로 올렸어요」 한 줄 (되돌리기)
+      const _SmartNotice(),
+    ];
+    var tipAdded = false;
     for (var i = 0; i < blocks.length; i++) {
       final b = blocks[i];
+      // 12-19 ④ 이번 주 추천 기능: 큰 카드 두 개 뒤에 한 장
+      if (i >= 2 && !tipAdded) {
+        tipAdded = true;
+        kids.add(_TipCard(key: ValueKey('tip$gen'), onHome: {for (final x in blocks) x.fid}));
+      }
+      if (lift != null && i == 0 && b.id == lift.id) {
+        kids.add(Padding(
+          padding: const EdgeInsets.only(left: 2, bottom: 6),
+          child: Row(children: [
+            const Icon(Icons.schedule_rounded, size: 13, color: kBlue),
+            const SizedBox(width: 4),
+            Expanded(child: Text(lift.why, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: kBlue, fontWeight: FontWeight.w700))),
+          ]),
+        ));
+      }
       // 반쪽 카드 둘이 이어지면 나란히, 하나면 가로 한 줄 전체
       if (b.half && i + 1 < blocks.length && blocks[i + 1].half) {
         final b2 = blocks[i + 1];
@@ -157,6 +204,7 @@ class _HomeTabState extends State<HomeTab> {
       }
       kids.add(const SizedBox(height: 12));
     }
+    if (!tipAdded) kids.add(_TipCard(key: ValueKey('tip$gen'), onHome: {for (final x in blocks) x.fid}));
     if (icons.isNotEmpty) {
       kids.add(const SizedBox(height: 6));
       kids.add(_IconRow(items: icons, onHold: (b) => _sizeMenu(context, b, big: false)));
@@ -337,6 +385,50 @@ class _HomeTabState extends State<HomeTab> {
           const Padding(
             padding: EdgeInsets.fromLTRB(kPad, 0, kPad, 6),
             child: Align(alignment: Alignment.centerLeft, child: Text('↑↓ 로 크게 보기·아이콘 사이를 옮기고, 꾹 눌러 순서를 바꿔요. 이 휴대폰에만 저장돼요.', style: T.tiny)),
+          ),
+          // 12-19 대표님: 하나씩 켜고 끄기 어려운 분 — 질문 세 개로 통째로 다시 꾸미기 · 시간대 맞춤 켜고 끄기
+          Padding(
+            padding: const EdgeInsets.fromLTRB(kPad, 4, kPad, 6),
+            child: Column(children: [
+              InkWell(
+                borderRadius: BorderRadius.circular(kRadius),
+                onTap: () async {
+                  await openHomeFit(context);
+                  if (mounted) setState(() => editing = false);
+                },
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(12, 11, 10, 11),
+                  decoration: BoxDecoration(color: kSoftGreen, borderRadius: BorderRadius.circular(kRadius)),
+                  child: const Row(children: [
+                    Icon(Icons.auto_awesome_rounded, color: kBlue, size: 20),
+                    SizedBox(width: 9),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('내게 맞게 다시 꾸미기', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: kBlue)),
+                        SizedBox(height: 1),
+                        Text('질문 세 개에 답하면 홈을 통째로 맞춰 드려요', style: TextStyle(fontSize: 11, color: kSub)),
+                      ]),
+                    ),
+                    Icon(Icons.chevron_right_rounded, color: kBlue),
+                  ]),
+                ),
+              ),
+              ValueListenableBuilder<bool>(
+                valueListenable: homeSmartOn,
+                builder: (_, on, __) => Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Row(children: [
+                    const Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('시간대 맞춤', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
+                        Text('출퇴근엔 버스·지하철, 밤엔 약국을 잠깐 맨 위로', style: T.tiny),
+                      ]),
+                    ),
+                    Switch(value: on, activeTrackColor: kBlue, onChanged: setHomeSmart),
+                  ]),
+                ),
+              ),
+            ]),
           ),
           Expanded(
             child: ListView(padding: const EdgeInsets.fromLTRB(kPad, 4, kPad, 28), children: [
@@ -941,4 +1033,156 @@ class _EditBtnState extends State<_EditBtn> with SingleTickerProviderStateMixin 
           ),
         ),
       );
+}
+
+
+// 12-19 ③ 「자주 쓰시는 ○○을 위로 올렸어요」 — 되돌리기 · 닫기
+class _SmartNotice extends StatelessWidget {
+  const _SmartNotice();
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+        valueListenable: smartNotice,
+        builder: (context, n, _) {
+          if (n == null) return const SizedBox.shrink();
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
+              decoration: BoxDecoration(color: kSoftGreen, borderRadius: BorderRadius.circular(kRadius)),
+              child: Row(children: [
+                const Icon(Icons.north_rounded, size: 16, color: kBlue),
+                const SizedBox(width: 6),
+                Expanded(child: Text(n.text, maxLines: 2, style: const TextStyle(fontSize: 12.5, color: kInk, fontWeight: FontWeight.w700, height: 1.3))),
+                TextButton(
+                  onPressed: () {
+                    applyHomeLayout(n.undo);
+                    smartNotice.value = null;
+                  },
+                  child: const Text('되돌리기', style: TextStyle(fontSize: 12.5, color: kBlue, fontWeight: FontWeight.w700)),
+                ),
+                IconButton(
+                  tooltip: '닫기',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => smartNotice.value = null,
+                  icon: const Icon(Icons.close_rounded, size: 17, color: kMute),
+                ),
+              ]),
+            ),
+          );
+        },
+      );
+}
+
+// 12-19 ④ 이번 주 추천 기능 — 아직 안 써 본 기능을 일주일에 하나씩 (써 보기 · 홈에 두기 · 이번 주 닫기)
+class _TipCard extends StatefulWidget {
+  final Set<String> onHome;
+  const _TipCard({super.key, required this.onHome});
+  @override
+  State<_TipCard> createState() => _TipCardState();
+}
+
+class _TipCardState extends State<_TipCard> {
+  String? fid;
+  bool closed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    tipOfWeek(widget.onHome).then((v) {
+      if (mounted) setState(() => fid = v);
+    });
+  }
+
+  // 홈에 둘 수 있는 칸 (큰 카드가 있는 기능만)
+  String? _blockId(BuildContext context) {
+    final c = complex.value;
+    final id = fid;
+    if (c == null || id == null) return null;
+    final base = defaultBlocks(context, c, today: () => const SizedBox(), card: (_) => const SizedBox());
+    for (final p in ['f:', 'm:', 'r:', 'w:']) {
+      final key = id == 'go' ? 'w:go' : '$p$id';
+      if (base.any((b) => b.id == key)) return key;
+    }
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final id = fid;
+    if (id == null || closed) return const SizedBox.shrink();
+    final name = id == 'go' ? '어디로 가세요? 길찾기' : (featureById(id)?.name ?? '');
+    final icon = id == 'go' ? 'goroute' : (featureById(id)?.icon ?? 'pin');
+    final bid = _blockId(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 12, 6, 10),
+        decoration: homeCardBox(),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const Text('이번 주 추천 기능', style: TextStyle(fontSize: 11.5, color: kBlue, fontWeight: FontWeight.w800)),
+            const Spacer(),
+            InkWell(
+              onTap: () {
+                closeTipThisWeek();
+                setState(() => closed = true);
+              },
+              child: const Padding(padding: EdgeInsets.fromLTRB(8, 2, 8, 2), child: Text('이번 주 닫기', style: TextStyle(fontSize: 11, color: kMute))),
+            ),
+          ]),
+          const SizedBox(height: 8),
+          InkWell(
+            onTap: () async {
+              await markSeen(id);
+              if (context.mounted) await openFound(context, id);
+              if (mounted) setState(() => closed = true);
+            },
+            child: Row(children: [
+              LineIcon(icon, size: 44),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
+                  const SizedBox(height: 2),
+                  Text(kTipLines[id] ?? '', maxLines: 2, style: const TextStyle(fontSize: 12, color: kSub, height: 1.35)),
+                ]),
+              ),
+              const SizedBox(width: 6),
+            ]),
+          ),
+          const SizedBox(height: 10),
+          Row(children: [
+            Expanded(
+              child: SizedBox(
+                height: 34,
+                child: Btn('써 보기', primary: true, h: 34, onTap: () async {
+                  await markSeen(id);
+                  if (context.mounted) await openFound(context, id);
+                  if (mounted) setState(() => closed = true);
+                }),
+              ),
+            ),
+            if (bid != null) ...[
+              const SizedBox(width: 8),
+              Expanded(
+                child: SizedBox(
+                  height: 34,
+                  child: Btn('홈에 두기', h: 34, onTap: () async {
+                    final c = complex.value;
+                    if (c == null) return;
+                    await markSeen(id);
+                    if (!context.mounted) return;
+                    final base = defaultBlocks(context, c, today: () => const SizedBox(), card: (_) => const SizedBox());
+                    await setHomeSize(bid, true);
+                    await moveBlockUp(bid, base, at: 2);
+                  }),
+                ),
+              ),
+            ],
+            const SizedBox(width: 8),
+          ]),
+        ]),
+      ),
+    );
+  }
 }

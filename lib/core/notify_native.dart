@@ -35,7 +35,8 @@ Future<bool> askNotePermission() async {
   return false;
 }
 
-Future<void> scheduleNote(int id, DateTime when, String title, String body) async {
+// channel: 알림 종류 (기본 기념일) — 12-19 「이번 주 추천」은 따로 (휴대폰 설정에서 따로 끌 수 있게)
+Future<void> scheduleNote(int id, DateTime when, String title, String body, {String channel = 'anniv', String channelName = '기념일 알림'}) async {
   await initNotify();
   if (!when.isAfter(DateTime.now())) return;
   try {
@@ -44,9 +45,11 @@ Future<void> scheduleNote(int id, DateTime when, String title, String body) asyn
       title,
       body,
       tz.TZDateTime.from(when, tz.local),
-      const NotificationDetails(
-        android: AndroidNotificationDetails('anniv', '기념일 알림', channelDescription: '등록한 기념일을 미리 알려 드려요', importance: Importance.high, priority: Priority.high),
-        iOS: DarwinNotificationDetails(),
+      NotificationDetails(
+        android: channel == 'anniv'
+            ? const AndroidNotificationDetails('anniv', '기념일 알림', channelDescription: '등록한 기념일을 미리 알려 드려요', importance: Importance.high, priority: Priority.high)
+            : AndroidNotificationDetails(channel, channelName, importance: Importance.defaultImportance, priority: Priority.defaultPriority),
+        iOS: const DarwinNotificationDetails(),
       ),
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
     );
