@@ -889,16 +889,27 @@ class _BandPainter extends CustomPainter {
               ..filterQuality = FilterQuality.medium);
       }
 
+      // 12-20 대표님 「노을 있는 데 위아래로 선이 살짝 간다」: 붉은 물들임을 그림 네모(dst) 전체에 곱하다 보니
+      //  그림 위쪽 빈 하늘까지 네모로 어두워져 경계선이 생겼음 → 따로 겹을 만들어 그림이 있는 곳에만 물들게 함
+      final tintOn = ss > 0.05;
+      if (tintOn) canvas.saveLayer(dst, Paint());
       if (nightImg != null) land(nightImg, 1);
       if (dayImg != null) land(dayImg, nightImg == null ? 1 : dl);
       // 12-14: 노을 때는 단지 그림에도 붉은 햇빛이 살짝 물듦
-      if (ss > 0.05) {
+      if (tintOn) {
         // 해 있는 쪽만 물들게 (반대쪽은 흰색을 곱해 그대로)
         final k = 0.55 * _cl(ss), right = m.canon > 12;
         final warm = Color.fromRGBO((255 - (255 - 255) * k).round(), (255 - (255 - 190) * k).round(), (255 - (255 - 150) * k).round(), 1);
         canvas.drawRect(dst, Paint()
           ..blendMode = BlendMode.multiply
           ..shader = ui.Gradient.linear(Offset(right ? 0 : W, 0), Offset(right ? W : 0, 0), [Colors.white, Colors.white, warm], [0, 0.4, 1]));
+        // 그림 모양(투명한 하늘 부분 제외)으로 다시 오려 냄 — 빈 하늘엔 아무것도 남지 않음
+        final mask = dayImg ?? nightImg!;
+        canvas.drawImageRect(mask, Rect.fromLTWH(0, 0, mask.width.toDouble(), mask.height * (ih - cut) / ih), dst,
+            Paint()
+              ..blendMode = BlendMode.dstIn
+              ..filterQuality = FilterQuality.medium);
+        canvas.restore();
       }
     } else if (broken) {
       // 그림을 못 읽었을 때만 예전 언덕·나무 (읽는 중엔 잠깐 비워 둠 — 번쩍임 없이)
