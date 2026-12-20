@@ -325,8 +325,10 @@ def homecards(shot, tap, drag, sem, W, H):
     bb = pg.evaluate("""() => { const a = [...document.querySelectorAll('flt-semantics, [aria-label], [role=button]')].filter(e => (e.getAttribute('aria-label') || '').includes('카드 메뉴')).map(e => e.getBoundingClientRect()).filter(r => r.width > 4 && r.top > 0 && r.top < innerHeight - 80).sort((x, y) => x.top - y.top); const r = a[1] || a[0]; return r ? {x: r.left + r.width / 2, y: r.top + r.height / 2} : null; }""")
     if bb:
         pg.mouse.click(bb["x"], bb["y"])
-        time.sleep(3)
-        shot("카드메뉴2")
+    else:
+        pg.mouse.click(W - 36, 618)  # 360폭: 두 번째 카드(단지 앞 버스) ⋮ 자리
+    time.sleep(3)
+    shot("카드메뉴2")
     tap("홈에서 숨기기", wait=1.2) or tap_has("홈에서 숨기기", wait=1.2)
     shot("숨김_되돌리기")
 
