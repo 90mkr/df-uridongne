@@ -152,12 +152,13 @@ class _HomeTabState extends State<HomeTab> {
     final blocks = all.where((b) => isBig(b.id) && (featureById(b.fid)?.showOnHome(now) ?? true)).toList();
     // 12-19 ② 시간·상황 맞춤: 출퇴근엔 버스·지하철, 점심엔 뭐 먹지, 밤엔 약국, 주말엔 행사를 잠깐 맨 위로 (저장된 순서는 그대로)
     _base = base;
-    _bigNow = [for (final b in blocks) b.id];
     final lift = homeSmartOn.value && !_noLift ? situationalLift(now, [for (final b in blocks) b.id], busFirst: _busFirst) : null;
     if (lift != null) {
       final i = blocks.indexWhere((b) => b.id == lift.id);
       if (i > 0) blocks.insert(0, blocks.removeAt(i));
     }
+    // 12-20: 「이미 맨 위」는 화면에 보이는 순서로 판단 (저녁에 약국이 잠깐 위로 올라와 있으면 버스도 맨 위로 올릴 수 있게)
+    _bigNow = [for (final b in blocks) b.id];
     // 12-19 ③④: 앱을 켠 뒤 한 번 — 일주일에 한 번 많이 쓴 칸 위로 · 이번 주 추천 알림 맞추기
     if (!_smartRan) {
       _smartRan = true;
