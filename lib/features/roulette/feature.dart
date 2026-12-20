@@ -166,7 +166,7 @@ class _HomeCardState extends State<_HomeCard> with SingleTickerProviderStateMixi
           ),
         ),
         // 12-20 홈 카드 ⋮ — 오른쪽 위는 원판이 차지해 원판 아래 빈 모서리에
-        const Positioned(right: 4, bottom: 4, child: HomeMore()),
+        const Positioned(right: kMoreInset, bottom: 4, child: HomeMore()),
       ]),
     );
   }

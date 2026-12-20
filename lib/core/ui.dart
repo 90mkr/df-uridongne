@@ -380,7 +380,7 @@ class MainRowCard extends StatelessWidget {
           onTap: onTap,
           child: Ink(
             decoration: homeCardBox(shadow: false),
-            padding: EdgeInsets.fromLTRB(14, 13, HomeCardScope.of(context) != null ? 5 : 12, 13), // 12-20: 홈에선 ⋮ 자리만큼 끝 여백을 줄임
+            padding: EdgeInsets.fromLTRB(14, 13, HomeCardScope.of(context) != null ? kMoreInset : 12, 13), // 12-20: 홈에선 ⋮ 자리만큼 끝 여백을 줄임
             child: Row(children: [
               LineIcon(icon, size: 34),
               const SizedBox(width: 11),
@@ -449,7 +449,7 @@ class TransitCard extends StatelessWidget {
                     height: 64,
                     margin: const EdgeInsets.all(1),
                     decoration: BoxDecoration(color: tint, borderRadius: _onlyHead ? BorderRadius.circular(kRadius - 1) : const BorderRadius.vertical(top: Radius.circular(kRadius - 1))),
-                    padding: EdgeInsets.fromLTRB(10, 0, HomeCardScope.of(context) != null ? 5 : 12, 0), // 12-20: 홈에선 ⋮ 자리만큼 끝 여백을 줄임
+                    padding: EdgeInsets.fromLTRB(10, 0, HomeCardScope.of(context) != null ? kMoreInset - 1 : 12, 0), // 12-20: 홈에선 ⋮ 자리만큼 끝 여백을 줄임
                     child: Row(children: [
                       IgnorePointer(child: LineIcon(icon, size: 48)),
                       const SizedBox(width: 8),
@@ -703,17 +703,28 @@ class _FloatHeadPageState extends State<FloatHeadPage> {
   }
 }
 
+/// 홈 카드 ⋮ 의 오른쪽 끝 자리 (카드 바깥선에서 안쪽으로) — 12-20 대표님: 「내 차」 카드 기준으로 모든 카드 같게
+const double kMoreInset = 5;
+
 // ---- 12-20 대표님: 홈 큰 카드 오른쪽 위 연한 ⋮ (맨 위로 · 아이콘으로 · 숨기기) ----
 // 홈이 카드를 HomeCardScope 로 감싸 줄 때만 보인다 (다른 화면에서 같은 카드를 써도 안 보임).
-// 카드는 맨 위 줄 오른쪽 끝에 `const HomeMore()` 만 두면 그 줄 안에 자리를 차지해 단추와 겹치지 않는다.
-// 카드에 HomeMore 가 없으면 홈이 카드 오른쪽 위 모서리에 대신 띄운다.
+// 카드는 맨 위 줄 오른쪽 끝에 `const HomeMore()` 를 두어 ⋮ 자리만 비워 둔다(단추와 겹치지 않게).
+// 실제 ⋮ 는 홈이 그 줄 높이에 맞춰 카드 오른쪽 끝에서 kMoreInset 자리에 그린다 — 카드마다 끝 여백이 달라도 세로로 한 줄.
+// 카드에 HomeMore 가 없으면 카드 오른쪽 위 모서리에 그린다.
 class HomeCardScope extends InheritedWidget {
   final VoidCallback onMenu;
-  final ValueNotifier<int> placed; // 이 카드 안에 그려진 HomeMore 개수
-  const HomeCardScope({super.key, required this.onMenu, required this.placed, required super.child});
+  final ValueNotifier<HomeMoreAnchor?> anchor; // 이 카드 안의 ⋮ 자리
+  const HomeCardScope({super.key, required this.onMenu, required this.anchor, required super.child});
   static HomeCardScope? of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<HomeCardScope>();
   @override
   bool updateShouldNotify(HomeCardScope old) => old.onMenu != onMenu;
+}
+
+/// ⋮ 자리 (그려진 위치 · 색)
+class HomeMoreAnchor {
+  final RenderBox box;
+  final Color color;
+  const HomeMoreAnchor(this.box, this.color);
 }
 
 class HomeMore extends StatefulWidget {
@@ -725,33 +736,32 @@ class HomeMore extends StatefulWidget {
 }
 
 class _HomeMoreState extends State<HomeMore> {
-  ValueNotifier<int>? _n;
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final n = HomeCardScope.of(context)?.placed;
-    if (n != _n) {
-      final old = _n;
-      _n = n;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (old != null) old.value--;
-        if (n != null) n.value++;
-      });
-    }
+  ValueNotifier<HomeMoreAnchor?>? _a;
+
+  void _report() {
+    if (!mounted) return;
+    final a = HomeCardScope.of(context)?.anchor;
+    final r = context.findRenderObject();
+    if (a == null || r is! RenderBox || !r.attached) return;
+    final cur = a.value;
+    if (cur == null || cur.box != r || cur.color != widget.color) a.value = HomeMoreAnchor(r, widget.color);
   }
 
   @override
   void dispose() {
-    final n = _n;
-    if (n != null) WidgetsBinding.instance.addPostFrameCallback((_) => n.value--);
+    final a = _a;
+    final r = context.findRenderObject();
+    if (a != null && a.value?.box == r) WidgetsBinding.instance.addPostFrameCallback((_) => a.value = null);
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final s = HomeCardScope.of(context);
+    _a = s?.anchor;
     if (s == null) return const SizedBox.shrink();
-    return Padding(padding: EdgeInsets.only(left: widget.gap), child: HomeMoreDots(onTap: s.onMenu, color: widget.color));
+    WidgetsBinding.instance.addPostFrameCallback((_) => _report());
+    return SizedBox(width: 18 + widget.gap, height: 30);
   }
 }
 

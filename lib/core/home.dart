@@ -1289,8 +1289,10 @@ class _CardMenuWrap extends StatefulWidget {
 }
 
 class _CardMenuWrapState extends State<_CardMenuWrap> {
-  final placed = ValueNotifier<int>(0); // 카드 안에 그려진 ⋮ 개수 (닫힐 때 늦게 줄어들 수 있어 따로 버리지 않음)
-  bool ready = false; // 카드가 처음 그려질 틈을 준 뒤에 「없으면 대신 띄우기」를 판단
+  // 카드 안 ⋮ 자리 (닫힐 때 늦게 비워질 수 있어 따로 버리지 않음)
+  final anchor = ValueNotifier<HomeMoreAnchor?>(null);
+  final _stack = GlobalKey();
+  bool ready = false; // 카드가 처음 그려질 틈을 준 뒤에 「⋮ 자리가 없으면 모서리에」를 판단
   @override
   void initState() {
     super.initState();
@@ -1299,21 +1301,36 @@ class _CardMenuWrapState extends State<_CardMenuWrap> {
     });
   }
 
+  // ⋮ 자리의 세로 위치 (카드 맨 위에서) — 못 구하면 null
+  double? _top(HomeMoreAnchor? a) {
+    final st = _stack.currentContext?.findRenderObject();
+    if (a == null || !a.box.attached || st is! RenderBox || !st.attached) return null;
+    try {
+      return a.box.localToGlobal(Offset.zero, ancestor: st).dy;
+    } catch (_) {
+      return null;
+    }
+  }
+
   @override
   Widget build(BuildContext context) => HomeCardScope(
         onMenu: widget.onMenu,
-        placed: placed,
-        child: Stack(children: [
+        anchor: anchor,
+        child: Stack(key: _stack, children: [
           widget.child,
-          if (ready)
-            Positioned(
-              top: 2,
-              right: 2,
-              child: ValueListenableBuilder<int>(
-                valueListenable: placed,
-                builder: (_, n, __) => n > 0 ? const SizedBox.shrink() : HomeMoreDots(onTap: widget.onMenu),
-              ),
-            ),
+          // 12-20 대표님: ⋮ 는 모든 카드에서 오른쪽 끝 같은 자리(「내 차」 카드 기준) — 세로는 그 카드 맨 위 줄 높이
+          ValueListenableBuilder<HomeMoreAnchor?>(
+            valueListenable: anchor,
+            builder: (_, a, __) {
+              final y = _top(a);
+              if (y == null && !ready) return const SizedBox.shrink();
+              return Positioned(
+                top: y ?? 2,
+                right: kMoreInset,
+                child: HomeMoreDots(onTap: widget.onMenu, color: a?.color ?? const Color(0xFFB9C0C8)),
+              );
+            },
+          ),
         ]),
       );
 }
