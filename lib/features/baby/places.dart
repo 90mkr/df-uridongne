@@ -96,7 +96,7 @@ Future<List<(Place, double)>> pedsNear(LatLng at) async {
   out.sort((a, b) {
     // 지금 진료 중인 곳 먼저, 그다음 가까운 순
     final now = DateTime.now();
-    final oa = a.$1.openAt(now) == true ? 0 : 1, ob = b.$1.openAt(now) == true ? 0 : 1;
+    final oa = a.$1.reachRank(now, a.$2), ob = b.$1.reachRank(now, b.$2); // 12-20: 곧 진료 끝나는 곳은 넉넉한 곳 아래로
     return oa != ob ? oa - ob : a.$2.compareTo(b.$2);
   });
   return out;

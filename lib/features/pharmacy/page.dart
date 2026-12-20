@@ -46,14 +46,28 @@ String filterName(PFilter f, When w) => switch (f) {
       PFilter.late => '밤 10시 이후',
     };
 
-List<Place> applyFilter(List<Place> pharm, PFilter f, When w) => switch (f) {
+List<Place> applyFilter(List<Place> pharm, PFilter f, When w) => _soonDown(switch (f) {
       PFilter.all => pharm,
       PFilter.open => pharm.where((p) => p.stateBy(w).open).toList(),
       PFilter.late => pharm.where((p) {
           final s = p.span(w.idx);
           return s != null && s.$2 > 22 * 60;
         }).toList(),
-    };
+    }, w);
+
+// 12-20 대표님: 지금 볼 때는 20분 안에 닫는 약국을 빼지 말고 아래로 — 넉넉히 영업 중(가까운 순) → 곧 마감 → 닫음
+List<Place> _soonDown(List<Place> l, When w) {
+  if (!w.live) return l;
+  int rank(Place p) {
+    final s = p.stateBy(w);
+    return !s.open ? 2 : (closingBeforeArrive(s) ? 1 : 0);
+  }
+  final i = [for (var k = 0; k < l.length; k++) k]..sort((a, b) {
+      final r = rank(l[a]).compareTo(rank(l[b]));
+      return r != 0 ? r : a.compareTo(b);
+    });
+  return [for (final k in i) l[k]];
+}
 
 // 상태 한 줄: 「350m · 영업 중 · 밤 10시까지」
 InlineSpan statusSpan(Place p, Complex c, When w, {bool dist = true}) {
@@ -66,6 +80,8 @@ InlineSpan statusSpan(Place p, Complex c, When w, {bool dist = true}) {
           text: s.closingSoon ? '곧 마감 (${s.minsLeft}분)' : '영업 중',
           style: TextStyle(color: s.closingSoon ? kWarn : kOpenDark, fontWeight: FontWeight.w700)),
       TextSpan(text: ' · ${s.untilText}'),
+      // 12-20 대표님: 20분 안에 닫는 곳은 가는 길에 닫힐 수 있음
+      if (w.live && closingBeforeArrive(s)) const TextSpan(text: ' · 도착 전 마감 주의', style: TextStyle(color: kWarn, fontWeight: FontWeight.w700)),
     ]);
   }
   final when = s.next.isEmpty ? (s.todayNone ? ' · 그날 쉼' : '') : ' · ${s.next}${w.live ? '' : '에'} 열어요';

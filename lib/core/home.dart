@@ -183,6 +183,8 @@ class _HomeTabState extends State<HomeTab> {
         const SizedBox(width: 8),
         _TopEditBtn(onTap: () => setState(() => editing = true)),
       ]),
+      // 12-20 대표님: 처음 쓰는 분도 바로 알게 — 카드 ⋮ 를 한 번 쓰거나 ✕ 로 닫으면 다시 안 나옴
+      const _MoreTip(),
       const SizedBox(height: 12),
       // 12-19 ③ 「자주 쓰시는 ○○을 위로 올렸어요」 한 줄 (되돌리기)
       const _SmartNotice(),
@@ -331,6 +333,7 @@ class _HomeTabState extends State<HomeTab> {
       ),
     );
     if (act == null || !mounted) return;
+    _MoreTip.done(); // ⋮ 를 한 번 써 봤으면 위쪽 안내 한 줄은 그만
     final before = jsonDecode(jsonEncode(homeLayoutJson())) as Map<String, dynamic>;
     final base = _base.isNotEmpty ? _base : defaultBlocks(context, complex.value!, today: () => const SizedBox(), card: (_) => const SizedBox());
     String msg;
@@ -338,14 +341,14 @@ class _HomeTabState extends State<HomeTab> {
       case 'top':
         _noLift = true;
         await moveBlockUp(b.id, base, at: 0);
-        msg = '맨 위로 올렸어요';
+        msg = '「${b.name}」 맨 위로 올렸어요';
       case 'icon':
         await setHomeSize(b.id, false);
-        msg = '생활 바로가기로 옮겼어요';
+        msg = '「${b.name}」 생활 바로가기로 옮겼어요';
       default:
         final every = arrange(base, withHidden: true);
         hideBlock(b.id, every.where((x) => !isHidden(x.id)).toList(), every.where((x) => isHidden(x.id)).toList());
-        msg = '숨겼어요';
+        msg = '「${b.name}」 숨겼어요';
     }
     if (!context.mounted) return;
     ScaffoldMessenger.of(context)
@@ -1357,5 +1360,53 @@ class _TopEditBtn extends StatelessWidget {
             ]),
           ),
         ),
+      );
+}
+
+// 12-20 대표님: 홈 위쪽 안내 한 줄 「다 둘러보고 카드 오른쪽 위 ⋮ 로 필요한 것만 남기세요」
+class _MoreTip extends StatefulWidget {
+  const _MoreTip();
+  static const _key = 'home.moreTipDone';
+  static final hide = ValueNotifier<bool?>(null);
+  static void done() {
+    hide.value = true;
+    prefSet(_key, '1');
+  }
+
+  @override
+  State<_MoreTip> createState() => _MoreTipState();
+}
+
+class _MoreTipState extends State<_MoreTip> {
+  @override
+  void initState() {
+    super.initState();
+    if (_MoreTip.hide.value == null) {
+      prefGet(_MoreTip._key).then((v) => _MoreTip.hide.value ??= v == '1');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<bool?>(
+        valueListenable: _MoreTip.hide,
+        builder: (_, h, __) {
+          if (h != false) return const SizedBox.shrink();
+          return Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Row(children: [
+              const Icon(Icons.more_vert_rounded, size: 15, color: kBlue),
+              const SizedBox(width: 3),
+              const Expanded(
+                child: Text('다 둘러보고 카드 위 ⋮ 로 필요한 것만 남기세요',
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: kSub, fontWeight: FontWeight.w600, letterSpacing: -0.4)),
+              ),
+              InkResponse(
+                radius: 14,
+                onTap: _MoreTip.done,
+                child: const Padding(padding: EdgeInsets.all(3), child: Icon(Icons.close_rounded, size: 15, color: kMute)),
+              ),
+            ]),
+          );
+        },
       );
 }

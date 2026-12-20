@@ -151,7 +151,7 @@ class _MedicalPageState extends State<MedicalPage> {
                   icon: 'kids',
                   name: p.name,
                   sub: '${distText(m)}${p.hoursOn(now).isNotEmpty ? ' · 오늘 ${p.hoursOn(now)}' : ''}',
-                  badge: _openPill(p.openAt(now), p.tags.contains('야간 진료')),
+                  badge: _openPill(p.openAt(now), p.tags.contains('야간 진료'), left: p.minsLeftAt(now)),
                   tel: p.tel,
                   name4nav: p.name,
                   pos: p.pos,
@@ -181,7 +181,7 @@ class _MedicalPageState extends State<MedicalPage> {
                   icon: 'hosp',
                   name: p.name,
                   sub: '${distText(m)}${p.sub.isNotEmpty ? ' · ${p.sub}' : ''}${p.hoursOn(now).isNotEmpty ? ' · 오늘 ${p.hoursOn(now)}' : ''}',
-                  badge: _openPill(p.openAt(now), p.tags.contains('야간 진료')),
+                  badge: _openPill(p.openAt(now), p.tags.contains('야간 진료'), left: p.minsLeftAt(now)),
                   tel: p.tel,
                   name4nav: p.name,
                   pos: p.pos,
@@ -193,7 +193,9 @@ class _MedicalPageState extends State<MedicalPage> {
         },
       );
 
-  Widget _openPill(bool? open, bool late) {
+  Widget _openPill(bool? open, bool late, {int? left}) {
+    // 12-20 대표님: 20분 안에 진료가 끝나면 가는 길에 닫힐 수 있음
+    if (open == true && left != null && left < ph.kArriveWarnMin) return Pill('$left분 뒤 끝 · 도착 전 마감 주의', color: _orange, bg: const Color(0xFFFFF1E0));
     if (open == true) return Pill(late ? '지금 진료 · 야간' : '지금 진료 중', color: kBlue, bg: kSoft);
     if (open == false) return const Pill('진료 끝');
     return const Pill('진료시간 확인');
@@ -218,7 +220,12 @@ class _MedicalPageState extends State<MedicalPage> {
                   icon: 'pharm',
                   name: p.name,
                   sub: '${distText(m)} · ${st.untilText}',
-                  badge: st.closingSoon ? const Pill('곧 마감', color: _orange, bg: Color(0xFFFFF1E0)) : const Pill('지금 영업 중', color: kBlue, bg: kSoft),
+                  // 12-20 대표님: 20분 안에 닫으면 「도착 전 마감 주의」
+                  badge: ph.closingBeforeArrive(st)
+                      ? const Pill('곧 마감 · 도착 전 마감 주의', color: _orange, bg: Color(0xFFFFF1E0))
+                      : st.closingSoon
+                          ? const Pill('곧 마감', color: _orange, bg: Color(0xFFFFF1E0))
+                          : const Pill('지금 영업 중', color: kBlue, bg: kSoft),
                   tel: p.tel,
                   name4nav: p.name,
                   pos: p.pos,

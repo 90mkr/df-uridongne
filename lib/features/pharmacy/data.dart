@@ -248,18 +248,40 @@ Future<List<Place>> placesNear(LatLng c, {double r = 5000}) async {
 //   5km 안에 문 연 곳이 없으면 10km → 20km 까지 넓혀 가장 가까운 문 연 약국을 알려 준다. 반환: (문 연 약국 거리순, 찾은 반경)
 const kOpenSteps = [5000.0, 10000.0, 20000.0];
 
+// ---- 12-20 대표님: 거리만 보면 2.9km 떨어진 마감 6분 전 약국이 1번으로 떠 가는 길에 문이 닫힘 ----
+/// 가는 동안 닫지 않을 만큼 남았나: 남은 분 ≥ 이동 예상(1km당 3분) + 여유 15분 (24시간 약국은 늘 넉넉)
+bool enoughTime(Place p, LatLng from, DateTime now) {
+  final s = p.stateAt(now);
+  if (!s.open) return false;
+  return s.minsLeft >= meters(from, p.pos) / 1000 * 3 + 15;
+}
+
+/// 20분 안에 닫음 → 목록 아래로 · 「도착 전 마감 주의」
+const kArriveWarnMin = 20;
+bool closingBeforeArrive(OpenState s) => s.open && s.minsLeft < kArriveWarnMin;
+
+/// 문 연 약국 순서: 넉넉히 남은 곳(가까운 순) 먼저, 빠듯한 곳은 그 뒤(가까운 순) — 넉넉한 곳이 하나도 없을 때만 곧 마감이 1번
+List<Place> byEnoughTime(List<Place> open, LatLng from, DateTime now) => [
+      for (final p in open) if (enoughTime(p, from, now)) p,
+      for (final p in open) if (!enoughTime(p, from, now)) p,
+    ];
+
 (List<Place>, double) openWithin(List<Place> sorted, LatLng c, DateTime now) {
-  final open = [for (final p in sorted) if (p.isPharm && p.stateAt(now).open) p];
+  final open = byEnoughTime([for (final p in sorted) if (p.isPharm && p.stateAt(now).open) p], c, now);
   for (final r in kOpenSteps) {
     final l = [for (final p in open) if (meters(c, p.pos) <= r) p];
-    if (l.isNotEmpty) return (l, r);
+    // 이 반경엔 빠듯한 곳뿐이고 더 넓히면 넉넉한 곳이 있으면 → 넓힌 쪽 (가는 길에 닫히는 곳으로 보내지 않게)
+    if (l.isNotEmpty && (enoughTime(l.first, c, now) || r == kOpenSteps.last || !open.any((p) => enoughTime(p, c, now)))) return (l, r);
   }
   return (const <Place>[], kOpenSteps.last);
 }
 
 Future<(List<Place>, double)> openPharmNear(LatLng c, DateTime now) async {
   final near = openWithin(await placesNear(c, r: kOpenSteps.first), c, now);
-  if (near.$1.isNotEmpty) return near;
+  if (near.$1.isNotEmpty && enoughTime(near.$1.first, c, now)) return near;
+  // 5km 안엔 곧 마감인 곳뿐 → 20km 까지 넉넉한 곳을 찾아보고, 그래도 없으면 5km 안 곧 마감 그대로
+  final wide = openWithin(await placesNear(c, r: kOpenSteps.last), c, now);
+  if (near.$1.isNotEmpty && (wide.$1.isEmpty || !enoughTime(wide.$1.first, c, now))) return near;
   return openWithin(await placesNear(c, r: kOpenSteps.last), c, now);
 }
 

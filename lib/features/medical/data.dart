@@ -191,7 +191,7 @@ Future<List<(cp.Place, double)>> hospsNear(LatLng at) async {
   }
   final now = DateTime.now();
   out.sort((a, b) {
-    final oa = a.$1.openAt(now) == true ? 0 : 1, ob = b.$1.openAt(now) == true ? 0 : 1;
+    final oa = a.$1.reachRank(now, a.$2), ob = b.$1.reachRank(now, b.$2); // 12-20: 곧 진료 끝나는 곳은 넉넉한 곳 아래로
     return oa != ob ? oa - ob : a.$2.compareTo(b.$2);
   });
   return out;
@@ -201,12 +201,7 @@ Future<List<(cp.Place, double)>> hospsNear(LatLng at) async {
 Future<List<(ph.Place, double, ph.OpenState)>> pharmsOpen(LatLng at, {int n = 8}) async {
   final now = DateTime.now();
   final all = await ph.placesNear(at);
-  final out = <(ph.Place, double, ph.OpenState)>[];
-  for (final p in all) {
-    if (!p.isPharm) continue;
-    final s = p.stateAt(now);
-    if (s.open) out.add((p, meters(at, p.pos), s));
-    if (out.length >= n) break;
-  }
-  return out;
+  // 12-20 대표님: 넉넉히 영업 중인 곳(가까운 순) 먼저, 가는 길에 닫힐 곳은 그 아래
+  final open = ph.byEnoughTime([for (final p in all) if (p.isPharm && p.stateAt(now).open) p], at, now);
+  return [for (final p in open.take(n)) (p, meters(at, p.pos), p.stateAt(now))];
 }

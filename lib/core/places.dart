@@ -99,6 +99,27 @@ class Place {
     }
   }
 
+  /// 12-20 대표님: 지금 열려 있으면 닫을 때까지 남은 분 (모르거나 닫혀 있으면 null)
+  int? minsLeftAt(DateTime t) {
+    if (openAt(t) != true) return null;
+    try {
+      final p = hoursOn(t).split('~');
+      int m(String s) => int.parse(s.substring(0, 2)) * 60 + int.parse(s.substring(3, 5));
+      final now = t.hour * 60 + t.minute, a = m(p[0]), b = m(p[1]);
+      return b > a || now < b ? b - now : b + 1440 - now;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// 12-20 대표님: 지금 진료 순서 — 0 가는 동안 닫지 않을 곳(1km당 3분 + 여유 15분, 진료시간 모르면 여기) · 1 곧 끝남 · 2 닫음
+  int reachRank(DateTime t, double meters) {
+    final o = openAt(t);
+    if (o != true) return 2;
+    final left = minsLeftAt(t);
+    return left == null || left >= meters / 1000 * 3 + 15 ? 0 : 1;
+  }
+
   /// 행사 기간 「12.1~12.31」
   String get period {
     if (dates.length < 2 || dates[0].length < 8) return '';

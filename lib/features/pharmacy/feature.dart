@@ -54,7 +54,7 @@ class PharmacyFeature extends Feature {
       bold: p.name,
       rest: ' ${distText(meters(c.pos, p.pos))}',
       // 12-19 수정 지시서 1-6: 30분 안에 닫으면 「곧 마감」 (상세 화면·약국 카드와 같은 말)
-      sub: '${p.stateAt(now).closingSoon ? '곧 마감 (${p.stateAt(now).minsLeft}분)' : p.stateAt(now).untilText}${list.length > 1 ? ' · ${r ~/ 1000}km 안 ${list.length}곳 영업 중' : r > 5000 ? ' · 가장 가까운 곳' : ''}',
+      sub: '${closingBeforeArrive(p.stateAt(now)) ? '곧 마감 (${p.stateAt(now).minsLeft}분) · 도착 전 마감 주의' : p.stateAt(now).closingSoon ? '곧 마감 (${p.stateAt(now).minsLeft}분)' : p.stateAt(now).untilText}${list.length > 1 ? ' · ${r ~/ 1000}km 안 ${list.length}곳 영업 중' : r > 5000 ? ' · 가장 가까운 곳' : ''}',
       score: night ? 75 : 45,
     );
   }
@@ -138,8 +138,12 @@ class _RowCardState extends State<_RowCard> {
         builder: (context, snap) {
           final now = DateTime.now();
           final pharm = (snap.data == null ? const <Place>[] : snap.data![0] as List<Place>).where((p) => p.isPharm).toList();
-          var open = [for (final p in pharm) if (p.stateAt(now).open) p];
-          if (open.isEmpty && snap.data != null) open = [for (final p in (snap.data![1] as (List<Place>, double)).$1) if (p.stateAt(now).open) p];
+          var open = byEnoughTime([for (final p in pharm) if (p.stateAt(now).open) p], widget.c.pos, now);
+          // 12-20 대표님: 5km 안이 비었거나 곧 마감인 곳뿐이면 넓혀 찾은 넉넉한 곳 (그것도 없으면 곧 마감 그대로)
+          if (snap.data != null && (open.isEmpty || !enoughTime(open.first, widget.c.pos, now))) {
+            final wide = [for (final p in (snap.data![1] as (List<Place>, double)).$1) if (p.stateAt(now).open) p];
+            if (wide.isNotEmpty && (open.isEmpty || enoughTime(wide.first, widget.c.pos, now))) open = wide;
+          }
           String sub;
           Widget? trailing;
           if (snap.connectionState != ConnectionState.done) {
@@ -151,7 +155,7 @@ class _RowCardState extends State<_RowCard> {
             sub = '지금 연 곳이 없어요${s.next.isEmpty ? '' : ' · ${s.next} 열어요'}';
           } else {
             final p = open.first, s = p.stateAt(now);
-            sub = '${p.name} · ${distText(meters(widget.c.pos, p.pos))} · ${s.closingSoon ? '곧 마감' : s.untilText}';
+            sub = '${p.name} · ${distText(meters(widget.c.pos, p.pos))} · ${closingBeforeArrive(s) ? '도착 전 마감 주의' : s.closingSoon ? '곧 마감' : s.untilText}';
             if (p.tel.isNotEmpty) trailing = _CallMini(tel: p.tel, label: '${p.name} 전화', big: true);
           }
           return MainRowCard(
