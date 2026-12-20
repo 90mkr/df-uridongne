@@ -743,15 +743,22 @@ class _HomeMoreState extends State<HomeMore> {
     final a = HomeCardScope.of(context)?.anchor;
     final r = context.findRenderObject();
     if (a == null || r is! RenderBox || !r.attached) return;
+    _box = r;
     final cur = a.value;
     if (cur == null || cur.box != r || cur.color != widget.color) a.value = HomeMoreAnchor(r, widget.color);
   }
 
+  RenderBox? _box; // 마지막으로 알린 자리 (닫힐 때는 findRenderObject 를 못 씀)
+
   @override
   void dispose() {
     final a = _a;
-    final r = context.findRenderObject();
-    if (a != null && a.value?.box == r) WidgetsBinding.instance.addPostFrameCallback((_) => a.value = null);
+    final r = _box;
+    if (a != null && r != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (a.value?.box == r) a.value = null;
+      });
+    }
     super.dispose();
   }
 
