@@ -183,8 +183,6 @@ class _HomeTabState extends State<HomeTab> {
         const SizedBox(width: 8),
         _TopEditBtn(onTap: () => setState(() => editing = true)),
       ]),
-      // 12-20 대표님: 처음 쓰는 분도 바로 알게 — 카드 ⋮ 를 한 번 쓰거나 ✕ 로 닫으면 다시 안 나옴
-      const _MoreTip(),
       const SizedBox(height: 12),
       // 12-19 ③ 「자주 쓰시는 ○○을 위로 올렸어요」 한 줄 (되돌리기)
       const _SmartNotice(),
@@ -253,7 +251,16 @@ class _HomeTabState extends State<HomeTab> {
                   ),
                   const UpdateBar(), // 12-11 대표님: 새 버전이 있을 때만 머리 줄 아래 조그만 한 줄 (업데이트한 사람에겐 안 뜸)
                   KeyedSubtree(key: ValueKey('band${tc.id}$gen'), child: band),
-                  Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: TodayHero(key: ValueKey('today${tc.id}$gen'), c: tc, bare: true, tight: true, noWeather: true))),
+                  // 12-20 대표님: 처음 온 분께 한 번만 — 날씨 띠 바로 아래 오른쪽 빈자리에 작은 말풍선 (닫거나 ⋮ 를 한 번 쓰면 끝)
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 720),
+                      child: Stack(clipBehavior: Clip.none, children: [
+                        TodayHero(key: ValueKey('today${tc.id}$gen'), c: tc, bare: true, tight: true, noWeather: true),
+                        const Positioned(right: kPad - 4, top: 2, child: _MoreTip()),
+                      ]),
+                    ),
+                  ),
                 ] else ...[_TopBand(c: c, child: top), const UpdateBar()],
                 Center(
                   child: ConstrainedBox(
@@ -1363,7 +1370,7 @@ class _TopEditBtn extends StatelessWidget {
       );
 }
 
-// 12-20 대표님: 홈 위쪽 안내 한 줄 「다 둘러보고 카드 오른쪽 위 ⋮ 로 필요한 것만 남기세요」
+// 12-20 대표님: 처음 온 분께 한 번만 보여 주는 작은 말풍선 「카드 오른쪽 위 ⋮ 로 필요한 것만 남기세요」
 class _MoreTip extends StatefulWidget {
   const _MoreTip();
   static const _key = 'home.moreTipDone';
@@ -1391,22 +1398,60 @@ class _MoreTipState extends State<_MoreTip> {
         valueListenable: _MoreTip.hide,
         builder: (_, h, __) {
           if (h != false) return const SizedBox.shrink();
-          return Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Row(children: [
-              const Icon(Icons.more_vert_rounded, size: 15, color: kBlue),
-              const SizedBox(width: 3),
-              const Expanded(
-                child: Text('다 둘러보고 카드 위 ⋮ 로 필요한 것만 남기세요',
-                    maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: kSub, fontWeight: FontWeight.w600, letterSpacing: -0.4)),
-              ),
-              InkResponse(
-                radius: 14,
-                onTap: _MoreTip.done,
-                child: const Padding(padding: EdgeInsets.all(3), child: Icon(Icons.close_rounded, size: 15, color: kMute)),
-              ),
-            ]),
+          // 작은 말풍선: 흰 바탕 · 옅은 선 · 옅은 그림자 · 아래 오른쪽 꼬리(카드 ⋮ 쪽) — 누르면 닫힘
+          return TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: 1),
+            duration: const Duration(milliseconds: 420),
+            curve: Curves.easeOutCubic,
+            builder: (_, t, child) => Opacity(opacity: t, child: Transform.translate(offset: Offset(0, 6 * (1 - t)), child: child)),
+            child: GestureDetector(
+              onTap: _MoreTip.done,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
+                Container(
+                  padding: const EdgeInsets.fromLTRB(11, 8, 6, 8),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: kCardLine),
+                    boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 10)],
+                  ),
+                  child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text.rich(
+                      TextSpan(children: [
+                        TextSpan(text: '카드 오른쪽 위 '),
+                        TextSpan(text: '⋮', style: TextStyle(fontWeight: FontWeight.w900, color: kBlue)),
+                        TextSpan(text: ' 로\n'),
+                        TextSpan(text: '필요한 것만 남기세요', style: TextStyle(fontWeight: FontWeight.w800, color: kInk)),
+                      ]),
+                      style: TextStyle(fontSize: 12, height: 1.35, color: kSub, letterSpacing: -0.4),
+                    ),
+                    const SizedBox(width: 4),
+                    const Icon(Icons.close_rounded, size: 14, color: kMute),
+                  ]),
+                ),
+                Padding(padding: const EdgeInsets.only(right: 14), child: CustomPaint(size: const Size(12, 7), painter: _TailPainter())),
+              ]),
+            ),
           );
         },
       );
+}
+
+// 말풍선 아래 꼬리 (흰 삼각형 + 옅은 선)
+class _TailPainter extends CustomPainter {
+  @override
+  void paint(Canvas c, Size s) {
+    final p = Path()
+      ..moveTo(0, -1)
+      ..lineTo(s.width / 2, s.height)
+      ..lineTo(s.width, -1);
+    c.drawPath(p, Paint()..color = Colors.white);
+    c.drawPath(p, Paint()
+      ..color = kCardLine
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => false;
 }
