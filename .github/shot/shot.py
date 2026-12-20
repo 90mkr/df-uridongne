@@ -10,6 +10,7 @@ from playwright.sync_api import sync_playwright
 URL, OUT = sys.argv[1], sys.argv[2]
 os.makedirs(OUT, exist_ok=True)
 log = []
+_pg = [None]  # 지금 열린 페이지 (상황 함수에서 직접 누를 때)
 # 아파트가 아닌 집 (대표님 11-28: 「주택·빌라」 누르면 하얀 화면) — 준비된 동네 안 / 밖
 HOUSE = {"id": "home_1764300000000", "n": "우리 집 (송도)", "a": "", "ar": "songdo", "y": 37.3925, "x": 126.6390}
 HOUSE_FAR = {"id": "home_1764300000001", "n": "우리 집", "a": "", "ar": "", "y": 35.1595, "x": 126.8526}
@@ -40,6 +41,7 @@ def session(b, tag, W, H, steps):
         + "localStorage.setItem('flutter.alarm.list', %s);" % json.dumps(json.dumps(json.dumps([{"h": 7, "m": 0, "l": "출근 준비", "d": [2, 3, 4, 5, 6]}, {"h": 22, "m": 0, "l": "약 먹기", "d": [1, 2, 3, 4, 5, 6, 7]}], ensure_ascii=False)))
     )
     pg = ctx.new_page()
+    _pg[0] = pg
     pg.on("console", lambda m: log.append(f"[{tag} 콘솔] {m.text}"[:300]) if m.type == "error" else None)
     n = [0]
 
@@ -308,6 +310,7 @@ def apgu(shot, tap, drag, sem, W, H):
 
 
 def homecards(shot, tap, drag, sem, W, H):
+    pg = _pg[0]
     """12-20 홈 카드 ⋮ — 좁은 폰에서 카드마다 ⋮ 가 단추와 겹치지 않는지 홈을 위에서 아래까지 찍고 메뉴·숨기기까지"""
     shot("홈")
     for i in range(9):
@@ -316,7 +319,15 @@ def homecards(shot, tap, drag, sem, W, H):
     pg_wheel(-20000)
     tap_has("카드 메뉴", wait=3)
     shot("카드메뉴")
-    tap("홈에서 숨기기", wait=1.2)
+    pg.keyboard.press("Escape")
+    time.sleep(1.5)
+    # 두 번째 카드(문 연 약국은 저녁·주말 자동 칸이라 숨기기가 꺼져 있음) 메뉴로 숨기기·되돌리기 확인
+    bb = pg.evaluate("""() => { const a = [...document.querySelectorAll('flt-semantics, [aria-label], [role=button]')].filter(e => (e.getAttribute('aria-label') || '').includes('카드 메뉴')).map(e => e.getBoundingClientRect()).filter(r => r.width > 4 && r.top > 0 && r.top < innerHeight - 80).sort((x, y) => x.top - y.top); const r = a[1] || a[0]; return r ? {x: r.left + r.width / 2, y: r.top + r.height / 2} : null; }""")
+    if bb:
+        pg.mouse.click(bb["x"], bb["y"])
+        time.sleep(3)
+        shot("카드메뉴2")
+    tap("홈에서 숨기기", wait=1.2) or tap_has("홈에서 숨기기", wait=1.2)
     shot("숨김_되돌리기")
 
 
