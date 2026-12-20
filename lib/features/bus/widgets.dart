@@ -81,7 +81,7 @@ class BusPillBtn extends StatelessWidget {
           onTap: onTap,
           child: Container(
             padding: const EdgeInsets.fromLTRB(12, 8, 14, 8),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(11), border: Border.all(color: kCardLine), boxShadow: kShadow),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(11), border: Border.all(color: kCardLine), boxShadow: kShadow), // 12-20: 바탕 없으면 그림자가 비쳐 때 탄 듯
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Icon(icon, size: 18, color: iconColor),
               const SizedBox(width: 6),

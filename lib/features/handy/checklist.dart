@@ -155,7 +155,8 @@ class _ChecklistPageState extends State<ChecklistPage> {
         onTap: () => _open(l),
         child: Container(
           padding: const EdgeInsets.fromLTRB(16, 14, 10, 14),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(kRadius), border: Border.all(color: kCardLine), boxShadow: kShadow),
+          // 12-20 대표님: 바탕색 없이 그림자만 있어 그림자가 안으로 비쳐 「때 탄 듯」 → 흰 바탕
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(kRadius), border: Border.all(color: kCardLine), boxShadow: kShadow),
           child: Row(children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
