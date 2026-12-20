@@ -254,7 +254,8 @@ class _CalendarPageState extends State<CalendarPage> {
                 style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: _same(today, sel) ? kBlue : kSub),
               ),
               // 12-20 대표님: 고른 날의 음력은 늘 보여 줌
-              if (lunarText(sel).isNotEmpty) Text('음력 ${lunarText(sel).replaceFirst('.', '월 ')}일', style: const TextStyle(fontSize: 10.5, color: kMute)),
+              if (lunarText(sel).isNotEmpty)
+                FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('음력 ${lunarText(sel).replaceFirst('.', '월 ')}일', maxLines: 1, style: const TextStyle(fontSize: 10.5, color: kMute))),
             ]),
           ),
           const SizedBox(width: 10),
@@ -352,10 +353,10 @@ class _CalendarPageState extends State<CalendarPage> {
     // 12-20 대표님: 명절·공휴일·이벤트 날 기본 표시 — 이름표 종류 0 일정 · 1 기념일 · 2 공휴일 · 3 이벤트
     final kd = inMonth ? kdayOf(d) : null;
     final labels = <(String, int)>[
-      if (kd != null && kd.holiday) (kd.name, 2),
+      if (kd != null && kd.holiday) (kd.short, 2),
       for (final a in ann) (a.title, 1),
       for (final e in ev) (e.title, 0),
-      if (kd != null && !kd.holiday) (kd.name, 3),
+      if (kd != null && !kd.holiday) (kd.short, 3),
     ];
     final wd = d.weekday % 7;
     final red = isRedDay(d);
