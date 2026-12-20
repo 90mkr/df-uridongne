@@ -307,6 +307,19 @@ def apgu(shot, tap, drag, sem, W, H):
     shot("역정보")
 
 
+def homecards(shot, tap, drag, sem, W, H):
+    """12-20 홈 카드 ⋮ — 좁은 폰에서 카드마다 ⋮ 가 단추와 겹치지 않는지 홈을 위에서 아래까지 찍고 메뉴·숨기기까지"""
+    shot("홈")
+    for i in range(9):
+        pg_wheel(520)
+        shot(f"홈_{i + 1}")
+    pg_wheel(-20000)
+    tap_has("카드 메뉴", wait=3)
+    shot("카드메뉴")
+    tap("홈에서 숨기기", wait=1.2)
+    shot("숨김_되돌리기")
+
+
 def tablet(shot, tap, drag, sem, W, H):
     shot("홈")
     for i in range(4):
@@ -320,7 +333,7 @@ def tablet(shot, tap, drag, sem, W, H):
 with sync_playwright() as p:
     b = p.chromium.launch(args=["--use-gl=swiftshader", "--enable-unsafe-swiftshader"])
     only = [x for x in os.environ.get("SHOT_ONLY", "").split(",") if x]
-    for tag, W, H, f in [("폰압구정아침", 430, 932, apgu), ("폰압구정저녁", 430, 932, apgu), ("폰압구정막차", 430, 932, apgu), ("폰작은압구정저녁", 360, 740, apgu), ("폰버스", 430, 932, bus), ("폰작은버스", 360, 740, bus), ("폰신사", 430, 932, sinsa), ("폰주택", 390, 844, house), ("폰주택먼", 390, 844, house), ("폰인트로", 390, 844, intro), ("폰맞춤", 430, 932, homefit), ("폰작은맞춤", 360, 740, homefit), ("폰작은인트로", 360, 740, intro), ("폰안내", 430, 932, guide), ("폰작은안내", 360, 740, guide), ("탭안내", 1180, 820, guide), ("폰반려홈", 430, 932, pethome), ("폰작은반려홈", 360, 740, pethome), ("폰화장실", 430, 932, toilet), ("폰작은화장실", 360, 740, toilet), ("폰작은", 360, 740, phone), ("폰큰", 430, 932, phone), ("폰택배", 430, 932, parcel), ("폰작은택배", 360, 740, parcel), ("폰쓰레기", 430, 932, trash), ("폰작은쓰레기", 360, 740, trash), ("폰주차", 430, 932, parking), ("폰작은주차", 360, 740, parking), ("폰알람", 430, 932, alarm), ("폰작은알람", 360, 740, alarm), ("탭알람", 1180, 820, alarm), ("폰주유소", 430, 932, gas), ("폰작은주유소", 360, 740, gas), ("탭", 1180, 820, tablet), ("탭세로", 820, 1180, tablet)]:
+    for tag, W, H, f in [("폰압구정아침", 430, 932, apgu), ("폰압구정저녁", 430, 932, apgu), ("폰압구정막차", 430, 932, apgu), ("폰작은압구정저녁", 360, 740, apgu), ("폰버스", 430, 932, bus), ("폰작은버스", 360, 740, bus), ("폰신사", 430, 932, sinsa), ("폰주택", 390, 844, house), ("폰주택먼", 390, 844, house), ("폰인트로", 390, 844, intro), ("폰맞춤", 430, 932, homefit), ("폰작은맞춤", 360, 740, homefit), ("폰작은인트로", 360, 740, intro), ("폰안내", 430, 932, guide), ("폰작은안내", 360, 740, guide), ("탭안내", 1180, 820, guide), ("폰반려홈", 430, 932, pethome), ("폰작은반려홈", 360, 740, pethome), ("폰화장실", 430, 932, toilet), ("폰작은화장실", 360, 740, toilet), ("폰작은", 360, 740, phone), ("폰큰", 430, 932, phone), ("폰택배", 430, 932, parcel), ("폰작은택배", 360, 740, parcel), ("폰쓰레기", 430, 932, trash), ("폰작은쓰레기", 360, 740, trash), ("폰주차", 430, 932, parking), ("폰작은주차", 360, 740, parking), ("폰알람", 430, 932, alarm), ("폰작은알람", 360, 740, alarm), ("탭알람", 1180, 820, alarm), ("폰주유소", 430, 932, gas), ("폰작은주유소", 360, 740, gas), ("폰작은홈카드", 360, 740, homecards), ("폰작은반려홈카드", 360, 740, homecards), ("탭", 1180, 820, tablet), ("탭세로", 820, 1180, tablet)]:
         if only and tag not in only:
             continue
         try:
