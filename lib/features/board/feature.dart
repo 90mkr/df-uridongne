@@ -89,6 +89,7 @@ class _HomeCardState extends State<_HomeCard> {
               Expanded(child: MixTitle(kOneBoard ? '동네' : widget.c.isHome ? '우리 동네' : '우리 단지', '이야기', size: 15)),
               Text(v.isEmpty ? (kOneBoard ? '자유게시판' : '소식·나눔·자유') : '글 ${v.length}', style: const TextStyle(fontSize: 12, color: kSub)),
               const Icon(Icons.chevron_right_rounded, color: kSub, size: 20),
+              const HomeMore(), // 12-20 홈 카드 ⋮
             ]),
             const SizedBox(height: 8),
             if (l == null)

@@ -127,6 +127,7 @@ class TrashRowCard extends StatelessWidget {
             ),
             const SizedBox(width: 6),
             const Padding(padding: EdgeInsets.only(top: 8), child: Icon(Icons.chevron_right_rounded, color: kSub)),
+            const Padding(padding: EdgeInsets.only(top: 5), child: HomeMore()), // 12-20 홈 카드 ⋮
           ]),
         ),
       ),

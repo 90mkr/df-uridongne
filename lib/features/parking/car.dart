@@ -261,6 +261,7 @@ class CarCard extends StatelessWidget {
               _BlueBtn('찾아가기', iconName: 'route', onTap: () => startNav(context, name: '내 차', lat: car.lat, lng: car.lng, walk: true)),
             ] else
               const Icon(Icons.chevron_right_rounded, color: kMute),
+            const HomeMore(), // 12-20 홈 카드 ⋮
           ]),
         ),
       ),
@@ -434,6 +435,7 @@ class _NearLotsCardState extends State<NearLotsCard> {
               ]),
             ),
           ),
+          const HomeMore(), // 12-20 홈 카드 ⋮
         ]),
         const SizedBox(height: 6),
         if (l == null)

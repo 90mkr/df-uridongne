@@ -1,5 +1,6 @@
 // 우리 단지 홈 (본부 방만 고침): 등록된 기능들의 카드를 자리(slot) 순서대로 모아 그린다.
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
@@ -41,6 +42,10 @@ class HomeTab extends StatefulWidget {
 class _HomeTabState extends State<HomeTab> {
   int gen = 0; // 새로고침마다 카드들을 새로 만든다
   bool editing = false; // 「홈 편집」: 카드들을 작은 막대로 줄여 끌어 옮기기 · 끄기 · 켜기
+
+  List<HomeBlock> _base = const []; // 12-20 카드 ⋮ 메뉴가 쓰는 지금 홈 칸들
+  List<String> _bigNow = const []; // 지금 보이는 큰 카드 순서
+  bool _noLift = false; // 12-20: 직접 「맨 위로」 올렸으면 이번엔 시간대 맞춤이 그 위로 끼어들지 않게
 
   bool _smartRan = false; // 12-19 홈 맞춤: 앱을 켠 뒤 한 번 (일주일 위로 올리기·추천 알림)
   bool _busFirst = true; // 출퇴근 때 버스·지하철 중 이 휴대폰에서 더 쓴 쪽
@@ -146,7 +151,9 @@ class _HomeTabState extends State<HomeTab> {
     final now = DateTime.now();
     final blocks = all.where((b) => isBig(b.id) && (featureById(b.fid)?.showOnHome(now) ?? true)).toList();
     // 12-19 ② 시간·상황 맞춤: 출퇴근엔 버스·지하철, 점심엔 뭐 먹지, 밤엔 약국, 주말엔 행사를 잠깐 맨 위로 (저장된 순서는 그대로)
-    final lift = homeSmartOn.value ? situationalLift(now, [for (final b in blocks) b.id], busFirst: _busFirst) : null;
+    _base = base;
+    _bigNow = [for (final b in blocks) b.id];
+    final lift = homeSmartOn.value && !_noLift ? situationalLift(now, [for (final b in blocks) b.id], busFirst: _busFirst) : null;
     if (lift != null) {
       final i = blocks.indexWhere((b) => b.id == lift.id);
       if (i > 0) blocks.insert(0, blocks.removeAt(i));
@@ -162,10 +169,19 @@ class _HomeTabState extends State<HomeTab> {
     }
     final seen = <String>{};
     final icons = [for (final b in all) if (!isBig(b.id) && seen.add(b.fid) && featureById(b.fid) != null) b];
-    Widget hold(HomeBlock b, Widget child) => GestureDetector(onLongPress: () => _sizeMenu(context, b, big: true), child: child);
+    // 12-20 대표님: 큰 카드마다 오른쪽 위 연한 ⋮ + 꾹 누르기 — 같은 메뉴(맨 위로 올리기 · 아이콘으로 줄이기 · 홈에서 숨기기)
+    Widget hold(HomeBlock b, Widget child) => GestureDetector(
+          onLongPress: () => _cardMenu(context, b),
+          child: _CardMenuWrap(onMenu: () => _cardMenu(context, b), child: child),
+        );
     final kids = <Widget>[
       // 12-19 ⑤ 말하듯 찾기 — 「밤에 여는 약국」처럼 적으면 그 기능으로 바로
-      const FindBar(),
+      // 12-20 대표님: 맨 아래까지 안 내려가도 바로 「홈 편집」 — 찾기 칸 오른쪽에 작은 단추
+      Row(children: [
+        const Expanded(child: FindBar()),
+        const SizedBox(width: 8),
+        _TopEditBtn(onTap: () => setState(() => editing = true)),
+      ]),
       const SizedBox(height: 12),
       // 12-19 ③ 「자주 쓰시는 ○○을 위로 올렸어요」 한 줄 (되돌리기)
       const _SmartNotice(),
@@ -267,6 +283,78 @@ class _HomeTabState extends State<HomeTab> {
         ),
       ),
     );
+  }
+
+  // 12-20 대표님: 큰 카드 ⋮ / 꾹 누르기 메뉴 — 딱 3가지. 바꾼 순서·숨김은 홈 편집과 같은 값에 저장
+  Future<void> _cardMenu(BuildContext context, HomeBlock b) async {
+    final auto = kAutoHome.contains(b.id); // 문 연 약국: 저녁·주말에 저절로 나오는 칸
+    final first = _bigNow.isNotEmpty && _bigNow.first == b.id;
+    final canIcon = !auto && featureById(b.fid) != null; // 「어디로 가세요?」처럼 아이콘이 없는 칸은 줄일 수 없음
+    final act = await showGripSheet<String>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(10))),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(kPad, 18, kPad, 12),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              LineIcon(b.icon, size: 30),
+              const SizedBox(width: 10),
+              Expanded(child: Text(b.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, letterSpacing: -0.5))),
+            ]),
+            const SizedBox(height: 14),
+            _MenuRow(
+              icon: Icons.vertical_align_top_rounded,
+              text: '맨 위로 올리기',
+              sub: first ? '이미 맨 위에 있어요' : '큰 카드 중 첫 번째 자리로',
+              enabled: !first,
+              onTap: () => Navigator.pop(ctx, 'top'),
+            ),
+            _MenuRow(
+              icon: Icons.south_rounded,
+              text: '아이콘으로 줄이기',
+              sub: canIcon ? '아래 「생활 바로가기」 줄로 — 홈이 짧아져요' : (auto ? '저녁·주말에만 저절로 나오는 카드예요' : '이 칸은 아이콘이 없어 줄일 수 없어요'),
+              enabled: canIcon,
+              onTap: () => Navigator.pop(ctx, 'icon'),
+            ),
+            _MenuRow(
+              icon: Icons.visibility_off_outlined,
+              text: '홈에서 숨기기',
+              sub: auto ? '저녁·주말에만 저절로 나오는 카드예요' : '생활 도구 탭에는 그대로 있어요',
+              enabled: !auto,
+              onTap: () => Navigator.pop(ctx, 'hide'),
+            ),
+          ]),
+        ),
+      ),
+    );
+    if (act == null || !mounted) return;
+    final before = jsonDecode(jsonEncode(homeLayoutJson())) as Map<String, dynamic>;
+    final base = _base.isNotEmpty ? _base : defaultBlocks(context, complex.value!, today: () => const SizedBox(), card: (_) => const SizedBox());
+    String msg;
+    switch (act) {
+      case 'top':
+        _noLift = true;
+        await moveBlockUp(b.id, base, at: 0);
+        msg = '맨 위로 올렸어요';
+      case 'icon':
+        await setHomeSize(b.id, false);
+        msg = '생활 바로가기로 옮겼어요';
+      default:
+        final every = arrange(base, withHidden: true);
+        hideBlock(b.id, every.where((x) => !isHidden(x.id)).toList(), every.where((x) => isHidden(x.id)).toList());
+        msg = '숨겼어요';
+    }
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(msg, style: const TextStyle(fontSize: 13.5)),
+        duration: const Duration(seconds: 3),
+        persist: false, // 되돌리기 단추가 있어도 3초 뒤 저절로 사라지게
+        action: SnackBarAction(label: '되돌리기', textColor: const Color(0xFF7FE0A8), onPressed: () => applyHomeLayout(before, sync: true)),
+      ));
   }
 
   // 첫 화면에서 꾹 누르기 → 크게 보기로 올리기 / 아이콘으로 내리기 (11-26)
@@ -462,11 +550,14 @@ class _MenuRow extends StatelessWidget {
   final IconData icon;
   final String text, sub;
   final VoidCallback onTap;
-  const _MenuRow({required this.icon, required this.text, required this.sub, required this.onTap});
+  final bool enabled;
+  const _MenuRow({required this.icon, required this.text, required this.sub, required this.onTap, this.enabled = true});
   @override
-  Widget build(BuildContext context) => InkWell(
+  Widget build(BuildContext context) => Opacity(
+      opacity: enabled ? 1 : 0.4,
+      child: InkWell(
         borderRadius: BorderRadius.circular(6),
-        onTap: onTap,
+        onTap: enabled ? onTap : null,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
           child: Row(children: [
@@ -480,7 +571,7 @@ class _MenuRow extends StatelessWidget {
             ),
           ]),
         ),
-      );
+      ));
 }
 
 // 아이콘 한 줄 (11-26): 3D 아이콘 + 짧은 이름, 가로로 넘김. 휴대폰에선 4개 반이 보여 마지막이 잘려 보임 → 옆에 더 있다는 신호
@@ -1185,4 +1276,68 @@ class _TipCardState extends State<_TipCard> {
       ),
     );
   }
+}
+
+// 12-20 대표님: 큰 카드 감싸기 — 카드 안에 ⋮(HomeMore)가 없으면 오른쪽 위 모서리에 대신 띄움
+class _CardMenuWrap extends StatefulWidget {
+  final Widget child;
+  final VoidCallback onMenu;
+  const _CardMenuWrap({required this.child, required this.onMenu});
+  @override
+  State<_CardMenuWrap> createState() => _CardMenuWrapState();
+}
+
+class _CardMenuWrapState extends State<_CardMenuWrap> {
+  final placed = ValueNotifier<int>(0); // 카드 안에 그려진 ⋮ 개수 (닫힐 때 늦게 줄어들 수 있어 따로 버리지 않음)
+  bool ready = false; // 카드가 처음 그려질 틈을 준 뒤에 「없으면 대신 띄우기」를 판단
+  @override
+  void initState() {
+    super.initState();
+    Future.delayed(const Duration(milliseconds: 400), () {
+      if (mounted) setState(() => ready = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => HomeCardScope(
+        onMenu: widget.onMenu,
+        placed: placed,
+        child: Stack(children: [
+          widget.child,
+          if (ready)
+            Positioned(
+              top: 2,
+              right: 2,
+              child: ValueListenableBuilder<int>(
+                valueListenable: placed,
+                builder: (_, n, __) => n > 0 ? const SizedBox.shrink() : HomeMoreDots(onTap: widget.onMenu),
+              ),
+            ),
+        ]),
+      );
+}
+
+// 12-20 대표님: 홈 위쪽 「홈 편집」 단추 — 찾기 칸과 같은 높이·같은 테두리의 작은 칸
+class _TopEditBtn extends StatelessWidget {
+  final VoidCallback onTap;
+  const _TopEditBtn({required this.onTap});
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        label: '홈 편집',
+        child: InkWell(
+          borderRadius: BorderRadius.circular(kRadius),
+          onTap: onTap,
+          child: Container(
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: homeCardBox(),
+            child: const Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.tune_rounded, size: 17, color: kBlue),
+              SizedBox(width: 4),
+              Text('홈 편집', maxLines: 1, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk, letterSpacing: -0.4)),
+            ]),
+          ),
+        ),
+      );
 }

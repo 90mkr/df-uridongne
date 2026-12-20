@@ -234,7 +234,10 @@ class PetTodayCard extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${head ?? '오늘의 반려 생활'} · ${now.month}월 ${now.day}일 ${_wd[now.weekday - 1]}요일', style: TextStyle(fontSize: 12, color: light ? kSub : const Color(0xD9FFFFFF), fontWeight: FontWeight.w600)),
+                  Row(children: [
+                    Expanded(child: Text('${head ?? '오늘의 반려 생활'} · ${now.month}월 ${now.day}일 ${_wd[now.weekday - 1]}요일', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: light ? kSub : const Color(0xD9FFFFFF), fontWeight: FontWeight.w600))),
+                    HomeMore(color: light ? const Color(0xFFB9C0C8) : const Color(0xB3FFFFFF)), // 12-20 홈 카드 ⋮
+                  ]),
                   const SizedBox(height: 10),
                   Text(big, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: light ? kInk : Colors.white, letterSpacing: -0.7, height: 1.2)),
                   const SizedBox(height: 4),

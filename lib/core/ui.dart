@@ -86,7 +86,8 @@ class HomeCardBox extends StatelessWidget {
       Row(children: [
         LineIcon(icon, size: 24),
         const SizedBox(width: 7),
-        Flexible(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title)),
+        Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title)),
+        const HomeMore(),
       ]),
       const SizedBox(height: 10),
       child,
@@ -379,17 +380,19 @@ class MainRowCard extends StatelessWidget {
           onTap: onTap,
           child: Ink(
             decoration: homeCardBox(shadow: false),
-            padding: const EdgeInsets.fromLTRB(14, 13, 12, 13),
+            padding: EdgeInsets.fromLTRB(14, 13, HomeCardScope.of(context) != null ? 5 : 12, 13), // 12-20: 홈에선 ⋮ 자리만큼 끝 여백을 줄임
             child: Row(children: [
               LineIcon(icon, size: 34),
               const SizedBox(width: 11),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                  MixTitle(bold, thin, size: 15),
+                  // 12-20: 좁은 폰에서 ⋮ 자리만큼 줄어도 제목이 두 줄로 꺾이지 않게 살짝 줄여 한 줄
+                  FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: MixTitle(bold, thin, size: 15)),
                   if (sub.isNotEmpty) ...[const SizedBox(height: 3), Text(sub, style: T.tiny, maxLines: subLines, overflow: TextOverflow.ellipsis)],
                 ]),
               ),
               if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+              const HomeMore(),
             ]),
           ),
         ),
@@ -446,13 +449,13 @@ class TransitCard extends StatelessWidget {
                     height: 64,
                     margin: const EdgeInsets.all(1),
                     decoration: BoxDecoration(color: tint, borderRadius: _onlyHead ? BorderRadius.circular(kRadius - 1) : const BorderRadius.vertical(top: Radius.circular(kRadius - 1))),
-                    padding: const EdgeInsets.fromLTRB(10, 0, 12, 0),
+                    padding: EdgeInsets.fromLTRB(10, 0, HomeCardScope.of(context) != null ? 5 : 12, 0), // 12-20: 홈에선 ⋮ 자리만큼 끝 여백을 줄임
                     child: Row(children: [
                       IgnorePointer(child: LineIcon(icon, size: 48)),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-                          MixTitle(bold, thin, size: 17),
+                          FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: MixTitle(bold, thin, size: 17)),
                           const SizedBox(height: 2),
                           // 12-19 수정 지시서 2-1: 정류장 방향(후문·건너편)·호선·거리가 잘리면 뜻이 달라짐 → 두 줄까지
                           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -472,6 +475,7 @@ class TransitCard extends StatelessWidget {
                               const Icon(Icons.chevron_right_rounded, color: kBlue, size: 18),
                             ]),
                           ),
+                      const HomeMore(),
                     ]),
                   ),
                   if (!_onlyHead) Padding(padding: const EdgeInsets.fromLTRB(14, 6, 14, 4), child: body),
@@ -697,4 +701,82 @@ class _FloatHeadPageState extends State<FloatHeadPage> {
       ),
     ]);
   }
+}
+
+// ---- 12-20 대표님: 홈 큰 카드 오른쪽 위 연한 ⋮ (맨 위로 · 아이콘으로 · 숨기기) ----
+// 홈이 카드를 HomeCardScope 로 감싸 줄 때만 보인다 (다른 화면에서 같은 카드를 써도 안 보임).
+// 카드는 맨 위 줄 오른쪽 끝에 `const HomeMore()` 만 두면 그 줄 안에 자리를 차지해 단추와 겹치지 않는다.
+// 카드에 HomeMore 가 없으면 홈이 카드 오른쪽 위 모서리에 대신 띄운다.
+class HomeCardScope extends InheritedWidget {
+  final VoidCallback onMenu;
+  final ValueNotifier<int> placed; // 이 카드 안에 그려진 HomeMore 개수
+  const HomeCardScope({super.key, required this.onMenu, required this.placed, required super.child});
+  static HomeCardScope? of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<HomeCardScope>();
+  @override
+  bool updateShouldNotify(HomeCardScope old) => old.onMenu != onMenu;
+}
+
+class HomeMore extends StatefulWidget {
+  final Color color;
+  final double gap; // 앞 단추와 띄울 간격
+  const HomeMore({super.key, this.color = const Color(0xFFB9C0C8), this.gap = 2});
+  @override
+  State<HomeMore> createState() => _HomeMoreState();
+}
+
+class _HomeMoreState extends State<HomeMore> {
+  ValueNotifier<int>? _n;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final n = HomeCardScope.of(context)?.placed;
+    if (n != _n) {
+      final old = _n;
+      _n = n;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (old != null) old.value--;
+        if (n != null) n.value++;
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    final n = _n;
+    if (n != null) WidgetsBinding.instance.addPostFrameCallback((_) => n.value--);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = HomeCardScope.of(context);
+    if (s == null) return const SizedBox.shrink();
+    return Padding(padding: EdgeInsets.only(left: widget.gap), child: HomeMoreDots(onTap: s.onMenu, color: widget.color));
+  }
+}
+
+/// ⋮ 그림 + 누르는 자리 (폭 18 — 좁은 휴대폰에서도 옆 단추를 밀어내지 않게)
+class HomeMoreDots extends StatelessWidget {
+  final VoidCallback onTap;
+  final Color color;
+  const HomeMoreDots({super.key, required this.onTap, this.color = const Color(0xFFB9C0C8)});
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        label: '카드 메뉴',
+        child: InkResponse(
+          onTap: onTap,
+          radius: 18,
+          child: SizedBox(
+            width: 18,
+            height: 30,
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              for (var i = 0; i < 3; i++) ...[
+                if (i > 0) const SizedBox(height: 3),
+                Container(width: 3.4, height: 3.4, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+              ],
+            ]),
+          ),
+        ),
+      );
 }

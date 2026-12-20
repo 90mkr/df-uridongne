@@ -113,6 +113,7 @@ class _HomeCardState extends State<_HomeCard> {
             Spacer(),
             Text('단지에서 가까운 순', style: TextStyle(fontSize: 11.5, color: kSub)),
             Icon(Icons.chevron_right_rounded, size: 18, color: kMute),
+            HomeMore(), // 12-20 홈 카드 ⋮
           ]),
         ),
         const SizedBox(height: 6),

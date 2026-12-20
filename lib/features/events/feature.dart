@@ -140,6 +140,7 @@ class _HomeCardState extends State<_HomeCard> {
               ),
               const Text('지도로 보기', style: TextStyle(fontSize: 12, color: kSub, fontWeight: FontWeight.w600)),
               const Icon(Icons.chevron_right_rounded, color: kSub, size: 20),
+              const HomeMore(), // 12-20 홈 카드 ⋮
             ]),
           ),
         ),

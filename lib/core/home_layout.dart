@@ -63,12 +63,13 @@ Future<void> _save() async {
 void Function(Map<String, dynamic>)? homeLayoutSaved;
 Map<String, dynamic> homeLayoutJson() => {'order': _order, 'hide': _hide.toList(), 'on': _on.toList(), 'size': _size};
 bool get homeLayoutTouched => _order.isNotEmpty || _hide.isNotEmpty || _on.isNotEmpty || _size.isNotEmpty;
-Future<void> applyHomeLayout(Map j) async {
+Future<void> applyHomeLayout(Map j, {bool sync = false}) async {
   _order = List<String>.from(j['order'] ?? const []);
   _hide = Set<String>.from(j['hide'] ?? const []);
   _on = Set<String>.from(j['on'] ?? const []);
   _size = Map<String, String>.from(j['size'] ?? const {});
   _keepSubwayMap();
+  if (sync) return _save(); // 12-20: 홈 카드 ⋮ 「되돌리기」 — 홈 편집과 똑같이 저장(백업 포함)
   final keep = homeLayoutSaved;
   homeLayoutSaved = null; // 되살릴 때는 다시 올리지 않음
   await _save();

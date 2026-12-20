@@ -225,6 +225,7 @@ class _GoBarState extends State<GoBar> {
                   Icon(Icons.chevron_right_rounded, size: 18, color: kBlue),
                 ]),
               ),
+              const HomeMore(), // 12-20 홈 카드 ⋮
             ]),
           ),
         ),

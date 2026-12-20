@@ -468,14 +468,23 @@ class _CalCardState extends State<_CalCard> {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Text(head, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: kInk)),
-                Text(' ${_wd[sel.weekday - 1]}요일', style: const TextStyle(fontSize: 12, color: kSub)),
-                const Spacer(),
+                // 12-20: 오른쪽에 ⋮ 가 붙어 좁은 폰(360)에서 「12월 20일 일요일」이 넘치지 않게 한 줄로 살짝 줄임
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text.rich(TextSpan(children: [
+                      TextSpan(text: head, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: kInk)),
+                      TextSpan(text: ' ${_wd[sel.weekday - 1]}요일', style: const TextStyle(fontSize: 12, color: kSub)),
+                    ])),
+                  ),
+                ),
                 InkWell(
                   onTap: _add,
                   borderRadius: BorderRadius.circular(4),
                   child: const Padding(padding: EdgeInsets.all(2), child: Icon(Icons.add_rounded, size: 21, color: kBlue)),
                 ),
+                const HomeMore(), // 12-20 홈 카드 ⋮
               ]),
               const SizedBox(height: 8),
               // 12-05 대표님: 그날 일정이 없으면 늘 비어 보임 → 아래에 다가오는 일정 몇 개
