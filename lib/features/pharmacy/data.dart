@@ -243,6 +243,26 @@ Future<List<Place>> placesNear(LatLng c, {double r = 5000}) async {
   return d.keys.toList()..sort((a, b) => d[a]!.compareTo(d[b]!));
 }
 
+// 12-20 전국 점검 「지속」 경남 사천시·화성 만세구 (주말): 5km 안 약국이 주말엔 다 닫아 홈·지도가 텅 빔
+//   (사천 기준점 5km 안 약국 1곳 · 토 오후 1시 마감, 일요일 쉼 / 가장 가까운 일요일 약국 7.8km).
+//   5km 안에 문 연 곳이 없으면 10km → 20km 까지 넓혀 가장 가까운 문 연 약국을 알려 준다. 반환: (문 연 약국 거리순, 찾은 반경)
+const kOpenSteps = [5000.0, 10000.0, 20000.0];
+
+(List<Place>, double) openWithin(List<Place> sorted, LatLng c, DateTime now) {
+  final open = [for (final p in sorted) if (p.isPharm && p.stateAt(now).open) p];
+  for (final r in kOpenSteps) {
+    final l = [for (final p in open) if (meters(c, p.pos) <= r) p];
+    if (l.isNotEmpty) return (l, r);
+  }
+  return (const <Place>[], kOpenSteps.last);
+}
+
+Future<(List<Place>, double)> openPharmNear(LatLng c, DateTime now) async {
+  final near = openWithin(await placesNear(c, r: kOpenSteps.first), c, now);
+  if (near.$1.isNotEmpty) return near;
+  return openWithin(await placesNear(c, r: kOpenSteps.last), c, now);
+}
+
 Future<List<Place>> ersNear(LatLng c, {int n = 4}) async {
   final list = await (_er ??= () async {
     final j = await getJson('${_base}er.json');

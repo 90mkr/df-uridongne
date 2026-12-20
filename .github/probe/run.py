@@ -170,6 +170,8 @@ def run():
             ctx.add_init_script(
                 "localStorage.setItem('flutter.complex', %s);" % json.dumps(json.dumps(json.dumps(cx, ensure_ascii=False)))
                 + "localStorage.setItem('flutter.intro.seen', %s);" % json.dumps(json.dumps("1"))
+                # 12-20: 12-19 새로 생긴 「처음 질문 세 개(홈 맞추기)」가 점검 화면 사진을 모두 가려 홈이 안 찍혔음 — 건너뜀 (shot.py 와 같게)
+                + "localStorage.setItem('flutter.home.fitAsked', %s);" % json.dumps(json.dumps("1"))
             )
             pg = ctx.new_page()
             got, errs = [None], []

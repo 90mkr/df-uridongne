@@ -23,7 +23,7 @@ class PharmacyFeature extends Feature {
   @override
   int get order => 20;
   @override
-  String get version => '0.3.3';
+  String get version => '0.3.4';
   @override
   bool get ready => true;
   @override
@@ -44,7 +44,8 @@ class PharmacyFeature extends Feature {
     final night = now.hour >= 21 || now.hour < 9;
     final weekend = now.weekday >= DateTime.saturday;
     if (!night && !weekend) return null;
-    final list = (await placesNear(c.pos, r: 5000)).where((p) => p.isPharm && p.stateAt(now).open).toList();
+    // 12-20: 5km 안에 문 연 곳이 없으면 10·20km 까지 넓혀 가장 가까운 곳 (사천시 주말)
+    final (list, r) = await openPharmNear(c.pos, now);
     if (list.isEmpty) return null;
     final p = list.first;
     return Brief(
@@ -53,7 +54,7 @@ class PharmacyFeature extends Feature {
       bold: p.name,
       rest: ' ${distText(meters(c.pos, p.pos))}',
       // 12-19 수정 지시서 1-6: 30분 안에 닫으면 「곧 마감」 (상세 화면·약국 카드와 같은 말)
-      sub: '${p.stateAt(now).closingSoon ? '곧 마감 (${p.stateAt(now).minsLeft}분)' : p.stateAt(now).untilText}${list.length > 1 ? ' · 5km 안 ${list.length}곳 영업 중' : ''}',
+      sub: '${p.stateAt(now).closingSoon ? '곧 마감 (${p.stateAt(now).minsLeft}분)' : p.stateAt(now).untilText}${list.length > 1 ? ' · ${r ~/ 1000}km 안 ${list.length}곳 영업 중' : r > 5000 ? ' · 가장 가까운 곳' : ''}',
       score: night ? 75 : 45,
     );
   }
@@ -68,6 +69,8 @@ class PharmacyFeature extends Feature {
     // 12-15 전국 점검 사천시: 시내에서 떨어진 곳은 3km 안에 문 연 약국이 없어 지도가 텅 빔 —
     //   홈 카드·약국 화면처럼 5km 까지 넓혀 찾음 (도시는 3km 안에 이미 있어 지도 점이 넘치지 않음)
     if (!list.any((p) => p.isPharm && p.stateAt(now).open)) list = await placesNear(c.pos, r: 5000);
+    // 12-20 전국 점검 「지속」 사천시 주말: 5km 안도 다 닫으면 10·20km 까지 넓혀 가장 가까운 문 연 곳을 찍음
+    if (!list.any((p) => p.isPharm && p.stateAt(now).open)) list = (await openPharmNear(c.pos, now)).$1;
     return [
       for (final p in list.where((p) => p.isPharm))
         if (p.stateAt(now) case final s when s.open)
@@ -115,25 +118,33 @@ class _RowCard extends StatefulWidget {
 
 class _RowCardState extends State<_RowCard> {
   late Future<List<Place>> _f = placesNear(widget.c.pos, r: 5000);
+  // 12-20: 5km 안에 문 연 곳이 없을 때 10·20km 까지 넓혀 찾은 가장 가까운 문 연 약국 (사천시 주말)
+  late Future<(List<Place>, double)> _wide = openPharmNear(widget.c.pos, DateTime.now());
+  late Future<List<Object>> _all = Future.wait<Object>([_f, _wide]);
 
   @override
   void didUpdateWidget(covariant _RowCard old) {
     super.didUpdateWidget(old);
-    if (old.c.id != widget.c.id) _f = placesNear(widget.c.pos, r: 5000);
+    if (old.c.id != widget.c.id) {
+      _f = placesNear(widget.c.pos, r: 5000);
+      _wide = openPharmNear(widget.c.pos, DateTime.now());
+      _all = Future.wait<Object>([_f, _wide]);
+    }
   }
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<List<Place>>(
-        future: _f,
+  Widget build(BuildContext context) => FutureBuilder<List<Object>>(
+        future: _all,
         builder: (context, snap) {
           final now = DateTime.now();
-          final pharm = (snap.data ?? const <Place>[]).where((p) => p.isPharm).toList();
-          final open = [for (final p in pharm) if (p.stateAt(now).open) p];
+          final pharm = (snap.data == null ? const <Place>[] : snap.data![0] as List<Place>).where((p) => p.isPharm).toList();
+          var open = [for (final p in pharm) if (p.stateAt(now).open) p];
+          if (open.isEmpty && snap.data != null) open = [for (final p in (snap.data![1] as (List<Place>, double)).$1) if (p.stateAt(now).open) p];
           String sub;
           Widget? trailing;
           if (snap.connectionState != ConnectionState.done) {
             sub = '찾고 있어요…';
-          } else if (pharm.isEmpty) {
+          } else if (pharm.isEmpty && open.isEmpty) {
             sub = '정부 약국 자료가 지금 안 들어와요 · 잠시 뒤 다시 받아요';
           } else if (open.isEmpty) {
             final s = pharm.first.stateAt(now);
