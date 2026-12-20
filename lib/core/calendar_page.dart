@@ -7,6 +7,7 @@ import '../features/anniv/data.dart';
 import '../features/schedule/data.dart';
 import '../features/schedule/feature.dart' show editSched;
 import 'data.dart';
+import 'kdays.dart';
 import 'theme.dart';
 import 'ui.dart';
 
@@ -14,6 +15,9 @@ const _annivColor = Color(0xFFE0A21A); // 기념일 점 (금색)
 const _sunColor = Color(0xFFE5484D);
 const _satColor = Color(0xFF3F7BD9);
 const _annivSoft = Color(0xFFFFF1D2);
+// 12-20 대표님: 명절·공휴일(빨강) · 주요 이벤트 날(회색) 이름표
+const _redSoft = Color(0xFFFDECEC);
+const _evSoft = Color(0xFFF1F3F5);
 
 /// 홈 머리에 두는 작은 녹색 달력 단추
 class CalBtn extends StatelessWidget {
@@ -65,6 +69,7 @@ class CalendarPage extends StatefulWidget {
 class _CalendarPageState extends State<CalendarPage> {
   late DateTime month = DateTime(DateTime.now().year, DateTime.now().month);
   late DateTime sel = _today();
+  bool lunar = false; // 12-20 대표님: 음력도 표시 (켜 두면 이 휴대폰에 기억)
 
   void _refresh() {
     if (mounted) setState(() {});
@@ -82,6 +87,9 @@ class _CalendarPageState extends State<CalendarPage> {
     schedules.addListener(_refresh);
     loadAnnivs().whenComplete(_refresh);
     loadScheds().whenComplete(_refresh);
+    prefGet('cal.lunar').then((v) {
+      if (mounted && v == '1') setState(() => lunar = true);
+    });
   }
 
   @override
@@ -185,7 +193,27 @@ class _CalendarPageState extends State<CalendarPage> {
             ]),
           ]),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 10),
+        // 12-20 대표님: 음력 표시 켜고 끄기 (명절·공휴일·이벤트 날은 늘 표시)
+        Align(
+          alignment: Alignment.centerRight,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onTap: () {
+              setState(() => lunar = !lunar);
+              prefSet('cal.lunar', lunar ? '1' : '0');
+            },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(lunar ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded, size: 18, color: lunar ? kBlue : kMute),
+                const SizedBox(width: 4),
+                Text('음력 함께 보기', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: lunar ? kBlue : kSub, letterSpacing: -0.3)),
+              ]),
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
         // ── 달력 판
         Container(
           padding: const EdgeInsets.fromLTRB(6, 14, 6, 6),
@@ -225,11 +253,26 @@ class _CalendarPageState extends State<CalendarPage> {
                 _same(today, sel) ? '오늘 · ${_wk[sel.weekday % 7]}' : '${sel.month}월 ${_wk[sel.weekday % 7]}요일',
                 style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: _same(today, sel) ? kBlue : kSub),
               ),
+              // 12-20 대표님: 고른 날의 음력은 늘 보여 줌
+              if (lunarText(sel).isNotEmpty) Text('음력 ${lunarText(sel).replaceFirst('.', '월 ')}일', style: const TextStyle(fontSize: 10.5, color: kMute)),
             ]),
           ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              // 12-20 대표님: 명절·공휴일·이벤트 날 이름
+              if (kdayOf(sel) case final k?)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8, left: 2),
+                  child: Row(children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(color: k.holiday ? _redSoft : _evSoft, borderRadius: BorderRadius.circular(4)),
+                      child: Text(k.name, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: k.holiday ? _sunColor : kSub, letterSpacing: -0.3)),
+                    ),
+                    if (k.holiday) ...[const SizedBox(width: 6), const Text('쉬는 날', style: TextStyle(fontSize: 11.5, color: kSub))],
+                  ]),
+                ),
               if (dayAnn.isEmpty && daySched.isEmpty)
                 Container(
                   padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 14),
@@ -296,6 +339,9 @@ class _CalendarPageState extends State<CalendarPage> {
         ),
       );
 
+  static Color _labelBg(int k) => switch (k) { 1 => _annivSoft, 2 => _redSoft, 3 => _evSoft, _ => kSoftGreen };
+  static Color _labelInk(int k) => switch (k) { 1 => const Color(0xFFA9740A), 2 => _sunColor, 3 => kSub, _ => kBlue };
+
   // 칸: 숫자 + 그날 이름표(일정 초록·기념일 금색, 한 개 + 「+n」) — 점만 찍던 것 대신 달력답게
   Widget _cell(DateTime d, DateTime today) {
     final inMonth = d.month == month.month;
@@ -303,15 +349,25 @@ class _CalendarPageState extends State<CalendarPage> {
     final isSel = _same(sel, d);
     final ann = inMonth ? _annivOn(d) : const <Anniv>[];
     final ev = inMonth ? schedOn(d) : const [];
-    final labels = <(String, bool)>[for (final a in ann) (a.title, true), for (final e in ev) (e.title, false)];
+    // 12-20 대표님: 명절·공휴일·이벤트 날 기본 표시 — 이름표 종류 0 일정 · 1 기념일 · 2 공휴일 · 3 이벤트
+    final kd = inMonth ? kdayOf(d) : null;
+    final labels = <(String, int)>[
+      if (kd != null && kd.holiday) (kd.name, 2),
+      for (final a in ann) (a.title, 1),
+      for (final e in ev) (e.title, 0),
+      if (kd != null && !kd.holiday) (kd.name, 3),
+    ];
     final wd = d.weekday % 7;
+    final red = isRedDay(d);
     final numColor = isSel
         ? Colors.white
         : !inMonth
             ? const Color(0xFFD5DAD7)
             : isToday
                 ? kBlue
-                : (wd == 0 ? _sunColor : (wd == 6 ? _satColor : kInk));
+                : (wd == 0 || red ? _sunColor : (wd == 6 ? _satColor : kInk));
+    final lt = lunar ? lunarText(d) : '';
+    final lunarFirst = lunar && (lunarOf(d)?.$2 == 1);
     return GestureDetector(
       // 12-12 대표님: 고른 날을 한 번 더 누르면 바로 그 날 일정 등록
       onTap: () {
@@ -326,7 +382,7 @@ class _CalendarPageState extends State<CalendarPage> {
       },
       behavior: HitTestBehavior.opaque,
       child: SizedBox(
-        height: 62,
+        height: lunar ? 74 : 62,
         child: Column(children: [
           const SizedBox(height: 5),
           // 12-07 대표님: 기념일은 날짜 뒤에 그림(케이크·반지 등)을 크게 — 달력 보는 재미
@@ -360,18 +416,23 @@ class _CalendarPageState extends State<CalendarPage> {
               if (ann.isNotEmpty && isSel) Positioned(right: -4, top: -6, child: Image.asset(annivArt(ann.first.kind), width: 18, height: 18)),
             ]),
           ),
+          // 12-20 대표님: 음력 (초하루는 「11.1」처럼 진하게 — 달이 바뀌는 날이 보이게)
+          if (lunar)
+            Text(lt,
+                maxLines: 1,
+                style: TextStyle(fontSize: 9, height: 1.25, letterSpacing: -0.3, fontWeight: lunarFirst ? FontWeight.w700 : FontWeight.w400, color: inMonth ? (lunarFirst ? kSub : kMute) : const Color(0xFFE0E4E2))),
           const SizedBox(height: 3),
           if (labels.isNotEmpty)
             Container(
               margin: const EdgeInsets.symmetric(horizontal: 2),
               padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1.5),
-              decoration: BoxDecoration(color: labels.first.$2 ? _annivSoft : kSoftGreen, borderRadius: BorderRadius.circular(3)),
+              decoration: BoxDecoration(color: _labelBg(labels.first.$2), borderRadius: BorderRadius.circular(3)),
               child: Text(
                 labels.length > 1 ? '${labels.first.$1} +${labels.length - 1}' : labels.first.$1,
                 maxLines: 1,
                 overflow: TextOverflow.clip,
                 softWrap: false,
-                style: TextStyle(fontSize: 9.5, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -0.4, color: labels.first.$2 ? const Color(0xFFA9740A) : kBlue),
+                style: TextStyle(fontSize: 9.5, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -0.4, color: _labelInk(labels.first.$2)),
               ),
             ),
         ]),

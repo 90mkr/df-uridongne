@@ -5,6 +5,7 @@ import '../../core/data.dart';
 import '../../core/feature.dart';
 import '../../core/icons.dart';
 import '../../core/theme.dart';
+import '../../core/kdays.dart' show isRedDay;
 import '../../core/ui.dart';
 import '../anniv/data.dart' show dday, ddayText, annivs, annivsOn, annivArt, loadAnnivs, Anniv;
 import 'data.dart';
@@ -339,7 +340,7 @@ class _CalCardState extends State<_CalCard> {
       }
       final date = DateTime(month.year, month.month, d);
       final isToday = date == today, isSel = date == sel;
-      final sun = i % 7 == 0, sat = i % 7 == 6;
+      final sun = i % 7 == 0 || isRedDay(date), sat = i % 7 == 6; // 12-20 대표님: 명절·공휴일도 빨간 날
       final ann = annivsOn(date);
       cells.add(GestureDetector(
         behavior: HitTestBehavior.opaque,
