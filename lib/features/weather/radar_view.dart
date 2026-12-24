@@ -368,7 +368,7 @@ class _WebRaw extends StatelessWidget {
                 child: Image.network(frames[k].url, fit: BoxFit.fill, webHtmlElementStrategy: WebHtmlElementStrategy.prefer, errorBuilder: (_, __, ___) => const SizedBox()),
               ),
             ),
-          Positioned(left: box.maxWidth / 2 - 45, top: box.maxHeight / 2 - 38, width: 90, height: 44, child: _Me(widget.c.mine)),
+          Positioned(left: box.maxWidth / 2 - 45, top: box.maxHeight / 2 - 38, width: 90, height: 44, child: _Me(complex.value?.mine ?? '우리 집')),
         ]),
       );
     });

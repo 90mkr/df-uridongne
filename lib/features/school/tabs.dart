@@ -470,7 +470,7 @@ class _InfoState extends State<SchoolInfoTab> {
           final kind = [v('FOND_SC_NM'), v('COEDU_SC_NM')].where((x) => x.isNotEmpty).join(' · ');
           final memo = _memo(v('FOAS_MEMRD'));
           final rows = <(String, String, VoidCallback?)>[
-            ('단지에서', distText(meters(widget.c.pos, widget.s.pos)), null),
+            (widget.c.fromWord, distText(meters(widget.c.pos, widget.s.pos)), null),
             if (addr.isNotEmpty) ('주소', addr, null),
             if (tel.isNotEmpty) ('전화', tel, () => callTel(tel)),
             if (home.isNotEmpty) ('홈페이지', home.replaceFirst(RegExp(r'^https?://'), ''), () => openUrl(home)),
