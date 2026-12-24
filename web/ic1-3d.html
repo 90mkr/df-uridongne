@@ -125,7 +125,7 @@ body.shop .chips{right:10px}body.shop .side{top:calc(100px + env(safe-area-inset
  <div class="hd"><div><h2 id="h2">인천1호선 · 송도</h2><p id="dir">열차나 역을 눌러 보세요</p></div><button class="x" id="bFol" hidden>따라가기</button></div>
  <div id="body"></div>
  <div class="stl" id="stl" hidden></div>
- <div class="note">인천1호선은 실시간 위치가 공개되지 않아 시간표 기준으로 움직여요.</div>
+ <div class="note">인천1호선은 실시간 위치가 공개되지 않아 시간표보다 30초 앞서 움직여요. 놓치지 않게 조금 빠르게 보여 드려요.</div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -428,7 +428,9 @@ function at(d){ // 노선 위 거리(m) → [lng,lat], 방향각
  return{p:[a[1]+(b[1]-a[1])*f,a[0]+(b[0]-a[0])*f],h:Math.atan2((b[1]-a[1])*Math.cos(a[0]*Math.PI/180),b[0]-a[0])}}
 // 열차 가운데가 역에 오게: 맨 앞 칸은 위치보다 반 편성(약 72m) 앞
 const HALF=72;
-const kst=()=>{const d=new Date(Date.now()+9*3600e3);let s=d.getUTCHours()*3600+d.getUTCMinutes()*60+d.getUTCSeconds()+(Date.now()%1000)/1000;const wd=d.getUTCDay();if(s<4*3600)s+=86400;return{s,code:wd===0?'03':wd===6?'02':'01'}};
+// 12-24 대표님 (역에서 직접 견줌: 실제 열차는 도착했는데 우리 열차는 앞 역에서 5분의 3쯤): 늦게 보여 놓치지 않게 시간표보다 30초 앞서 움직임 — 열차 위치·남은 시간 모두 이 시계를 씀
+const EARLY=30;
+const kst=()=>{const d=new Date(Date.now()+EARLY*1000+9*3600e3);let s=d.getUTCHours()*3600+d.getUTCMinutes()*60+d.getUTCSeconds()+(Date.now()%1000)/1000;const wd=d.getUTCDay();if(s<4*3600)s+=86400;return{s,code:wd===0?'03':wd===6?'02':'01'}};
 const mins=t=>{let h=+t.slice(0,2),m=+t.slice(2);if(h<4)h+=24;return h*60+m};
 function list(i,dir,code){const t=TT[i];if(!t)return[];return t[code+dir]||t['03'+dir]||t['01'+dir]||[]}
 
