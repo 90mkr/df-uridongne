@@ -27,6 +27,7 @@ jobs:
           flutter create --org kr.designfeel --project-name dongne --platforms android,web . > /dev/null
           python3 tool/patch_android.py "니즈콕"
           python3 tool/patch_widget.py
+          python3 tool/patch_ride.py
           python3 tool/brand.py android web
           flutter pub get > /dev/null
           flutter build apk --debug --target-platform android-arm64

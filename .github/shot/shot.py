@@ -38,6 +38,7 @@ def session(b, tag, W, H, steps):
         + "localStorage.setItem('flutter.school.mine', %s);" % json.dumps(json.dumps(json.dumps(["7341308"])))
         + "localStorage.setItem('flutter.anniv.list', %s);" % json.dumps(json.dumps(json.dumps(ANNIV, ensure_ascii=False)))
         + ("localStorage.setItem('flutter.home.on', %s);" % json.dumps(json.dumps(json.dumps(["m:pet"]))) if "반려" in tag else "")
+        + ("localStorage.setItem('flutter.subway.ride', %s);" % json.dumps(json.dumps(json.dumps(ride_seed(), ensure_ascii=False))) if "가는중" in tag else "")
         + "localStorage.setItem('flutter.alarm.list', %s);" % json.dumps(json.dumps(json.dumps([{"h": 7, "m": 0, "l": "출근 준비", "d": [2, 3, 4, 5, 6]}, {"h": 22, "m": 0, "l": "약 먹기", "d": [1, 2, 3, 4, 5, 6, 7]}], ensure_ascii=False)))
     )
     pg = ctx.new_page()
@@ -343,6 +344,49 @@ def calendar(shot, tap, drag, sem, W, H):
     shot("달력_음력_아래")
 
 
+def ride_seed():
+    """12-24 지하철 가는 중: 인천1호선 → 1호선, 지금 동막을 지난 것처럼"""
+    now = int(time.time())
+    def leg(line, color, stops, start, step, every, n, gap):
+        return {"line": line, "ud": "U", "rt": "", "color": color, "gap": gap, "stops": stops,
+                "trains": [{"e": "검단호수공원" if "인천" in line else "소요산", "t": [start + k * every + i * step for i in range(len(stops))]} for k in range(n)]}
+    a = ["센트럴파크", "인천대입구", "지식정보단지", "테크노파크", "캠퍼스타운", "동막", "동춘", "원인재", "신연수", "선학", "문학경기장", "인천터미널", "예술회관", "인천시청", "간석오거리", "부평삼거리", "동수", "부평"]
+    b = ["부평", "부개", "송내", "중동", "부천", "소사", "역곡", "온수", "오류동", "개봉", "구일", "구로", "신도림"]
+    return {"to": "신도림", "from": 0, "conf": now - 700, "api": "", "pin": {"0": 0}, "shift": {},
+            "legs": [leg("인천1호선", 0xFF7CA8D5, a, now - 700, 125, 480, 6, 0), leg("1호선", 0xFF0052A4, b, now - 600, 130, 420, 14, 240)]}
+
+
+def ride(shot, tap, drag, sem, W, H):
+    """12-24 지하철 가는 중 — 홈 아래 한 줄, 가는 중 화면, 노선도 경로의 안내 시작 단추"""
+    shot("홈_한줄")
+    tap_has("지금 동막역", wait=4) or tap_xy(W // 2, H - 66 - 21, wait=4)
+    shot("가는중")
+    pg_wheel(700)
+    shot("가는중_아래")
+
+
+def ridestart(shot, tap, drag, sem, W, H):
+    pg = _pg[0]
+    tap_has("생활 도구", wait=6)
+    tap_has("지하철", wait=15)
+    tap_has("노선도 보기", wait=8)
+    tap_has("도착역 찾기", wait=3)
+    shot("도착역")
+    pg.mouse.click(W // 2, int(H * 0.2))
+    pg.keyboard.type("예술회관", delay=60)
+    time.sleep(2)
+    shot("검색")
+    tap("예술회관", wait=5) or tap_has("예술회관", wait=5)
+    pg.mouse.move(W // 2, H - 150)
+    pg.mouse.wheel(0, 260)
+    time.sleep(3)
+    shot("경로")
+    tap_has("지하철 안내 시작", wait=6)
+    shot("안내시작")
+    tap_has("지금 탔어요", wait=2)
+    shot("탔어요")
+
+
 def tablet(shot, tap, drag, sem, W, H):
     shot("홈")
     for i in range(4):
@@ -356,7 +400,7 @@ def tablet(shot, tap, drag, sem, W, H):
 with sync_playwright() as p:
     b = p.chromium.launch(args=["--use-gl=swiftshader", "--enable-unsafe-swiftshader"])
     only = [x for x in os.environ.get("SHOT_ONLY", "").split(",") if x]
-    for tag, W, H, f in [("폰압구정아침", 430, 932, apgu), ("폰압구정저녁", 430, 932, apgu), ("폰압구정막차", 430, 932, apgu), ("폰작은압구정저녁", 360, 740, apgu), ("폰버스", 430, 932, bus), ("폰작은버스", 360, 740, bus), ("폰신사", 430, 932, sinsa), ("폰주택", 390, 844, house), ("폰주택먼", 390, 844, house), ("폰인트로", 390, 844, intro), ("폰맞춤", 430, 932, homefit), ("폰작은맞춤", 360, 740, homefit), ("폰작은인트로", 360, 740, intro), ("폰안내", 430, 932, guide), ("폰작은안내", 360, 740, guide), ("탭안내", 1180, 820, guide), ("폰반려홈", 430, 932, pethome), ("폰작은반려홈", 360, 740, pethome), ("폰화장실", 430, 932, toilet), ("폰작은화장실", 360, 740, toilet), ("폰작은", 360, 740, phone), ("폰큰", 430, 932, phone), ("폰택배", 430, 932, parcel), ("폰작은택배", 360, 740, parcel), ("폰쓰레기", 430, 932, trash), ("폰작은쓰레기", 360, 740, trash), ("폰주차", 430, 932, parking), ("폰작은주차", 360, 740, parking), ("폰알람", 430, 932, alarm), ("폰작은알람", 360, 740, alarm), ("탭알람", 1180, 820, alarm), ("폰주유소", 430, 932, gas), ("폰작은주유소", 360, 740, gas), ("폰작은홈카드", 360, 740, homecards), ("폰작은달력", 360, 740, calendar), ("폰작은반려홈카드", 360, 740, homecards), ("탭", 1180, 820, tablet), ("탭세로", 820, 1180, tablet)]:
+    for tag, W, H, f in [("폰압구정아침", 430, 932, apgu), ("폰압구정저녁", 430, 932, apgu), ("폰압구정막차", 430, 932, apgu), ("폰작은압구정저녁", 360, 740, apgu), ("폰버스", 430, 932, bus), ("폰작은버스", 360, 740, bus), ("폰신사", 430, 932, sinsa), ("폰주택", 390, 844, house), ("폰주택먼", 390, 844, house), ("폰인트로", 390, 844, intro), ("폰맞춤", 430, 932, homefit), ("폰작은맞춤", 360, 740, homefit), ("폰작은인트로", 360, 740, intro), ("폰안내", 430, 932, guide), ("폰작은안내", 360, 740, guide), ("탭안내", 1180, 820, guide), ("폰반려홈", 430, 932, pethome), ("폰작은반려홈", 360, 740, pethome), ("폰화장실", 430, 932, toilet), ("폰작은화장실", 360, 740, toilet), ("폰작은", 360, 740, phone), ("폰큰", 430, 932, phone), ("폰택배", 430, 932, parcel), ("폰작은택배", 360, 740, parcel), ("폰쓰레기", 430, 932, trash), ("폰작은쓰레기", 360, 740, trash), ("폰주차", 430, 932, parking), ("폰작은주차", 360, 740, parking), ("폰알람", 430, 932, alarm), ("폰작은알람", 360, 740, alarm), ("탭알람", 1180, 820, alarm), ("폰주유소", 430, 932, gas), ("폰작은주유소", 360, 740, gas), ("폰작은홈카드", 360, 740, homecards), ("폰작은달력", 360, 740, calendar), ("폰작은반려홈카드", 360, 740, homecards), ("폰작은가는중", 340, 720, ride), ("폰큰가는중", 430, 932, ride), ("폰안내시작", 390, 844, ridestart), ("탭", 1180, 820, tablet), ("탭세로", 820, 1180, tablet)]:
         if only and tag not in only:
             continue
         try:

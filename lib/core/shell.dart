@@ -9,6 +9,8 @@ import '../features/registry.dart';
 import '../features/bus/go_page.dart' show GoPage;
 import '../features/parking/car.dart' show parkHere, loadCar;
 import '../features/parking/data.dart' show lotsNear;
+import '../features/subway/ride_ctl.dart' show rideRefresh;
+import '../features/subway/ride_page.dart' show RidePage, RideMiniBar;
 import 'complex_pick.dart';
 import 'data.dart';
 import 'fb.dart';
@@ -96,6 +98,7 @@ class _ShellState extends State<Shell> {
     setState(() => booting = false);
     _shortcuts();
     onWidgetOpen(_openFromWidget);
+    rideRefresh(); // 켜 둔 지하철 안내가 있으면 이어 보여 줌 (12-24)
     if (fromWidget != null) WidgetsBinding.instance.addPostFrameCallback((_) => _openFromWidget(fromWidget));
     // 앱스토어 스크린샷 자동 촬영용 (ios-shots 제작에서만 SHOT=true, 12-06): 켤 때마다 SHOTS 의 다음 화면을 바로 열기
     if (const bool.fromEnvironment('SHOT')) {
@@ -136,6 +139,10 @@ class _ShellState extends State<Shell> {
     if (c == null || !mounted) return;
     final nav = Navigator.of(context);
     nav.popUntil((r) => r.isFirst);
+    if (id == 'ride') {
+      nav.push(MaterialPageRoute(builder: (_) => const RidePage())); // 지하철 안내 알림을 눌렀을 때 (12-24)
+      return;
+    }
     if (id == 'go') {
       nav.push(MaterialPageRoute(builder: (_) => GoPage(c: c)));
       return;
@@ -210,7 +217,8 @@ class _ShellState extends State<Shell> {
               return IndexedStack(index: tab, children: pages);
             }),
           ),
-          bottomNavigationBar: _nav(),
+          // 12-24 대표님: 지하철 안내 중이면 하단 메뉴 위에 한 줄
+          bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [const RideMiniBar(), _nav()]),
         );
       },
     );

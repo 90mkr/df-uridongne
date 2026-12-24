@@ -189,6 +189,11 @@ class _RouteDetailState extends State<_RouteDetail> {
             ]),
           ]),
         ),
+        // 12-24 대표님: 카카오처럼 지금 역·남은 시간을 알림으로
+        if (r.steps.any(_ridable)) ...[
+          const SizedBox(height: 10),
+          RideStartBtn(specs: _rideSpecs, walkSecs: r.steps.takeWhile((s) => !_ridable(s)).fold<int>(0, (a, s) => a + s.secs)),
+        ],
         const SizedBox(height: 14),
         // 12-13 대표님: 지도 앱으로 넘기지 말고 앱 안 지도에 경로 선 · 타는 곳 (단계를 누르면 그 구간으로)
         _routeMap(),
@@ -209,6 +214,33 @@ class _RouteDetailState extends State<_RouteDetail> {
         const Text('경로: 카카오맵 · 버스 위치·도착: 국토교통부·지자체 버스 정보\n실시간 정보가 없는 지역은 경로만 보여요', textAlign: TextAlign.center, style: TextStyle(fontSize: 10.5, color: kMute, height: 1.5)),
       ]),
     );
+  }
+
+  static bool _ridable(_Step s) => s.type == 'SUBWAY' && s.stops.length >= 2 && s.from != null;
+
+  // 첫 지하철부터 이어 타는 지하철 구간들 (중간에 버스가 끼면 그 앞까지)
+  Future<List<RideSpec>> _rideSpecs() async {
+    final out = <RideSpec>[];
+    var gap = 0;
+    for (final s in widget.r.steps) {
+      if (_ridable(s)) {
+        final line = s.vehicles.isNotEmpty ? s.vehicles.first.$2 : s.line;
+        var st = s.stops;
+        // 가운데 역 없이 타는 역·내리는 역만 온 경우 우리 노선 자료로 채움
+        if (st.length == 2 && s.secs > 4 * 60) {
+          final f = await fillStops(s.from!, line, st.first, st.last);
+          if (f.length > 2) st = f;
+        }
+        final each = s.secs / 60 / (st.length - 1);
+        out.add(RideSpec(line: line, color: lineColor(rideLineName(line)).toARGB32(), pos: s.from!, stops: st, est: List.filled(st.length - 1, each), gap: math.max(120, gap)));
+        gap = 0;
+      } else if (s.type == 'BUS') {
+        if (out.isNotEmpty) break;
+      } else {
+        gap += s.secs;
+      }
+    }
+    return out;
   }
 
   // 출발·도착 점
