@@ -186,27 +186,30 @@ List<String> govCodes(List gu, String sido, String name) {
   }
   // 인천은 2026년 7월 구 개편: 중구·동구 → 영종구·제물포구, 서구 → 서해구·검단구
   if (sk == '인천') {
-    const split = {'중구': ['영종구', '제물포구'], '동구': ['제물포구'], '서구': ['서해구', '검단구']};
+    const split = {'중구': ['영종구', '제물포구'], '동구': ['제물포구'], '서구': ['검단구', '서해구']};
     return [for (final n in split[w.first] ?? const <String>[]) for (final g in rows) if ('${g[2]}' == n) '${g[0]}'];
   }
   return const [];
 }
 
-/// 그 동이 드는 관리구역들 (없으면 빈 목록)
-List<Zone> zonesFor(Gov g, Region r) {
+/// 그 동이 드는 지자체와 관리구역들 (없으면 null). 행정동이 정확히 맞는 곳을 모든 후보에서 먼저 찾고, 없을 때만 넓혀 찾음
+(Gov, List<Zone>)? zonesFor(List<Gov> gs, Region r) {
   final base = r.h.replaceAll(RegExp(r'\d+([·.,]\d+)*'), '');
-  for (final k in [r.h, r.b, base]) {
-    if (k.isEmpty) continue;
-    final hit = [for (final z in g.zones) if (z.dongs.contains(k)) z];
-    if (hit.isNotEmpty) return hit;
-  }
-  // 「포항시남구전역」처럼 일반구로 나뉜 곳, 「동지역·읍지역·면지역」으로 나뉜 곳
   final w = r.gu.trim().split(RegExp(r'\s+'));
-  for (final k in [if (w.length > 1) w.join(), if (r.dong.isNotEmpty) '${r.dong.substring(r.dong.length - 1)}지역']) {
-    final hit = [for (final z in g.zones) if ('${z.name} ${z.target}'.contains(k)) z];
-    if (hit.isNotEmpty) return hit;
+  final tests = <bool Function(Zone)>[
+    for (final k in [r.h, r.b, base])
+      if (k.isNotEmpty) (z) => z.dongs.contains(k),
+    // 「포항시남구전역」처럼 일반구로 나뉜 곳, 「동지역·읍지역·면지역」으로 나뉜 곳
+    for (final k in [if (w.length > 1) w.join(), if (r.dong.isNotEmpty) '${r.dong.substring(r.dong.length - 1)}지역'])
+      (z) => '${z.name} ${z.target}'.contains(k),
+  ];
+  for (final t in tests) {
+    for (final g in gs) {
+      final hit = [for (final z in g.zones) if (t(z)) z];
+      if (hit.isNotEmpty) return (g, hit);
+    }
   }
-  return const [];
+  return null;
 }
 
 /// 후보가 하나이거나 요일·시간이 모두 같으면 묻지 않고 바로 그 구역
@@ -258,15 +261,14 @@ Future<(Gov?, List<String>, String)> _findGov(Complex c) async {
     if (at == null && !c.isHere && w.length >= 2) Region(w[0], w.length > 2 ? '${w[1]} ${w[2]}' : w[1]),
     if (at == null && a != null) Region(a.sido, a.gu),
   ]) {
-    Gov? first;
+    final gs = <Gov>[];
     for (final code in govCodes(gu, r.sido, r.gu)) {
       final g = await govOf(code);
-      if (g == null) continue;
-      first ??= g;
-      final zs = zonesFor(g, r);
-      if (zs.isNotEmpty) return (g, [for (final z in zs) z.id], r.dong);
+      if (g != null) gs.add(g);
     }
-    if (first != null) return (first, <String>[], r.dong);
+    if (gs.isEmpty) continue;
+    final hit = zonesFor(gs, r);
+    return hit == null ? (gs.first, <String>[], r.dong) : (hit.$1, [for (final z in hit.$2) z.id], r.dong);
   }
   return (null, <String>[], at?.dong ?? '');
 }

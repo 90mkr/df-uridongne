@@ -14,11 +14,7 @@ void main() {
   // 자리 이름 → 고른 지자체·구역
   (Gov, List<Zone>) find(Region r) {
     final gs = [for (final c in govCodes(idx, r.sido, r.gu)) gov(c)];
-    for (final g in gs) {
-      final z = zonesFor(g, r);
-      if (z.isNotEmpty) return (g, z);
-    }
-    return (gs.first, const []);
+    return zonesFor(gs, r) ?? (gs.first, const []);
   }
 
   test('현위치로 두면 쓰레기도 지금 자리 기준, 집으로 두면 집 기준', () {
