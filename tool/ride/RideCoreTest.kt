@@ -28,7 +28,7 @@ fun main() {
     // 둘째 구간에서 바로 맞춤 → 앞 구간으로 안 돌아감
     r = sample(); r.at(1, 1, 1500); s = r.resolve(1500); eq(listOf(s.phase, s.leg, s.idx), listOf(1, 1, 1), "둘째 구간")
     // 실시간
-    r = sample(); r.at(0, 0, 1000); eq(r.realShift(0, 1, 2, 1180, 1200), 60L, "1분 늦게 출발"); eq(r.realShift(0, 1, 2, 1180, 1500), null, "묵은 값")
+    r = sample(); r.at(0, 0, 1000); eq(r.realShift(0, 1, 1160), 60L, "1분 늦음"); eq(r.realShift(0, 1, 1700), null, "다른 열차")
     // 끊김
     r = sample(); r.at(0, 0, 3400 - 540 + 60); eq(r.resolve(3500).secs, -1L, "이어 탈 열차 없음")
     println("RideCore 시험 통과")

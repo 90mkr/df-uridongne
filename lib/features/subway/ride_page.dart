@@ -96,7 +96,7 @@ class RideMiniBar extends StatelessWidget {
                   child: Row(children: [
                     const Icon(Icons.directions_subway_outlined, size: 18, color: Colors.white),
                     const SizedBox(width: 8),
-                    Flexible(child: Text(a, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.3))),
+                    ConstrainedBox(constraints: const BoxConstraints(maxWidth: 190), child: Text(a, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.3))),
                     const SizedBox(width: 8),
                     Expanded(child: Text(b, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: Colors.white, letterSpacing: -0.3))),
                     const Icon(Icons.chevron_right_rounded, size: 20, color: Colors.white),
@@ -207,7 +207,7 @@ class _RidePageState extends State<RidePage> {
             for (var j = 0; j < r.legs[i].stops.length; j++) _stop(r, n, p, i, j, over),
           ],
           const SizedBox(height: 14),
-          const Text('시간표를 이어 셈한 값이에요. 「지금 탔어요」를 누르면 그 시각에 맞추고, 서울 노선은 실시간 열차 위치로도 맞춰요. 급행이나 지연 때는 달라질 수 있으니 안내 방송도 함께 들어 주세요.', style: T.tiny),
+          const Text('시간표를 이어 셈한 값이에요. 「지금 탔어요」를 누르면 그 시각에 맞추고, 서울 노선은 실시간 도착 정보로도 맞춰요. 급행이나 지연 때는 달라질 수 있으니 안내 방송도 함께 들어 주세요.', style: T.tiny),
         ]),
       ),
       if (!over) _bar(r, n),
@@ -250,6 +250,7 @@ class _RidePageState extends State<RidePage> {
         main = stn(l.stops[n.idx]);
         sub = '다음 ${stn(l.stops[n.idx + 1])} · ${stn(l.stops.last)}까지 ${n.left}정거장${fin ? '' : ' (갈아타기)'}';
         mins(n.secs);
+        unit = n.secs < 60 ? '도착' : '$unit 남음';
       case RidePhase.done:
         top = over ? '안내를 마쳤어요' : '도착했어요';
         main = stn(r.to);

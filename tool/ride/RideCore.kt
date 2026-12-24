@@ -109,20 +109,14 @@ class RideCore(val to: String, val legs: List<RLeg>) {
         return null
     }
 
-    // ---- 실시간 열차 위치 (서울시) 로 맞추기 ----
-    // 역 번호 c 에서 본 상태(st: 0 진입 1 도착 2 출발 3 전역출발)와 그때(at) → 이 구간을 얼마나 밀어야 하나. 못 믿을 값이면 null
-    fun realShift(i: Int, c: Int, st: Int, at: Long, now: Long): Long? {
-        if (c < 0 || c > legs[i].last || now - at > 180 || at - now > 60) return null
+    // ---- 서울시 실시간 도착 정보로 맞추기 ----
+    // 내 열차가 역 c 에 닿는 때(eta) → 이 구간을 얼마나 밀어야 하나. 5분 넘게 차이 나면 다른 열차로 보고 믿지 않음
+    // 시간표는 떠나는 시각이라 닿은 뒤 20초를 더함
+    fun realShift(i: Int, c: Int, eta: Long): Long? {
+        if (c < 1 || c > legs[i].last) return null
         val k = picks().getOrNull(i) ?: return null
-        val t = legs[i].trains[k].t
-        val s = when (st) {
-            0 -> at + 40 - t[c]
-            1 -> at + 20 - t[c]
-            2 -> at - t[c]
-            3 -> if (c == 0) return null else at - t[c - 1]
-            else -> return null
-        }
-        return if (Math.abs(s - (shift[i] ?: 0L)) > 600) null else s
+        val s = eta + 20 - legs[i].trains[k].t[c]
+        return if (Math.abs(s - (shift[i] ?: 0L)) > 300) null else s
     }
 
     companion object {

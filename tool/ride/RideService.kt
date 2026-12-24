@@ -29,7 +29,7 @@ import java.util.concurrent.Executors
 
 // 지하철 「가는 중」 고정 알림 (대표님 12-24 「카카오처럼 알림으로」)
 //  - 이용자가 앱에서 「지하철 안내 시작」을 눌렀을 때만 켜지고, 도착하거나 「끝내기」를 누르면 바로 꺼진다.
-//  - 위치(GPS)를 쓰지 않는다. 시간표 + 이용자가 누른 「탔어요」 + (서울 노선) 공공 실시간 열차 위치로만 셈한다.
+//  - 위치(GPS)를 쓰지 않는다. 시간표 + 이용자가 누른 「탔어요」 + (서울 노선) 공공 실시간 도착 정보로만 셈한다.
 //  - 앱을 밀어서 꺼도 혼자 돈다 (셈은 RideCore).
 class RideService : Service() {
     private val main = Handler(Looper.getMainLooper())
@@ -241,59 +241,61 @@ class RideService : Service() {
         } catch (e: Exception) {}
     }
 
-    // ---- 서울시 실시간 열차 위치 ----
-    // 「탔어요」를 누른 뒤에만, 그 자리 둘레(앞뒤 한 역)에 같은 방향 열차가 딱 하나일 때만 내 열차로 봄 — 애매하면 시간표대로
+    // ---- 서울시 실시간 도착 정보 (앱이 이미 쓰는 다리 /sw/<역>) ----
+    // 「탔어요」를 누른 뒤에만: 다음 역에 내 예상 시각 앞뒤 100초 안에 들어오는 같은 방향 열차가 딱 하나면 그 열차 번호를 내 열차로 봄.
+    // 그 뒤로는 같은 번호가 다음 역에 닿는 때로 계속 맞춤. 애매하거나 자료가 없으면 시간표대로
     private fun poll(c: RideCore, s: RNow, t: Long) {
         val i = s.leg
         val l = c.legs[i]
-        if (s.phase != 1 || l.rt.isEmpty() || c.conf == 0L || c.from != i || api.isEmpty() || t - polledAt < 25) return
+        val line = LINE_ID[l.rt] ?: return
+        if (s.phase != 1 || c.conf == 0L || c.from != i || api.isEmpty() || t - polledAt < 25) return
         polledAt = t
         val conf = c.conf
+        val j = s.idx + 1
         try {
             net.execute {
                 try {
-                    val h = URL(api + "/swp/" + URLEncoder.encode(l.rt, "UTF-8")).openConnection() as HttpURLConnection
+                    val h = URL(api + "/sw/" + URLEncoder.encode(l.stops[j], "UTF-8")).openConnection() as HttpURLConnection
                     h.connectTimeout = 6000
                     h.readTimeout = 8000
                     h.setRequestProperty("X-App", "dongne")
-                    val j = try { JSONObject(h.inputStream.bufferedReader().readText()) } finally { h.disconnect() }
-                    val a = j.optJSONArray("realtimePositionList")
-                    if (a != null) main.post { real(c, i, a, conf) }
+                    val o = try { JSONObject(h.inputStream.bufferedReader().readText()) } finally { h.disconnect() }
+                    val a = o.optJSONArray("realtimeArrivalList")
+                    if (a != null) main.post { real(c, i, j, line, a, conf) }
                 } catch (e: Exception) {}
             }
         } catch (e: Exception) {}
     }
 
-    private fun real(c: RideCore, i: Int, a: JSONArray, conf: Long) {
+    private fun real(c: RideCore, i: Int, j: Int, line: String, a: JSONArray, conf: Long) {
         if (core !== c || c.conf != conf || c.from != i) return
         val t = now()
-        val s = c.resolve(t)
-        if (s.phase != 1 || s.leg != i) return
-        val l = c.legs[i]
-        val names = l.stops.map { RideCore.norm(it) }
-        val want = if (l.ud == "U") "0" else "1"
+        val k = c.picks().getOrNull(i) ?: return
+        val up = c.legs[i].ud == "U"
         val f = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.KOREA).apply { timeZone = TimeZone.getTimeZone("Asia/Seoul") }
-        val seen = ArrayList<Pair<String, IntArray>>()
-        val at = HashMap<String, Long>()
+        val eta = HashMap<String, Long>()
         for (x in 0 until a.length()) {
             val o = a.optJSONObject(x) ?: continue
-            if (o.optString("updnLine") != want) continue
-            val idx = names.indexOf(RideCore.norm(o.optString("statnNm")))
-            if (idx < 0) continue
-            val no = o.optString("trainNo")
-            at[no] = try { f.parse(o.optString("recptnDt"))!!.time / 1000 } catch (e: Exception) { continue }
-            seen.add(no to intArrayOf(idx, o.optString("trainSttus").toIntOrNull() ?: -1))
+            val ud = o.optString("updnLine")
+            if (o.optString("subwayId") != line || (ud.contains("상") || ud.contains("내")) != up) continue
+            val at = try { f.parse(o.optString("recptnDt"))!!.time / 1000 } catch (e: Exception) { continue }
+            if (t - at > 180) continue
+            val left = o.optString("barvlDt").toLongOrNull() ?: 0L
+            val cd = o.optString("arvlCd")
+            val e = if (left > 0) at + left else if (cd == "0") at + 20 else if (cd == "1") at else continue
+            val no = o.optString("btrainNo")
+            if (no.isNotEmpty()) eta[no] = e
         }
         if (tno.isEmpty() || tnoConf != conf) {
             // 방금 탔다고 누른 때(3분 안)에만 찾음 — 시간이 지나면 앞뒤 열차와 헷갈림
             if (t - conf > 180) return
-            val near = seen.filter { Math.abs(it.second[0] - s.idx) <= 1 && t - (at[it.first] ?: 0L) < 180 }
+            val want = c.time(i, k, j)
+            val near = eta.filter { Math.abs(it.value + 20 - want) <= 100 }
             if (near.size != 1) return
-            tno = near[0].first
+            tno = near.keys.first()
             tnoConf = conf
         }
-        val me = seen.firstOrNull { it.first == tno } ?: return
-        val sh = c.realShift(i, me.second[0], me.second[1], at[tno] ?: return, t) ?: return
+        val sh = c.realShift(i, j, eta[tno] ?: return) ?: return
         realAt = t
         if (Math.abs(sh - (c.shift[i] ?: 0L)) >= 20) {
             c.shift[i] = sh
@@ -315,6 +317,10 @@ class RideService : Service() {
     }
 
     companion object {
+        // 서울시 자료의 노선 번호 (앱 lib/features/subway/data.dart 의 _swLine 과 같음)
+        val LINE_ID = mapOf("1호선" to "1001", "2호선" to "1002", "3호선" to "1003", "4호선" to "1004", "5호선" to "1005", "6호선" to "1006", "7호선" to "1007", "8호선" to "1008", "9호선" to "1009",
+            "경의중앙선" to "1063", "공항철도" to "1065", "경춘선" to "1067", "수인분당선" to "1075", "신분당선" to "1077", "우이신설선" to "1092", "서해선" to "1093", "경강선" to "1081")
+
         const val ID = 7201
         const val CH = "ride"
         const val CH2 = "ride_alert"

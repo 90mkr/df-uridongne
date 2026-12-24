@@ -4,7 +4,7 @@
 //  1) 경로의 역마다 하루 시간표를 받아, 같은 열차(같은 종착)를 역에서 역으로 이어 붙여 「이 열차가 각 역에 몇 시」를 만든다.
 //     → 어림값이 아니라 시간표에 적힌 역별 시각. 중간 종착 열차는 저절로 빠진다.
 //  2) 「지금 탔어요」 또는 역 이름을 누르면 그 순간에 맞춰 뒤 시각을 모두 밀어 준다 (열차가 늦어도 맞음).
-//  3) 서울시가 실시간 위치를 주는 노선은 탔다고 누른 뒤 그 열차를 찾아 저절로 맞춘다 (안드로이드 알림 쪽, tool/patch_ride.py).
+//  3) 서울시가 실시간 도착을 주는 노선은 탔다고 누른 뒤 그 열차를 찾아 저절로 맞춘다 (안드로이드 알림 쪽, tool/patch_ride.py).
 // 안드로이드는 알림(포그라운드 서비스)이 같은 셈을 스스로 한다 — 앱을 밀어서 꺼도 계속됨.
 //   ⚠ 여기 resolve/at/miss/shift 규칙을 고치면 tool/ride/RideCore.kt 도 똑같이 고칠 것 (시험: test/ride_1224_test.dart · tool/ride/RideCoreTest.kt)
 import 'dart:convert';
@@ -254,7 +254,9 @@ String rideName(String s) {
   final n = stops.length;
   List<(int, String)> day(int j, String ud) {
     final tt = tts[j];
-    final l = tt['$code$ud'] ?? (code == '02' ? tt['03$ud'] : null) ?? tt['01$ud'] ?? const <(String, String)>[];
+    List<(String, String)> of(String u) => tt['$code$u'] ?? (code == '02' ? tt['03$u'] : null) ?? tt['01$u'] ?? const [];
+    var l = of(ud);
+    if (l.isEmpty) l = of(ud == 'U' ? 'D' : 'U'); // 5호선 강동처럼 모든 열차가 한쪽 방향으로만 적힌 역 — 종착이 같은 열차만 이으니 안전
     return [
       for (final (t, e) in l)
         if (_min(t) != null) (_min(t)!, rideName(e))
