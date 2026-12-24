@@ -23,6 +23,8 @@ import '../../core/theme.dart';
 import '../../core/ui.dart';
 import 'data.dart';
 import 'last_train.dart';
+import 'ride.dart';
+import 'ride_page.dart';
 import 'route.dart';
 import '../bus/go_page.dart' show GoPlace;
 import '../bus/route_find.dart' as rf show findRoute; // 12-13 대표님: 버스·지하철 길찾기를 앱 안 통합 화면 하나로
@@ -1710,7 +1712,10 @@ class _RoutePanel extends StatelessWidget {
           ),
         ),
         if (r != null) ...[
-          const SizedBox(height: 14),
+          const SizedBox(height: 6),
+          // 12-24 대표님: 「어디 가겠다고 찍으면 지금 어느 역·몇 분 남았는지 알림으로」 — 결과를 내리지 않아도 바로 보이게 맨 위에
+          RideStartBtn(key: ValueKey('ride${routeKey(r)}'), specs: () async => rideSpecs(r)),
+          const SizedBox(height: 10),
           // 결과는 카드 하나로 떼어 보여 줌 — 위(출발·도착 칸)·아래(단추)와 섞이지 않게 (대표님 11-28)
           Container(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
@@ -1806,6 +1811,35 @@ class _RoutePanel extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// 노선도 경로 → 「가는 중」 안내 구간 (12-24)
+List<RideSpec> rideSpecs(SubRoute r) => [
+      for (final l in r.legs)
+        RideSpec(
+          line: l.line.name,
+          color: l.line.color.toARGB32(),
+          pos: l.stops.first.$2,
+          stops: [for (final s in l.stops) s.$1],
+          est: [for (var i = 0; i + 1 < l.stops.length; i++) RouteLeg(l.line, l.stops.sublist(i, i + 2)).minutes],
+        ),
+    ];
+
+/// 길찾기(카카오)가 지하철 구간의 가운데 역을 안 줄 때 우리 노선 자료로 채움. 못 찾으면 빈 목록 (12-24)
+Future<List<String>> fillStops(LatLng at, String line, String a, String b) async {
+  try {
+    final all = await linesOf(regionOf(at) ?? nearestRegion(at));
+    String find(SubLine l, String n) => l.stations.map((s) => s.$1).firstWhere((x) => rideName(x) == rideName(n), orElse: () => '');
+    final want = rideName(rideLineName(line));
+    for (final l in all) {
+      if (rideName(l.name) != want) continue;
+      final f = find(l, a), t = find(l, b);
+      if (f.isEmpty || t.isEmpty) continue;
+      final r = findRoute([l], f, t);
+      if (r != null && r.legs.length == 1) return [for (final s in r.legs.first.stops) s.$1];
+    }
+  } catch (_) {}
+  return const [];
 }
 
 // 경로 결과 안 「오늘 막차」 줄 (대표님 12-11)

@@ -20,7 +20,10 @@ import 'widgets.dart' show StopNoTag;
 import 'go_page.dart';
 import 'route_page.dart' show BusRoutePage;
 import '../../core/dnmap.dart';
-import '../subway/feature.dart' show kSubwayCol;
+import '../subway/feature.dart' show kSubwayCol, lineColor;
+import '../subway/lines_page.dart' show fillStops;
+import '../subway/ride.dart';
+import '../subway/ride_page.dart' show RideStartBtn;
 
 part 'route_detail.dart';
 
