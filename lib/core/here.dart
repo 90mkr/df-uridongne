@@ -57,6 +57,7 @@ Complex hereComplex(LatLng p, Complex home) {
     areaId: a != null && a.contains(p) ? a.id : '',
     lat: p.latitude,
     lng: p.longitude,
+    dong: knownDong(p),
   );
 }
 
@@ -163,7 +164,7 @@ class _BaseSwitchState extends State<BaseSwitch> {
         valueListenable: baseTick,
         builder: (context, _, __) {
           final here = useHereFor(widget.home);
-          final homeName = widget.home.isHome ? '우리 집' : '우리 단지';
+          final homeName = widget.home.mine;
           final cp = widget.compact && !widget.bar;
           final br = widget.bar;
           final sd = widget.solid;

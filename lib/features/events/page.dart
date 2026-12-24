@@ -710,7 +710,7 @@ class _ApprovePageState extends State<ApprovePage> {
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                               Text(e.title, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
                               Text('${e.period} ${e.time} · ${e.place}', style: T.small),
-                              Text('${e.scope == 'apt' ? '우리 단지만' : '근처 단지 모두'} · ${e.name}', style: T.tiny),
+                              Text('${e.scope == 'apt' ? '우리 단지만' : '근처 이웃 모두'} · ${e.name}', style: T.tiny),
                               if (e.desc.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(e.desc, style: T.small)),
                               const SizedBox(height: 10),
                               Row(children: [

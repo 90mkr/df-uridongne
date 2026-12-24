@@ -180,7 +180,7 @@ class _ShellState extends State<Shell> {
       });
       qa.setShortcutItems(const [
         ShortcutItem(type: 'go', localizedTitle: '어디 가세요? 길찾기'),
-        ShortcutItem(type: 'bus', localizedTitle: '단지 앞 버스'),
+        ShortcutItem(type: 'bus', localizedTitle: '집 앞 버스'),
         ShortcutItem(type: 'subway', localizedTitle: '지하철 도착'),
         ShortcutItem(type: 'car', localizedTitle: '내 차'),
         ShortcutItem(type: 'toilet', localizedTitle: '공중화장실 찾기'), // 12-09 대표님: 자료가 채워지니 다시 넣음
@@ -443,7 +443,7 @@ class _NoComplex extends StatelessWidget {
   const _NoComplex();
   @override
   Widget build(BuildContext context) => Center(
-        child: TextButton(onPressed: () => pickComplex(context), child: const Text('먼저 우리 단지를 골라 주세요')),
+        child: TextButton(onPressed: () => pickComplex(context), child: const Text('먼저 사는 곳을 골라 주세요')),
       );
 }
 

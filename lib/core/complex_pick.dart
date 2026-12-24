@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 import 'data.dart';
 import 'icons.dart';
 import 'kk.dart';
+import 'dnmap.dart';
 import 'theme.dart';
 import 'ui.dart';
 
@@ -28,7 +29,7 @@ class _ComplexPickPageState extends State<ComplexPickPage> {
   bool liveSearch = false; // 전국 이름 찾기 결과를 보여 주는 중
   bool house = false; // 「주택·빌라」 칸 (대표님 11-28: 단지가 아닌 분은 처음부터 고르게)
   final hq = TextEditingController();
-  List<Map> hres = [];
+  List<HouseHit> hres = [];
   bool hbusy = false;
 
   @override
@@ -138,7 +139,7 @@ class _ComplexPickPageState extends State<ComplexPickPage> {
               decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(5), border: Border.all(color: kLine)),
               clipBehavior: Clip.antiAlias,
               child: Row(children: [
-                for (final (i, t) in [(false, '아파트·오피스텔'), (true, '주택·빌라 (도로명)')].indexed) ...[
+                for (final (i, t) in [(false, '아파트·오피스텔'), (true, '주택·빌라')].indexed) ...[
                   if (i > 0) const VerticalDivider(width: 1, color: kLine),
                   Expanded(
                     child: InkWell(
@@ -246,7 +247,7 @@ class _ComplexPickPageState extends State<ComplexPickPage> {
           onSubmitted: (_) => _houseSearch(),
           textInputAction: TextInputAction.search,
           style: const TextStyle(fontSize: 14.5),
-          decoration: inputDeco('또는 주소로 찾기 (예: 송도동 12-3, ○○빌라)').copyWith(
+          decoration: inputDeco('주소로 찾기 (예: 구월동 201-119, ○○빌라)').copyWith(
             suffixIcon: IconButton(onPressed: _houseSearch, icon: const Icon(Icons.search_rounded, color: kBlue)),
           ),
         ),
@@ -257,7 +258,7 @@ class _ComplexPickPageState extends State<ComplexPickPage> {
     if (hres.isEmpty) {
       return const Padding(
         padding: EdgeInsets.fromLTRB(kPad, 24, kPad, 0),
-        child: Text('집에 있으면 「지금 있는 곳을 우리 집으로」를 누르시면 돼요.\n밖에 있으면 주소(동·번지)나 건물 이름으로 찾아 주세요.\n\n주택으로 정하면 단지 게시판 대신 동네 게시판이 보이고, 나머지 생활 정보는 똑같이 쓸 수 있어요.', style: TextStyle(fontSize: 13, color: kSub, height: 1.55)),
+        child: Text('집에 있으면 「지금 있는 곳을 우리 집으로」를 누르시면 돼요.\n밖에 있으면 주소(도로명이나 동·번지)나 건물 이름으로 찾아 주세요.\n\n주택으로 정하면 단지 게시판 대신 동네 게시판이 보이고, 나머지 생활 정보는 똑같이 쓸 수 있어요.', style: TextStyle(fontSize: 13, color: kSub, height: 1.55)),
       );
     }
     return ListView.separated(
@@ -265,17 +266,9 @@ class _ComplexPickPageState extends State<ComplexPickPage> {
       itemCount: hres.length,
       separatorBuilder: (_, __) => const Divider(height: 1, color: Color(0xFFEFF1F4)),
       itemBuilder: (_, i) {
-        final d = hres[i];
-        final name = '${d['place_name'] ?? ''}'.trim();
-        final road = d['road_address'] is Map ? '${(d['road_address'] as Map)['address_name'] ?? ''}' : '${d['road_address_name'] ?? ''}';
-        final addr = '${d['address_name'] ?? ''}';
+        final h = hres[i];
         return InkWell(
-          onTap: () {
-            final y = double.tryParse('${d['y']}'), x = double.tryParse('${d['x']}');
-            if (y == null || x == null) return;
-            final p = LatLng(y, x);
-            _done(Complex(id: 'home_${DateTime.now().millisecondsSinceEpoch}', name: '우리 집', addr: road.isNotEmpty ? road : addr, areaId: areaIdAt(p), lat: y, lng: x));
-          },
+          onTap: () => _done(_homeAt(LatLng(h.lat, h.lng), h.road.isNotEmpty ? h.road : h.jibun, h.name)),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),
             child: Row(children: [
@@ -283,8 +276,8 @@ class _ComplexPickPageState extends State<ComplexPickPage> {
               const SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(name.isNotEmpty ? name : (road.isNotEmpty ? road : addr), style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, height: 1.3)),
-                  if (name.isNotEmpty || road.isNotEmpty) Text(name.isNotEmpty ? (road.isNotEmpty ? road : addr) : addr, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.small),
+                  Text(h.title, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, height: 1.3)),
+                  if (h.sub.isNotEmpty) Text(h.sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.small),
                 ]),
               ),
             ]),
@@ -294,19 +287,24 @@ class _ComplexPickPageState extends State<ComplexPickPage> {
     );
   }
 
+  Complex _homeAt(LatLng p, String addr, String name) =>
+      Complex(id: 'home_${DateTime.now().millisecondsSinceEpoch}', name: name.isEmpty ? '우리 집' : name, addr: addr, areaId: areaIdAt(p), lat: p.latitude, lng: p.longitude);
+
   Future<void> _houseSearch() async {
     final t = hq.text.trim();
     if (t.isEmpty) return;
     FocusScope.of(context).unfocus();
     setState(() => hbusy = true);
-    final r = <Map>[...await kkAll('address', {'query': t}, pages: 1)];
-    if (r.length < 5) r.addAll(await kkAll('keyword', {'query': t, if (from != null) 'x': '${from!.longitude}', if (from != null) 'y': '${from!.latitude}'}, pages: 1));
+    final ad = await kkAll('address', {'query': t}, pages: 1);
+    final kw = <Map>[];
+    if (ad.length < 5) kw.addAll(await kkAll('keyword', {'query': t, if (from != null) 'x': '${from!.longitude}', if (from != null) 'y': '${from!.latitude}'}, pages: 1));
+    final r = mergeHouses(ad, kw);
     if (!mounted) return;
     setState(() {
       hres = r;
       hbusy = false;
     });
-    if (r.isEmpty) toast(context, '「$t」 주소를 찾지 못했어요. 동 이름과 번지로 찾아 보세요');
+    if (r.isEmpty) toast(context, ad.isNotEmpty ? '번지나 건물 번호까지 넣어 주세요 (예: 구월동 201-119)' : '「$t」 주소를 찾지 못했어요. 동 이름과 번지로 찾아 보세요');
   }
 
   Future<void> _pickArea() async {
@@ -378,17 +376,50 @@ class _ComplexPickPageState extends State<ComplexPickPage> {
     );
     LatLng? p;
     try {
-      p = await myLocation().timeout(const Duration(seconds: 15), onTimeout: () => myPos.value);
+      p = await myLocation(fine: true).timeout(const Duration(seconds: 15), onTimeout: () => myPos.value) ?? myPos.value;
     } catch (_) {
       p = myPos.value;
     }
+    final ad = p == null ? null : await addressAt(p).timeout(const Duration(seconds: 6), onTimeout: () => null);
     if (!mounted) return;
     Navigator.of(context, rootNavigator: true).pop(); // 안내 창 닫기
     if (p == null) return toast(context, '위치를 알 수 없어요. 휴대폰 위치 사용을 켜고 다시 눌러 주세요');
-    _done(Complex(id: 'home_${DateTime.now().millisecondsSinceEpoch}', name: '우리 집', addr: '', areaId: areaIdAt(p), lat: p.latitude, lng: p.longitude));
+    if (ad == null) return _done(_homeAt(p, '', ''));
+    // 12-24: 휴대폰 위치는 옆 건물·옆 동으로 튈 수 있어 주소를 보여 주고 확인 — 다르면 주소로 찾기
+    final h = HouseHit(ad.$3, ad.$1, ad.$2, p.latitude, p.longitude);
+    final at = p;
+    final ok = await showSheet<bool>(
+      context,
+      (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(kPad, 16, kPad, 16),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('여기가 우리 집인가요?', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 12),
+          ClipRRect(borderRadius: BorderRadius.circular(5), child: SizedBox(height: 150, child: IgnorePointer(child: DnMap(center: at, zoom: 17)))),
+          const SizedBox(height: 12),
+          Text(h.title, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, height: 1.3)),
+          if (h.sub.isNotEmpty) Text(h.sub, style: T.small),
+          const SizedBox(height: 14),
+          Row(children: [
+            Expanded(child: Btn('주소로 찾기', onTap: () => Navigator.pop(ctx, false))),
+            const SizedBox(width: 10),
+            Expanded(child: Btn('맞아요', primary: true, onTap: () => Navigator.pop(ctx, true))),
+          ]),
+        ]),
+      ),
+    );
+    if (!mounted) return;
+    if (ok == true) return _done(_homeAt(at, h.road.isNotEmpty ? h.road : h.jibun, h.name));
+    if (ok == false) setState(() => house = true);
   }
 
-  void _done(Complex c) {
+  bool _saving = false;
+  Future<void> _done(Complex c0) async {
+    if (_saving) return;
+    _saving = true;
+    // 12-24: 네모 어림이 아니라 정확한 동네·동 이름을 붙여 저장 (늦으면 그대로 저장하고 다음에 앱 켤 때 바로잡음)
+    final c = await settled(c0).timeout(const Duration(seconds: 4), onTimeout: () => c0);
+    if (!mounted) return;
     setComplex(c);
     Navigator.pop(context, c);
   }

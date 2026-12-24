@@ -365,8 +365,8 @@ void showReport(BuildContext context, Report r, Complex c) => showSheet(
             const SizedBox(height: 4),
             Text(
                 r.official
-                    ? '${r.road.isEmpty ? '' : '${r.road} · '}${agoText(r.at)} 시작 · 우리 단지에서 ${distText(meters(c.pos, r.pos))}'
-                    : '${agoText(r.at)} · 우리 단지에서 ${distText(meters(c.pos, r.pos))} · 이웃 제보',
+                    ? '${r.road.isEmpty ? '' : '${r.road} · '}${agoText(r.at)} 시작 · ${c.fromWord} ${distText(meters(c.pos, r.pos))}'
+                    : '${agoText(r.at)} · ${c.fromWord} ${distText(meters(c.pos, r.pos))} · 이웃 제보',
                 style: T.small),
             const SizedBox(height: 16),
             if (r.official)

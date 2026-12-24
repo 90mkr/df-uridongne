@@ -300,7 +300,7 @@ class _PageState extends State<_Page> {
                     ],
                     const SizedBox(height: 12),
                     if (all.isEmpty)
-                      const Padding(padding: EdgeInsets.symmetric(vertical: 20), child: Text('단지 3km 안 학교 자료를 모으고 있어요', style: T.small, textAlign: TextAlign.center)),
+                      const Padding(padding: EdgeInsets.symmetric(vertical: 20), child: Text('3km 안 학교 자료를 모으고 있어요', style: T.small, textAlign: TextAlign.center)),
                     if (all.isNotEmpty && others.isEmpty && farQ == null)
                       const Padding(padding: EdgeInsets.symmetric(vertical: 20), child: Text('찾는 학교가 없어요', style: T.small, textAlign: TextAlign.center)),
                     // 12-15 대표님: 단지 3km 밖 학교(다른 지역 자녀·손주 학교)도 이름으로 — 전국 검색 결과

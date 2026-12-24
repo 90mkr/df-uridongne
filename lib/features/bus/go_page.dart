@@ -443,7 +443,7 @@ class _GoPageState extends State<GoPage> {
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       Icon(fromHere ? Icons.apartment_rounded : Icons.near_me_rounded, size: 16, color: fromHere ? Colors.white : kBlue),
                       const SizedBox(width: 5),
-                      Text(fromHere ? '우리 단지로' : '내 위치로 바꾸기',
+                      Text(fromHere ? '우리 집으로' : '내 위치로 바꾸기',
                           style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: fromHere ? Colors.white : kBlue, letterSpacing: -0.2)),
                     ]),
                   ),

@@ -110,7 +110,7 @@ class _PlaceTabs extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: kPad),
         children: [
-          tab(home.name.isEmpty ? '우리 단지' : home.name, cur == null, () => onPick(null), lead: true),
+          tab(home.name.isEmpty ? '우리 집' : home.name, cur == null, () => onPick(null), lead: true),
           for (final p in saved) tab(p.name, cur?.id == p.id, () => onPick(p), hold: () => onRemove(p)),
           if (saved.length < _kPlaceMax)
             Padding(

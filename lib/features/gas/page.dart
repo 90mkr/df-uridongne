@@ -184,8 +184,8 @@ class _GasPageState extends State<GasPage> {
               Text('가격 싼 주유소',
                   style: TextStyle(fontSize: narrow ? 23 : 26, fontWeight: FontWeight.w800, color: kBlue, height: 1.2, letterSpacing: -0.9)),
               const SizedBox(height: 6),
-              const Text('휘발유 · 경유 · LPG · 고급휘발유\n단지에서 가장 싼 곳을 찾아 드려요',
-                  style: TextStyle(fontSize: 11.5, color: kSub, height: 1.4, letterSpacing: -0.2)),
+              Text('휘발유 · 경유 · LPG · 고급휘발유\n${widget.c.around} 근처에서 가장 싼 곳을 찾아 드려요',
+                  style: const TextStyle(fontSize: 11.5, color: kSub, height: 1.4, letterSpacing: -0.2)),
             ]),
           ),
       ]),
@@ -210,7 +210,7 @@ class _GasPageState extends State<GasPage> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: kPad),
             child: Row(children: [
-              const Text('단지에서', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: kSub)),
+              Text(widget.c.fromWord, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: kSub)),
               const SizedBox(width: 8),
               for (final r in kRadii) ...[
                 _Chip('${r ~/ 1000}km', small: true, on: radius == r, onTap: () => _radius(r)),
@@ -283,7 +283,7 @@ class _GasPageState extends State<GasPage> {
         const SizedBox(width: 4),
         Expanded(
           child: Text(
-            '단지에서 ${radius ~/ 1000}km 안 ${list.length}곳 · 오피넷 ${whenText(d.updatedFor(fuel))} 기준',
+            '${widget.c.fromWord} ${radius ~/ 1000}km 안 ${list.length}곳 · 오피넷 ${whenText(d.updatedFor(fuel))} 기준',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 11.5, color: kSub),
@@ -647,7 +647,7 @@ Future<void> showStation(BuildContext context, GasStation s, String fuel, GasDat
           Text(s.name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, letterSpacing: -0.4)),
           const SizedBox(height: 3),
           Text(
-              [brandName(s.brand), s.lpg == 'Y' ? 'LPG 충전소' : (s.lpg == 'C' ? '주유·충전 겸업' : ''), '단지에서 ${distText(s.dist)}']
+              [brandName(s.brand), s.lpg == 'Y' ? 'LPG 충전소' : (s.lpg == 'C' ? '주유·충전 겸업' : ''), '${distText(s.dist)} 거리']
                   .where((x) => x.isNotEmpty)
                   .join(' · '),
               style: T.small),
@@ -713,7 +713,7 @@ class _Empty extends StatelessWidget {
             SizedBox(height: 14),
             Text('주유소 가격을 준비하고 있어요', style: T.h2),
             SizedBox(height: 6),
-            Text('오피넷 가격이 들어오면 단지에서 가까운 주유소가\n기름별로 싼 순으로 나와요.', textAlign: TextAlign.center, style: T.small),
+            Text('오피넷 가격이 들어오면 가까운 주유소가\n기름별로 싼 순으로 나와요.', textAlign: TextAlign.center, style: T.small),
           ]),
         ),
       );

@@ -19,7 +19,7 @@ const kCultureTiles = <CultureTile>[
     name: '행사·축제',
     sub: '30km 안',
     icon: 'event',
-    intro: '우리 단지 둘레에서 열리는 축제·행사예요.',
+    intro: '우리 집 둘레에서 열리는 축제·행사예요.',
     shows: ['진행 중·이번 주말 행사', '지도로 보기', '이웃이 알리는 동네 소식'],
     src: ['한국관광공사 행사정보', '전국문화축제표준데이터', '이웃 제보'],
     ready: true,

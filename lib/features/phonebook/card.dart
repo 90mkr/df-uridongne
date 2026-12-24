@@ -171,7 +171,7 @@ class _ShopCardState extends State<ShopCard> {
                     const SizedBox(height: 6),
                     Row(children: [
                       if (open != Open.unknown) ...[OpenMark(open), const Text('  ·  ', style: TextStyle(fontSize: 11.5, color: kMute))],
-                      Text('${c.id.startsWith('here_') ? '여기서' : '단지에서'} ${distText(meters(c.pos, s.pos))}', style: const TextStyle(fontSize: 11.5, color: kInk, fontWeight: FontWeight.w600)),
+                      Text('${c.fromWord} ${distText(meters(c.pos, s.pos))}', style: const TextStyle(fontSize: 11.5, color: kInk, fontWeight: FontWeight.w600)),
                       if ((rec?.n ?? 0) > 0) ...[
                         const Text('  ·  ', style: TextStyle(fontSize: 11.5, color: kMute)),
                         const Icon(Icons.thumb_up_alt_rounded, size: 12, color: kBlue),

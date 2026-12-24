@@ -99,7 +99,7 @@ Future<Matched?> matchComplex(Complex c) async {
   if (sgg == null) return null;
   final all = await loadSgg(sgg);
   if (all == null || all.apts.isEmpty) return null;
-  return matchIn(all, kapt: c.id, name: c.name, addr: c.addr);
+  return matchIn(all, kapt: c.id, name: c.isHome ? '' : c.name, addr: c.addr); // 주택은 주소로만 (이름이 비슷한 남의 단지가 잡히지 않게)
 }
 
 Matched? matchIn(SggDeals all, {String kapt = '', required String name, String addr = ''}) {

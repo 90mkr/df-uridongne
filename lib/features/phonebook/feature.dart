@@ -111,7 +111,7 @@ class _HomeCardState extends State<_HomeCard> {
           child: const Row(children: [
             PillTitle('동네', '가게'), // 12-01 대표님: 아래 입체 아이콘판이라 앞 아이콘 빼고 땅콩 제목
             Spacer(),
-            Text('단지에서 가까운 순', style: TextStyle(fontSize: 11.5, color: kSub)),
+            Text('가까운 순', style: TextStyle(fontSize: 11.5, color: kSub)),
             Icon(Icons.chevron_right_rounded, size: 18, color: kMute),
             HomeMore(), // 12-20 홈 카드 ⋮
           ]),

@@ -35,7 +35,7 @@ class ComplexInfoPage extends StatelessWidget {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         
-        automaticallyImplyLeading: false, titleSpacing: 0, title: PillHead('단지 정보'),
+        automaticallyImplyLeading: false, titleSpacing: 0, title: PillHead(c.isHome ? '우리 집 정보' : '단지 정보'),
       ),
       body: Center(
         child: ConstrainedBox(
@@ -50,7 +50,7 @@ class ComplexInfoPage extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(14, 12, 12, 13),
                   child: Row(children: [
-                    const LineIcon('apt', size: 30),
+                    LineIcon(c.isHome ? 'home' : 'apt', size: 30),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
@@ -69,7 +69,7 @@ class ComplexInfoPage extends StatelessWidget {
                     const SizedBox(width: 8),
                     SizedBox(
                       width: 92,
-                      child: Btn('단지 바꾸기', h: 38, onTap: () async {
+                      child: Btn(c.isHome ? '집 바꾸기' : '단지 바꾸기', h: 38, onTap: () async {
                         await pickComplex(context);
                         if (context.mounted && complex.value?.id != c.id) Navigator.pop(context);
                       }),

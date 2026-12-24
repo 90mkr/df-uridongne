@@ -14,6 +14,7 @@ _pg = [None]  # 지금 열린 페이지 (상황 함수에서 직접 누를 때)
 # 아파트가 아닌 집 (대표님 11-28: 「주택·빌라」 누르면 하얀 화면) — 준비된 동네 안 / 밖
 HOUSE = {"id": "home_1764300000000", "n": "우리 집 (송도)", "a": "", "ar": "songdo", "y": 37.3925, "x": 126.6390}
 HOUSE_FAR = {"id": "home_1764300000001", "n": "우리 집", "a": "", "ar": "", "y": 35.1595, "x": 126.8526}
+GUWOL = {"id": "home_1764300000003", "n": "부원A주택", "a": "인천 남동구 인주대로618번길 15", "ar": "k28200_2", "y": 37.4484, "x": 126.7050}  # 12-24 구월동인데 간석으로 저장된 집
 SINSA = {"id": "home_1764300000002", "n": "우리 집", "a": "서울 은평구 응암동", "ar": "", "y": 37.5980, "x": 126.9150}
 # 12-14 대표님 화면(압구정 미성2차): 서울 단지 — 저녁 「오늘 열차 끝」·위젯 사라짐·반포역 1.8km 가 났던 곳
 APGU = {"id": "shot_apgu", "n": "압구정 미성2차아파트", "a": "서울 강남구 압구정로", "ar": "", "y": 37.5313, "x": 127.0262}
@@ -33,7 +34,7 @@ def session(b, tag, W, H, steps):
             now = _dt.datetime.now(kst)
             ctx.clock.set_system_time(now.replace(hour=hh, minute=mm, second=0, microsecond=0))
     ctx.add_init_script(
-        "localStorage.setItem('flutter.complex', %s);" % json.dumps(json.dumps(json.dumps(APGU if "압구정" in tag else SINSA if "신사" in tag else HOUSE_FAR if "주택먼" in tag else HOUSE if "주택" in tag else CPX, ensure_ascii=False)))
+        "localStorage.setItem('flutter.complex', %s);" % json.dumps(json.dumps(json.dumps(GUWOL if "구월" in tag else APGU if "압구정" in tag else SINSA if "신사" in tag else HOUSE_FAR if "주택먼" in tag else HOUSE if "주택" in tag else CPX, ensure_ascii=False)))
         + ("" if "인트로" in tag else "localStorage.setItem('flutter.intro.seen', %s);" % json.dumps(json.dumps("1")))
         # 12-19 처음 질문 세 개(홈 맞추기): 「맞춤」 상황에서만 보이게, 나머지는 건너뜀
         + ("" if "맞춤" in tag else "localStorage.setItem('flutter.home.fitAsked', %s);" % json.dumps(json.dumps("1")))
@@ -163,6 +164,23 @@ def trash(shot, tap, drag, sem, W, H):
     shot("쓰레기")
     pg_wheel(700)
     shot("쓰레기_아래")
+
+
+def guwol(shot, tap, drag, sem, W, H):
+    shot("홈")
+    pg_wheel(600)
+    shot("홈_아래")
+    pg_wheel(-900)
+    tap_has("내 정보", wait=3)
+    shot("내정보")
+    tap_has("부원A주택", wait=5)
+    shot("고르기")
+    tap_has("주택·빌라", wait=2)
+    tap_has("주소로 찾기", wait=1)
+    _pg[0].keyboard.type("인천 남동구 구월동 201-119")
+    _pg[0].keyboard.press("Enter")
+    _pg[0].wait_for_timeout(4000)
+    shot("주소찾기")
 
 
 def trashhere(shot, tap, drag, sem, W, H):
@@ -423,7 +441,7 @@ def tablet(shot, tap, drag, sem, W, H):
 with sync_playwright() as p:
     b = p.chromium.launch(args=["--use-gl=swiftshader", "--enable-unsafe-swiftshader"])
     only = [x for x in os.environ.get("SHOT_ONLY", "").split(",") if x]
-    for tag, W, H, f in [("폰압구정아침", 430, 932, apgu), ("폰압구정저녁", 430, 932, apgu), ("폰압구정막차", 430, 932, apgu), ("폰작은압구정저녁", 360, 740, apgu), ("폰버스", 430, 932, bus), ("폰작은버스", 360, 740, bus), ("폰신사", 430, 932, sinsa), ("폰주택", 390, 844, house), ("폰주택먼", 390, 844, house), ("폰인트로", 390, 844, intro), ("폰맞춤", 430, 932, homefit), ("폰작은맞춤", 360, 740, homefit), ("폰작은인트로", 360, 740, intro), ("폰안내", 430, 932, guide), ("폰작은안내", 360, 740, guide), ("탭안내", 1180, 820, guide), ("폰반려홈", 430, 932, pethome), ("폰작은반려홈", 360, 740, pethome), ("폰화장실", 430, 932, toilet), ("폰작은화장실", 360, 740, toilet), ("폰작은", 360, 740, phone), ("폰큰", 430, 932, phone), ("폰택배", 430, 932, parcel), ("폰작은택배", 360, 740, parcel), ("폰쓰레기", 430, 932, trash), ("폰작은쓰레기", 360, 740, trash), ("폰현위치쓰레기", 390, 844, trashhere), ("폰작은현위치쓰레기", 340, 740, trashhere), ("폰주차", 430, 932, parking), ("폰작은주차", 360, 740, parking), ("폰알람", 430, 932, alarm), ("폰작은알람", 360, 740, alarm), ("탭알람", 1180, 820, alarm), ("폰주유소", 430, 932, gas), ("폰작은주유소", 360, 740, gas), ("폰작은홈카드", 360, 740, homecards), ("폰작은달력", 360, 740, calendar), ("폰작은반려홈카드", 360, 740, homecards), ("폰작은가는중", 340, 720, ride), ("폰큰가는중", 430, 932, ride), ("폰안내시작", 390, 844, ridestart), ("탭", 1180, 820, tablet), ("탭세로", 820, 1180, tablet)]:
+    for tag, W, H, f in [("폰압구정아침", 430, 932, apgu), ("폰압구정저녁", 430, 932, apgu), ("폰압구정막차", 430, 932, apgu), ("폰작은압구정저녁", 360, 740, apgu), ("폰버스", 430, 932, bus), ("폰작은버스", 360, 740, bus), ("폰신사", 430, 932, sinsa), ("폰주택", 390, 844, house), ("폰주택먼", 390, 844, house), ("폰인트로", 390, 844, intro), ("폰맞춤", 430, 932, homefit), ("폰작은맞춤", 360, 740, homefit), ("폰작은인트로", 360, 740, intro), ("폰안내", 430, 932, guide), ("폰작은안내", 360, 740, guide), ("탭안내", 1180, 820, guide), ("폰반려홈", 430, 932, pethome), ("폰작은반려홈", 360, 740, pethome), ("폰화장실", 430, 932, toilet), ("폰작은화장실", 360, 740, toilet), ("폰작은", 360, 740, phone), ("폰큰", 430, 932, phone), ("폰택배", 430, 932, parcel), ("폰작은택배", 360, 740, parcel), ("폰쓰레기", 430, 932, trash), ("폰작은쓰레기", 360, 740, trash), ("폰구월집", 390, 844, guwol), ("폰작은구월집", 340, 740, guwol), ("폰현위치쓰레기", 390, 844, trashhere), ("폰작은현위치쓰레기", 340, 740, trashhere), ("폰주차", 430, 932, parking), ("폰작은주차", 360, 740, parking), ("폰알람", 430, 932, alarm), ("폰작은알람", 360, 740, alarm), ("탭알람", 1180, 820, alarm), ("폰주유소", 430, 932, gas), ("폰작은주유소", 360, 740, gas), ("폰작은홈카드", 360, 740, homecards), ("폰작은달력", 360, 740, calendar), ("폰작은반려홈카드", 360, 740, homecards), ("폰작은가는중", 340, 720, ride), ("폰큰가는중", 430, 932, ride), ("폰안내시작", 390, 844, ridestart), ("탭", 1180, 820, tablet), ("탭세로", 820, 1180, tablet)]:
         if only and tag not in only:
             continue
         try:

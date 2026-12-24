@@ -579,7 +579,7 @@ class _PageState extends State<_Page> {
           if (snap.connectionState != ConnectionState.done) {
             kids = const [Padding(padding: EdgeInsets.only(top: 60), child: Center(child: CircularProgressIndicator(color: kBlue)))];
           } else if (l.isEmpty) {
-            kids = const [Padding(padding: EdgeInsets.only(top: 60), child: Center(child: Text('단지 3km 안에 지하철역이 없어요', style: T.small)))];
+            kids = const [Padding(padding: EdgeInsets.only(top: 60), child: Center(child: Text('3km 안에 지하철역이 없어요', style: T.small)))];
           } else {
             kids = [
               // 「어디로 가세요?」 길찾기 — 버스 화면과 같은 칸 (대표님 11-26: 버스에 있으면 지하철에도)

@@ -1048,6 +1048,16 @@ def main():
     reg["sido"] = sorted(have.values(), key=lambda s: order.index(s["name"]) if s["name"] in order else 99)
     with open(reg_path, "w", encoding="utf-8") as f:
         json.dump(reg, f, ensure_ascii=False, indent=1)
+    # 12-24 대표님 「구월동이 왜 간석으로 잡혀」: 나눈 구의 경계 지도도 같은 자료로 함께 (앱이 네모 범위 대신 이걸 씀)
+    try:
+        import area_split
+        m = area_split.build(OUT)
+        if m:
+            with open(os.path.join(OUT, "area_split.json"), "w", encoding="utf-8") as f:
+                json.dump(m, f, separators=(",", ":"))
+            print(f"  나눈 구 {len(m)}곳 경계 지도")
+    except Exception as e:  # noqa: BLE001
+        print(f"  !! 경계 지도 만들기 실패 — 기존 파일 그대로 둠: {e}")
     print("끝 · 부른 횟수", dict(calls))
     return 0
 

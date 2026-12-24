@@ -179,7 +179,7 @@ class _RadarViewState extends State<RadarView> {
           TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'kr.designfeel.dongne'),
           if (frames.isNotEmpty) _DotsLayer(dots: dots[i] ?? dots[frames.length - 1]),
           MarkerLayer(markers: [
-            Marker(point: me, width: 90, height: 44, alignment: Alignment.topCenter, child: const _Me()),
+            Marker(point: me, width: 90, height: 44, alignment: Alignment.topCenter, child: _Me(widget.c.mine)),
           ]),
           const RichAttributionWidget(attributions: [TextSourceAttribution('OpenStreetMap · 기상청')]),
         ],
@@ -255,13 +255,14 @@ class _RadarViewState extends State<RadarView> {
 
 // 우리 단지 점 + 이름
 class _Me extends StatelessWidget {
-  const _Me();
+  final String t;
+  const _Me(this.t);
   @override
   Widget build(BuildContext context) => Column(mainAxisSize: MainAxisSize.min, children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
           decoration: BoxDecoration(color: kInk, borderRadius: BorderRadius.circular(99)),
-          child: const Text('우리 단지', style: TextStyle(fontSize: 10.5, color: Colors.white, fontWeight: FontWeight.w700)),
+          child: Text(t, style: const TextStyle(fontSize: 10.5, color: Colors.white, fontWeight: FontWeight.w700)),
         ),
         const SizedBox(height: 3),
         Container(
@@ -367,7 +368,7 @@ class _WebRaw extends StatelessWidget {
                 child: Image.network(frames[k].url, fit: BoxFit.fill, webHtmlElementStrategy: WebHtmlElementStrategy.prefer, errorBuilder: (_, __, ___) => const SizedBox()),
               ),
             ),
-          Positioned(left: box.maxWidth / 2 - 45, top: box.maxHeight / 2 - 38, width: 90, height: 44, child: const _Me()),
+          Positioned(left: box.maxWidth / 2 - 45, top: box.maxHeight / 2 - 38, width: 90, height: 44, child: _Me(widget.c.mine)),
         ]),
       );
     });

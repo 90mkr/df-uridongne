@@ -302,7 +302,7 @@ class _HomeCardState extends State<_HomeCard> {
     return TransitCard(
       icon: 'bus',
       tint: const Color(0xFFF1F8F4),
-      bold: '단지 앞',
+      bold: c.front,
       thin: '버스',
       sub: sub,
       subIcon: favRows.isNotEmpty ? Icons.star_rounded : Icons.place_rounded,

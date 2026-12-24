@@ -147,7 +147,7 @@ class MeTab extends StatelessWidget {
                     ],
                     _label('설정'),
                     _group([
-                      _row(Icons.apartment_rounded, '우리 단지', c?.name ?? '고르기', () => pickComplex(context)),
+                      _row(c?.isHome == true ? Icons.home_outlined : Icons.apartment_rounded, c?.mine ?? '사는 곳', c?.name ?? '고르기', () => pickComplex(context)),
                       if (c != null) _row(Icons.notifications_none_rounded, '알림 설정', '게시판 · 댓글', () => Navigator.push(context, MaterialPageRoute(builder: (_) => BoardNotiPage(c: c)))),
                       ValueListenableBuilder<int>(valueListenable: fontStep, builder: (_, __, ___) => _row(Icons.format_size_rounded, '글자 크기', fontStepName(), () => pickFontStep(context))),
                       FutureBuilder<bool>(
@@ -251,7 +251,7 @@ Future<void> _leave(BuildContext context) async {
       backgroundColor: Colors.white,
       surfaceTintColor: Colors.transparent,
       title: const Text('탈퇴되었습니다', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-      content: const Text('그동안 니즈콕을 써 주셔서 고맙습니다.\n고른 단지와 홈 설정은 이 휴대폰에만 남아 있어요.', style: TextStyle(fontSize: 13.5, height: 1.5)),
+      content: const Text('그동안 니즈콕을 써 주셔서 고맙습니다.\n고른 집과 홈 설정은 이 휴대폰에만 남아 있어요.', style: TextStyle(fontSize: 13.5, height: 1.5)),
       actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('확인', style: TextStyle(color: kBlue, fontWeight: FontWeight.w800)))],
     ),
   );
@@ -367,7 +367,7 @@ class _LoginState extends State<_Login> {
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           const MixTitle('니즈콕', '로그인', size: 17),
           const SizedBox(height: 4),
-          const Text('콕플 계정이 있으면 그대로 쓸 수 있어요. 로그인하면 우리 단지·홈 배치·내 기록이 저장돼 다시 깔아도 그대로예요', style: T.small),
+          const Text('콕플 계정이 있으면 그대로 쓸 수 있어요. 로그인하면 우리 집·홈 배치·내 기록이 저장돼 다시 깔아도 그대로예요', style: T.small),
           const SizedBox(height: 16),
           // 애플 로그인 (아이폰에서만, 애플 규칙상 맨 위 같은 크기로)
           if (canApple) ...[

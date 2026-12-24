@@ -118,7 +118,7 @@ class _ChargerPageState extends State<ChargerPage> {
   List<Charger> mine(Station s) => s.pick(fastOnly: mode == Mode.fast, plugs: plugs);
   int freeN(Station s) => mine(s).where((x) => x.use == Use.free).length;
 
-  bool _isHome(Station s) => meters(c.pos, s.pos) <= 250 && (s.kind == '공동주택' || s.name.contains(c.name.split(' ').first));
+  bool _isHome(Station s) => !c.isHome && meters(c.pos, s.pos) <= 250 && (s.kind == '공동주택' || s.name.contains(c.name.split(' ').first));
 
   List<Station> get items {
     final all = set?.all ?? const <Station>[];

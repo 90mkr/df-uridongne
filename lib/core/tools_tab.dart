@@ -126,7 +126,7 @@ class _AppSettings extends StatelessWidget {
     final c = complex.value;
     final items = <(String, String, VoidCallback?)>[
       (_flatHome, '홈 꾸미기', c == null ? null : () => openHomeEditFor(context, c)),
-      (_flatApt, '우리 단지', () => pickComplex(context)),
+      (c?.isHome == true ? _flatHome : _flatApt, c?.mine ?? '사는 곳', () => pickComplex(context)),
       (_flatBell, '알림 설정', c == null ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => BoardNotiPage(c: c)))),
       (_flatGuide, '사용 방법', () => openGuide(context)),
     ];
@@ -151,7 +151,7 @@ class _AppSettings extends StatelessWidget {
                     TextSpan(text: '$kAppName 사용 방법', style: TextStyle(fontWeight: FontWeight.w800)),
                   ]), style: TextStyle(fontSize: 15, letterSpacing: -0.4)),
                   SizedBox(height: 3),
-                  Text('단지 고르기부터 홈 꾸미기까지, 그림으로 쉽게', style: TextStyle(fontSize: 12, color: kSub)),
+                  Text('사는 곳 고르기부터 홈 꾸미기까지, 그림으로 쉽게', style: TextStyle(fontSize: 12, color: kSub)),
                 ]),
               ),
               SvgPicture.string(_flatGuide, width: 40, height: 40), // 12-01 대표님: 사용 방법은 입체 말고 평면

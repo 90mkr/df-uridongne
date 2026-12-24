@@ -514,7 +514,7 @@ class _LinesPageState extends State<LinesPage> {
                   padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 4),
                   child: Row(children: [
                     Expanded(child: Text(e.value, style: TextStyle(fontSize: 15, fontWeight: e.key == region ? FontWeight.w800 : FontWeight.w500, color: e.key == region ? kBlue : kInk, letterSpacing: -0.3))),
-                    if (e.key == homeRegion) Text(widget.c.isHere ? '지금 있는 곳' : '우리 단지', style: T.tiny),
+                    if (e.key == homeRegion) Text(widget.c.mine, style: T.tiny),
                     if (e.key == region) const Padding(padding: EdgeInsets.only(left: 8), child: Icon(Icons.check_rounded, size: 18, color: kBlue)),
                   ]),
                 ),
@@ -731,7 +731,7 @@ class _LinesPageState extends State<LinesPage> {
                     home: w.px(widget.c.pos),
                     homeName: widget.c.name,
                     homeLL: widget.c.pos,
-                    homeWord: _away ? '' : (widget.c.isHere ? '여기서' : '단지에서'), // 다른 권역은 거리 숨김
+                    homeWord: _away ? '' : widget.c.fromWord, // 다른 권역은 거리 숨김
                     local: local,
                     tapped: tapped?.$1,
                     tc: tc,
@@ -1530,7 +1530,7 @@ class _StationCard extends StatelessWidget {
               ]),
             ),
           ),
-          if (!away) Text(km < 1 ? '${c.isHere ? '여기서' : '단지에서'} ${(km * 1000).round()}m' : '${c.isHere ? '여기서' : '단지에서'} ${km.toStringAsFixed(1)}km', style: T.tiny),
+          if (!away) Text(km < 1 ? '${c.fromWord} ${(km * 1000).round()}m' : '${c.fromWord} ${km.toStringAsFixed(1)}km', style: T.tiny),
           IconButton(onPressed: onClose, visualDensity: VisualDensity.compact, icon: const Icon(Icons.close_rounded, size: 18, color: kMute)),
         ]),
         if (st != null) ...[
@@ -1578,7 +1578,7 @@ class _StationCard extends StatelessWidget {
               Expanded(child: _Btn(label: '실시간 도착 (지도 앱)', onTap: () => _openStation(name, line.name, pos))),
               if (!away) ...[
                 const SizedBox(width: 10),
-                Expanded(child: _Btn(label: c.isHere ? '여기서 이 역까지' : '단지에서 이 역까지', onTap: () => rf.findRoute(context, c, GoPlace('$name역', '', pos.latitude, pos.longitude), fromHere: c.isHere))),
+                Expanded(child: _Btn(label: '${c.fromWord} 이 역까지', onTap: () => rf.findRoute(context, c, GoPlace('$name역', '', pos.latitude, pos.longitude), fromHere: c.isHere))),
               ],
             ]),
           ]),

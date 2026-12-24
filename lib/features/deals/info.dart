@@ -47,11 +47,10 @@ class _DealsInfoCardsState extends State<DealsInfoCards> {
   @override
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-      AptInfoCard(info: info, built: m?.apt.built ?? 0, loading: loading),
-      const SizedBox(height: 12),
+      if (!widget.c.isHome) ...[AptInfoCard(info: info, built: m?.apt.built ?? 0, loading: loading), const SizedBox(height: 12)],
       HomeCardBox(
         icon: 'deals',
-        title: '우리 단지 최근 거래',
+        title: widget.c.isHome ? '우리 동네 최근 거래' : '우리 단지 최근 거래',
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DealsPage(c: widget.c, preset: m))),
         child: _summary(),
       ),
@@ -61,7 +60,7 @@ class _DealsInfoCardsState extends State<DealsInfoCards> {
   Widget _summary() {
     final mm = m;
     if (mm == null) {
-      return Text(loading ? '거래 자료를 찾고 있어요…' : '국토교통부 실거래 자료에 이 단지 최근 거래가 아직 없어요.\n눌러서 동네 다른 단지 거래를 볼 수 있어요.', style: T.tiny);
+      return Text(loading ? '거래 자료를 찾고 있어요…' : widget.c.isHome ? '눌러서 ${widget.c.dong.isEmpty ? '우리 동네' : widget.c.dong} 아파트·오피스텔 거래를 볼 수 있어요.\n빌라·단독주택 거래는 아직 준비 중이에요.' : '국토교통부 실거래 자료에 이 단지 최근 거래가 아직 없어요.\n눌러서 동네 다른 단지 거래를 볼 수 있어요.', style: T.tiny);
     }
     final a = mm.apt;
     final top = topArea(a);

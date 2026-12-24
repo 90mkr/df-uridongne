@@ -74,7 +74,7 @@ class _DealsPageState extends State<DealsPage> {
   Widget build(BuildContext context) {
     final mm = m;
     return DetailPage(
-      title: widget.other != null ? widget.other!.name : '우리 단지 최근 거래',
+      title: widget.other != null ? widget.other!.name : widget.c.isHome ? '우리 동네 최근 거래' : '우리 단지 최근 거래',
       icon: 'deals',
       body: loading
           ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
@@ -85,14 +85,18 @@ class _DealsPageState extends State<DealsPage> {
   }
 
   Widget _empty(SggDeals? al) {
-    final top = [...?al?.apts.where((a) => a.sales.isNotEmpty)]..sort((a, b) => b.sales.length.compareTo(a.sales.length));
+    // 우리 동(구월동) 것을 먼저
+    int mine(DealApt a) => widget.c.dong.isNotEmpty && a.umd == widget.c.dong ? 0 : 1;
+    final top = [...?al?.apts.where((a) => a.sales.isNotEmpty)]..sort((a, b) => mine(a) != mine(b) ? mine(a) - mine(b) : b.sales.length.compareTo(a.sales.length));
     return ListView(padding: const EdgeInsets.fromLTRB(kPad, 26, kPad, 30), children: [
-      const Text('국토교통부 자료에 최근 1년 거래가 없어요', style: T.h2, textAlign: TextAlign.center),
+      Text(widget.c.isHome ? '우리 동네 아파트·오피스텔 거래예요' : '국토교통부 자료에 최근 1년 거래가 없어요', style: T.h2, textAlign: TextAlign.center),
       const SizedBox(height: 8),
       Text(
           sggOf(widget.c) == null || al == null
               ? '국토교통부 실거래 서버에서 이 동네 자료가 아직 들어오지 않았어요. 들어오는 대로 채워 넣을게요.'
-              : '단지 이름이 국토교통부 자료와 달라 못 찾았거나, 1년 동안 거래가 없었을 수 있어요. 실거래 신고는 계약 후 30일 안에 올라와요.',
+              : widget.c.isHome
+                  ? '빌라·단독주택 실거래는 아직 준비 중이에요. 가까운 단지 시세를 먼저 참고해 주세요.'
+                  : '단지 이름이 국토교통부 자료와 달라 못 찾았거나, 1년 동안 거래가 없었을 수 있어요. 실거래 신고는 계약 후 30일 안에 올라와요.',
           textAlign: TextAlign.center,
           style: T.small),
       if (top.isNotEmpty) ...[

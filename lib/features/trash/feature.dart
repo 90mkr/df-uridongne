@@ -93,7 +93,7 @@ class TrashHero extends StatelessWidget {
               bold = '배출 구역';
               thin = '을 골라 주세요';
               sub = '${info.gov!.gu}는 구역마다 배출 요일이 달라요';
-            } else if (info.empty && c.isHere) {
+            } else if (info.empty && (c.isHere || c.isHome)) {
               bold = '배출 정보';
               thin = '를 찾지 못했어요';
               sub = '지자체 자료가 아직 없거나 늦어지고 있어요';

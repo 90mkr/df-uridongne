@@ -134,14 +134,14 @@ class _ZipPageState extends State<ZipPage> {
         padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            const Pill('우리 단지', color: Color(0xFFB45309), bg: Color(0xFFFDE9CF)),
+            Pill(widget.c.mine, color: const Color(0xFFB45309), bg: const Color(0xFFFDE9CF)),
             const SizedBox(width: 8),
             Expanded(child: Text(widget.c.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title)),
           ]),
           const SizedBox(height: 12),
           if (v.zip.isEmpty)
             Row(children: [
-              const Expanded(child: Text('우편번호를 아직 모으지 못한 단지예요', style: T.body)),
+              const Expanded(child: Text('우편번호를 아직 찾지 못한 곳이에요', style: T.body)),
               _smallCopy(() => _search(v.road), '바로 확인'),
             ])
           else
@@ -384,7 +384,7 @@ class _EngPageState extends State<EngPage> with WidgetsBindingObserver, _ClipCat
               const SizedBox(height: 6),
               const Text('주소를 찾아 고르면 영문 주소가 나오고, 「니즈콕에 저장」을 누른 뒤 돌아오면 Address1·City·State·ZIP 을 한 칸씩 복사할 수 있어요.', style: T.small),
               const SizedBox(height: 12),
-              Btn('우리 단지 영문 주소 찾기', primary: true, h: 42, onTap: _mine),
+              Btn('우리 집 영문 주소 찾기', primary: true, h: 42, onTap: _mine),
               const SizedBox(height: 8),
               Row(children: [
                 Expanded(
@@ -490,7 +490,7 @@ class _SavedPageState extends State<SavedPage> with WidgetsBindingObserver, _Cli
         Row(children: [
           Expanded(child: Btn('주소 찾아서 저장', primary: true, h: 44, onTap: () => openUrl(postcodeUrl(save: true), inApp: true))),
           const SizedBox(width: 10),
-          Expanded(child: Btn('우리 단지 저장', h: 44, onTap: _addMine)),
+          Expanded(child: Btn('우리 집 저장', h: 44, onTap: _addMine)),
         ]),
         const SizedBox(height: 14),
         if (l == null)

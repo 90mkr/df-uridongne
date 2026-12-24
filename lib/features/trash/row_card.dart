@@ -54,7 +54,7 @@ class TrashRowCard extends StatelessWidget {
         TextSpan(text: '을 골라 주세요'),
       ]);
       sub = '${i.gov!.gu}는 구역마다 배출 요일이 달라요';
-    } else if (i.empty && c.isHere) {
+    } else if (i.empty && (c.isHere || c.isHome)) {
       title = const TextSpan(text: '이 지역 배출 정보를 찾지 못했어요');
       sub = '지자체 자료가 아직 없거나 늦어지고 있어요';
     } else if (i.empty) {

@@ -180,7 +180,7 @@ class _BusPageState extends State<BusPage> {
     final on = await toggleFavRoute(s.city, a.routeId, a.routeNo, stop: s, type: a.type);
     if (!mounted) return;
     setState(() => on ? favs.add('${s.city}/${a.routeId}') : favs.remove('${s.city}/${a.routeId}'));
-    toast(context, on ? '${a.routeNo}번을 즐겨찾기 버스로 고정했어요 · 단지 홈에도 보여요' : '즐겨찾기를 풀었어요');
+    toast(context, on ? '${a.routeNo}번을 즐겨찾기 버스로 고정했어요 · 홈에도 보여요' : '즐겨찾기를 풀었어요');
   }
 
   Future<void> _fetch() async {
@@ -294,12 +294,12 @@ class _BusPageState extends State<BusPage> {
     // 12-11 대표님(밤): 이 첫 화면엔 위 정류장 그림을 살림 — 그림을 빼라고 한 곳은 노선을 누르고 들어간 노선 화면.
     // 그림은 고정이 아니라 스크롤하면 위로 같이 사라짐 (ArtScrollPage)
     final header = BusHeader(
-      title: '단지 앞 버스',
+      title: '${c.front} 버스',
       alignW: mapView ? 900 : 720,
       trailing: stops.isEmpty || !mapView ? null : BusPillBtn('도착 정보 보기', Icons.view_list_outlined, _toggleMap, glass: true), // 12-14 대표님: 목록 화면은 위 단추 대신 「정류장 고르기」 줄의 「지도에서 고르기」
     );
     if (wide && mapView && !loading && stops.isNotEmpty) {
-      return Scaffold(backgroundColor: kBg, body: Column(children: [BusHeader(title: '단지 앞 버스', alignW: 900, art: false, trailing: header.trailing), Expanded(child: _mapPanelWide())])); // 12-11 화면 규칙: 흰 머리 줄
+      return Scaffold(backgroundColor: kBg, body: Column(children: [BusHeader(title: '${c.front} 버스', alignW: 900, art: false, trailing: header.trailing), Expanded(child: _mapPanelWide())])); // 12-11 화면 규칙: 흰 머리 줄
     }
     // 12-10 대표님: 처음엔 그림 머리가 다 보이고, 스크롤하면 그림을 넘어 지도·정보가 위로 올라옴 (정보가 지도 밑으로 숨지 않게)
     final ready = !loading && stops.isNotEmpty;
@@ -308,10 +308,10 @@ class _BusPageState extends State<BusPage> {
       body: ArtScrollPage(
         fullH: top + (stops.isEmpty ? 104 : 136),
         // 12-11 화면 규칙: 단추는 흰 머리 줄에만 — 그림 칸에는 단추를 다시 그리지 않음
-        header: BusHeader(title: '단지 앞 버스', alignW: mapView ? 900 : 720),
+        header: BusHeader(title: '${c.front} 버스', alignW: mapView ? 900 : 720),
         slimBar: SlimBar(
           icon: const LineIcon('bus', size: 26),
-          title: '단지 앞 버스',
+          title: '${c.front} 버스',
           // 12-11 대표님: 스크롤해도 위 단추와 같은 단추·같은 글 (오른쪽 끝도 내용 선에 맞춤)
           actions: [if (stops.isNotEmpty && mapView) ...[BusPillBtn('도착 정보 보기', Icons.view_list_outlined, _toggleMap, glass: true), const SizedBox(width: kPad - 8)]],
         ),
@@ -1005,7 +1005,7 @@ class _BusPageState extends State<BusPage> {
             ),
           ),
           IconButton(
-            tooltip: fav ? '즐겨찾기 풀기' : '즐겨찾기 버스로 고정 (단지 홈에 이 버스만)',
+            tooltip: fav ? '즐겨찾기 풀기' : '즐겨찾기 버스로 고정 (홈에 이 버스만)',
             visualDensity: VisualDensity.compact,
             onPressed: () => _fav(s, a),
             icon: Icon(fav ? Icons.star_rounded : Icons.star_outline_rounded, size: 22, color: fav ? const Color(0xFFFFB020) : const Color(0xFFB4BCC9)),

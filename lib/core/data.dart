@@ -141,6 +141,34 @@ final Map<String, String> _exactArea = {};
 String areaKey(LatLng p) => '${p.latitude.toStringAsFixed(3)},${p.longitude.toStringAsFixed(3)}';
 void rememberArea(LatLng p, String id) => _exactArea[areaKey(p)] = id;
 String? knownAreaId(LatLng p) => _exactArea[areaKey(p)];
+final Map<String, String> _exactDong = {};
+void rememberDong(LatLng p, String dong) => _exactDong[areaKey(p)] = dong;
+String knownDong(LatLng p) => _exactDong[areaKey(p)] ?? '';
+
+// 12-24 대표님 「구월동인데 왜 간석으로 잡혀」: 가게가 많은 큰 구는 동네를 둘 이상으로 나눴는데(남동구 구월·간석, 강남구 넷 등 18곳)
+// 네모 범위로 골라 열 곳 중 한 곳꼴로 옆 동네가 됨 → 100m 칸 경계 지도(collector/area_split.py)로 고른다
+Map areaSplit = const {};
+Future<void> loadAreaSplit() async {
+  if (areaSplit.isNotEmpty) return;
+  final j = await getJsonKept('${storeBase}area_split.json', kKeepWeek) ?? await getJsonKept('${dataBase}area_split.json', kKeepWeek);
+  if (j is Map) areaSplit = j;
+}
+
+/// 시군구 코드 5자리 + 자리 → 나눈 동네 id (지도 밖이거나 안 나눈 구면 null)
+String? splitAreaId(String sgg, LatLng p) {
+  final m = areaSplit[sgg];
+  if (m is! Map) return null;
+  final step = (m['s'] as num).toDouble();
+  final rows = m['rows'] as List, ids = m['ids'] as List;
+  final i = ((p.latitude - (m['y'] as num)) / step).floor();
+  var j = ((p.longitude - (m['x'] as num)) / step).floor();
+  if (i < 0 || i >= rows.length || j < 0) return null;
+  for (final r in RegExp(r'(\d+)([a-z])').allMatches('${rows[i]}')) {
+    j -= int.parse(r.group(1)!);
+    if (j < 0) return '${ids[r.group(2)!.codeUnitAt(0) - 97]}';
+  }
+  return null;
+}
 
 Area? areaAt(LatLng p) {
   final k = _exactArea[areaKey(p)];
@@ -169,16 +197,26 @@ class Complex {
   final String id; // 카카오 장소 번호 (직접 넣은 단지는 'my_…')
   final String name, addr, areaId;
   final double lat, lng;
-  const Complex({required this.id, required this.name, required this.addr, required this.areaId, required this.lat, required this.lng});
+  final String dong; // 법정동 「구월동」 (12-24: 큰 구를 나눈 동네는 이름이 옆 동네로 보여 동 이름을 따로 둠)
+  const Complex({required this.id, required this.name, required this.addr, required this.areaId, required this.lat, required this.lng, this.dong = ''});
   LatLng get pos => LatLng(lat, lng);
   Area? get area => areaById(areaId);
   // 아파트가 아닌 집(주택·빌라 등, 11-25): 단지 게시판 없이 동네 게시판만
   bool get isHome => id.startsWith('home_');
 
+  // 12-24 대표님 「너무 아파트 위주, 빌라·주택은 생각 안 하는 듯」: 사는 곳에 맞는 말 — 화면마다 「단지」로 못 박지 말고 이걸 쓴다
+  bool get _hereId => id.startsWith('here_');
+  String get mine => _hereId ? '지금 있는 곳' : isHome ? '우리 집' : '우리 단지';
+  String get fromWord => _hereId ? '여기서' : isHome ? '집에서' : '단지에서';
+  String get front => _hereId ? '내 주변' : isHome ? '집 앞' : '단지 앞';
+  String get around => _hereId ? '지금 있는 곳' : isHome ? '집' : '단지'; // 「○○ 3km 안」
+
   // 「송도」 + 「○○아파트」처럼 앞 동네 이름과 단지 이름을 나눠 보여 줄 때
   // 준비된 동네가 아니면 주소의 시·군·구에서 (예: 「부산 해운대구 …」 → 「해운대」)
   String get town {
     final a = area;
+    // 주택, 그리고 둘 이상으로 나눈 큰 구(「남동구 구월」·「남동구 간석」)는 실제 동 이름으로 (12-24)
+    if (dong.isNotEmpty && a != null && (isHome || a.id.contains('_'))) return '${a.gu} $dong'.trim();
     if (a != null) return a.name.split('/').first;
     final w = addr.split(' ');
     if (w.length < 2) return '';
@@ -187,11 +225,11 @@ class Complex {
     return g;
   }
 
-  Map<String, dynamic> toJson() => {'id': id, 'n': name, 'a': addr, 'ar': areaId, 'y': lat, 'x': lng};
+  Map<String, dynamic> toJson() => {'id': id, 'n': name, 'a': addr, 'ar': areaId, 'y': lat, 'x': lng, if (dong.isNotEmpty) 'd': dong};
   static Complex? fromJson(dynamic j) {
     if (j is! Map || j['y'] == null || j['x'] == null) return null;
     return Complex(
-        id: '${j['id']}', name: '${j['n'] ?? ''}', addr: '${j['a'] ?? ''}', areaId: '${j['ar'] ?? ''}', lat: (j['y'] as num).toDouble(), lng: (j['x'] as num).toDouble());
+        id: '${j['id']}', name: '${j['n'] ?? ''}', addr: '${j['a'] ?? ''}', areaId: '${j['ar'] ?? ''}', lat: (j['y'] as num).toDouble(), lng: (j['x'] as num).toDouble(), dong: '${j['d'] ?? ''}');
   }
 }
 
@@ -238,14 +276,15 @@ Future<void> setComplex(Complex c) async {
 // ---------------- 내 위치 ----------------
 final myPos = ValueNotifier<LatLng?>(null);
 
-Future<LatLng?> myLocation({bool ask = true}) async {
+// fine: 「지금 있는 곳을 우리 집으로」처럼 자리가 정확해야 할 때 (보통은 100m 안팎이면 충분)
+Future<LatLng?> myLocation({bool ask = true, bool fine = false}) async {
   try {
     if (!kIsWeb && !await Geolocator.isLocationServiceEnabled()) return null;
     var perm = await Geolocator.checkPermission();
     if (perm == LocationPermission.denied && ask) perm = await Geolocator.requestPermission();
     if (perm != LocationPermission.always && perm != LocationPermission.whileInUse) return null;
     final pos = await Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium, timeLimit: Duration(seconds: 12)),
+      locationSettings: LocationSettings(accuracy: fine ? LocationAccuracy.best : LocationAccuracy.medium, timeLimit: const Duration(seconds: 12)),
     );
     final p = LatLng(pos.latitude, pos.longitude);
     myPos.value = p;

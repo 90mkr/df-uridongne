@@ -52,7 +52,7 @@ const kFindWords = <String, List<String>>{
 };
 
 /// 찾기 칸 아래 예시 (누르면 바로 찾음)
-const kFindExamples = ['밤에 여는 약국', '주차', '오늘 분리수거', '단지 앞 버스', '내 차 어디', '지원금', '아이 급식', '층간소음'];
+const kFindExamples = ['밤에 여는 약국', '주차', '오늘 분리수거', '집 앞 버스', '내 차 어디', '지원금', '아이 급식', '층간소음'];
 
 String _norm(String s) => s.toLowerCase().replaceAll(RegExp(r'[\s·?!.,~]'), '');
 

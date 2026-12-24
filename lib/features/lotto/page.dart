@@ -99,7 +99,7 @@ class _LottoPageState extends State<LottoPage> {
                       if (mine.isNotEmpty && draws?.latest != null) ...[const SizedBox(height: 22), _mine()],
                     ]),
                     _zone('02', '번호 뽑기', '재미로, 또는 내 조건에 맞춰 뽑아요', [_pickRow()]),
-                    _zone('03', '우리 단지 근처', '1등 나온 집과 가까운 판매점', [
+                    _zone('03', '우리 동네', '1등 나온 집과 가까운 판매점', [
                       _wins(),
                       const SizedBox(height: 26),
                       _shops(),
@@ -419,7 +419,7 @@ class _LottoPageState extends State<LottoPage> {
           Row(children: [
             const Icon(Icons.location_on_rounded, size: 22, color: kBlue),
             const SizedBox(width: 6),
-            const Expanded(child: MixTitle('1등 나온 집', '단지 근처 3km')),
+            const Expanded(child: MixTitle('1등 나온 집', '가까운 3km')),
           ]),
           Padding(
             padding: const EdgeInsets.only(left: 28, top: 2),
@@ -429,7 +429,7 @@ class _LottoPageState extends State<LottoPage> {
           if (near.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text(a == null ? '동행복권 서버가 지금 응답하지 않아요.' : '단지 3km 안에 1등이 나온 판매점이 아직 없어요.', style: T.tiny),
+              child: Text(a == null ? '동행복권 서버가 지금 응답하지 않아요.' : '3km 안에 1등이 나온 판매점이 아직 없어요.', style: T.tiny),
             )
           else ...[
             // 목록 안 지도는 미리보기 (손가락 스크롤이 지도에 걸리지 않게), 누르면 크게
@@ -533,7 +533,7 @@ class _LottoPageState extends State<LottoPage> {
         child: near.isEmpty
             ? Padding(
                 padding: const EdgeInsets.all(16),
-                child: Text(area?.shops.isEmpty ?? true ? '판매점 목록을 모으고 있어요. 위의 「1등 나온 집」은 바로 볼 수 있어요.' : '단지 3km 안에 찾은 판매점이 없어요.', style: T.small),
+                child: Text(area?.shops.isEmpty ?? true ? '판매점 목록을 모으고 있어요. 위의 「1등 나온 집」은 바로 볼 수 있어요.' : '3km 안에 찾은 판매점이 없어요.', style: T.small),
               )
             : Column(children: [
                 for (var i = 0; i < show.length; i++) ...[

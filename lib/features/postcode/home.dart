@@ -164,7 +164,7 @@ class _PostHomeState extends State<PostHome> {
                 if (parcels.isNotEmpty) ...[const SizedBox(height: 12), _list()],
                 const SizedBox(height: 16),
                 Row(children: [
-                  Expanded(child: _tile('우편번호 찾기', zip == null ? '주소로 찾고 바로 복사' : '우리 단지 ${zip![0]}', 'envelope', const [Colors.white, Colors.white], narrow, () => _go(ZipPage(widget.c)))),
+                  Expanded(child: _tile('우편번호 찾기', zip == null ? '주소로 찾고 바로 복사' : '${widget.c.mine} ${zip![0]}', 'envelope', const [Colors.white, Colors.white], narrow, () => _go(ZipPage(widget.c)))),
                   const SizedBox(width: 12),
                   Expanded(child: _tile('영문 주소', '해외직구 간편 복사', 'globe', const [Colors.white, Colors.white], narrow, () => _go(EngPage(widget.c)))),
                 ]),

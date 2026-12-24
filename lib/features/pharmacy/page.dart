@@ -294,7 +294,7 @@ class _Empty extends StatelessWidget {
             SizedBox(height: 14),
             Text('약국 자료를 모으고 있어요', style: T.h2),
             SizedBox(height: 6),
-            Text('곧 이 단지 둘레의 약국 운영시간이 보여요.', textAlign: TextAlign.center, style: T.small),
+            Text('곧 이 동네의 약국 운영시간이 보여요.', textAlign: TextAlign.center, style: T.small),
           ]),
         ),
       );

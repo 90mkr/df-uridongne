@@ -66,7 +66,7 @@ class _PostPageState extends State<_PostPage> {
   final title = TextEditingController(), time = TextEditingController(), place = TextEditingController(), desc = TextEditingController(), fee = TextEditingController();
   late DateTime start, end;
   LatLng? pos;
-  String scope = 'apt';
+  late String scope = widget.c.isHome ? 'near' : 'apt';
   final photos = <_Photo>[];
   bool busy = false;
 
@@ -228,18 +228,20 @@ class _PostPageState extends State<_PostPage> {
             onTap: _pickPlace,
           ),
           const SizedBox(height: 10),
-          Field('장소 이름', place, hint: '예) 단지 중앙광장', need: true, max: 80),
+          Field('장소 이름', place, hint: '예) 단지 중앙광장, ○○공원', need: true, max: 80),
           Field('요금', fee, hint: '비워 두면 「무료」', max: 40),
           Field('설명', desc, hint: '무엇을 하는지, 준비물 등 (200자까지)', lines: 4, max: 200),
           _label('누구에게 보일까요?'),
           Row(children: [
-            Expanded(child: ChoiceChipBox('우리 단지만', on: scope == 'apt', onTap: () => setState(() => scope = 'apt'))),
-            const SizedBox(width: 8),
-            Expanded(child: ChoiceChipBox('근처 단지 모두', on: scope == 'near', onTap: () => setState(() => scope = 'near'))),
+            if (!widget.c.isHome) ...[
+              Expanded(child: ChoiceChipBox('우리 단지만', on: scope == 'apt', onTap: () => setState(() => scope = 'apt'))),
+              const SizedBox(width: 8),
+            ],
+            Expanded(child: ChoiceChipBox('근처 이웃 모두', on: scope == 'near', onTap: () => setState(() => scope = 'near'))),
           ]),
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Text(scope == 'apt' ? '${widget.c.name} 주민에게만 보여요.' : '근처 단지 이웃 모두에게 보여요.', style: T.tiny),
+            child: Text(scope == 'apt' ? '${widget.c.name} 주민에게만 보여요.' : '근처 이웃 모두에게 보여요.', style: T.tiny),
           ),
           const SizedBox(height: 24),
           Btn(busy ? '보내는 중…' : '보내기', primary: true, h: 50, onTap: busy ? null : _send),

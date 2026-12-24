@@ -93,9 +93,9 @@ class _TrashPageState extends State<TrashPage> {
       // 두 칸: 수거하지 않는 날 | 대형 폐기물 (머리 그림 아래에 살짝 겹침)
       Transform.translate(offset: const Offset(0, -16), child: _pad(_offBulk(z))),
       if (z == null && i.needPick)
-        _pad(_notice(c.isHere ? '이 지역은 구역마다 배출 요일이 달라요. 지금 계신 곳의 구역을 골라 주세요.' : '이 지역은 구역마다 배출 요일이 달라요. 단지가 속한 구역을 골라 주세요.', '구역 고르기', _pickZone))
-      else if (i.gov == null && c.isHere)
-        _pad(_notice('지금 계신 지역의 지자체 배출 정보를 찾지 못했어요. 자료가 아직 없거나 늦어지고 있어요.', '다시 찾기', () => _load(fresh: true)))
+        _pad(_notice(c.isHere ? '이 지역은 구역마다 배출 요일이 달라요. 지금 계신 곳의 구역을 골라 주세요.' : '이 지역은 구역마다 배출 요일이 달라요. ${c.isHome ? '집이' : '단지가'} 속한 구역을 골라 주세요.', '구역 고르기', _pickZone))
+      else if (i.gov == null && (c.isHere || c.isHome))
+        _pad(_notice('이 지역의 지자체 배출 정보를 찾지 못했어요. 자료가 아직 없거나 늦어지고 있어요.', '다시 찾기', () => _load(fresh: true)))
       else if (i.gov == null && !i.fromApt)
         _pad(_notice('이 지역 지자체 배출 정보가 아직 없어요. 관리사무소가 정한 요일을 알려 주시면 이웃 모두가 함께 봐요.', '요일 알려 주기', _edit)),
       if (!i.empty) ...[
@@ -108,7 +108,7 @@ class _TrashPageState extends State<TrashPage> {
         const SizedBox(height: 8),
         _pad(_aptNote(i.apt!)),
       ],
-      if (!c.isHere) ...[
+      if (!c.isHere && !c.isHome) ...[ // 관리사무소가 정하는 요일은 아파트 단지만 (12-24)
         const SizedBox(height: 14),
         _pad(_aptBar(i)),
       ],
@@ -123,7 +123,7 @@ class _TrashPageState extends State<TrashPage> {
       _pad(Text(
         [
           if (z != null) '자료: 행정안전부 생활쓰레기배출정보 (${i.gov?.gu ?? ''} 기준일 ${z.date})',
-          '지자체 사정에 따라 실제와 다를 수 있어요. 아파트는 관리사무소 안내를 먼저 따라 주세요.',
+          c.isHome ? '지자체 사정에 따라 실제와 다를 수 있어요.' : '지자체 사정에 따라 실제와 다를 수 있어요. 아파트는 관리사무소 안내를 먼저 따라 주세요.',
         ].join('\n'),
         style: T.tiny,
       )),
@@ -138,7 +138,7 @@ class _TrashPageState extends State<TrashPage> {
     // 12-01 대표님: 입체 애니메이션풍 분리배출 그림 (단지 앞 수거함), 띠 조금 높게
     final artW = (w * 0.56).clamp(190.0, 380.0);
     final artH = artW * 630 / 834;
-    final h = top + (artH * 0.92).clamp(110.0, 260.0);
+    final h = top + (artH * 0.92).clamp(i != null && (i.zone != null || (i.gov?.zones.length ?? 0) > 1) ? 150.0 : 110.0, 260.0);
     return SizedBox(
       height: h,
       child: Stack(children: [
@@ -195,7 +195,9 @@ class _TrashPageState extends State<TrashPage> {
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 4),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Flexible(
+                      // 12-24: 긴 구역 이름이 그림 위로 겹쳐 안 읽히던 것 — 그림 앞에서 끊음 (전체 이름은 누르면 보임)
+                      ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: (w - kPad - artW * 0.86).clamp(90.0, 400.0)),
                         child: Text(i.zone?.label ?? '구역을 골라 주세요',
                             maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kBlue)),
                       ),
@@ -658,7 +660,7 @@ class _ZoneList extends StatelessWidget {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Row(children: [
                         Flexible(child: Text(z.label, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: on ? kBlue : kInk))),
-                        if (picks.contains(z.id)) ...[const SizedBox(width: 6), Pill(here ? '지금 있는 동네' : '우리 단지 쪽')],
+                        if (picks.contains(z.id)) ...[const SizedBox(width: 6), Pill(here ? '지금 있는 동네' : '우리 동네')],
                       ]),
                       if (z.name.isNotEmpty && z.name != z.label && z.name != gov.gu) Text(z.name, style: T.small),
                       const SizedBox(height: 2),

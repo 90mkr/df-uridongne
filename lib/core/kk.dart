@@ -62,28 +62,114 @@ Future<Area?> exactAreaOf(LatLng p) async {
   await loadAreas();
   final had = knownAreaId(p);
   if (had != null) return areaById(had);
+  final r = await _areaDongAt(p);
+  if (r == null) return null;
+  rememberDong(p, r.$2);
+  if (r.$1 != null) rememberArea(p, r.$1!.id);
+  return r.$1;
+}
+
+/// 자리 → (동네, 법정동 이름). 카카오가 답하지 않으면 null
+Future<(Area?, String)?> _areaDongAt(LatLng p) async {
+  await loadAreas();
   final j = await kkGet('v2/local/geo/coord2regioncode.json', {'x': '${p.longitude}', 'y': '${p.latitude}'});
-  var code = '';
+  var code = '', dong = '';
   for (final d in (j?['documents'] as List? ?? const [])) {
-    if (d is Map && d['region_type'] == 'B') code = '${d['code'] ?? ''}';
+    if (d is Map && d['region_type'] == 'B') {
+      code = '${d['code'] ?? ''}';
+      dong = '${d['region_3depth_name'] ?? ''}'.trim();
+    }
   }
   if (code.length < 5) return null;
   final c5 = code.substring(0, 5);
-  final a = areaById('k$c5') ?? areaById('k${c5.substring(0, 4)}0') ?? (c5 == '28185' ? areaById('songdo') : null);
-  if (a != null) rememberArea(p, a.id);
-  return a;
+  var a = areaById('k$c5') ?? areaById('k${c5.substring(0, 4)}0') ?? (c5 == '28185' ? areaById('songdo') : null);
+  if (a == null) {
+    // 12-24: 둘 이상으로 나눈 큰 구 — 예전엔 여기서 못 찾아 네모 어림으로 넘어갔음 (구월동 → 간석)
+    final parts = [for (final x in areas) if (x.id.startsWith('k${c5}_')) x];
+    if (parts.isNotEmpty) {
+      await loadAreaSplit();
+      final id = splitAreaId(c5, p);
+      a = parts.where((x) => x.id == id).firstOrNull ?? (parts..sort((x, y) => meters(p, x.center).compareTo(meters(p, y.center)))).first;
+    }
+  }
+  return (a, dong);
 }
 
-/// 저장된 단지의 동네가 네모 범위 어림으로 잘못 붙어 있으면 바로잡아 저장 (앱 켤 때·단지 고를 때)
+/// 고른 집·단지의 동네와 동 이름을 정확히 붙여 돌려준다 (못 알아내면 그대로)
+Future<Complex> settled(Complex c) async {
+  if (c.id.startsWith('here_')) return c;
+  final r = await _areaDongAt(c.pos);
+  if (r == null) return c;
+  final a = r.$1;
+  // 동네 범위 밖(빈칸)으로 둔 단지는 그대로 — 준비된 동네에 든 단지만 바로잡음
+  final id = a == null || (c.areaId.isEmpty && !a.ready) ? c.areaId : a.id;
+  if (id == c.areaId && r.$2 == c.dong) return c;
+  return Complex(id: c.id, name: c.name, addr: c.addr, areaId: id, lat: c.lat, lng: c.lng, dong: r.$2);
+}
+
+/// 저장된 단지의 동네가 네모 범위 어림으로 잘못 붙어 있으면 바로잡아 저장 (앱 켤 때)
 Future<void> fixComplexArea() async {
   final c = complex.value;
-  if (c == null || c.id.startsWith('here_')) return;
-  final a = await exactAreaOf(c.pos);
+  if (c == null) return;
+  final n = await settled(c);
   final now = complex.value;
-  if (a == null || now == null || now.id != c.id || now.areaId == a.id) return;
-  // 동네 범위 밖(빈칸)으로 둔 단지는 그대로 — 준비된 동네에 든 단지만 바로잡음
-  if (now.areaId.isEmpty && !a.ready) return;
-  await setComplex(Complex(id: now.id, name: now.name, addr: now.addr, areaId: a.id, lat: now.lat, lng: now.lng));
+  if (identical(n, c) || now == null || now.id != c.id) return;
+  await setComplex(n);
+}
+
+/// 자리 → (도로명, 지번, 건물 이름)
+Future<(String, String, String)?> addressAt(LatLng p) async {
+  final j = await kkGet('v2/local/geo/coord2address.json', {'x': '${p.longitude}', 'y': '${p.latitude}'});
+  final docs = j?['documents'];
+  if (docs is! List || docs.isEmpty || docs.first is! Map) return null;
+  final d = docs.first as Map;
+  final r = d['road_address'] is Map ? d['road_address'] as Map : const {}, a = d['address'] is Map ? d['address'] as Map : const {};
+  return ('${r['address_name'] ?? ''}'.trim(), '${a['address_name'] ?? ''}'.trim(), '${r['building_name'] ?? ''}'.trim());
+}
+
+/// 주택·빌라 찾기 결과 한 줄
+class HouseHit {
+  String name; // 건물 이름 (없으면 빈칸)
+  final String road, jibun;
+  final double lat, lng;
+  HouseHit(this.name, this.road, this.jibun, this.lat, this.lng);
+  String get title => name.isNotEmpty ? name : (road.isNotEmpty ? road : jibun);
+  // 건물 이름이 제목이면 도로명, 지번은 「구월동 201-119」만 짧게 — 두 주소를 늘 같이 보여 어디인지 바로 알게
+  String get sub {
+    final jb = RegExp(r'(\S+(?:동|리|가|읍|면)\s+(?:산\s*)?\d+(?:-\d+)?)$').firstMatch(jibun)?.group(1) ?? jibun;
+    return [if (name.isNotEmpty && road.isNotEmpty) road, if (road.isNotEmpty || name.isNotEmpty) jb].where((x) => x.isNotEmpty).join(' · ');
+  }
+}
+
+/// 주소 찾기 결과와 건물 이름 찾기 결과를 한 집에 한 줄로 합침
+/// (12-24 대표님: 같은 집이 「인주대로618번길 15」와 「부원A주택」 두 줄로 따로, 주소도 서로 엇갈려 나왔음)
+List<HouseHit> mergeHouses(List<Map> addrs, List<Map> places) {
+  String k(String s) => s.replaceAll(RegExp(r'\s'), '');
+  final out = <HouseHit>[];
+  HouseHit? same(String road, String jibun) => out.where((h) => (road.isNotEmpty && k(h.road) == k(road)) || (jibun.isNotEmpty && k(h.jibun) == k(jibun))).firstOrNull;
+  void add(String name, String road, String jibun, dynamic y, dynamic x, {bool living = true}) {
+    final lat = double.tryParse('$y'), lng = double.tryParse('$x');
+    if (lat == null || lng == null) return;
+    final h = same(road, jibun);
+    if (h == null) {
+      out.add(HouseHit(name, road, jibun, lat, lng));
+    } else if (h.name.isEmpty && living) {
+      h.name = name; // 같은 주소의 가게 이름은 집 이름으로 쓰지 않음
+    }
+  }
+
+  for (final d in addrs) {
+    // 동 이름만·길 이름만 찾은 것은 동네 한가운데라 집 자리로 쓸 수 없음
+    if ('${d['address_type']}' == 'REGION' || '${d['address_type']}' == 'ROAD') continue;
+    final r = d['road_address'] is Map ? d['road_address'] as Map : const {}, a = d['address'] is Map ? d['address'] as Map : const {};
+    add('${r['building_name'] ?? ''}'.trim(), '${r['address_name'] ?? ''}'.trim(), '${a['address_name'] ?? (r.isEmpty ? d['address_name'] : null) ?? ''}'.trim(), d['y'], d['x']);
+  }
+  for (final d in places) {
+    final n = '${d['place_name'] ?? ''}'.trim(), c = '${d['category_name'] ?? ''}';
+    final living = c.contains('주거시설') || RegExp(r'주택|빌라|연립|맨션|하이츠|빌리지|원룸|다가구|다세대').hasMatch('$c $n');
+    add(n, '${d['road_address_name'] ?? ''}'.trim(), '${d['address_name'] ?? ''}'.trim(), d['y'], d['x'], living: living);
+  }
+  return out;
 }
 
 // 단지가 어느 동네 소속인지: 준비된 동네 범위 안이면 그 동네, 아니면 빈칸(그 자리에서 불러오기 모드)

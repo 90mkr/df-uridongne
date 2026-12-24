@@ -111,11 +111,11 @@ class _HomeTabState extends State<HomeTab> {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             const LineIcon('apt', size: 54),
             const SizedBox(height: 14),
-            const MixTitle('우리 단지를', '골라 주세요', size: 18),
+            const MixTitle('사는 곳을', '골라 주세요', size: 18),
             const SizedBox(height: 6),
-            const Text('단지를 고르면 생활정보가 한 화면에 모여요', style: T.small),
+            const Text('아파트·빌라·주택 어디든, 고르면 생활정보가 한 화면에 모여요', style: T.small),
             const SizedBox(height: 18),
-            SizedBox(width: 200, child: Btn('단지 고르기', primary: true, onTap: () => pickComplex(context))),
+            SizedBox(width: 200, child: Btn('사는 곳 고르기', primary: true, onTap: () => pickComplex(context))),
           ]),
         ),
       );
@@ -718,7 +718,8 @@ class _Header extends StatelessWidget {
                 valueListenable: baseTick,
                 builder: (context, _, __) {
                   final here = c != null && useHereFor(c!);
-                  final town = here ? (areaAt(myPos.value!)?.name ?? '') : '';
+                  final ht = here ? hereComplex(myPos.value!, c!).town : '';
+                  final town = here ? (ht.isNotEmpty ? ht : (areaAt(myPos.value!)?.name ?? '')) : '';
                   // 12-05 대표님: 집 쪽도 글로 「기준으로 보는 중」을 보여 줘 단추를 못 읽어도 알게
                   // 12-06 대표님: 위 줄은 회색 「우리 단지」 한마디만
                   if (slim) return Text(here ? (town.isEmpty ? '현재 위치' : '지금 ${town.split('/').first}') : (c?.isHome == true ? '우리 집' : '우리 단지'), style: TextStyle(fontSize: 12.5, color: dark ? Colors.white70 : kSub, height: 1.3));
@@ -730,7 +731,7 @@ class _Header extends StatelessWidget {
               Row(children: [
                 Flexible(
                   child: c == null
-                      ? const Text('단지 고르기', style: T.h1)
+                      ? const Text('사는 곳 고르기', style: T.h1)
                       : Text.rich(
                           TextSpan(children: [
                             // 12-19 수정 지시서 2-1: 이름에 이미 동네 이름이 있으면(「송도 힐스테이트송도…」) 앞 동네 이름을 빼 단지 이름이 더 보이게
@@ -1001,7 +1002,7 @@ class _TodayHeroState extends State<TodayHero> {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('지금 우리 단지 · $greet', style: const TextStyle(fontSize: 12, color: kSub)),
+              Text('지금 ${widget.c.mine} · $greet', style: const TextStyle(fontSize: 12, color: kSub)),
               const SizedBox(height: 6),
               Text(loading ? '오늘 소식을 모으고 있어요' : '오늘도 좋은 하루 보내세요',
                   style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: kInk, letterSpacing: -0.6)),

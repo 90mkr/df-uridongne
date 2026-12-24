@@ -138,7 +138,7 @@ class _MapTabState extends State<MapTab> {
       builder: (context, home, _) => ValueListenableBuilder(
       valueListenable: baseTick,
       builder: (context, _, __) {
-        if (home == null) return const Scaffold(body: Center(child: Text('먼저 우리 단지를 골라 주세요', style: T.small)));
+        if (home == null) return const Scaffold(body: Center(child: Text('먼저 사는 곳을 골라 주세요', style: T.small)));
         final c = baseFor(home, 'phonebook');
         final cs = chips;
         if (forComplex != c.id) {
