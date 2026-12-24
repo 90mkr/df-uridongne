@@ -279,7 +279,7 @@ class RideService : Service() {
             val ud = o.optString("updnLine")
             if (o.optString("subwayId") != line || (ud.contains("상") || ud.contains("내")) != up) continue
             val at = try { f.parse(o.optString("recptnDt"))!!.time / 1000 } catch (e: Exception) { continue }
-            if (t - at > 180) continue
+            if (Math.abs(t - at) > 180) continue // 묵었거나 시계가 어긋난 자료 (신분당선은 4분 앞선 시각이 올 때가 있음)
             val left = o.optString("barvlDt").toLongOrNull() ?: 0L
             val cd = o.optString("arvlCd")
             val e = if (left > 0) at + left else if (cd == "0") at + 20 else if (cd == "1") at else continue
