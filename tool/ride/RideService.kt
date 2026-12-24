@@ -156,6 +156,8 @@ class RideService : Service() {
                 if (s.secs < 0) return Triple("${RideCore.stn(l.stops[0])}에서 이어 탈 열차가 없어요", "오늘 ${l.line} 열차가 끝났어요", "열차 없음")
                 val k = c.picks()[s.leg]
                 val tr = l.trains[k]
+                // 시간표가 없는 노선: 몇 시 열차라고 말하지 않음
+                if (tr.end.isEmpty()) return Triple("${RideCore.stn(l.stops[0])} · ${l.line} 타는 곳", "열차에 타면 「지금 탔어요」를 눌러 주세요 · ${stop}까지 ${s.left}정거장", "타는 곳")
                 val hm = SimpleDateFormat("HH:mm", Locale.KOREA).apply { timeZone = TimeZone.getTimeZone("Asia/Seoul") }.format((tr.t[0] + (c.shift[s.leg] ?: 0L)) * 1000)
                 Triple(
                     "${RideCore.stn(l.stops[0])} $hm 열차 · ${if (s.secs < 60) "곧 출발" else RideCore.leftMin(s.secs) + " 뒤"}",
@@ -196,7 +198,7 @@ class RideService : Service() {
         b.setSmallIcon(R.drawable.df_ride_ic)
             .setContentTitle(title)
             .setContentText(body)
-            .setSubText(if (real) "실시간" else if (c.conf > 0) "탄 시각 기준" else "시간표 기준")
+            .setSubText(if (real) "실시간" else if (c.legs[s.leg].trains[0].end.isEmpty()) "어림" else if (c.conf > 0) "탄 시각 기준" else "시간표 기준")
             .setColor(0xFF17924F.toInt())
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -207,7 +209,7 @@ class RideService : Service() {
         if (Build.VERSION.SDK_INT >= 31) b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
         if (s.phase == 0 && s.secs >= 0) {
             b.addAction(act("지금 탔어요", AT, s.leg, 0, 1))
-            b.addAction(act("다음 열차", MISS, s.leg, 0, 2))
+            if (c.legs[s.leg].trains[0].end.isNotEmpty()) b.addAction(act("다음 열차", MISS, s.leg, 0, 2))
         } else if (s.phase == 1 && s.left > 1) {
             b.addAction(act("지금 ${RideCore.stn(c.legs[s.leg].stops[s.idx + 1])}", AT, s.leg, s.idx + 1, 1))
         }

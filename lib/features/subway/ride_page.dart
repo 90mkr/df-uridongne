@@ -81,7 +81,7 @@ class RideMiniBar extends StatelessWidget {
           final n = r.resolve(rideSec());
           final l = r.legs[n.leg];
           final (a, b) = switch (n.phase) {
-            RidePhase.wait => (stn(l.stops.first), n.secs < 0 ? '이어 탈 열차 없음' : '열차 ${n.secs < 60 ? '곧 출발' : '${leftMin(n.secs)} 뒤'}'),
+            RidePhase.wait => (stn(l.stops.first), n.secs < 0 ? '이어 탈 열차 없음' : l.guess ? '타면 「지금 탔어요」 누르기' : '열차 ${n.secs < 60 ? '곧 출발' : '${leftMin(n.secs)} 뒤'}'),
             RidePhase.ride => ('지금 ${stn(l.stops[n.idx])}', '${stn(l.stops.last)}까지 ${leftMin(n.secs)}'),
             RidePhase.done => ('${stn(r.to)} 도착', '안내를 마칠게요'),
           };
@@ -126,13 +126,18 @@ class _RidePageState extends State<RidePage> {
   }
 
   void _say(String t, {Ride? undo}) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text(t),
-        duration: const Duration(seconds: 4),
-        action: undo == null ? null : SnackBarAction(label: '되돌리기', onPressed: () => rideSet(undo)),
-      ));
+    final m = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    final c = m.showSnackBar(SnackBar(
+      content: Text(t),
+      duration: const Duration(seconds: 4),
+      action: undo == null ? null : SnackBarAction(label: '되돌리기', onPressed: () => rideSet(undo)),
+    ));
+    // 단추가 달린 알림 줄은 저절로 안 사라져 아래 단추를 가림 → 4초 뒤 닫기
+    var shut = false;
+    c.closed.then((_) => shut = true);
+    Future.delayed(const Duration(seconds: 4), () {
+      if (!shut) c.close();
+    });
   }
 
   Future<void> _at(Ride r, int i, int j) async {
@@ -239,6 +244,9 @@ class _RidePageState extends State<RidePage> {
         if (n.secs < 0) {
           top = '이어 탈 열차가 없어요';
           sub = '오늘 ${l.line} 열차가 끝났어요';
+        } else if (l.guess) {
+          top = n.leg > 0 ? '갈아타는 곳' : '타는 곳';
+          sub = '열차에 타면 「지금 탔어요」를 눌러 주세요 · ${stn(l.stops.last)}까지 ${n.left}정거장';
         } else {
           final t = l.trains[p[n.leg]];
           top = '${n.leg > 0 ? '갈아타는 곳 · ' : ''}${clockOf(r.time(n.leg, p[n.leg], 0))} 열차 출발까지';
@@ -280,7 +288,7 @@ class _RidePageState extends State<RidePage> {
       if (n.phase != RidePhase.done && n.arrive > 0)
         Padding(
           padding: const EdgeInsets.only(top: 3),
-          child: Text('${stn(r.to)} ${clockOf(n.arrive)} 도착 예정 · ${r.conf > 0 ? '탄 시각 기준' : '시간표 기준'}', style: T.small),
+          child: Text('${stn(r.to)} ${clockOf(n.arrive)} 도착 예정 · ${r.legs.any((l) => l.guess) ? '어림' : r.conf > 0 ? '탄 시각 기준' : '시간표 기준'}', style: T.small),
         ),
     ]);
   }
@@ -343,10 +351,12 @@ class _RidePageState extends State<RidePage> {
       decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: kLine))),
       child: Row(children: [
         if (wait) ...[
+          if (!r.legs[i].guess) ...[
           SizedBox(width: 76, child: Btn('앞 열차', h: 48, onTap: () => _earlier(r, i))),
           const SizedBox(width: 8),
           SizedBox(width: 84, child: Btn('다음 열차', h: 48, onTap: () => _miss(r, i))),
           const SizedBox(width: 8),
+          ],
           Expanded(child: Btn('지금 탔어요', h: 48, primary: true, onTap: () => _at(r, i, 0))),
         ] else
           Expanded(child: Btn('아직 못 탔어요 · 다음 열차로', h: 46, onTap: () => _miss(r, i))),

@@ -41,6 +41,7 @@ class RideLeg {
   final List<RideTrain> trains;
   const RideLeg({required this.line, required this.ud, required this.rt, required this.color, required this.gap, required this.stops, required this.trains});
   int get last => stops.length - 1;
+  bool get guess => trains.isNotEmpty && trains.first.end.isEmpty; // 시간표 없이 어림으로 (몇 시 열차라고 말하지 않음)
 }
 
 enum RidePhase { wait, ride, done }
@@ -396,8 +397,19 @@ Future<Ride?> buildRide(List<RideSpec> specs, DateTime now, {int walkSecs = 0, F
         }()
     ]);
     final c = chainTrains(tts, sp.stops, sp.est, code);
-    if (c == null) return null;
     if (i > 0) ready += sp.gap;
+    if (c == null) {
+      // 시간표가 없거나 군데군데 빠진 노선(신분당선 등): 몇 시 열차인지는 말하지 않고, 역 사이 걸리는 시간만으로 안내 (종착 '' = 어림)
+      if (now.hour < 5) return null;
+      final t = [0.0];
+      for (var j = 0; j + 1 < sp.stops.length; j++) {
+        t.add(t.last + math.max(1.0, j < sp.est.length ? sp.est[j] : 2.0));
+      }
+      final tr = [for (var k = 0; k < 36; k++) RideTrain('', [for (final m in t) ready + k * 300 + (m * 60).round()])];
+      legs.add(RideLeg(line: rideLineName(sp.line), ud: '', rt: '', color: sp.color, gap: i == 0 ? 0 : sp.gap, stops: [for (final s in sp.stops) _show(s)], trains: tr));
+      ready = tr.first.t.last;
+      continue;
+    }
     final all = [for (final (e, t) in c.$2) RideTrain(e, [for (final m in t) mid + m * 60])];
     // 앞 열차 몇 대(이미 탄 사람이 고를 수 있게) + 뒤 3시간
     var k = all.indexWhere((t) => t.t.first >= ready);
@@ -409,7 +421,7 @@ Future<Ride?> buildRide(List<RideSpec> specs, DateTime now, {int walkSecs = 0, F
     ready = all[k].t.last;
   }
   final r = Ride(to: legs.last.stops.last, legs: legs);
-  final k0 = legs.first.trains.indexWhere((t) => t.t.first >= nowS + walkSecs);
+  final k0 = legs.first.guess ? 0 : legs.first.trains.indexWhere((t) => t.t.first >= nowS + walkSecs);
   r.pin[0] = math.max(0, k0);
   return r;
 }

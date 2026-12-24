@@ -97,7 +97,7 @@ void main() {
     ('5호선', ['강동', '둔촌동', '올림픽공원', '방이', '오금', '개롱', '거여', '마천'], 11, 20),
     ('5호선', ['올림픽공원', '둔촌동', '강동', '천호', '광나루'], 6, 14),
     ('9호선', ['김포공항', '공항시장', '신방화', '마곡나루', '양천향교', '가양', '증미', '등촌', '염창', '신목동', '선유도', '당산'], 12, 36),
-    ('신분당선', ['강남', '양재', '양재시민의숲', '청계산입구', '판교'], 10, 20),
+    ('신분당선', ['강남', '양재', '양재시민의숲', '청계산입구', '판교'], 8, 20),
     ('인천1호선', ['계양', '아라'], 1, 7),
     ('인천1호선', ['국제업무지구', '송도달빛축제공원'], 1, 5),
   ];
@@ -108,7 +108,7 @@ void main() {
     for (final (line, stops, lo, hi) in cases) {
       for (final now in [DateTime(2026, 12, 14, 6, 30), DateTime(2026, 12, 14, 8, 10), DateTime(2026, 12, 14, 14, 0), DateTime(2026, 12, 14, 18, 40), DateTime(2026, 12, 13, 15, 0), DateTime(2026, 12, 12, 21, 0)]) {
         final tag = '$line ${stops.first}→${stops.last} ${now.month}/${now.day} ${now.hour}:${now.minute}';
-        final r = await buildRide([RideSpec(line: line, color: 0, pos: p, stops: stops, est: List.filled(stops.length - 1, 2.2))], now, load: _load);
+        final r = await buildRide([RideSpec(line: line, color: 0, pos: p, stops: stops, est: List.filled(stops.length - 1, stops.contains('아라') ? 4 : 2.2))], now, load: _load);
         if (r == null) {
           bad.add('$tag 열차 없음');
           continue;
