@@ -387,15 +387,16 @@ def ridestart(shot, tap, drag, sem, W, H):
     tap_has("지금 탔어요", wait=2)
     shot("탔어요")
     # 통합 길찾기 → 경로 자세히에도 같은 단추
-    pg.keyboard.press("Escape")
-    tap_has("뒤로", wait=2) or tap_xy(30, 28, wait=3)
-    pg_wheel(900)
-    tap_has("자세한 길찾기", wait=10)
+    time.sleep(4)
+    tap_xy(40, 28, wait=3)
+    shot("뒤로")
+    pg_wheel(1200)
+    tap_has("자세한 길찾기", wait=12)
     shot("길찾기")
-    tap_xy(W // 2, 330, wait=6)
+    tap_xy(W // 2, 330, wait=8)
     shot("경로자세히")
-    tap_has("지하철 안내 시작", wait=8)
-    shot("경로자세히_안내")
+    if tap_has("지하철 안내 시작", wait=8):
+        shot("경로자세히_안내")
 
 
 def tablet(shot, tap, drag, sem, W, H):

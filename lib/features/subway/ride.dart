@@ -296,7 +296,14 @@ String rideName(String s) {
       g.add(top);
     }
     // 끝역으로 한 정거장만 가는 구간 등 셀 것이 없으면: 내릴 역이 종착인 열차가 있는 방향
-    final s = seen > 0 ? score / seen : (l.first.any((x) => x.$2 == rideName(stops.last)) ? 0.7 : 0.0);
+    // 배차가 한결같은 휴일엔 반대 방향도 간격이 같게 나옴(국제업무지구→송도달빛축제공원 6분·7분) → 어림 시간과 멀수록 덜 믿음
+    var sg = 0.0, se = 0.0;
+    for (var j = 0; j + 1 < n; j++) {
+      sg += g[j];
+      se += j < est.length ? est[j] : 2.0;
+    }
+    final fit = 1 / (1 + math.max(0, (sg - se).abs() - 1) / math.max(1, se));
+    final s = seen > 0 ? score / seen * fit : (l.first.any((x) => x.$2 == rideName(stops.last)) ? 0.7 : 0.0);
     if (s <= bestScore) continue;
     final out = <(String, List<int>)>[];
     final goal = rideName(stops.last);
@@ -330,6 +337,13 @@ String rideName(String s) {
         }
         t.add(want);
         if (l[j].isNotEmpty) miss++;
+      }
+      // 시간표가 군데군데 빠진 노선(신분당선)은 뒤 열차 시각이 섞여 길어짐 → 늘 걸리는 시간으로
+      final sum = g.fold(0, (a, b) => a + b);
+      if (ok && t.last - t0 > sum * 1.35 + 4) {
+        for (var j = 1; j < n; j++) {
+          t[j] = t[j - 1] + g[j - 1];
+        }
       }
       if (ok) out.add((end, t));
     }

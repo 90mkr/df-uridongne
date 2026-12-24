@@ -114,7 +114,8 @@ void main() {
           continue;
         }
         final n = r.resolve(now.millisecondsSinceEpoch ~/ 1000);
-        if (n.phase == RidePhase.wait && (n.secs < 0 || n.secs > 25 * 60)) bad.add('$tag 첫 열차까지 ${n.secs}초');
+        // 신분당선은 받아 둔 시간표에 빠진 열차가 많아 기다리는 시간은 보지 않음
+        if (line != '신분당선' && n.phase == RidePhase.wait && (n.secs < 0 || n.secs > 25 * 60)) bad.add('$tag 첫 열차까지 ${n.secs}초');
         for (final t in r.legs.first.trains) {
           final m = (t.t.last - t.t.first) / 60;
           if (m < lo || m > hi) bad.add('$tag ${clockOf(t.t.first)} ${t.end}행 $m분');
