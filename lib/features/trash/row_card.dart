@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/data.dart';
+import '../../core/here.dart';
 import '../../core/icons.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
@@ -47,6 +48,15 @@ class TrashRowCard extends StatelessWidget {
     if (i == null) {
       title = const TextSpan(text: '배출일을 확인하고 있어요');
       sub = '';
+    } else if (i.empty && i.needPick) {
+      title = const TextSpan(children: [
+        TextSpan(text: '배출 구역', style: TextStyle(fontWeight: FontWeight.w800)),
+        TextSpan(text: '을 골라 주세요'),
+      ]);
+      sub = '${i.gov!.gu}는 구역마다 배출 요일이 달라요';
+    } else if (i.empty && c.isHere) {
+      title = const TextSpan(text: '이 지역 배출 정보를 찾지 못했어요');
+      sub = '지자체 자료가 아직 없거나 늦어지고 있어요';
     } else if (i.empty) {
       title = const TextSpan(children: [
         TextSpan(text: '우리 단지 ', style: TextStyle(fontWeight: FontWeight.w800)),
@@ -108,6 +118,11 @@ class TrashRowCard extends StatelessWidget {
                         ]),
                   ]),
                   const SizedBox(height: 3),
+                ],
+                // 12-24 대표님: 현위치 기준이면 어느 동네 배출표인지 한눈에
+                if (c.isHere && (i?.where ?? '').isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text('현위치 · ${i!.where}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: kBlue, fontWeight: FontWeight.w700, letterSpacing: -0.3)),
                 ],
                 if (sub.isNotEmpty) ...[
                   const SizedBox(height: 2),

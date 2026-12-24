@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import '../../core/data.dart';
 import '../../core/kk.dart';
 import '../../core/fb.dart';
+import '../../core/here.dart';
 
 // 종류: g 일반(종량제) · f 음식물 · r 재활용 · b 대형(일시적 다량)
 const kKinds = ['g', 'f', 'r'];
@@ -21,8 +22,10 @@ class Zone {
   final String id, name, target, placeType, place, bulkPlace, off, dept, tel, date;
   final Map<String, String> method, days;
   final Map<String, List<String>> hours;
+  final List<String> dongs; // 이 구역에 드는 동·읍·면 이름 (모으기 때 뽑아 둔 것)
   Zone.fromJson(Map j)
-      : id = '${j['id'] ?? ''}',
+      : dongs = [for (final x in (j['k'] as List? ?? const [])) '$x'],
+        id = '${j['id'] ?? ''}',
         name = '${j['n'] ?? ''}',
         target = '${j['t'] ?? ''}',
         placeType = '${j['pt'] ?? ''}',
@@ -91,6 +94,9 @@ class TrashInfo {
     return zone?.hours[k] ?? const [];
   }
 
+  /// 「연수구 송도1동」 — 지금 내 위치 기준일 때 어디 배출표인지 보여 줌
+  String get where => gov == null ? '' : [gov!.gu.isEmpty ? gov!.sido : gov!.gu, dong].where((x) => x.isNotEmpty).join(' ');
+
   bool get fromApt => apt?.any ?? false;
 
   // 그날 내는 것
@@ -152,49 +158,117 @@ Future<dynamic> _get(String path) async {
   return j;
 }
 
-// 단지에 맞는 지자체 코드·후보 구역
-Future<(String?, List<String>, String)> _codeOf(Complex c) async {
-  final m = await _get('apt_${c.areaId}.json');
-  final Map? apts = m is Map ? m['apts'] as Map? : null;
-  final e = apts == null ? null : apts[c.id];
-  if (e is Map && e['c'] != null) {
-    return ('${e['c']}', [for (final z in (e['z'] as List? ?? const [])) '$z'], '${e['h'] ?? ''}');
+// ─ 12-24 대표님 「현위치로 보면 현위치 배출표가 나와야지」: 자리(좌표) → 시·구·동 → 지자체·관리구역 ─
+class Region {
+  final String sido, gu, h, b; // 시도 · 시군구 · 행정동 · 법정동
+  const Region(this.sido, this.gu, {this.h = '', this.b = ''});
+  String get dong => h.isNotEmpty ? h : b;
+}
+
+// 시도 이름 줄임: 「전라남도·전남·광주광역시·전남광주통합특별시」는 한 묶음 (2026 통합), 「경상남도」와 「경상북도」는 갈라야 함
+String sidoKey(String s) {
+  const m = {'충청북도': '충북', '충청남도': '충남', '경상북도': '경북', '경상남도': '경남', '전라북도': '전북', '전라남도': '전남'};
+  final t = m[s] ?? (s.length >= 2 ? s.substring(0, 2) : s);
+  return t == '광주' ? '전남' : t;
+}
+
+/// 시도·시군구 이름 → 지자체 코드 후보 (보통 하나, 인천 옛 중구·서구처럼 나뉜 곳은 둘)
+List<String> govCodes(List gu, String sido, String name) {
+  final sk = sidoKey(sido);
+  final rows = [for (final g in gu) if (g is List && g.length >= 3 && sidoKey('${g[1]}') == sk) g];
+  if (sk == '세종') return [for (final g in rows) '${g[0]}'];
+  final w = name.trim().split(RegExp(r'\s+'));
+  if (w.first.isEmpty) return const [];
+  String core(String x) => x.length > 2 && x.endsWith('시') ? x.substring(0, x.length - 1) : x; // 「남양주」「남양주시」
+  for (final n in [name.trim(), w.first]) {
+    final hit = [for (final g in rows) if (core('${g[2]}') == core(n)) '${g[0]}'];
+    if (hit.isNotEmpty) return hit;
   }
-  // 직접 넣은 단지 등: 주소의 「인천 연수구」로 찾기
+  // 인천은 2026년 7월 구 개편: 중구·동구 → 영종구·제물포구, 서구 → 서해구·검단구
+  if (sk == '인천') {
+    const split = {'중구': ['영종구', '제물포구'], '동구': ['제물포구'], '서구': ['서해구', '검단구']};
+    return [for (final n in split[w.first] ?? const <String>[]) for (final g in rows) if ('${g[2]}' == n) '${g[0]}'];
+  }
+  return const [];
+}
+
+/// 그 동이 드는 관리구역들 (없으면 빈 목록)
+List<Zone> zonesFor(Gov g, Region r) {
+  final base = r.h.replaceAll(RegExp(r'\d+([·.,]\d+)*'), '');
+  for (final k in [r.h, r.b, base]) {
+    if (k.isEmpty) continue;
+    final hit = [for (final z in g.zones) if (z.dongs.contains(k)) z];
+    if (hit.isNotEmpty) return hit;
+  }
+  // 「포항시남구전역」처럼 일반구로 나뉜 곳, 「동지역·읍지역·면지역」으로 나뉜 곳
+  final w = r.gu.trim().split(RegExp(r'\s+'));
+  for (final k in [if (w.length > 1) w.join(), if (r.dong.isNotEmpty) '${r.dong.substring(r.dong.length - 1)}지역']) {
+    final hit = [for (final z in g.zones) if ('${z.name} ${z.target}'.contains(k)) z];
+    if (hit.isNotEmpty) return hit;
+  }
+  return const [];
+}
+
+/// 후보가 하나이거나 요일·시간이 모두 같으면 묻지 않고 바로 그 구역
+Zone? soleZone(List<Zone> zs) {
+  if (zs.isEmpty) return null;
+  String key(Zone z) => [for (final k in kKinds) '${z.days[k] ?? ''}/${(z.hours[k] ?? const []).join('~')}'].join('|');
+  final k = key(zs.first);
+  return zs.every((z) => key(z) == k) ? zs.first : null;
+}
+
+Future<Region?> _regionAt(Complex c) async {
+  final j = await kkGet('v2/local/geo/coord2regioncode.json', {'x': '${c.lng}', 'y': '${c.lat}'});
+  var s = '', gu = '', h = '', b = '';
+  for (final d in (j?['documents'] as List? ?? const [])) {
+    if (d is! Map) continue;
+    final hh = d['region_type'] == 'H';
+    if (s.isEmpty || !hh) {
+      s = '${d['region_1depth_name'] ?? ''}';
+      gu = '${d['region_2depth_name'] ?? ''}';
+    }
+    if (hh) {
+      h = '${d['region_3depth_name'] ?? ''}';
+    } else {
+      b = '${d['region_3depth_name'] ?? ''}';
+    }
+  }
+  return s.isEmpty ? null : Region(s, gu, h: h, b: b);
+}
+
+// 단지(또는 지금 내 위치)에 맞는 지자체·후보 구역
+Future<(Gov?, List<String>, String)> _findGov(Complex c) async {
+  if (!c.isHere) {
+    final m = await _get('apt_${c.areaId}.json');
+    final Map? apts = m is Map ? m['apts'] as Map? : null;
+    final e = apts == null ? null : apts[c.id];
+    if (e is Map && e['c'] != null) {
+      final g = await govOf('${e['c']}');
+      if (g != null) return (g, [for (final z in (e['z'] as List? ?? const [])) '$z'], '${e['h'] ?? ''}');
+    }
+  }
   final idx = await _get('index.json');
-  var addr = c.addr.trim();
-  // 주소가 없는 「지금 내 위치」·전국 단지: 좌표로 시·구 이름을 바로 알아냄 (대표님 11-29 전국)
-  if (addr.split(RegExp(r'\s+')).length < 2) {
-    final j = await kkGet('v2/local/geo/coord2regioncode.json', {'x': '${c.lng}', 'y': '${c.lat}'});
-    final docs = j?['documents'];
-    if (docs is List && docs.isNotEmpty && docs.first is Map) {
-      final d = docs.first as Map;
-      addr = '${d['region_1depth_name'] ?? ''} ${d['region_2depth_name'] ?? ''}'.trim();
-    }
-  }
-  final w = addr.split(RegExp(r'\s+'));
-  if (idx is Map && w.length >= 2) {
-    final sido = w[0].length >= 2 ? w[0].substring(0, 2) : w[0];
-    for (final g in (idx['gu'] as List? ?? const [])) {
-      if (g is List && g.length >= 3 && '${g[1]}'.startsWith(sido) && ('${g[2]}' == w[1] || (w.length > 2 && '${g[2]}' == '${w[1]} ${w[2]}'))) {
-        return ('${g[0]}', <String>[], '');
-      }
-    }
-  }
-  // 동네의 구 (인천은 2026년 7월 구 개편: 중구·동구 → 영종구·제물포구, 서구 → 서해구·검단구)
+  final List gu = idx is Map ? (idx['gu'] as List? ?? const []) : const [];
+  // 좌표로 정확한 시·구·동 → 못 알아내면 주소 → 동네 순서
+  final w = c.addr.trim().split(RegExp(r'\s+'));
   final a = c.area;
-  if (idx is Map && a != null) {
-    const renamed = {'yeongjong': '영종구', 'sinpo': '제물포구', 'seogu': '서해구'};
-    final names = [if (renamed[a.id] != null) renamed[a.id]!, a.gu];
-    for (final n in names) {
-      for (final g in (idx['gu'] as List? ?? const [])) {
-        if (g is List && g.length >= 3 && '${g[1]}'.startsWith(a.sido.length >= 2 ? a.sido.substring(0, 2) : a.sido) && '${g[2]}' == n) {
-          return ('${g[0]}', <String>[], '');
-        }
-      }
+  final at = await _regionAt(c);
+  for (final r in [
+    if (at != null) at,
+    if (at == null && !c.isHere && w.length >= 2) Region(w[0], w.length > 2 ? '${w[1]} ${w[2]}' : w[1]),
+    if (at == null && a != null) Region(a.sido, a.gu),
+  ]) {
+    Gov? first;
+    for (final code in govCodes(gu, r.sido, r.gu)) {
+      final g = await govOf(code);
+      if (g == null) continue;
+      first ??= g;
+      final zs = zonesFor(g, r);
+      if (zs.isNotEmpty) return (g, [for (final z in zs) z.id], r.dong);
     }
+    if (first != null) return (first, <String>[], r.dong);
   }
-  return (null, <String>[], '');
+  return (null, <String>[], at?.dong ?? '');
 }
 
 Future<Gov?> govOf(String code) async {
@@ -203,6 +277,7 @@ Future<Gov?> govOf(String code) async {
 }
 
 Future<AptDays?> aptDaysOf(Complex c) async {
+  if (c.isHere) return null; // 「지금 내 위치」는 단지가 아님
   if (!await fbReady()) return null;
   try {
     final d = await db.collection('dn_trash_days').doc(c.id).get();
@@ -241,10 +316,12 @@ Future<bool> saveAptDays(Complex c, AptDays a) async {
   }
 }
 
-String _pickKey(Complex c) => 'trash.zone.${c.id}';
+// 「지금 내 위치」는 걸을 때마다 id 가 바뀌므로, 고른 구역을 동 이름으로 기억
+String _pickKey(Complex c, Gov? g, String dong) => c.isHere ? 'trash.zone.here.${g?.code ?? ''}.$dong' : 'trash.zone.${c.id}';
 
 Future<void> pickZone(Complex c, Zone z) async {
-  await prefSet(_pickKey(c), z.id);
+  final i = _infos[c.id];
+  await prefSet(_pickKey(c, i?.gov, i?.dong ?? ''), z.id);
   _infos.remove(c.id);
 }
 
@@ -259,17 +336,14 @@ void forgetTrash(Complex c) {
 Future<TrashInfo> trashOf(Complex c) async {
   final have = _infos[c.id];
   if (have != null) return have;
-  final (code, picks, dong) = await _codeOf(c);
-  final gov = code == null ? null : await govOf(code);
+  final (gov, picks, dong) = await _findGov(c);
   Zone? zone;
   if (gov != null) {
-    final mine = await prefGet(_pickKey(c));
-    zone = gov.zones.where((z) => z.id == mine).firstOrNull;
-    if (zone == null && picks.length == 1) zone = gov.zones.where((z) => z.id == picks.first).firstOrNull;
-    if (zone == null && gov.zones.length == 1) zone = gov.zones.first;
+    final mine = await prefGet(_pickKey(c, gov, dong));
+    zone = gov.zones.where((z) => z.id == mine).firstOrNull ?? soleZone(picks.isEmpty ? gov.zones : [for (final z in gov.zones) if (picks.contains(z.id)) z]);
   }
   final apt = await aptDaysOf(c);
   final info = TrashInfo(gov: gov, zone: zone, picks: picks, dong: dong, apt: apt);
-  _infos[c.id] = info;
+  if (gov != null || !c.isHere) _infos[c.id] = info; // 못 찾은 현위치는 기억하지 않음 — 다음에 다시 찾게
   return info;
 }

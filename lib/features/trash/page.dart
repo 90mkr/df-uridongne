@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/data.dart';
+import '../../core/here.dart';
 import '../../core/fb.dart';
 import '../../core/me.dart';
 import '../../core/theme.dart';
@@ -48,7 +49,7 @@ class _TrashPageState extends State<TrashPage> {
   Future<void> _pickZone() async {
     final g = info?.gov;
     if (g == null) return;
-    final z = await showSheet<Zone>(context, (ctx) => _ZoneList(gov: g, now: info?.zone, picks: info?.picks ?? const []));
+    final z = await showSheet<Zone>(context, (ctx) => _ZoneList(gov: g, now: info?.zone, picks: info?.picks ?? const [], here: c.isHere));
     if (z == null) return;
     await pickZone(c, z);
     await _load(fresh: true);
@@ -92,7 +93,9 @@ class _TrashPageState extends State<TrashPage> {
       // 두 칸: 수거하지 않는 날 | 대형 폐기물 (머리 그림 아래에 살짝 겹침)
       Transform.translate(offset: const Offset(0, -16), child: _pad(_offBulk(z))),
       if (z == null && i.needPick)
-        _pad(_notice('이 지역은 구역마다 배출 요일이 달라요. 단지가 속한 구역을 골라 주세요.', '구역 고르기', _pickZone))
+        _pad(_notice(c.isHere ? '이 지역은 구역마다 배출 요일이 달라요. 지금 계신 곳의 구역을 골라 주세요.' : '이 지역은 구역마다 배출 요일이 달라요. 단지가 속한 구역을 골라 주세요.', '구역 고르기', _pickZone))
+      else if (i.gov == null && c.isHere)
+        _pad(_notice('지금 계신 지역의 지자체 배출 정보를 찾지 못했어요. 자료가 아직 없거나 늦어지고 있어요.', '다시 찾기', () => _load(fresh: true)))
       else if (i.gov == null && !i.fromApt)
         _pad(_notice('이 지역 지자체 배출 정보가 아직 없어요. 관리사무소가 정한 요일을 알려 주시면 이웃 모두가 함께 봐요.', '요일 알려 주기', _edit)),
       if (!i.empty) ...[
@@ -105,8 +108,10 @@ class _TrashPageState extends State<TrashPage> {
         const SizedBox(height: 8),
         _pad(_aptNote(i.apt!)),
       ],
-      const SizedBox(height: 14),
-      _pad(_aptBar(i)),
+      if (!c.isHere) ...[
+        const SizedBox(height: 14),
+        _pad(_aptBar(i)),
+      ],
       if (z != null) ...[
         _pad(_head('배출 방법')),
         _pad(_methods(z)),
@@ -169,7 +174,7 @@ class _TrashPageState extends State<TrashPage> {
                 const TrashIcon('pin', size: 14, line: kBlue, fill: Color(0xFFDCF9E8)),
                 const SizedBox(width: 3),
                 Flexible(
-                  child: Text(i.gov == null ? c.name : '${i.gov!.sido} ${i.gov!.gu}',
+                  child: Text(i.gov == null ? c.name : c.isHere ? '현위치 · ${i.where}' : '${i.gov!.sido} ${i.gov!.gu}',
                       maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: kSub, letterSpacing: -0.2)),
                 ),
               ]),
@@ -623,7 +628,8 @@ class _ZoneList extends StatelessWidget {
   final Gov gov;
   final Zone? now;
   final List<String> picks;
-  const _ZoneList({required this.gov, this.now, this.picks = const []});
+  final bool here;
+  const _ZoneList({required this.gov, this.now, this.picks = const [], this.here = false});
 
   @override
   Widget build(BuildContext context) {
@@ -633,7 +639,7 @@ class _ZoneList extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(kPad, 14, kPad, 4),
         child: MixTitle(gov.gu, '배출 구역 고르기', size: 16),
       ),
-      const Padding(padding: EdgeInsets.fromLTRB(kPad, 0, kPad, 8), child: Text('단지가 있는 동이 적힌 구역을 골라 주세요.', style: T.small)),
+      const Padding(padding: EdgeInsets.fromLTRB(kPad, 0, kPad, 8), child: Text('해당하는 동이 적힌 구역을 골라 주세요.', style: T.small)),
       Flexible(
         child: ListView.separated(
           shrinkWrap: true,
@@ -652,7 +658,7 @@ class _ZoneList extends StatelessWidget {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Row(children: [
                         Flexible(child: Text(z.label, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: on ? kBlue : kInk))),
-                        if (picks.contains(z.id)) ...[const SizedBox(width: 6), const Pill('우리 단지 쪽')],
+                        if (picks.contains(z.id)) ...[const SizedBox(width: 6), Pill(here ? '지금 있는 동네' : '우리 단지 쪽')],
                       ]),
                       if (z.name.isNotEmpty && z.name != z.label && z.name != gov.gu) Text(z.name, style: T.small),
                       const SizedBox(height: 2),

@@ -23,7 +23,9 @@ CPX = {"id": "403605977", "n": "힐스테이트송도더테라스", "a": "인천
 
 
 def session(b, tag, W, H, steps):
-    ctx = b.new_context(viewport={"width": W, "height": H}, device_scale_factor=2, locale="ko-KR", timezone_id="Asia/Seoul")
+    ctx = b.new_context(viewport={"width": W, "height": H}, device_scale_factor=2, locale="ko-KR", timezone_id="Asia/Seoul",
+                        # 12-24 「현위치」 태그: 집은 송도인데 지금은 부산 동래구 온천동에 있는 상황
+                        **({"geolocation": {"latitude": 35.2073, "longitude": 129.0700}, "permissions": ["geolocation"]} if "현위치" in tag else {}))
     for k, (hh, mm) in CLOCK.items():
         if k in tag:
             import datetime as _dt
@@ -37,6 +39,7 @@ def session(b, tag, W, H, steps):
         + ("" if "맞춤" in tag else "localStorage.setItem('flutter.home.fitAsked', %s);" % json.dumps(json.dumps("1")))
         + "localStorage.setItem('flutter.school.mine', %s);" % json.dumps(json.dumps(json.dumps(["7341308"])))
         + "localStorage.setItem('flutter.anniv.list', %s);" % json.dumps(json.dumps(json.dumps(ANNIV, ensure_ascii=False)))
+        + ("localStorage.setItem('flutter.here.choice', %s);" % json.dumps(json.dumps(json.dumps({"v": True}))) if "현위치" in tag else "")
         + ("localStorage.setItem('flutter.home.on', %s);" % json.dumps(json.dumps(json.dumps(["m:pet"]))) if "반려" in tag else "")
         + ("localStorage.setItem('flutter.subway.ride', %s);" % json.dumps(json.dumps(json.dumps(ride_seed(), ensure_ascii=False))) if "가는중" in tag else "")
         + "localStorage.setItem('flutter.alarm.list', %s);" % json.dumps(json.dumps(json.dumps([{"h": 7, "m": 0, "l": "출근 준비", "d": [2, 3, 4, 5, 6]}, {"h": 22, "m": 0, "l": "약 먹기", "d": [1, 2, 3, 4, 5, 6, 7]}], ensure_ascii=False)))
@@ -160,6 +163,14 @@ def trash(shot, tap, drag, sem, W, H):
     shot("쓰레기")
     pg_wheel(700)
     shot("쓰레기_아래")
+
+
+def trashhere(shot, tap, drag, sem, W, H):
+    pg_wheel(500)
+    shot("홈_배출카드")
+    pg_wheel(500)
+    shot("홈_배출카드_아래")
+    trash(shot, tap, drag, sem, W, H)
 
 
 ANNIV = [{'id': 1, 't': '기타', 'k': '기타', 'm': 11, 'd': 25, 'l': False, 'r': [0, 1]}, {'id': 2, 't': '성하 생일', 'k': '생일', 'm': 6, 'd': 16, 'l': False, 'y': 1990, 'r': [0, 1]}, {'id': 3, 't': '엄마 제사', 'k': '제사', 'm': 6, 'd': 25, 'l': True, 'r': [0, 1]}, {'id': 4, 't': '결혼기념일', 'k': '기념일', 'm': 11, 'd': 24, 'l': False, 'y': 2010, 'r': [0, 1]}]
@@ -412,7 +423,7 @@ def tablet(shot, tap, drag, sem, W, H):
 with sync_playwright() as p:
     b = p.chromium.launch(args=["--use-gl=swiftshader", "--enable-unsafe-swiftshader"])
     only = [x for x in os.environ.get("SHOT_ONLY", "").split(",") if x]
-    for tag, W, H, f in [("폰압구정아침", 430, 932, apgu), ("폰압구정저녁", 430, 932, apgu), ("폰압구정막차", 430, 932, apgu), ("폰작은압구정저녁", 360, 740, apgu), ("폰버스", 430, 932, bus), ("폰작은버스", 360, 740, bus), ("폰신사", 430, 932, sinsa), ("폰주택", 390, 844, house), ("폰주택먼", 390, 844, house), ("폰인트로", 390, 844, intro), ("폰맞춤", 430, 932, homefit), ("폰작은맞춤", 360, 740, homefit), ("폰작은인트로", 360, 740, intro), ("폰안내", 430, 932, guide), ("폰작은안내", 360, 740, guide), ("탭안내", 1180, 820, guide), ("폰반려홈", 430, 932, pethome), ("폰작은반려홈", 360, 740, pethome), ("폰화장실", 430, 932, toilet), ("폰작은화장실", 360, 740, toilet), ("폰작은", 360, 740, phone), ("폰큰", 430, 932, phone), ("폰택배", 430, 932, parcel), ("폰작은택배", 360, 740, parcel), ("폰쓰레기", 430, 932, trash), ("폰작은쓰레기", 360, 740, trash), ("폰주차", 430, 932, parking), ("폰작은주차", 360, 740, parking), ("폰알람", 430, 932, alarm), ("폰작은알람", 360, 740, alarm), ("탭알람", 1180, 820, alarm), ("폰주유소", 430, 932, gas), ("폰작은주유소", 360, 740, gas), ("폰작은홈카드", 360, 740, homecards), ("폰작은달력", 360, 740, calendar), ("폰작은반려홈카드", 360, 740, homecards), ("폰작은가는중", 340, 720, ride), ("폰큰가는중", 430, 932, ride), ("폰안내시작", 390, 844, ridestart), ("탭", 1180, 820, tablet), ("탭세로", 820, 1180, tablet)]:
+    for tag, W, H, f in [("폰압구정아침", 430, 932, apgu), ("폰압구정저녁", 430, 932, apgu), ("폰압구정막차", 430, 932, apgu), ("폰작은압구정저녁", 360, 740, apgu), ("폰버스", 430, 932, bus), ("폰작은버스", 360, 740, bus), ("폰신사", 430, 932, sinsa), ("폰주택", 390, 844, house), ("폰주택먼", 390, 844, house), ("폰인트로", 390, 844, intro), ("폰맞춤", 430, 932, homefit), ("폰작은맞춤", 360, 740, homefit), ("폰작은인트로", 360, 740, intro), ("폰안내", 430, 932, guide), ("폰작은안내", 360, 740, guide), ("탭안내", 1180, 820, guide), ("폰반려홈", 430, 932, pethome), ("폰작은반려홈", 360, 740, pethome), ("폰화장실", 430, 932, toilet), ("폰작은화장실", 360, 740, toilet), ("폰작은", 360, 740, phone), ("폰큰", 430, 932, phone), ("폰택배", 430, 932, parcel), ("폰작은택배", 360, 740, parcel), ("폰쓰레기", 430, 932, trash), ("폰작은쓰레기", 360, 740, trash), ("폰현위치쓰레기", 390, 844, trashhere), ("폰작은현위치쓰레기", 340, 740, trashhere), ("폰주차", 430, 932, parking), ("폰작은주차", 360, 740, parking), ("폰알람", 430, 932, alarm), ("폰작은알람", 360, 740, alarm), ("탭알람", 1180, 820, alarm), ("폰주유소", 430, 932, gas), ("폰작은주유소", 360, 740, gas), ("폰작은홈카드", 360, 740, homecards), ("폰작은달력", 360, 740, calendar), ("폰작은반려홈카드", 360, 740, homecards), ("폰작은가는중", 340, 720, ride), ("폰큰가는중", 430, 932, ride), ("폰안내시작", 390, 844, ridestart), ("탭", 1180, 820, tablet), ("탭세로", 820, 1180, tablet)]:
         if only and tag not in only:
             continue
         try:

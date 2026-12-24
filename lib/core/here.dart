@@ -14,7 +14,7 @@ import 'theme.dart';
 import 'ui.dart';
 
 // 근처를 찾는 기능 (여기 든 기능만 알약 단추가 뜬다)
-const kNearbyFeatures = {'weather', 'air', 'medical', 'toilet', 'phonebook', 'pharmacy', 'charger', 'gas', 'parking', 'pet', 'events', 'lotto', 'postcode', 'subway', 'bus'};
+const kNearbyFeatures = {'weather', 'air', 'medical', 'toilet', 'phonebook', 'pharmacy', 'charger', 'gas', 'parking', 'pet', 'events', 'lotto', 'postcode', 'subway', 'bus', 'trash'}; // 12-24 대표님: 현위치로 두면 배출 요일표도 지금 있는 동네 것으로
 
 // 단지에서 이만큼 떨어져 있으면 저절로 「지금 내 위치」 기준
 const _farM = 1500.0;

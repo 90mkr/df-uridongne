@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/data.dart';
 import '../../core/feature.dart';
+import '../../core/here.dart';
 import '../../core/theme.dart';
 import 'data.dart';
 import 'page.dart';
@@ -22,7 +23,7 @@ class TrashFeature extends Feature {
   @override
   int get order => 10;
   @override
-  String get version => '0.2.6';
+  String get version => '0.2.7';
   @override
   bool get ready => true;
   @override
@@ -92,6 +93,10 @@ class TrashHero extends StatelessWidget {
               bold = '배출 구역';
               thin = '을 골라 주세요';
               sub = '${info.gov!.gu}는 구역마다 배출 요일이 달라요';
+            } else if (info.empty && c.isHere) {
+              bold = '배출 정보';
+              thin = '를 찾지 못했어요';
+              sub = '지자체 자료가 아직 없거나 늦어지고 있어요';
             } else if (info.empty) {
               bold = '우리 단지';
               thin = '배출 요일을 알려 주세요';
