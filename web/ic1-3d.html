@@ -125,7 +125,7 @@ body.shop .chips{right:10px}body.shop .side{top:calc(100px + env(safe-area-inset
  <div class="hd"><div><h2 id="h2">인천1호선 · 송도</h2><p id="dir">열차나 역을 눌러 보세요</p></div><button class="x" id="bFol" hidden>따라가기</button></div>
  <div id="body"></div>
  <div class="stl" id="stl" hidden></div>
- <div class="note">인천1호선은 실시간 위치가 공개되지 않아 시간표보다 30초 앞서 움직여요. 놓치지 않게 조금 빠르게 보여 드려요.</div>
+ <div class="note">인천1호선은 실시간 위치가 공개되지 않아 시간표보다 조금 앞서 움직여요. 놓치지 않게 조금 빠르게 보여 드려요.</div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -428,11 +428,11 @@ function at(d){ // 노선 위 거리(m) → [lng,lat], 방향각
  return{p:[a[1]+(b[1]-a[1])*f,a[0]+(b[0]-a[0])*f],h:Math.atan2((b[1]-a[1])*Math.cos(a[0]*Math.PI/180),b[0]-a[0])}}
 // 열차 가운데가 역에 오게: 맨 앞 칸은 위치보다 반 편성(약 72m) 앞
 const HALF=72;
-// 12-24 대표님 (역에서 직접 견줌: 실제 열차는 도착했는데 우리 열차는 앞 역에서 5분의 3쯤): 늦게 보여 놓치지 않게 시간표보다 30초 앞서 움직임 — 열차 위치·남은 시간 모두 이 시계를 씀
-const EARLY=30;
-// 12-24 11:23 대표님 (30초 앞당긴 뒤 역에서 다시 견줌: 실제 열차가 도착할 때 우리 열차는 벌써 떠남): 도착은 30초 빠른 그대로, 역에 더 오래 서 있다가 떠남
-//   다음 역까지 2분이면 48초, 길어도 50초 (1분 거리 역은 24초 — 너무 오래 서면 달리는 구간이 순간 이동처럼 빨라짐)
-const dwell=gap=>Math.min(50,Math.max(20,gap*.4));
+// 12-24 대표님 (역에서 직접 견줌: 실제 열차는 도착했는데 우리 열차는 앞 역에서 5분의 3쯤): 늦게 보여 놓치지 않게 시간표보다 조금 앞서 움직임 — 열차 위치·남은 시간 모두 이 시계를 씀
+const EARLY=12; // 11:24 대표님 「12초로, 30초에서」 — 30초는 실제보다 먼저 떠나 버림
+// 12-24 11:23 대표님 (실제 열차가 도착할 때 우리 열차는 벌써 떠남): 역에 20초 → 30초 서 있다가 떠남 (떠나는 때는 시간표 분에서 18초 뒤로 예전과 거의 같음)
+//   1분 거리 역은 24초 — 너무 오래 서면 달리는 구간이 순간 이동처럼 빨라짐
+const dwell=gap=>Math.min(30,Math.max(20,gap*.4));
 const kst=()=>{const d=new Date(Date.now()+EARLY*1000+9*3600e3);let s=d.getUTCHours()*3600+d.getUTCMinutes()*60+d.getUTCSeconds()+(Date.now()%1000)/1000;const wd=d.getUTCDay();if(s<4*3600)s+=86400;return{s,code:wd===0?'03':wd===6?'02':'01'}};
 const mins=t=>{let h=+t.slice(0,2),m=+t.slice(2);if(h<4)h+=24;return h*60+m};
 function list(i,dir,code){const t=TT[i];if(!t)return[];return t[code+dir]||t['03'+dir]||t['01'+dir]||[]}
@@ -491,7 +491,7 @@ function olTrainPop(p,ll){const C=OL.ld[p.l];const col=(C&&C.c)||'#9fb3c8';
 async function olLoad(l){if(OL.ld[l]&&OL.ld[l]!=='…')return OL.ld[l];const v=OL.idx&&OL.idx[l];if(!v)return null;const {code}=kst();try{const d=await (await fetch(DATA+'run/'+v.f+'_'+code+'.json')).json();OL.ld[l]=olCtx(d);return OL.ld[l]}catch(e){return null}}
 async function olStationPop(n,ls,ll){const {s}=kst(),rows=[];
  for(const l of ls){const C=await olLoad(l);if(!C)continue;const i=C.NM.findIndex(x=>nrm(x)===nrm(n));if(i<0)continue;
-  for(const dir of ['D','U']){const A=C.mt(i,dir).filter(x=>x.m*60>=s-40).slice(0,2);if(!A.length)continue;
+  for(const dir of ['D','U']){const A=C.mt(i,dir).filter(x=>x.m*60>=s-30).slice(0,2);if(!A.length)continue;
    rows.push(`<div class="nkp-r"><b style="--c:${C.c}">${esc2(l)}</b>${esc2(String(A[0].to).replace(/\(.*?\)/g,''))}행 <em>${A.map(x=>mm2(x.m*60-s)).join(' · ')}</em></div>`)}}
  const go=`<button class="nkp-go" data-l="${esc2(ls[0])}" data-n="${esc2(n)}">이 호선으로 크게 보기 ›</button>`;
  pop(ll,`<div class="nkp-h">${esc2(n)}역</div>${rows.join('')||'<div class="nkp-r">지금은 다니는 열차가 없어요</div>'}${go}`);
@@ -1040,7 +1040,7 @@ function tick(){if(!CUM.length)return;const t=compute();t.forEach(x=>x.key=(x.sg
  if(follow&&selT){const x=trains.find(y=>y.key===selT);if(x)map.easeTo({center:at(x.d).p,duration:240,easing:t=>t})}}
 
 const dirName=x=>(x.dest||'')+'행';
-function nextAt(i,dir,n=2){const {s}=kst();return mt(i,dir).map(x=>x.m*60).filter(t=>t>=s-40).slice(0,n).map(t=>Math.max(0,Math.floor((t-s)/60)))}
+function nextAt(i,dir,n=2){const {s}=kst();return mt(i,dir).map(x=>x.m*60).filter(t=>t>=s-30).slice(0,n).map(t=>Math.max(0,Math.floor((t-s)/60)))}
 // 12-16 대표님 3번 「첫차·막차」: 오늘(평일·토·휴일) 시간표에서 그 역을 지나는 첫 열차·마지막 열차
 const hm=t=>{let h=+t.slice(0,2);if(h>=24)h-=24;return String(h).padStart(2,'0')+':'+t.slice(2,4)};
 function firstLast(i,dir){const a=mt(i,dir);const f=m=>{m=m%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};return a.length?[f(a[0].m),f(a[a.length-1].m)]:null}
