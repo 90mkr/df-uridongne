@@ -41,6 +41,7 @@ class _ComplexPickPageState extends State<ComplexPickPage> {
   Future<void> _init() async {
     await loadAreas();
     final c = complex.value;
+    house = c?.isHome ?? false; // 주택으로 쓰는 분은 주택 칸부터 (12-24)
     from = c?.pos ?? myPos.value;
     if (c != null && c.area == null) {
       liveAt = c.pos;

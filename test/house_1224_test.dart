@@ -20,7 +20,7 @@ void main() {
   test('주택·나눈 구는 동 이름으로 보임', () {
     areas = [Area('k28200_1', '남동구 구월', '인천', '남동구', 37.45, 126.72, [126.6796, 37.3835, 126.7739, 37.4639], true)];
     const home = Complex(id: 'home_1', name: '부원A주택', addr: '', areaId: 'k28200_1', lat: 37.4484, lng: 126.705, dong: '구월동');
-    expect(home.town, '남동구 구월동');
+    expect(home.town, '구월동');
     expect(home.mine, '우리 집');
     expect(home.front, '집 앞');
     expect(Complex.fromJson(home.toJson())!.dong, '구월동');

@@ -216,7 +216,8 @@ class Complex {
   String get town {
     final a = area;
     // 주택, 그리고 둘 이상으로 나눈 큰 구(「남동구 구월」·「남동구 간석」)는 실제 동 이름으로 (12-24)
-    if (dong.isNotEmpty && a != null && (isHome || a.id.contains('_'))) return '${a.gu} $dong'.trim();
+    if (dong.isNotEmpty && isHome) return dong; // 머리 줄이 좁아 집 이름이 잘리지 않게 동만
+    if (dong.isNotEmpty && a != null && a.id.contains('_')) return '${a.gu} $dong'.trim();
     if (a != null) return a.name.split('/').first;
     final w = addr.split(' ');
     if (w.length < 2) return '';
