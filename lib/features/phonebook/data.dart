@@ -213,9 +213,7 @@ Future<List<Shop>> _liveShops(Complex c) async {
         }),
   ]);
   final list = shops.values.toList();
-  for (final a in await _addedShops('', c)) {
-    if (!shops.containsKey(a.id)) list.add(a);
-  }
+  mergeAdded(list, await _addedShops(c.areaId, c) ?? const []); // 12-25: 동네 번호가 있으면 그 동네 신청으로 (예전엔 늘 빈 번호로 찾아 안 나왔음)
   if (list.isNotEmpty) _cache[key] = list;
   return list;
 }
@@ -287,7 +285,7 @@ Future<List<Shop>> shopsOf(String areaId, {Complex? at}) async {
     return c == null ? const [] : _liveShops(c);
   }
   final have = _cache[areaId];
-  if (have != null) return have.isEmpty && at != null ? _liveShops(at) : _withPublic(await _coverGap(have, at), at);
+  if (have != null) return have.isEmpty && at != null ? _liveShops(at) : _withPublic(await _coverGap(await _withAdded(have, areaId, at), at), at);
   final r = await Future.wait([getJsonKept('$storeBase$areaId.json', kKeepDay), getJsonKept('$kKokpleDataUrl$areaId.json', kKeepDay)]);
   final j = r[0] is Map ? r[0] as Map : const {};
   final list = cleanShops(<Shop>[
@@ -331,16 +329,10 @@ Future<List<Shop>> shopsOf(String areaId, {Complex? at}) async {
   tops.sort((a, b) => score(b).compareTo(score(a)));
   _kokTops[areaId] = tops;
   // 관리자가 올린 가게 (이웃 알림·사장님 등록, 12-07)
-  for (final a in await _addedShops(areaId, at ?? complex.value)) {
-    if (!byId.containsKey(a.id)) {
-      list.add(a);
-      byId[a.id] = a;
-    }
-  }
   _cache[areaId] = list;
   // 사장님 직접 관리 표시 (있으면)
   _loadOwned(areaId, byId);
-  return _withPublic(await _coverGap(list, at), at);
+  return _withPublic(await _coverGap(await _withAdded(list, areaId, at), at), at);
 }
 
 // 전국 자료(소상공인 상가정보)에는 주민센터·구청·우체국 같은 공공기관이 없다 → 그 자리 둘레 공공기관만 카카오에서 바로 붙임 (대표님 11-29 신사동 주민센터)
@@ -440,8 +432,21 @@ Future<void> _loadOwned(String areaId, Map<String, Shop> byId) async {
 // ---------------- 관리자가 올린 가게 (12-07 대표님: 없는 가게 알려 주기·사장님 등록) ----------------
 // 파이어베이스 dn_owned 의 add:true 문서 (문서 이름 n_<신청번호>) — n 이름 · cat 업종 · a 주소 · t 전화 · kid 카카오 장소 번호 · h 영업시간 · x 소개
 // 자리(좌표)는 저장하지 않는다 (카카오 정책): kid 가 있으면 이름으로 둘레를 찾아 같은 번호를, 없으면 주소로 — 화면에 쓸 때만 그 자리에서 부름
-Future<List<Shop>> _addedShops(String areaId, Complex? at) async {
-  if (!await fbReady()) return const [];
+// 기준(집·지금 위치)마다 5km 안이 다르므로 자리별로 한 번씩만 찾아 둠 (못 받아 오면 null → 다음에 다시)
+final Map<String, List<Shop>> _addedAt = {};
+Future<List<Shop>> _withAdded(List<Shop> list, String areaId, Complex? at) async {
+  final c = at ?? complex.value;
+  final key = '$areaId@${c?.lat.toStringAsFixed(3)},${c?.lng.toStringAsFixed(3)}';
+  var add = _addedAt[key];
+  if (add == null) {
+    add = await _addedShops(areaId, c);
+    if (add != null) _addedAt[key] = add;
+  }
+  return add == null || add.isEmpty ? list : mergeAdded([...list], add);
+}
+
+Future<List<Shop>?> _addedShops(String areaId, Complex? at) async {
+  if (!await fbReady()) return null;
   try {
     final q = await db.collection('dn_owned').where('area', isEqualTo: areaId).limit(500).get();
     final docs = [for (final d in q.docs) if (d.data()['add'] == true) d];
@@ -450,40 +455,127 @@ Future<List<Shop>> _addedShops(String areaId, Complex? at) async {
     await Future.wait([
       for (final d in docs)
         () async {
-          final m = d.data();
-          final name = '${m['n'] ?? ''}'.trim(), addr = '${m['a'] ?? ''}'.trim(), kid = '${m['kid'] ?? ''}';
-          if (name.isEmpty) return;
-          double? lat, lng;
-          String road = addr, tel = '${m['t'] ?? ''}'.trim();
-          if (kid.isNotEmpty && at != null) {
-            final r = await kkAll('keyword', {'query': name, 'x': '${at.lng}', 'y': '${at.lat}', 'radius': '20000', 'sort': 'distance'}, pages: 1);
-            for (final x in r) {
-              if ('${x['id']}' != kid) continue;
-              lat = double.tryParse('${x['y']}');
-              lng = double.tryParse('${x['x']}');
-              if (road.isEmpty) road = '${x['road_address_name'] ?? ''}'.isNotEmpty ? '${x['road_address_name']}' : '${x['address_name'] ?? ''}';
-              if (tel.isEmpty) tel = '${x['phone'] ?? ''}'.trim();
-            }
-          }
-          if (lat == null && addr.isNotEmpty) {
-            final r = await kkAll('address', {'query': addr}, pages: 1);
-            if (r.isNotEmpty) {
-              lat = double.tryParse('${r.first['y']}');
-              lng = double.tryParse('${r.first['x']}');
-            }
-          }
-          if (lat == null || lng == null) return;
-          if (at != null && meters(at.pos, LatLng(lat, lng)) > 5000) return;
-          final cat = '${m['cat'] ?? ''}';
-          final s = Shop(kid.isNotEmpty ? kid : d.id, name, [if (cat.isNotEmpty) cat], cat.isEmpty ? '' : catOf(cat).name, road, tel, lat, lng);
-          if (m['owner'] == true) s.owned = true;
-          out.add(s);
+          // 한 가게를 찾다 탈이 나도 다른 가게까지 빠지지 않게 따로 감쌈
+          try {
+            final s = await placeAdded(d.id, d.data(), at, kkAll);
+            if (s != null) out.add(s);
+          } catch (_) {}
         }(),
     ]);
-    return out;
+    // 같은 가게를 여러 이웃이 알려 주면 한 번만
+    final uniq = <Shop>[];
+    for (final s in out) {
+      if (!_foldAdded(uniq, s)) uniq.add(s);
+    }
+    return uniq;
   } catch (_) {
-    return const [];
+    return null;
   }
+}
+
+typedef KkFind = Future<List<Map>> Function(String kind, Map<String, String> q, {int pages});
+
+String _plain(String t) => t.replaceAll(RegExp(r'[\s()·\-]'), '').toLowerCase();
+String _digits(String t) => t.replaceAll(RegExp(r'[^0-9]'), '');
+
+/// 카카오에서 찾은 곳 중 이웃이 적은 그 가게 고르기 — 전화가 같으면 바로 그곳, 아니면 이름이 같거나 「의원·점」 같은 꼬리만 붙은 곳 (가까운 순)
+Map? pickPlace(List<Map> found, String name, String tel) {
+  final t = _digits(tel), n = _plain(name);
+  if (t.length >= 8) {
+    for (final x in found) {
+      if (_digits('${x['phone'] ?? ''}') == t) return x;
+    }
+  }
+  if (n.length < 2) return null;
+  for (final x in found) {
+    if (_plain('${x['place_name'] ?? ''}') == n) return x;
+  }
+  for (final x in found) {
+    if (_plain('${x['place_name'] ?? ''}').startsWith(n)) return x;
+  }
+  return null;
+}
+
+/// 올린 가게 한 곳의 자리 찾기: ① 카카오 장소 번호 ② 주소 ③ 가게 이름·전화 ④ 적어 준 말(「하남주공후문」) 둘레
+/// 12-25 대표님 「승인한 가게가 안 나오면 열받잖아」 — 주소를 「하남주공후문」처럼 적으면 자리를 못 찾아 말없이 빠졌다 (광주 수내과)
+Future<Shop?> placeAdded(String docId, Map m, Complex? at, KkFind find) async {
+  final name = '${m['n'] ?? ''}'.trim(), addr = '${m['a'] ?? ''}'.trim(), kid = '${m['kid'] ?? ''}';
+  if (name.isEmpty) return null;
+  double? lat, lng;
+  String road = addr, tel = '${m['t'] ?? ''}'.trim(), id = kid.isNotEmpty ? kid : docId;
+  bool near(double? la, double? ln) => la != null && ln != null && (at == null || meters(at.pos, LatLng(la, ln)) <= 5000);
+  void take(Map x) {
+    lat = double.tryParse('${x['y']}');
+    lng = double.tryParse('${x['x']}');
+  }
+
+  String roadOf(Map x) => '${x['road_address_name'] ?? ''}'.isNotEmpty ? '${x['road_address_name']}' : '${x['address_name'] ?? ''}';
+  if (kid.isNotEmpty && at != null) {
+    final r = await find('keyword', {'query': name, 'x': '${at.lng}', 'y': '${at.lat}', 'radius': '20000', 'sort': 'distance'}, pages: 1);
+    for (final x in r) {
+      if ('${x['id']}' != kid) continue;
+      take(x);
+      if (road.isEmpty) road = roadOf(x);
+      if (tel.isEmpty) tel = '${x['phone'] ?? ''}'.trim();
+    }
+  }
+  if (lat == null && addr.isNotEmpty) {
+    final r = await find('address', {'query': addr}, pages: 1);
+    if (r.isNotEmpty) take(r.first);
+    // 짧게 적은 주소는 다른 도시의 같은 이름이 잡힐 수 있다 → 40km 넘게 떨어졌으면 버리고 아래에서 이름으로 다시
+    if (kid.isEmpty && at != null && lat != null && lng != null && meters(at.pos, LatLng(lat!, lng!)) > 40000) {
+      lat = null;
+      lng = null;
+    }
+  }
+  if (lat == null && at != null) {
+    final base = {'x': '${at.lng}', 'y': '${at.lat}', 'radius': '5000', 'sort': 'distance'};
+    final hit = pickPlace(await find('keyword', {...base, 'query': name}, pages: 1), name, tel);
+    if (hit != null) {
+      take(hit);
+      if (roadOf(hit).isNotEmpty) road = roadOf(hit);
+      if (tel.isEmpty) tel = '${hit['phone'] ?? ''}'.trim();
+      if ('${hit['id'] ?? ''}'.isNotEmpty) id = '${hit['id']}';
+    } else if (addr.isNotEmpty) {
+      // 지도에 없는 가게: 적어 준 곳(「하남주공후문」 → 「하남주공」) 둘레에라도 보여 줌
+      for (final w in {addr, addr.replaceAll(RegExp(r'\s*(정문|후문|옆|앞|뒤|맞은편|건너편|근처|상가|지하|\d+층).*$'), '')}) {
+        if (w.trim().length < 2) continue;
+        final r = await find('keyword', {...base, 'query': w.trim()}, pages: 1);
+        if (r.isEmpty) continue;
+        take(r.first);
+        break;
+      }
+    }
+  }
+  if (!near(lat, lng)) return null;
+  final cat = '${m['cat'] ?? ''}';
+  final s = Shop(id, name, [if (cat.isNotEmpty) cat], cat.isEmpty ? '' : catOf(cat).name, road, tel, lat!, lng!);
+  if (m['owner'] == true) s.owned = true;
+  return s;
+}
+
+// 올린 가게가 목록에 이미 있으면(같은 번호, 또는 100m 안 같은 이름) 새로 넣지 않고 전화·사장님 표시만 얹는다 → true
+bool _foldAdded(List<Shop> list, Shop a) {
+  final n = _plain(a.name);
+  for (final s in list) {
+    final same = s.id == a.id || (_plain(s.name) == n && meters(s.pos, a.pos) < 100);
+    if (!same) continue;
+    if (s.phone.isEmpty && a.phone.isNotEmpty) s.liveTel = a.phone;
+    if (a.owned) s.owned = true;
+    for (final c in a.cats) {
+      if (!s.cats.contains(c)) s.cats.add(c);
+    }
+    return true;
+  }
+  return false;
+}
+
+/// 목록에 올린 가게 합치기 (시험에서도 씀)
+List<Shop> mergeAdded(List<Shop> list, List<Shop> added) {
+  for (final a in added) {
+    if (!_foldAdded(list, a)) list.add(a);
+  }
+  return list;
 }
 
 // ---------------- 이웃 추천 ----------------

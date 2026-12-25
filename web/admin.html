@@ -397,6 +397,29 @@ function stats() {
 // ---------------- 4. 받은 가게 신청 ----------------
 let reqDone = false;
 const reqKind = (d) => { const sid = `${d.sid || ''}`; if (d.kind === 'owner') return sid ? '사장님 정보' : '사장님 새 등록'; if (d.cat === 'parking') return '주차장'; if (sid.startsWith('new')) return '없는 가게'; return '정보 수정'; };
+// 12-25 대표님 「승인했는데 안 나오면 열받잖아」 — 앱이 자리를 찾을 수 있는 주소인지 올리기 전에 확인하고, 올라간 것도 안 나오면 빨갛게 알림
+//  (지금 설치된 앱은 주소로만 자리를 찾는다. 「하남주공후문」처럼 적힌 것은 말없이 빠졌다)
+const KKB = 'https://dongne-dari.dfmail.workers.dev/kk/v2/local/search/';
+// 자리를 찾으면 true · 못 찾으면 false · 확인 자체를 못 했으면 null
+async function addrFound(a) {
+  const t = `${a || ''}`.trim();
+  if (!t) return false;
+  try {
+    const r = await fetch(KKB + 'address.json?' + new URLSearchParams({ query: t, size: '1' }), { headers: { 'X-App': 'dongne' } });
+    if (!r.ok) return null;
+    return ((await r.json()).documents || []).length > 0;
+  } catch (_) { return null; }
+}
+// 정식 주소를 받아 돌려줌 (취소하면 null)
+async function askAddr(name, old) {
+  let v = old || '';
+  for (;;) {
+    v = window.prompt(`「${name}」의 주소를 지도에서 찾지 못했습니다.\n이대로면 앱에 안 나옵니다. 정식 주소를 적어 주세요.\n예) 광산구 사암로215번길 85`, v);
+    if (v === null) return null;
+    v = v.trim().slice(0, 100);
+    if (v && (await addrFound(v)) !== false) return v; // 확인을 못 했을 땐(서버 탓) 적은 대로
+  }
+}
 const reqCanAdd = (d) => { const sid = `${d.sid || ''}`; return d.cat !== 'parking' && ((d.kind === 'owner' && !sid) || (d.kind === 'fix' && sid.startsWith('new'))); };
 async function reqs() {
   M().innerHTML = head('받은', '가게 신청', '이웃이 알려 준 없는 가게, 사장님 등록, 정보 수정 신고입니다. 「올리기」를 누르면 동네 가게에 바로 나옵니다.',
@@ -407,8 +430,8 @@ async function reqs() {
   let all = [];
   try { all = (await getDocs(query(collection(db, 'dn_reqs'), orderBy('at', 'desc'), limit(300)))).docs; } catch (e) { $('rqE').hidden = false; $('rqE').textContent = '불러오지 못했습니다'; return; }
   // 12-16 대표님: 잘못 올린(겹친) 가게를 관리센터에서 바로 내리기 — 올라가 있는 신청 번호 모음
-  let upIds = new Set();
-  try { upIds = new Set((await getDocs(query(collection(db, 'dn_owned'), where('add', '==', true), limit(1000)))).docs.map((x) => `${x.data().req || x.id.replace(/^n_/, '')}`)); } catch (_) {}
+  let upIds = new Set(), ups = {};
+  try { (await getDocs(query(collection(db, 'dn_owned'), where('add', '==', true), limit(1000)))).docs.forEach((x) => { const k = `${x.data().req || x.id.replace(/^n_/, '')}`; upIds.add(k); ups[k] = { ref: x.ref, d: x.data() }; }); } catch (_) {}
   const l = all.filter((d) => (d.data().st === 'new') !== reqDone);
   badge('bReqs', all.filter((d) => d.data().st === 'new').length);
   $('rqE').hidden = l.length > 0; $('rqE').textContent = reqDone ? '처리한 신청이 없습니다' : '새 신청이 없습니다';
@@ -418,9 +441,22 @@ async function reqs() {
     const items = Array.isArray(d.items) ? d.items.join(', ') : '';
     const catSel = reqCanAdd(d) && !d.cat ? `<select class="f" data-cat="${s.id}" style="height:24px;font-size:11.5px"><option value="">분야 고르기</option>${Object.entries(CATS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>` : esc(CATS[d.cat] || d.cat || '');
     return `<tr class="${isNew ? '' : 'done'}"><td class="t">${when(d.at)}</td><td class="nw"><span class="tag ${isNew ? 'g' : ''}">${reqKind(d)}</span></td><td class="nw"><b>${esc(d.sname)}</b></td><td class="nw">${esc(d.area)}</td><td class="nw">${catSel}</td><td>${info}</td><td style="max-width:260px">${esc([items, d.text].filter(Boolean).join(' · '))}</td><td class="nw">${esc(d.contact)}</td>
-      <td class="r nw">${isNew ? `${reqCanAdd(d) ? `<button class="sb sm g" data-add="${s.id}">올리기</button> ` : ''}${d.kind === 'owner' && d.sid ? `<button class="sb sm g" data-own="${s.id}">사장님 표시</button> ` : ''}<button class="sb sm" data-ok="${s.id}">처리 완료</button> <button class="sb sm r" data-no="${s.id}">반려</button>` : `<span class="tag ${upIds.has(s.id) ? 'g' : ''}">${d.st === 'no' ? '반려' : upIds.has(s.id) ? '올라감' : '처리함'}</span> ${upIds.has(s.id) ? `<button class="sb sm r" data-down="${s.id}">가게 내리기</button> ` : ''}<button class="sb sm" data-back="${s.id}">되돌리기</button>`}</td></tr>`;
+      <td class="r nw">${isNew ? `${reqCanAdd(d) ? `<button class="sb sm g" data-add="${s.id}">올리기</button> ` : ''}${d.kind === 'owner' && d.sid ? `<button class="sb sm g" data-own="${s.id}">사장님 표시</button> ` : ''}<button class="sb sm" data-ok="${s.id}">처리 완료</button> <button class="sb sm r" data-no="${s.id}">반려</button>` : `<span class="tag ${upIds.has(s.id) ? 'g' : ''}">${d.st === 'no' ? '반려' : upIds.has(s.id) ? '올라감' : '처리함'}</span> ${upIds.has(s.id) ? `<span data-chk="${s.id}"></span><button class="sb sm r" data-down="${s.id}">가게 내리기</button> ` : ''}<button class="sb sm" data-back="${s.id}">되돌리기</button>`}</td></tr>`;
   }).join('');
   const byId = Object.fromEntries(all.map((s) => [s.id, s]));
+  // 올라간 것 중 앱에서 자리를 못 찾는 가게 표시 → 주소만 고치면 바로 나옴
+  (async () => {
+    for (const el of $('rq').querySelectorAll('[data-chk]')) {
+      const u = ups[el.dataset.chk];
+      if (!u || u.d.kid || (await addrFound(u.d.a)) !== false || !el.isConnected) continue;
+      el.innerHTML = '<span class="tag r">앱에 안 나옴</span> <button class="sb sm g">주소 고치기</button> ';
+      el.querySelector('button').onclick = async () => {
+        const a = await askAddr(u.d.n, u.d.a);
+        if (!a) return;
+        try { await updateDoc(u.ref, { a }); toast('주소를 고쳤습니다. 이제 앱에 나옵니다'); reqs(); } catch (_) { toast('고치지 못했습니다'); }
+      };
+    }
+  })();
   const setSt = async (id, st, msg) => { try { await updateDoc(doc(db, 'dn_reqs', id), { st }); toast(msg); reqs(); } catch (_) { toast('바꾸지 못했습니다'); } };
   $('rq').querySelectorAll('[data-ok]').forEach((b) => b.onclick = () => setSt(b.dataset.ok, 'done', '처리 완료로 옮겼습니다'));
   $('rq').querySelectorAll('[data-no]').forEach((b) => b.onclick = () => setSt(b.dataset.no, 'no', '반려했습니다'));
@@ -436,10 +472,12 @@ async function reqs() {
     const cat = d.cat || $('rq').querySelector(`[data-cat="${s.id}"]`)?.value || '';
     if (!cat) { toast('분야를 먼저 골라 주세요'); return; }
     const sid = `${d.sid || ''}`, kid = sid.startsWith('new_') ? sid.slice(4) : '';
+    let addr = `${d.addr || ''}`;
+    if (!kid && (await addrFound(addr)) === false) { addr = await askAddr(d.sname, addr); if (!addr) { toast('올리지 않았습니다'); return; } }
     b.disabled = true;
     try {
       // 앱 「받은 가게 신청」과 같은 모양 (lib/features/phonebook/req_admin.dart)
-      await setDoc(doc(db, 'dn_owned', 'n_' + s.id), { add: true, area: `${d.area || ''}`, n: `${d.sname || ''}`, cat, a: `${d.addr || ''}`, t: `${d.tel || ''}`, kid, h: `${d.hours || ''}`, x: d.kind === 'owner' ? `${d.text || ''}` : '', owner: d.kind === 'owner', req: s.id, at: serverTimestamp() });
+      await setDoc(doc(db, 'dn_owned', 'n_' + s.id), { add: true, area: `${d.area || ''}`, n: `${d.sname || ''}`, cat, a: addr, t: `${d.tel || ''}`, kid, h: `${d.hours || ''}`, x: d.kind === 'owner' ? `${d.text || ''}` : '', owner: d.kind === 'owner', req: s.id, at: serverTimestamp() });
       await updateDoc(s.ref, { st: 'done' });
       toast('동네 가게에 올렸습니다'); reqs();
     } catch (_) { b.disabled = false; toast('올리지 못했습니다'); }
