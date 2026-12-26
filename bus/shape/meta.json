@@ -1,0 +1,235 @@
+{
+ "updated": "2026-12-26 20:15",
+ "files": 21944,
+ "last": {
+  "32410": {
+   "done": 0,
+   "skip": 0,
+   "fail": 0,
+   "later": 0,
+   "routes": 0
+  },
+  "33330": {
+   "done": 0,
+   "skip": 0,
+   "fail": 0,
+   "later": 0,
+   "routes": 0
+  },
+  "34380": {
+   "done": 0,
+   "skip": 0,
+   "fail": 0,
+   "later": 0,
+   "routes": 0
+  },
+  "34390": {
+   "done": 0,
+   "skip": 0,
+   "fail": 0,
+   "later": 0,
+   "routes": 0
+  },
+  "37070": {
+   "done": 0,
+   "skip": 0,
+   "fail": 0,
+   "later": 0,
+   "routes": 0
+  },
+  "23": {
+   "done": 0,
+   "skip": 363,
+   "fail": 0,
+   "later": 0,
+   "routes": 363
+  },
+  "1100": {
+   "done": 0,
+   "skip": 1350,
+   "fail": 5,
+   "later": 0,
+   "routes": 1355
+  },
+  "31010": {
+   "done": 0,
+   "skip": 103,
+   "fail": 0,
+   "later": 1,
+   "routes": 104
+  },
+  "31020": {
+   "done": 0,
+   "skip": 80,
+   "fail": 0,
+   "later": 0,
+   "routes": 80
+  },
+  "31030": {
+   "done": 0,
+   "skip": 57,
+   "fail": 0,
+   "later": 0,
+   "routes": 57
+  },
+  "31040": {
+   "done": 0,
+   "skip": 44,
+   "fail": 0,
+   "later": 0,
+   "routes": 44
+  },
+  "31050": {
+   "done": 0,
+   "skip": 50,
+   "fail": 0,
+   "later": 3,
+   "routes": 53
+  },
+  "31060": {
+   "done": 0,
+   "skip": 20,
+   "fail": 0,
+   "later": 0,
+   "routes": 20
+  },
+  "31070": {
+   "done": 0,
+   "skip": 78,
+   "fail": 0,
+   "later": 0,
+   "routes": 78
+  },
+  "31080": {
+   "done": 0,
+   "skip": 34,
+   "fail": 0,
+   "later": 0,
+   "routes": 34
+  },
+  "31090": {
+   "done": 0,
+   "skip": 76,
+   "fail": 0,
+   "later": 0,
+   "routes": 76
+  },
+  "31100": {
+   "done": 0,
+   "skip": 52,
+   "fail": 0,
+   "later": 0,
+   "routes": 52
+  },
+  "31110": {
+   "done": 0,
+   "skip": 4,
+   "fail": 0,
+   "later": 0,
+   "routes": 4
+  },
+  "31120": {
+   "done": 0,
+   "skip": 13,
+   "fail": 0,
+   "later": 0,
+   "routes": 13
+  },
+  "31130": {
+   "done": 0,
+   "skip": 100,
+   "fail": 0,
+   "later": 0,
+   "routes": 100
+  },
+  "31140": {
+   "done": 0,
+   "skip": 29,
+   "fail": 0,
+   "later": 0,
+   "routes": 29
+  },
+  "31150": {
+   "done": 0,
+   "skip": 57,
+   "fail": 0,
+   "later": 0,
+   "routes": 57
+  },
+  "31160": {
+   "done": 0,
+   "skip": 8,
+   "fail": 0,
+   "later": 0,
+   "routes": 8
+  },
+  "31170": {
+   "done": 0,
+   "skip": 11,
+   "fail": 0,
+   "later": 0,
+   "routes": 11
+  },
+  "31180": {
+   "done": 0,
+   "skip": 30,
+   "fail": 0,
+   "later": 0,
+   "routes": 30
+  },
+  "31190": {
+   "done": 0,
+   "skip": 174,
+   "fail": 0,
+   "later": 0,
+   "routes": 174
+  },
+  "31200": {
+   "done": 0,
+   "skip": 75,
+   "fail": 0,
+   "later": 7,
+   "routes": 82
+  },
+  "31210": {
+   "done": 0,
+   "skip": 117,
+   "fail": 0,
+   "later": 0,
+   "routes": 117
+  },
+  "31220": {
+   "done": 0,
+   "skip": 105,
+   "fail": 0,
+   "later": 0,
+   "routes": 105
+  },
+  "31230": {
+   "done": 0,
+   "skip": 63,
+   "fail": 0,
+   "later": 0,
+   "routes": 63
+  },
+  "31240": {
+   "done": 0,
+   "skip": 148,
+   "fail": 0,
+   "later": 0,
+   "routes": 148
+  },
+  "31250": {
+   "done": 0,
+   "skip": 184,
+   "fail": 0,
+   "later": 36,
+   "routes": 220
+  }
+ },
+ "calls": {
+  "tago": 30,
+  "km": 0,
+  "seoul": 5
+ }
+}
