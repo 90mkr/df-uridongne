@@ -238,6 +238,30 @@ def national(now):
         mark[zcode] = now
         with open(mark_path, "w", encoding="utf-8") as f:
             json.dump(mark, f, ensure_ascii=False, indent=1)
+    write_index()
+
+
+def write_index():
+    """12-28 전국 점검(카카오 행정구역 찾기가 막혀 93곳 충전소 0곳): 앱이 카카오 없이도 시군구를 고르도록
+    시군구마다 충전소가 놓인 범위 [서, 남, 동, 북] 을 _index.json 으로 남김 (멀리 잘못 찍힌 점은 앞뒤 2%씩 뺌)"""
+    idx = {}
+    for fn in sorted(os.listdir(SGG)):
+        if not fn.endswith(".json") or fn.startswith("_"):
+            continue
+        try:
+            s = json.load(open(os.path.join(SGG, fn), encoding="utf-8")).get("s") or []
+        except Exception:  # noqa: BLE001
+            continue
+        xs = sorted(v["x"] for v in s if isinstance(v.get("x"), (int, float)))
+        ys = sorted(v["y"] for v in s if isinstance(v.get("y"), (int, float)))
+        if len(xs) < 1:
+            continue
+        cut = len(xs) // 50
+        lo, hi = cut, len(xs) - 1 - cut
+        idx[fn[:-5]] = [round(xs[lo], 4), round(ys[lo], 4), round(xs[hi], 4), round(ys[hi], 4)]
+    with open(os.path.join(SGG, "_index.json"), "w", encoding="utf-8") as f:
+        json.dump(idx, f, ensure_ascii=False, separators=(",", ":"))
+    print(f"  시군구 범위표 {len(idx)}곳")
 
 
 def _fresh(path, days):

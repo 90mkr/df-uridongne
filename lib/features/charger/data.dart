@@ -202,8 +202,10 @@ const _kind = {'A0': '공공시설', 'B0': '주차시설', 'C0': '휴게시설',
 final Map<String, StationSet> _liveSets = {};
 
 Future<StationSet> _liveSet(Complex c) async {
-  final sgg = await sggOf(c);
-  if (sgg.isEmpty) return const StationSet([], '', false);
+  var sgg = await sggOf(c);
+  // 12-28 전국 점검: 카카오 행정구역 찾기가 막힌 날(하루 한도·오류) 93곳이 「근처 충전소 0곳」 →
+  // 자동 제작이 만든 시군구 범위표(charger/sgg/_index.json)로 이 자리의 시군구를 직접 고른다
+  if (sgg.isEmpty) return _byIndex(c);
   final have = _liveSets[sgg];
   if (have != null) return have;
   // 12-11 대표님(밤): 서울 길음처럼 큰 구는 시군구 전체를 바로 부르면 다리에서 시간이 넘어 빈 화면이 떴다
@@ -254,6 +256,63 @@ Future<StationSet> _liveSet(Complex c) async {
   final set = StationSet([for (final x in st.values) if (Station.fromJson(x) case final s?) s], '', true);
   if (set.all.isNotEmpty) _liveSets[sgg] = set;
   return set;
+}
+
+// 시군구 범위표 {시군구: [서, 남, 동, 북]} — 카카오 없이 이 자리를 품은 시군구(가장 작은 범위 순 최대 3곳)를 합쳐 씀
+Map<String, List<double>>? _index;
+Future<StationSet> _byIndex(Complex c) async {
+  var index = _index;
+  if (index == null) {
+    final j = await getJson('${dataBase}charger/sgg/_index.json');
+    index = {
+      if (j is Map)
+        for (final e in j.entries)
+          if (e.value is List && (e.value as List).length == 4) '${e.key}': [for (final v in e.value as List) (v as num).toDouble()]
+    };
+    if (index.isNotEmpty) _index = index; // 못 받았으면 다음에 다시
+  }
+  final picks = pickSgg(index, c.lat, c.lng);
+  if (picks.isEmpty) return const StationSet([], '', false);
+  final key = 'i:${picks.join(',')}';
+  final have = _liveSets[key];
+  if (have != null) return have;
+  final all = <Station>[];
+  var upd = '';
+  var live = false;
+  for (final g in picks) {
+    final j = await getJson('${dataBase}charger/sgg/$g.json');
+    if (j is! Map) continue;
+    for (final x in (j['s'] as List? ?? const [])) {
+      if (Station.fromJson(x) case final s?) all.add(s);
+    }
+    upd = '${j['updated'] ?? upd}';
+    live = live || j['live'] == true;
+  }
+  final set = StationSet(all, upd, live);
+  if (all.isNotEmpty) _liveSets[key] = set;
+  return set;
+}
+
+/// 범위표에서 이 자리를 품은 시군구 (작은 범위 먼저, 최대 3곳). 품은 곳이 없으면 범위 가운데가 가장 가까운 곳 1곳
+@visibleForTesting
+List<String> pickSgg(Map<String, List<double>> index, double lat, double lng) {
+  const m = 0.01; // 약 1km 여유
+  final hit = [
+    for (final e in index.entries)
+      if (e.value[0] - m <= lng && lng <= e.value[2] + m && e.value[1] - m <= lat && lat <= e.value[3] + m) e
+  ]..sort((a, b) => ((a.value[2] - a.value[0]) * (a.value[3] - a.value[1])).compareTo((b.value[2] - b.value[0]) * (b.value[3] - b.value[1])));
+  if (hit.isNotEmpty) return [for (final e in hit.take(3)) e.key];
+  String? best;
+  var bd = double.infinity;
+  for (final e in index.entries) {
+    final dy = (e.value[1] + e.value[3]) / 2 - lat, dx = (e.value[0] + e.value[2]) / 2 - lng;
+    final d = dy * dy + dx * dx;
+    if (d < bd) {
+      bd = d;
+      best = e.key;
+    }
+  }
+  return best == null || bd > 0.25 ? const [] : [best];
 }
 
 // ---------------- 실시간 상태 ----------------
