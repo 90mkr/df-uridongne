@@ -18,6 +18,7 @@ from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from xlsx_mini import sheets  # noqa: E402
+import subway_trips  # noqa: E402
 
 KEY = os.environ.get("KRIC_KEY", "").strip()
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -224,10 +225,21 @@ def tidy(regions):
     return regions
 
 
+def hand_fix(regions):
+    """경의중앙선 서울역 갈래·GTX-A 동탄처럼 자료 순서로는 못 바로잡는 노선 (subway_trips.ROUTE_FIX, 12-29)"""
+    for ls in regions.values():
+        for x in ls:
+            old = [r["st"] for r in x["routes"]]
+            new = subway_trips.fix_routes(x.get("op"), x.get("ln"), old)
+            if new != old:
+                x["routes"] = [{"cd": x["ln"], "name": x["name"], "st": st, "fixed": 1} for st in new]
+    return regions
+
+
 def main():
     if "--tidy" in sys.argv:  # 열쇠 없이 저장본만 다시 바로잡기
         d = json.load(open(OUT, encoding="utf-8"))
-        d["regions"] = tidy(d["regions"])
+        d["regions"] = hand_fix(tidy(d["regions"]))
         with open(OUT, "w", encoding="utf-8") as f:
             json.dump(d, f, ensure_ascii=False, separators=(",", ":"))
         return
@@ -274,7 +286,7 @@ def main():
     if n < 20:
         print(f"== KRIC 노선: {n}개뿐 — 기존 파일 그대로")
         return
-    out = tidy(out)
+    out = hand_fix(tidy(out))
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump({"updated": datetime.now(KST).strftime("%Y-%m-%d %H:%M"), "src": "철도산업정보센터 도시철도 전체노선정보",
                    "regions": out}, f, ensure_ascii=False, separators=(",", ":"))

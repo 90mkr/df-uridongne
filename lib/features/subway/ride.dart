@@ -249,6 +249,17 @@ String rideName(String s) {
   return n.length > 2 && n.endsWith('역') ? n.substring(0, n.length - 1) : n;
 }
 
+class _Car {
+  final String end;
+  final List<int> t;
+  int real, want, miss = 0; // real: 마지막으로 시간표에서 확인한 시각 · miss: 그 뒤 시간표에 안 보인 역 수 (급행이 지나치는 역)
+  bool ok = true;
+  _Car(this.end, int t0)
+      : t = [t0],
+        real = t0,
+        want = t0;
+}
+
 /// 역마다 하루 시간표 → 방향과 열차들 [(종착, 역별 분)]. 못 찾으면 null
 /// 맞는 방향은 역 사이 걸리는 시간이 열차마다 같다(1호선 부평→부개 3분·3분·3분). 반대 방향은 제각각이라 그것으로 가린다.
 (String, List<(String, List<int>)>)? chainTrains(List<DayTT> tts, List<String> stops, List<double> est, String code) {
@@ -308,45 +319,69 @@ String rideName(String s) {
     if (s <= bestScore) continue;
     final out = <(String, List<int>)>[];
     final goal = rideName(stops.last);
-    for (final (t0, end) in l.first) {
-      final t = <int>[t0];
-      var ok = true, miss = 0; // miss: 시간표에 안 보인 역 수 (급행이 지나치는 역)
-      var want = t0;
-      for (var j = 1; j < n; j++) {
-        want += g[j - 1];
-        final lo = math.max(t.last, want - 1 - miss * 2), hi = want + 4;
-        int? hit;
-        for (final (x, e) in l[j]) {
-          if (x < lo || x < t.last + (miss == 0 ? 0 : 1)) continue;
+    // 한 정차 시각은 한 열차의 것 — 역마다 모든 열차를 한꺼번에 맞춰 봄.
+    // (12-29: 9호선 급행이 자료에 들어오자, 급행이 지나치는 역에서 완행의 시각을 집어 11분 거리가 37분으로 나오던 것)
+    final cars = [for (final (t0, end) in l.first) _Car(end, t0)];
+    for (var j = 1; j < n; j++) {
+      final pairs = <(int, int, int)>[]; // (예상과 어긋난 분, 열차, 정차 번호)
+      for (var c = 0; c < cars.length; c++) {
+        final car = cars[c];
+        if (!car.ok) continue;
+        car.want += g[j - 1];
+        final lo = math.max(car.real + (car.miss == 0 ? 0 : 1), car.want - 1 - car.miss * 2), hi = car.want + 4;
+        for (var k = 0; k < l[j].length; k++) {
+          final (x, e) = l[j][k];
+          if (x < lo) continue;
           if (x > hi) break;
-          if (e == end && (hit == null || (x - want).abs() < (hit - want).abs())) hit = x;
+          if (e == car.end) pairs.add(((x - car.want).abs(), c, k));
         }
-        if (hit != null) {
-          t.add(hit);
-          want = hit;
-          miss = 0;
+      }
+      pairs.sort((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : (a.$2 != b.$2 ? a.$2.compareTo(b.$2) : a.$3.compareTo(b.$3)));
+      final taken = <int>{}, hit = <int, int>{};
+      for (final (_, c, k) in pairs) {
+        if (hit.containsKey(c) || taken.contains(k)) continue;
+        hit[c] = l[j][k].$1;
+        taken.add(k);
+      }
+      for (var c = 0; c < cars.length; c++) {
+        final car = cars[c];
+        if (!car.ok) continue;
+        final h = hit[c];
+        if (h != null) {
+          // 지나친 역들의 시각은 앞뒤 선 역 사이를 고르게 나눔
+          for (var m = 1; m <= car.miss; m++) {
+            car.t[j - 1 - car.miss + m] = car.real + (h - car.real) * m ~/ (car.miss + 1);
+          }
+          car.t.add(h);
+          car.want = car.real = h;
+          car.miss = 0;
           continue;
         }
-        final endHere = end == rideName(stops[j]);
-        if (endHere && j < n - 1) {
-          ok = false; // 중간에서 끝나는 열차
-          break;
+        final endHere = car.end == rideName(stops[j]);
+        // 중간에서 끝나는 열차 · 내릴 역에 서지 않는 열차는 뺌
+        if ((endHere && j < n - 1) || (j == n - 1 && !(endHere || (l[j].isEmpty && seen > 0) || (l[j].isEmpty && car.end == goal)))) {
+          car.ok = false;
+          continue;
         }
-        if (j == n - 1 && !(endHere || (l[j].isEmpty && seen > 0) || (l[j].isEmpty && end == goal))) {
-          ok = false; // 내릴 역에 서지 않음
-          break;
+        car.t.add(car.want);
+        if (l[j].isNotEmpty) {
+          car.miss++;
+        } else {
+          car.real = car.want; // 시간표가 없는 역은 어림으로 지나감
         }
-        t.add(want);
-        if (l[j].isNotEmpty) miss++;
       }
-      // 시간표가 군데군데 빠진 노선(신분당선)은 뒤 열차 시각이 섞여 길어짐 → 늘 걸리는 시간으로
-      final sum = g.fold(0, (a, b) => a + b);
-      if (ok && t.last - t0 > sum * 1.35 + 4) {
+    }
+    // 시간표가 군데군데 빠진 노선은 뒤 열차 시각이 섞여 길어짐 → 늘 걸리는 시간으로
+    final sum = g.fold(0, (a, b) => a + b);
+    for (final car in cars) {
+      if (!car.ok) continue;
+      final t = car.t;
+      if (t.last - t.first > sum * 1.35 + 4) {
         for (var j = 1; j < n; j++) {
           t[j] = t[j - 1] + g[j - 1];
         }
       }
-      if (ok) out.add((end, t));
+      out.add((car.end, t));
     }
     if (out.isEmpty) continue;
     best = (ud, out);

@@ -208,7 +208,7 @@ function lineLook(){if(SHOPMODE)return;const sh=LN.replace(/호선$/,'').replace
  const nt=document.querySelector('.note');if(nt&&!IC1)nt.textContent=LN+' 열차는 시간표 기준으로 움직여요 · 실제와 1~2분 다를 수 있어요.'}
 // 오늘 요일 시간표를 분 단위로 미리 펼쳐 둠 (매 화면마다 다시 계산하지 않게)
 let MT={},MTC='';
-function mt(i,dir){const {code}=kst();if(code!==MTC){MT={};MTC=code}const k=i+dir;if(!MT[k])MT[k]=list(i,dir,code).filter(x=>nrm(x[1])!==nrm(NM[i])).map(x=>({m:mins(x[0]),to:x[1]})).sort((a,b)=>a.m-b.m);return MT[k]}
+function mt(i,dir){const {code}=kst();if(code!==MTC){MT={};MTC=code}const k=i+dir;if(!MT[k])MT[k]=list(i,dir,code).filter(x=>LOOP||nrm(x[1])!==nrm(NM[i])).map(x=>({m:mins(x[0]),to:x[1]})).sort((a,b)=>a.m-b.m);return MT[k]}
 // 역과 역 사이마다 어느 방향(D·U) 열차가 앞(번호 큰 쪽)으로 가는지: ① 종착역이 줄 위 어느 쪽인지 ② 안 되면 다음 역까지 걸리는 분이 고른 쪽
 function dirsBuild(){const {code}=kst(),n=NM.length,IX={};NM.forEach((x,i)=>{const k=nrm(x);if(IX[k]==null)IX[k]=i});DIR=[];
  const vote=(dir,k)=>{if(LOOP)return 0;let v=0;for(const x of list(k,dir,code)){const j=IX[nrm(x[1])];if(j!=null&&j!==k)v+=j>k?1:-1}return v};
@@ -440,9 +440,9 @@ function compute(){const {s}=kst(),out=[],n=NM.length;
   for(let q=lo;q<A.length&&A[q].m*60<=s;q++){const x=A[q],ta=x.m,t0=ta*60+20;
    if(s<t0){out.push({dir,sg,d:CUM[i],from:i,to:Math.max(0,Math.min(n-1,i+sg)),eta:0,stop:true,dest:x.to});continue}
    // 다음에 서는 역 (급행은 몇 역 건너뜀) — 4역 안에서 시각이 맞는 역
-   let j=i+sg,h=0,tb=null;while(j>=0&&j<n&&h<4){h++;const dj=moveDir(j,sg)||dir,B=mt(j,dj);if(!B.length&&TT[j]==null)break;
+   let j=i+sg,h=0,tb=null;while(j>=0&&j<n&&h<12){h++;const dj=moveDir(j,sg)||dir,B=mt(j,dj);if(!B.length&&TT[j]==null)break;
     // 거리로 본 걸리는 분 (최고 약 90km/h ~ 느려도 18km/h) 안에서만 — 앞서간 급행 시각을 잘못 집지 않게
-    const dm=Math.abs(CUM[j]-CUM[i]),lo=Math.max(1,Math.floor(dm/1500)),hi=Math.max(6*h,Math.ceil(dm/300)+1);for(const y of B)if(y.m-ta>=lo&&y.m-ta<=hi){tb=y.m;break}
+    const dm=Math.abs(CUM[j]-CUM[i]),lo=Math.max(1,Math.floor(dm/1500)),hi=Math.max(6*h,Math.ceil(dm/300)+1);for(const y of B)if(y.m-ta>=lo&&y.m-ta<=hi&&nrm(y.to)===nrm(x.to)){tb=y.m;break}
     if(tb!=null||nrm(NM[j])===nrm(x.to))break;j+=sg}
    if(tb==null){j=i+sg;if(j<0||j>=n)continue;if(TT[j]!=null&&nrm(NM[j])!==nrm(x.to)&&mt(j,moveDir(j,sg)||dir).length)continue;tb=ta+2.5}
    const t1=tb*60;if(s>=t1)continue;
@@ -514,7 +514,7 @@ function allStations(){if(!LJ||map.getSource('ast'))return;const cnt={},fs=[],se
 const OL={idx:null,ld:{},on:[],code:''};const SRC0g=()=>{const st=map.getStyle();return Object.keys(st.sources).find(k=>st.sources[k].type==='vector')||'openmaptiles'};
 function olCtx(d){const PT=d.pt,PD=[0];for(let i=1;i<PT.length;i++)PD.push(PD[i-1]+hav(PT[i-1],PT[i]));const n=d.n.length,MT={};
  const C={dep:olDepth(d.l),l:d.l,c:d.c,n,NM:d.n,CUM:d.cum,PT,PD,DIR:d.dir,LOOP:d.loop,tt:d.tt,
-  mt(i,dir){const k=i+dir;if(!MT[k]){const t=d.tt[i];MT[k]=(t&&t[dir]?t[dir]:[]).map(x=>({m:x[0],to:d.d[x[1]]})).filter(x=>nrm(x.to)!==nrm(d.n[i])).sort((a,b)=>a.m-b.m)}return MT[k]},
+  mt(i,dir){const k=i+dir;if(!MT[k]){const t=d.tt[i];MT[k]=(t&&t[dir]?t[dir]:[]).map(x=>({m:x[0],to:d.d[x[1]]})).filter(x=>d.loop||nrm(x.to)!==nrm(d.n[i])).sort((a,b)=>a.m-b.m)}return MT[k]},
   mv(i,sg){return sg>0?(i<n-1?d.dir[i]:null):(i>0?(d.dir[i-1]==='D'?'U':'D'):null)},
   at(x){x=Math.max(0,Math.min(PD[PD.length-1],x));let lo=1,hi=PD.length-1;while(lo<hi){const m=(lo+hi)>>1;if(PD[m]<x)lo=m+1;else hi=m}const a=PT[lo-1],b=PT[lo],f=(x-PD[lo-1])/((PD[lo]-PD[lo-1])||1);
    return{p:[a[1]+(b[1]-a[1])*f,a[0]+(b[0]-a[0])*f],h:Math.atan2((b[1]-a[1])*Math.cos(a[0]*Math.PI/180),b[0]-a[0])}}};return C}
@@ -540,8 +540,8 @@ function olCompute(C){const {s}=kst(),out=[],n=C.n,CUM=C.CUM,NM=C.NM;
   let lo=0,hi=A.length;while(lo<hi){const m=(lo+hi)>>1;if(A[m].m*60<s-900)lo=m+1;else hi=m}
   for(let q=lo;q<A.length&&A[q].m*60<=s;q++){const x=A[q],ta=x.m,t0=ta*60+20;
    if(s<t0){out.push({sg,d:CUM[i],dest:x.to,to:i,eta:0,stop:1});continue}
-   let j=i+sg,h=0,tb=null;while(j>=0&&j<n&&h<4){h++;const dj=C.mv(j,sg)||dir,B=C.mt(j,dj);if(!B.length&&C.tt[j]==null)break;
-    const dm=Math.abs(CUM[j]-CUM[i]),lo2=Math.max(1,Math.floor(dm/1500)),hi2=Math.max(6*h,Math.ceil(dm/300)+1);for(const y of B)if(y.m-ta>=lo2&&y.m-ta<=hi2){tb=y.m;break}
+   let j=i+sg,h=0,tb=null;while(j>=0&&j<n&&h<12){h++;const dj=C.mv(j,sg)||dir,B=C.mt(j,dj);if(!B.length&&C.tt[j]==null)break;
+    const dm=Math.abs(CUM[j]-CUM[i]),lo2=Math.max(1,Math.floor(dm/1500)),hi2=Math.max(6*h,Math.ceil(dm/300)+1);for(const y of B)if(y.m-ta>=lo2&&y.m-ta<=hi2&&nrm(y.to)===nrm(x.to)){tb=y.m;break}
     if(tb!=null||nrm(NM[j])===nrm(x.to))break;j+=sg}
    if(tb==null){j=i+sg;if(j<0||j>=n)continue;if(C.tt[j]!=null&&nrm(NM[j])!==nrm(x.to)&&C.mt(j,C.mv(j,sg)||dir).length)continue;tb=ta+2.5}
    const t1=tb*60;if(s>=t1)continue;out.push({sg,d:CUM[i]+(CUM[j]-CUM[i])*(s-t0)/(t1-t0),dest:x.to,to:j,eta:t1-s})}}

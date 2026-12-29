@@ -162,4 +162,74 @@ void main() {
     }
     expect(bad, isEmpty, reason: bad.take(20).join('\n'));
   });
+
+  // 12-29 대표님 「왜 계양행으로 뜨냐, 검단호수공원역으로 떠야지」 — 회사가 바뀌는 역을 종점으로 적던 것
+  Map<String, dynamic> sw(String key) {
+    final idx = jsonDecode(File('web/data/subway/sw/idx.json').readAsStringSync()) as Map;
+    return jsonDecode(File('web/data/subway/sw/${idx[key]}.json').readAsStringSync()) as Map<String, dynamic>;
+  }
+
+  Map<String, int> ends(Map tt, String k) {
+    final m = <String, int>{};
+    for (final r in (tt[k] as List? ?? const [])) {
+      m['${r[1]}'] = (m['${r[1]}'] ?? 0) + 1;
+    }
+    return m;
+  }
+
+  test('⑧ 노선 끝까지 이은 행선지 — 회사가 바뀌는 역에서 끊기지 않는다', () {
+    const want = {
+      '송도달빛축제공원|인천1': {'U': '검단호수공원'},
+      '구파발|3': {'U': '대화', 'D': '오금'},
+      '삼송|3': {'U': '대화', 'D': '오금'},
+      '사당|4': {'U': '불암산', 'D': '오이도'},
+      '남태령|4': {'U': '불암산', 'D': '오이도'},
+      '불암산|4': {'U': '진접'},
+      '온수|7': {'U': '도봉산', 'D': '석남'},
+      '부평구청|7': {'D': '석남'},
+      '천호|8': {'U': '별내', 'D': '모란'},
+      '구리|8': {'U': '별내', 'D': '모란'},
+      '소사|서해': {'U': '대곡', 'D': '원시'},
+      '종로3가|1': {'D': '인천'},
+      '강남|2': {'U': '성수', 'D': '성수'},
+      '강남|신분당': {'U': '신사', 'D': '광교'},
+      '송도|수인분당': {'U': '왕십리', 'D': '인천'},
+    };
+    final bad = <String>[];
+    want.forEach((key, dirs) {
+      final tt = sw(key)['tt'] as Map;
+      dirs.forEach((ud, end) {
+        final m = ends(tt, '01$ud').entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+        if (m.isEmpty || m.first.key != end) bad.add('$key $ud: ${m.isEmpty ? '열차 없음' : m.first.key} ≠ $end');
+      });
+    });
+    expect(bad, isEmpty, reason: bad.join('\n'));
+  });
+
+  test('⑨ 어느 역에서도 이 역에서 끝나는 열차·행선지 빈칸이 없고, 회사 경계 역이 행선지로 쏟아지지 않는다', () {
+    const edge = {'지축', '삼송', '남태령', '선바위', '별내별가람', '까치울', '다산', '동구릉', '장자호수공원', '암사역사공원', '소사', '부천종합운동장', '남영', '회기'};
+    final bad = <String>[];
+    for (final c in ['sw', 'bs', 'dg', 'dj', 'gj']) {
+      for (final f in Directory('web/data/subway/$c').listSync().whereType<File>().where((f) => f.path.endsWith('.json') && !f.path.endsWith('idx.json'))) {
+        final j = jsonDecode(f.readAsStringSync()) as Map;
+        (j['tt'] as Map).forEach((k, v) {
+          final m = ends(j['tt'] as Map, '$k');
+          if (m.containsKey('') || (m.containsKey('${j['n']}') && !('${j['n']}' == '성수' && '${j['l']}' == '2호선'))) // 2호선은 성수에서 떠나 한 바퀴 돌아 성수로
+            bad.add('$c ${j['n']} $k: 빈칸·자기 역 행선지');
+          if (c == 'sw') {
+            final n = m.entries.where((e) => edge.contains(e.key)).fold<int>(0, (a, e) => a + e.value);
+            if (n > (v as List).length * 0.1) bad.add('${j['l']} ${j['n']} $k: 경계 역 행선지 $n/${v.length}');
+          }
+        });
+      }
+    }
+    expect(bad, isEmpty, reason: bad.take(20).join('\n'));
+  });
+
+  test('⑩ 송도 동네 파일의 시간표가 전국 시간표와 같다 (한 역이 두 곳에서 다르게 나가지 않게)', () {
+    final j = jsonDecode(File('web/data/subway/st_songdo.json').readAsStringSync()) as Map;
+    for (final x in (j['st'] as List).whereType<Map>().where((x) => '${x['l']}' == '인천1호선')) {
+      expect(jsonEncode(x['tt']), jsonEncode(sw('${x['n']}|인천1')['tt']), reason: '${x['n']}');
+    }
+  });
 }

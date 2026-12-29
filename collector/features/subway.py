@@ -19,6 +19,7 @@ import glob
 import json
 import os
 import re
+import sys
 import time
 import urllib.parse
 import urllib.request
@@ -144,13 +145,13 @@ def norm(n):
 
 
 # 역 순서·역 번호 (KRIC 「도시철도 전체노선정보」는 이 키로 안 열려서 직접 적어 둠 — 공식 역 번호)
-I1 = ["계양", "귤현", "박촌", "임학", "계산", "경인교대입구", "작전", "갈산", "부평구청", "부평시장", "부평", "동수", "부평삼거리", "간석오거리",
+I1 = ["검단호수공원", "신검단중앙", "아라", "계양", "귤현", "박촌", "임학", "계산", "경인교대입구", "작전", "갈산", "부평구청", "부평시장", "부평", "동수", "부평삼거리", "간석오거리",
       "인천시청", "예술회관", "인천터미널", "문학경기장", "선학", "신연수", "원인재", "동춘", "동막", "캠퍼스타운", "테크노파크", "지식정보단지",
       "인천대입구", "센트럴파크", "국제업무지구", "송도달빛축제공원"]
 # 수인분당선 인천 쪽 (오이도 K258 ~ 인천) — 역 번호는 K+숫자, 호선 K1 (11-25 시험: K258 오이도 177줄)
 SU = ["오이도", "달월", "월곶", "소래포구", "인천논현", "호구포", "남동인더스파크", "원인재", "연수", "송도", "인하대", "숭의", "신포", "인천"]
 ROUTES = {
-    "인천1호선": ("IC", "I1", [(str(110 + k), n) for k, n in enumerate(I1)], "검단호수공원", "송도달빛축제공원"),  # 역 번호는 숫자만 (인천대입구 = 136) · 2025 검단 연장으로 위쪽 끝은 검단호수공원행
+    "인천1호선": ("IC", "I1", [(str(107 + k), n) for k, n in enumerate(I1)], "검단호수공원", "송도달빛축제공원"),  # 역 번호는 숫자만 (인천대입구 = 136) · 2025 검단 연장으로 위쪽 끝은 검단호수공원행
     "수인분당선": ("KR", "K1", [(f"K{258 + k}", n) for k, n in enumerate(SU)], "왕십리", "인천"),
 }
 
@@ -238,7 +239,7 @@ def fill_kric(st):
                     if no in nxt and nxt[no] >= t:
                         down.append([t, route[e[1]][2] if e and e[1] > i and e[0] > t else last])
                     elif no in prv and prv[no] >= t:
-                        up.append([t, route[e[1]][2] if e and e[1] < i and e[0] > t else first])
+                        up.append([t, route[e[1]][2] if e and 0 < e[1] < i and e[0] > t else first])  # 목록 맨 앞 역까지 가면 진짜 종점은 그 너머일 수 있음(오이도 → 왕십리)
                     elif i == len(route) - 1:
                         up.append([t, first])
                     elif i == 0:
@@ -258,7 +259,41 @@ def fill_kric(st):
     print(f"  KRIC 시간표 받은 역 {ok}곳")
 
 
+def from_sw(st):
+    """전국 시간표(sw, subway_sw.py)가 있는 역은 그것을 그대로 씀 — 한 역의 시간표가 두 곳에서 다르게 나가지 않게
+    (12-29 대표님 「왜 계양행으로 뜨나」: 여기 역 목록이 계양에서 끝나 있어 검단호수공원행이 계양행으로 나갔음)"""
+    d = os.path.join(OUT, "sw")
+    try:
+        ix = json.load(open(os.path.join(d, "idx.json"), encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        return 0
+    ok = 0
+    for x in st:
+        lk = re.sub(r"\s|선$|철도|호", "", re.sub(r"선$", "", str(x.get("l") or "").strip()))
+        f = ix.get(f"{norm(x['n'])}|{lk}")
+        if not f:
+            continue
+        try:
+            j = json.load(open(os.path.join(d, f"{f}.json"), encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            continue
+        if j.get("tt"):
+            x["tt"], x["nb"], x["src"] = j["tt"], j.get("nb") or ["", ""], "sw"
+            ok += 1
+    print(f"  전국 시간표에서 가져온 역 {ok}곳")
+    return ok
+
+
 def main():
+    if "--sw" in sys.argv:  # 열쇠 없이 이미 있는 동네 파일만 전국 시간표로 맞춤
+        for fn in sorted(os.listdir(OUT)):
+            if fn.startswith("st_") and fn.endswith(".json"):
+                p = os.path.join(OUT, fn)
+                j = json.load(open(p, encoding="utf-8"))
+                from_sw(j["st"])
+                with open(p, "w", encoding="utf-8") as f:
+                    json.dump(j, f, ensure_ascii=False, separators=(",", ":"))
+        return 0
     if not KKEY:
         print("카카오 키가 없어 지하철역을 모으지 않습니다")
         return 0
@@ -336,7 +371,8 @@ def main():
                 print(f"  시간표 받은 역 {ok}곳")
             else:
                 print("  DATA_GO_KR_KEY 가 없어 시간표는 건너뜀")
-            fill_kric(st)
+            from_sw(st)
+            fill_kric(st)  # 전국 시간표에 없는 역만
             with open(path, "w", encoding="utf-8") as f:
                 json.dump({"area_id": a["id"], "updated": now, "st": st}, f, ensure_ascii=False, separators=(",", ":"))
     print(f"끝 · 부른 횟수 {calls}번")

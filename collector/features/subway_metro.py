@@ -43,6 +43,20 @@ def base(n):
 
 def write(city, stations, idx):
     d = os.path.join(OUT, city)
+    for st in stations.values():  # 이 역에서 끝나는 열차는 탈 수 없으니 뺌 (노포역에 「노포행」이 나오던 것, 12-29)
+        st["tt"] = {k: [x for x in v if x[1] != st["n"]] for k, v in st["tt"].items()}
+        st["tt"] = {k: v for k, v in st["tt"].items() if v}
+    # 쪽이 빠지거나 덜 와서 열차가 줄어든 자료는 저장하지 않음 (12-28 광주: 역마다 120대 → 67~91대로 들쭉날쭉)
+    was = now = 0
+    for code, st in stations.items():
+        try:
+            was += sum(len(v) for v in json.load(open(os.path.join(d, f"{code}.json"), encoding="utf-8"))["tt"].values())
+        except Exception:  # noqa: BLE001
+            continue
+        now += sum(len({tuple(x) for x in v}) for v in st["tt"].values())
+    if was and now < was * 0.93:
+        print(f"  !! {city}: 열차 {was} → {now} 줄어듦 — 예전 시간표를 그대로 둠")
+        return
     os.makedirs(d, exist_ok=True)
     n = 0
     for code, st in stations.items():
@@ -62,6 +76,10 @@ def write(city, stations, idx):
 # ---------------- 부산 ----------------
 BS = "https://apis.data.go.kr/B551542/trainTime/getTrainTime"
 BS_CODES = list(range(95, 135)) + list(range(201, 244)) + list(range(301, 318)) + list(range(401, 415))
+
+
+# 종착 번호가 역이 아니라 차량기지로 오는 열차 — 손님은 그 앞 끝역까지 탐 (12-29: 3호선 대저행·4호선 안평행이 빈칸이던 것)
+BS_DEPOT = {"318": "대저", "415": "안평"}
 
 
 def busan_items(code, day, ud):
@@ -106,7 +124,8 @@ def busan():
             if key in seen:
                 continue
             seen.add(key)
-            end = base(names.get(str(x.get("endcode", "")), ""))
+            code_ = str(x.get("endcode", ""))
+            end = base(names.get(code_, "")) or BS_DEPOT.get(code_, "")
             st["tt"].setdefault(f"0{day}{ud}", []).append([hhmm, end])
         stations[str(c)] = st
         idx[f"{st['n']}|{ln}"] = str(c)

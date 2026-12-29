@@ -442,13 +442,20 @@ Future<Station> _withNb(Station s) async {
         }
       });
     }
+    var prev = '', next2 = '';
     for (final ln in regs) {
       if (ln is! Map || !_sameLine('${ln['name']}', s.line)) continue;
+      if ('${ln['name']}'.contains('인천') != s.line.contains('인천')) continue; // 부평 1호선이 인천1호선 옆 역을 집던 것 (12-29)
       for (final r in (ln['routes'] as List? ?? const [])) {
         if (r is! Map) continue;
         final st = [for (final n in (r['st'] as List? ?? const [])) '$n'];
         final i = st.indexWhere((n) => _nmK(n) == me);
         if (i < 0) continue;
+        // 2호선 본선(도는 줄): 역 순서가 내선 방향 — 내선(U) 열차가 가는 쪽이 앞 역 (12-29)
+        if (st.length > 3 && _nmK(st.first) == _nmK(st.last)) {
+          final m = st.length - 1;
+          return Station(name: s.name, line: s.line, id: s.id, pos: s.pos, tt: s.tt, full: s.full, prev: _nmK(st[(i + 1) % m]), next2: _nmK(st[(i - 1 + m) % m]));
+        }
         final lo = i > 0 ? _nmK(st[i - 1]) : '', hi = i + 1 < st.length ? _nmK(st[i + 1]) : '';
         // U 열차 종착이 순서 앞쪽이면 앞 역 = lo
         var vote = 0;
@@ -460,8 +467,15 @@ Future<Station> _withNb(Station s) async {
           }
         }
         final uLow = vote >= 0;
-        return Station(name: s.name, line: s.line, id: s.id, pos: s.pos, tt: s.tt, full: s.full, prev: uLow ? lo : hi, next2: uLow ? hi : lo);
+        if (prev.isEmpty) prev = uLow ? lo : hi;
+        if (next2.isEmpty) next2 = uLow ? hi : lo;
+        // 회사가 바뀌는 역(사당 아래 남태령·온수·지축 등)은 두 회사 줄에 나뉘어 있어 다른 줄에서 마저 찾음 (12-29)
+        if (prev.isNotEmpty && next2.isNotEmpty) break;
       }
+      if (prev.isNotEmpty && next2.isNotEmpty) break;
+    }
+    if (prev.isNotEmpty || next2.isNotEmpty) {
+      return Station(name: s.name, line: s.line, id: s.id, pos: s.pos, tt: s.tt, full: s.full, prev: prev, next2: next2);
     }
   } catch (_) {}
   return s;
