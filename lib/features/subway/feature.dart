@@ -352,7 +352,8 @@ class StationPeanut extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 3),
                   child: Row(children: [
                     // 12-16 대표님: 막차 무렵엔 열차마다 종점이 다름 → 줄마다 그 열차의 종착역 (중간에 끝나는 열차는 굵게)
-                    Expanded(child: Text(s.destOf(d, ud, now), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: narrow ? 12 : 13, fontWeight: s.shortEnd(d, ud, now).isEmpty ? FontWeight.w400 : FontWeight.w700, color: s.shortEnd(d, ud, now).isEmpty ? const Color(0xFF3F4756) : kInk))),
+                    // 「검단호수공원행」처럼 긴 이름은 자르지 않고 조금 줄여 다 보이게 (12-29)
+                    Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(s.destOf(d, ud, now), maxLines: 1, style: TextStyle(fontSize: narrow ? 12 : 13, fontWeight: s.shortEnd(d, ud, now).isEmpty ? FontWeight.w400 : FontWeight.w700, color: s.shortEnd(d, ud, now).isEmpty ? const Color(0xFF3F4756) : kInk)))),
                     const SizedBox(width: 6),
                     SizedBox(width: narrow ? 64 : 72, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: Text(d.mins <= 0 ? '곧 도착' : d.minsText, maxLines: 1, style: TextStyle(fontSize: narrow ? 13 : 14, fontWeight: FontWeight.w800, fontFeatures: const [FontFeature.tabularFigures()], color: const Color(0xFFE5484D))))), // 12-05 대표님: 도착 시간 같은 폭
                   ]),
