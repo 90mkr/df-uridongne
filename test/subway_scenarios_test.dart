@@ -232,4 +232,13 @@ void main() {
       expect(jsonEncode(x['tt']), jsonEncode(sw('${x['n']}|인천1')['tt']), reason: '${x['n']}');
     }
   });
+
+  test('⑪ 2호선은 두 방향 다 성수행 — 방면 이름에 내선·외선이 붙고, 줄의 행선지는 그대로', () {
+    final s = Station(name: '강남', line: '2호선', id: 'swt', pos: p, tt: _tt(sw('강남|2')['tt'] as Map));
+    final now = DateTime(2026, 12, 14, 12, 0);
+    expect(s.towards('U', now), '성수 방면 (내선)');
+    expect(s.towards('D', now), '성수 방면 (외선)');
+    expect(s.dest('U', now), '성수행');
+    expect(s.shortEnd(s.next('U', now).first, 'U', now), '');
+  });
 }

@@ -208,7 +208,7 @@ function lineLook(){if(SHOPMODE)return;const sh=LN.replace(/호선$/,'').replace
  const nt=document.querySelector('.note');if(nt&&!IC1)nt.textContent=LN+' 열차는 시간표 기준으로 움직여요 · 실제와 1~2분 다를 수 있어요.'}
 // 오늘 요일 시간표를 분 단위로 미리 펼쳐 둠 (매 화면마다 다시 계산하지 않게)
 let MT={},MTC='';
-function mt(i,dir){const {code}=kst();if(code!==MTC){MT={};MTC=code}const k=i+dir;if(!MT[k])MT[k]=list(i,dir,code).filter(x=>LOOP||nrm(x[1])!==nrm(NM[i])).map(x=>({m:mins(x[0]),to:x[1]})).sort((a,b)=>a.m-b.m);return MT[k]}
+function mt(i,dir){const {code}=kst();if(code!==MTC){MT={};MTC=code}const k=i+dir;if(!MT[k])MT[k]=list(i,dir,code).filter(x=>LOOP||LN==='2호선'||nrm(x[1])!==nrm(NM[i])).map(x=>({m:mins(x[0]),to:x[1]})).sort((a,b)=>a.m-b.m);return MT[k]}
 // 역과 역 사이마다 어느 방향(D·U) 열차가 앞(번호 큰 쪽)으로 가는지: ① 종착역이 줄 위 어느 쪽인지 ② 안 되면 다음 역까지 걸리는 분이 고른 쪽
 function dirsBuild(){const {code}=kst(),n=NM.length,IX={};NM.forEach((x,i)=>{const k=nrm(x);if(IX[k]==null)IX[k]=i});DIR=[];
  const vote=(dir,k)=>{if(LOOP)return 0;let v=0;for(const x of list(k,dir,code)){const j=IX[nrm(x[1])];if(j!=null&&j!==k)v+=j>k?1:-1}return v};
@@ -222,6 +222,8 @@ function dirsBuild(){const {code}=kst(),n=NM.length,IX={};NM.forEach((x,i)=>{con
 const moveDir=(i,sg)=>sg>0?(i<NM.length-1?DIR[i]:null):(i>0?(DIR[i-1]==='D'?'U':'D'):null);
 // 그 역·방향 열차가 주로 가는 종착역 (「○○ 방면」)
 function mainDest(i,dir){const c={};let b='',bm=0;for(const x of mt(i,dir)){c[x.to]=(c[x.to]||0)+1;if(c[x.to]>bm){bm=c[x.to];b=x.to}}return b}
+// 2호선은 두 방향 다 성수행이라 내선·외선을 붙임 (12-29)
+const dirLab=(i,d)=>{const m=mainDest(i,d);return m+' 방면'+(LN==='2호선'&&nrm(m)==='성수'?(d==='U'?' (내선)':' (외선)'):'')};
 const dirsAt=i=>['D','U'].filter(d=>mt(i,d).length);
 // 12-15 대표님 「역에서 90도로 꺾여 칸이 밖으로 튐 — 실제는 둥글게」: 역과 역을 직선 대신 부드러운 곡선(역을 지나는 캣멀롬)으로 잇고,
 // 양 끝 종착역은 열차가 다 들어갈 만큼 선로를 조금 더 뻗음. PT=촘촘한 선로 점[lat,lng], PD=처음부터 거리(m)
@@ -514,7 +516,7 @@ function allStations(){if(!LJ||map.getSource('ast'))return;const cnt={},fs=[],se
 const OL={idx:null,ld:{},on:[],code:''};const SRC0g=()=>{const st=map.getStyle();return Object.keys(st.sources).find(k=>st.sources[k].type==='vector')||'openmaptiles'};
 function olCtx(d){const PT=d.pt,PD=[0];for(let i=1;i<PT.length;i++)PD.push(PD[i-1]+hav(PT[i-1],PT[i]));const n=d.n.length,MT={};
  const C={dep:olDepth(d.l),l:d.l,c:d.c,n,NM:d.n,CUM:d.cum,PT,PD,DIR:d.dir,LOOP:d.loop,tt:d.tt,
-  mt(i,dir){const k=i+dir;if(!MT[k]){const t=d.tt[i];MT[k]=(t&&t[dir]?t[dir]:[]).map(x=>({m:x[0],to:d.d[x[1]]})).filter(x=>d.loop||nrm(x.to)!==nrm(d.n[i])).sort((a,b)=>a.m-b.m)}return MT[k]},
+  mt(i,dir){const k=i+dir;if(!MT[k]){const t=d.tt[i];MT[k]=(t&&t[dir]?t[dir]:[]).map(x=>({m:x[0],to:d.d[x[1]]})).filter(x=>d.loop||d.l==='2호선'||nrm(x.to)!==nrm(d.n[i])).sort((a,b)=>a.m-b.m)}return MT[k]},
   mv(i,sg){return sg>0?(i<n-1?d.dir[i]:null):(i>0?(d.dir[i-1]==='D'?'U':'D'):null)},
   at(x){x=Math.max(0,Math.min(PD[PD.length-1],x));let lo=1,hi=PD.length-1;while(lo<hi){const m=(lo+hi)>>1;if(PD[m]<x)lo=m+1;else hi=m}const a=PT[lo-1],b=PT[lo],f=(x-PD[lo-1])/((PD[lo]-PD[lo-1])||1);
    return{p:[a[1]+(b[1]-a[1])*f,a[0]+(b[0]-a[0])*f],h:Math.atan2((b[1]-a[1])*Math.cos(a[0]*Math.PI/180),b[0]-a[0])}}};return C}
@@ -1075,12 +1077,12 @@ function sheet(){window.__zl&&window.__zl();stlSync();const body=$('body'),bf=$(
    const {code,s:nw}=kst(),pre=i+ttDir+'|',full=pre+code+Math.floor(nw/60);$('dir').textContent='전체 시간표 · '+(code==='01'?'평일':code==='02'?'토요일':'일요일·공휴일');if(body.dataset.tt===full)return;const first=!(body.dataset.tt||'').startsWith(pre);
    $('dir').textContent='전체 시간표 · '+(code==='01'?'평일':code==='02'?'토요일':'일요일·공휴일');
    const old=body.querySelector('.ttg'),st=old&&!first?old.scrollTop:null,t=ttHtml(i,ttDir);
-   body.innerHTML=`<div class="ttb">${dirs.map(d=>`<button data-d="${d}" class="${d===ttDir?'on':''}">${mainDest(i,d)} 방면</button>`).join('')}<span class="sp"></span><button data-x="1">닫기</button></div><div class="ttg">${t.html}</div>${t.cut?`<p class="ttn"><i>노란 시각</i>은 ${t.ends.join('·')}까지만 가는 열차예요.</p>`:''}`;
+   body.innerHTML=`<div class="ttb">${dirs.map(d=>`<button data-d="${d}" class="${d===ttDir?'on':''}">${dirLab(i,d)}</button>`).join('')}<span class="sp"></span><button data-x="1">닫기</button></div><div class="ttg">${t.html}</div>${t.cut?`<p class="ttn"><i>노란 시각</i>은 ${t.ends.join('·')}까지만 가는 열차예요.</p>`:''}`;
    body.dataset.tt=full;
    body.querySelectorAll('.ttb button[data-d]').forEach(b=>b.onclick=()=>{ttDir=b.dataset.d;delete body.dataset.tt;sheet()});body.querySelector('.ttb button[data-x]').onclick=()=>{ttOn=false;delete body.dataset.tt;sheet()};
    const g=body.querySelector('.ttg');if(st!=null)g.scrollTop=st;else{const n=g.querySelector('.now')||g.querySelector('div');if(n)g.scrollTop=Math.max(0,n.offsetTop-g.offsetTop-8)}return}
   delete body.dataset.tt;
-  body.innerHTML='<div class="arr">'+dirsAt(i).map(d=>cell(d,mainDest(i,d)+' 방면')).join('')+'</div><div class="ttb"><button data-t="1">전체 시간표 보기</button></div>';
+  body.innerHTML='<div class="arr">'+dirsAt(i).map(d=>cell(d,dirLab(i,d))).join('')+'</div><div class="ttb"><button data-t="1">전체 시간표 보기</button></div>';
   body.querySelector('.ttb button').onclick=()=>{ttOn=true;delete body.dataset.tt;sheet()};return}
  if(SHOPMODE){$('h2').textContent=AN+' 동네 가게';if(window.__noShops&&!(window.__FS||[]).length){$('dir').textContent='이 동네는 아직 가게 자료를 모으는 중이에요';bf.hidden=true;body.innerHTML='';document.querySelector('.note').style.display='none';return}$('dir').textContent=shopCat==='all'?'가게를 누르거나 지도를 움직여 보세요':(SCAT[shopCat]?SCAT[shopCat][0]:'')+' · 가게를 누르거나 지도를 움직여 보세요';bf.hidden=true;body.innerHTML='';document.querySelector('.note').style.display='none';return}
  const n=trains.length;$('h2').textContent=IC1&&!QS.get('st')&&!QS.get('y')?'인천1호선 · 송도':LN;$('dir').textContent=n?`지금 ${n}대 운행 중 · 열차나 역을 눌러 보세요`:'지금은 운행하는 열차가 없어요';bf.hidden=true;body.innerHTML=''}

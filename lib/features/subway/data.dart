@@ -122,12 +122,19 @@ class Station {
 
   /// 행선지 이름 (「검단호수공원행」): 그 방향에서 가장 많이 가는 종착역
   String dest(String ud, DateTime now) {
-    final t = towards(ud, now);
+    final t = _main(ud, now);
     return t.endsWith(' 방면') ? '${t.substring(0, t.length - 3)}행' : t;
   }
 
   /// 방향 이름: 그 방향 막차 종착역 기준 「계양 방면」
+  /// 2호선 본선은 두 방향 다 「성수 방면」이라 내선·외선을 붙임 (12-29)
   String towards(String ud, DateTime now) {
+    final t = _main(ud, now);
+    final city = id == 'bs' || id == 'dg'; // 부산·대구 2호선은 종점이 달라 해당 없음
+    return t == '성수 방면' && !city && line.contains('2호선') ? '$t (${ud == 'U' ? '내선' : '외선'})' : t;
+  }
+
+  String _main(String ud, DateTime now) {
     final list = full.isNotEmpty ? asTable._of(dayCode(now), ud) : _of(dayCode(now), ud); // 실시간 역은 하루 시간표로 방향 이름
     if (list.isEmpty) return ud == 'U' ? '상행' : '하행';
     final counts = <String, int>{};
