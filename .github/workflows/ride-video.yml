@@ -5,7 +5,7 @@ on:
   push:
     branches: [ ride-video ]
 permissions:
-  contents: read
+  contents: write
 jobs:
   video:
     runs-on: ubuntu-latest
@@ -40,6 +40,9 @@ jobs:
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -timezone Asia/Seoul
           script: bash .github/ride-video/run.sh
-      - uses: actions/upload-artifact@v4
+      - name: 결과를 ride-video-out 갈래에 (화면 확인판과 같은 방식)
         if: always()
-        with: { name: ride-video, path: out/ }
+        run: |
+          cd out && git init -q -b ride-video-out && git config user.name df-uridongne && git config user.email dfmail@naver.com
+          git add -A && git commit -qm "지하철 안내 사용 장면 $(date +%H:%M)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ride-video-out
