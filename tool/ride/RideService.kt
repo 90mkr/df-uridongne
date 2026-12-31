@@ -77,6 +77,7 @@ class RideService : Service() {
         }
         val c = core
         if (c == null || act == STOP) {
+            nm(this).cancel(ID + 1) // 직접 끝내면 「다음 역이에요」 알림도 함께 지움 (12-31 가상 휴대폰 시험에서 남아 있었음)
             finish()
             return START_NOT_STICKY
         }
