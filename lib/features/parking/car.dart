@@ -76,7 +76,7 @@ Future<void> saveCarPhoto(Uint8List? b) async {
 
 Future<Uint8List?> takeCarPhoto() async {
   try {
-    final x = await ImagePicker().pickImage(source: ImageSource.camera, maxWidth: 1280, maxHeight: 1280, imageQuality: 70);
+    final x = await ImagePicker().pickImage(source: ImageSource.camera, maxWidth: 1920, maxHeight: 1920, imageQuality: 72);
     return x == null ? null : await x.readAsBytes();
   } catch (_) {
     return null;
@@ -588,7 +588,13 @@ List<Widget> carDetail(BuildContext context, BuildContext ctx, MyCar c, {VoidCal
           GestureDetector(
             onTap: () => showDialog(
               context: ctx,
-              builder: (d) => GestureDetector(onTap: () => Navigator.pop(d), child: InteractiveViewer(child: Image.memory(ph, fit: BoxFit.contain))),
+              barrierColor: const Color(0xF20E0F12),
+              useSafeArea: false,
+              // 화면 전체에서 벌려 확대 (사진 칸 안에서만 커지던 것), 최대 6배 — 위젯 사진과 같게 (12-31)
+              builder: (d) => GestureDetector(
+                onTap: () => Navigator.pop(d),
+                child: SizedBox.expand(child: InteractiveViewer(maxScale: 6, child: Center(child: Image.memory(ph, fit: BoxFit.contain)))),
+              ),
             ),
             // 12-01 대표님: 넓게 잘라 보이면 기둥 번호가 잘림 → 잘라내지 않고 사진 전체를 원래 비율로 (너무 길면 화면 절반 높이까지, 눌러서 크게)
             child: Stack(children: [

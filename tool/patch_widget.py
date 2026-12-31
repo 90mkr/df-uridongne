@@ -66,7 +66,10 @@ import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.util.Base64
+import android.view.GestureDetector
 import android.view.Gravity
+import android.view.MotionEvent
+import android.view.ScaleGestureDetector
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -407,13 +410,13 @@ class CarActionActivity : Activity() {
         next()
     }
 
-    // 사진: 방향 바로잡고 긴 변 1280, 약 200KB (앱에서 찍는 것과 같은 크기)
+    // 사진: 방향 바로잡고 긴 변 1920, 약 400KB — 확대해도 기둥 번호가 보이게 (12-31, 전에는 1280) (앱에서 찍는 것과 같은 크기)
     private fun encodeShot(): String {
         val path = shotFile().absolutePath
         val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(path, o)
         var n = 1
-        while (o.outWidth / (n * 2) >= 1280 && o.outHeight / (n * 2) >= 1280) n *= 2
+        while (maxOf(o.outWidth, o.outHeight) / (n * 2) >= 1920) n *= 2
         val src = BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = n }) ?: return ""
         val ori = try {
             ExifInterface(path).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
@@ -424,7 +427,7 @@ class CarActionActivity : Activity() {
             ExifInterface.ORIENTATION_ROTATE_180 -> mx.postRotate(180f)
             ExifInterface.ORIENTATION_ROTATE_270 -> mx.postRotate(270f)
         }
-        val s = minOf(1f, 1280f / maxOf(src.width, src.height))
+        val s = minOf(1f, 1920f / maxOf(src.width, src.height))
         mx.postScale(s, s)
         val bm = Bitmap.createBitmap(src, 0, 0, src.width, src.height, mx, true)
         val out = ByteArrayOutputStream()
@@ -489,12 +492,12 @@ class CarActionActivity : Activity() {
     private fun viewer() {
         val car = CarStore.read(this) ?: run { toast("저장된 주차 기록이 없어요"); finish(); return }
         val root = FrameLayout(this).apply { setBackgroundColor(0xFF0E0F12.toInt()) }
-        val bmp = CarStore.photo(this, 1600)
+        val bmp = CarStore.photo(this, 1920)
         if (bmp != null) {
-            root.addView(ImageView(this).apply {
-                setImageBitmap(bmp)
-                scaleType = ImageView.ScaleType.FIT_CENTER
-            }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            // 12-31 대표님 「위젯 확대되게」: 두 손가락·두 번 톡으로 확대, 끌어서 이동 (기둥 번호 읽기)
+            val zoom = ZoomPhoto(this, bmp)
+            zoomed = zoom
+            root.addView(zoom, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         } else {
             root.addView(TextView(this).apply {
                 text = "사진 없이 위치만 저장했어요"
@@ -505,6 +508,7 @@ class CarActionActivity : Activity() {
         }
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            isClickable = true // 단추 사이를 눌러도 뒤 사진이 움직이지 않게
             setPadding(dp(20), dp(16), dp(20), dp(30))
             setBackgroundColor(0xFF0E0F12.toInt())
         }
@@ -513,6 +517,12 @@ class CarActionActivity : Activity() {
             setTextColor(0xFFFFFFFF.toInt())
             textSize = 17f
             typeface = Typeface.DEFAULT_BOLD
+        })
+        if (bmp != null) bar.addView(TextView(this).apply {
+            text = "두 손가락으로 벌리거나 두 번 톡 누르면 커져요"
+            setTextColor(0xFFA9ACB3.toInt())
+            textSize = 12f
+            setPadding(0, dp(3), 0, 0)
         })
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         fun btn(t: String, strong: Boolean, f: () -> Unit) = TextView(this).apply {
@@ -546,8 +556,12 @@ class CarActionActivity : Activity() {
             bar.setPadding(dp(20), dp(16), dp(20), dp(22) + bottom)
             ins
         }
+        // 사진은 아래 단추 줄 위쪽 공간에 맞춤 — 확대해 끌어도 사진 아래쪽이 단추에 가리지 않게
+        bar.addOnLayoutChangeListener { _, _, top, _, bottom, _, _, _, _ -> zoomed?.pad(bottom - top) }
         setContentView(root)
     }
+
+    private var zoomed: ZoomPhoto? = null
 
     private fun find() {
         val car = CarStore.read(this) ?: run { toast("저장된 주차 위치가 없어요"); return }
@@ -575,6 +589,96 @@ class CarActionActivity : Activity() {
         try { cancel?.cancel() } catch (e: Exception) {}
         try { listener?.let { lm?.removeUpdates(it) } } catch (e: Exception) {}
         super.onDestroy()
+    }
+}
+
+// 확대되는 사진: 벌리기·오므리기, 두 번 톡(3배 ↔ 처음), 끌어서 이동. 처음 크기는 화면에 꼭 맞게, 가장 크게 6배
+class ZoomPhoto(ctx: Context, private val bm: Bitmap) : ImageView(ctx) {
+    private val m = Matrix()
+    private var z = 1f // 처음 크기 대비 배율
+    private var x = 0f
+    private var y = 0f
+    private var foot = 0 // 아래 단추 줄 높이
+
+    private val pinch = ScaleGestureDetector(ctx, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+        private var fx = 0f
+        private var fy = 0f
+        override fun onScaleBegin(d: ScaleGestureDetector): Boolean { fx = d.focusX; fy = d.focusY; return true }
+        override fun onScale(d: ScaleGestureDetector): Boolean {
+            x += d.focusX - fx // 두 손가락을 함께 옮기면 사진도 따라감
+            y += d.focusY - fy
+            fx = d.focusX
+            fy = d.focusY
+            zoom(z * d.scaleFactor, fx, fy)
+            return true
+        }
+    })
+    private val taps = GestureDetector(ctx, object : GestureDetector.SimpleOnGestureListener() {
+        override fun onDown(e: MotionEvent) = true
+        override fun onDoubleTap(e: MotionEvent): Boolean {
+            glide(if (z > 1.05f) 1f else 3f, e.x, e.y)
+            return true
+        }
+        override fun onScroll(e1: MotionEvent?, e2: MotionEvent, dx: Float, dy: Float): Boolean {
+            if (z <= 1f || pinch.isInProgress) return false
+            x -= dx
+            y -= dy
+            put()
+            return true
+        }
+    })
+
+    init {
+        setImageBitmap(bm)
+        scaleType = ScaleType.MATRIX
+        contentDescription = "주차 사진"
+        pinch.isQuickScaleEnabled = false // 두 번 톡과 겹치지 않게
+    }
+
+    fun pad(h: Int) { if (h != foot) { foot = h; post { put() } } }
+
+    private fun room() = maxOf(1f, (height - foot).toFloat())
+    private fun fit() = minOf(width / bm.width.toFloat(), room() / bm.height)
+
+    private fun zoom(to: Float, fx: Float, fy: Float) {
+        val n = to.coerceIn(1f, 6f)
+        x = fx - (fx - x) * (n / z)
+        y = fy - (fy - y) * (n / z)
+        z = n
+        put()
+    }
+
+    private fun glide(to: Float, fx: Float, fy: Float) {
+        android.animation.ValueAnimator.ofFloat(z, to).apply {
+            duration = 180
+            addUpdateListener { zoom(it.animatedValue as Float, fx, fy) }
+            start()
+        }
+    }
+
+    // 사진이 화면보다 작으면 가운데, 크면 가장자리 밖으로 빈 곳이 안 생기게
+    private fun put() {
+        if (width == 0 || height == 0) return
+        val s = fit() * z
+        val w = bm.width * s
+        val h = bm.height * s
+        x = if (w <= width) (width - w) / 2 else x.coerceIn(width - w, 0f)
+        y = if (h <= room()) (room() - h) / 2 else y.coerceIn(room() - h, 0f)
+        m.setScale(s, s)
+        m.postTranslate(x, y)
+        imageMatrix = m
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
+        super.onSizeChanged(w, h, ow, oh)
+        z = 1f
+        put()
+    }
+
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        pinch.onTouchEvent(e)
+        taps.onTouchEvent(e)
+        return true
     }
 }
 '''.replace("PKG", pkg)
