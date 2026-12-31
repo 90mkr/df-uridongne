@@ -2,6 +2,8 @@
 PK=kr.designfeel.dongne
 mkdir -p out
 adb root; sleep 3; adb wait-for-device
+adb shell settings put global hide_error_dialogs 1; sleep 45
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS
 adb install -t -r build/app/outputs/flutter-apk/app-debug.apk
 pip install pillow >/dev/null 2>&1
 python3 - <<'P'
@@ -62,5 +64,6 @@ adb shell input swipe 900 300 200 1500 300; snap 6_edge
 adb shell sh /data/local/tmp/back.sh; adb shell sh /data/local/tmp/back.sh; snap 6b_pinchback
 adb shell input tap 900 2220; snap 7_close
 adb shell dumpsys window | grep mCurrentFocus > out/focus.txt
+adb shell dumpsys input | grep -iE "Touch Input Mapper|associated|Viewport INTERNAL" | head > out/input.txt
 adb logcat -d -b crash > out/crash.txt
 exit 0
