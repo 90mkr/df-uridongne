@@ -56,6 +56,7 @@ jobs:
           SHOTS: ${{ inputs.shots }}
         run: |
           flutter pub get
+          python3 tool/pin_naver_ios.py
           flutter build ios --simulator --debug --dart-define=SHOT=true --dart-define=SHOTS="home,$SHOTS" \
             --dart-define=DATA_GO_KR_KEY="$DATA_GO_KR_KEY" --dart-define=OPINET_KEY="$OPINET_KEY" \
             --dart-define=AIRKOREA_KEY="$AIRKOREA_KEY" --dart-define=EV_KEY="$EV_KEY" --dart-define=NEIS_KEY="$NEIS_KEY"

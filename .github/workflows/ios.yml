@@ -54,6 +54,7 @@ jobs:
           NEIS_KEY: ${{ secrets.NEIS_KEY }}
         run: |
           flutter pub get
+          python3 tool/pin_naver_ios.py
           # 팟(Podfile)은 flutter build 가 알아서 만들고 설치함
           DEFS="--dart-define=DATA_GO_KR_KEY=$DATA_GO_KR_KEY --dart-define=OPINET_KEY=$OPINET_KEY --dart-define=AIRKOREA_KEY=$AIRKOREA_KEY --dart-define=EV_KEY=$EV_KEY --dart-define=NEIS_KEY=$NEIS_KEY"
           if [ "$SIGN" != "1" ]; then
