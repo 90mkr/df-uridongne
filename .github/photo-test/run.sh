@@ -26,16 +26,40 @@ adb shell am start -n $PK/.CarActionActivity -a $PK.CAR_VIEW; sleep 4; snap 1_op
 adb shell "input tap 520 1000; input tap 520 1000"; snap 2_doubletap
 adb shell input swipe 300 1200 900 700 400; snap 3_drag
 adb shell "input tap 520 1000; input tap 520 1000"; snap 4_back
-cat > pinch.txt <<'M'
-type= raw events
-count= 1
-speed= 1.0
-start data >>
-PinchZoom(500,1000,250,700,580,1080,900,1500,20)
-M
-adb push pinch.txt /data/local/tmp/pinch.txt
-adb shell monkey -p $PK -f /data/local/tmp/pinch.txt 1 > out/monkey.txt 2>&1; snap 5_pinch
+adb shell getevent -lp > out/devices.txt
+adb shell wm size >> out/devices.txt
+python3 - <<'P'
+import re
+t=open('out/devices.txt').read()
+devs=re.split(r'add device \d+: ',t)[1:]
+best=None
+for d in devs:
+    m=re.search(r'ABS_MT_POSITION_X.*?max (\d+)',d); y=re.search(r'ABS_MT_POSITION_Y.*?max (\d+)',d)
+    if m and y and (best is None or 'multi_touch_1"' in d): best=(d.split()[0],int(m[1]),int(y[1]))
+dev,mx,my=best
+W,H=map(int,re.findall(r'size: (\d+)x(\d+)',t)[-1])
+def pinch(a,b,c,d,n=25):
+    o=[]
+    e=lambda t,k,v:o.append(f'sendevent {dev} {t} {k} {v}')
+    pos=lambda p:(int(p[0]*mx/W),int(p[1]*my/H))
+    for slot,p in ((0,a),(1,c)):
+        x,y=pos(p); e(3,47,slot); e(3,57,slot+10); e(3,53,x); e(3,54,y); e(3,58,50)
+        if slot==0: e(1,330,1)
+        e(0,0,0)
+    for i in range(1,n+1):
+        for slot,(p,q) in ((0,(a,b)),(1,(c,d))):
+            x,y=pos((p[0]+(q[0]-p[0])*i/n,p[1]+(q[1]-p[1])*i/n)); e(3,47,slot); e(3,53,x); e(3,54,y)
+        e(0,0,0)
+    for slot in (0,1): e(3,47,slot); e(3,57,4294967295)
+    e(1,330,0); e(0,0,0)
+    return '\n'.join(o)
+open('in.sh','w').write(pinch((440,900),(150,300),(580,1080),(950,1650)))
+open('back.sh','w').write(pinch((150,300),(440,900),(950,1650),(580,1080)))
+P
+adb push in.sh back.sh /data/local/tmp/
+adb shell sh /data/local/tmp/in.sh; snap 5_pinch
 adb shell input swipe 900 300 200 1500 300; snap 6_edge
+adb shell sh /data/local/tmp/back.sh; adb shell sh /data/local/tmp/back.sh; snap 6b_pinchback
 adb shell input tap 900 2220; snap 7_close
 adb shell dumpsys window | grep mCurrentFocus > out/focus.txt
 adb logcat -d -b crash > out/crash.txt
