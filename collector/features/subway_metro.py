@@ -41,7 +41,17 @@ def base(n):
     return n[:-1] if n.endswith("역") and len(n) > 2 else n
 
 
+# 12-31 전국 점검: 양산선 개통(12-31)으로 부산2호선 「양산」역이 「양산중앙」으로 이름이 바뀜 — 지도(카카오)는 새 이름,
+#   공공 시간표는 옛 이름이라 「다음 열차 없음」 → 두 이름 모두 같은 시간표로 이어 둠 (시간표가 새 이름으로 와도 옛 이름으로 이어짐)
+RENAMED = {"bs": {"양산|2": "양산중앙|2"}}
+
+
 def write(city, stations, idx):
+    for a, b in RENAMED.get(city, {}).items():
+        if a in idx and b not in idx:
+            idx[b] = idx[a]
+        elif b in idx and a not in idx:
+            idx[a] = idx[b]
     d = os.path.join(OUT, city)
     for st in stations.values():  # 이 역에서 끝나는 열차는 탈 수 없으니 뺌 (노포역에 「노포행」이 나오던 것, 12-29)
         st["tt"] = {k: [x for x in v if x[1] != st["n"]] for k, v in st["tt"].items()}

@@ -200,6 +200,22 @@ def main():
     except Exception:  # noqa: BLE001
         idx = {}
     today = datetime.now(KST).strftime("%Y-%m-%d")
+    # 12-31 전국 점검: 새로 생긴 역(동해선 북울산, 12-31 개통)은 노선 나머지가 다 새것이라 「열에 아홉」 규칙에 걸려
+    #   노선째 건너뛰어 6일 넘게 시간표가 안 생김 → 「받아 봤는데 자료가 없던 역」만 따로 적어 두고,
+    #   그 기록이 없는 새 역이 있으면 노선을 다시 받음 (도라산처럼 원래 자료 없는 역은 한 번 받아 본 뒤 적혀서 매번 다시 받지 않음)
+    tried_path = os.path.join(OUT, "sw_tried.json")
+    try:
+        tried = json.load(open(tried_path, encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        tried = {}
+
+    def tried_fresh(p):
+        u = tried.get(os.path.basename(p), "")
+        try:
+            return bool(u) and datetime.now(KST).date() - datetime.strptime(u, "%Y-%m-%d").date() < timedelta(days=FRESH_DAYS)
+        except ValueError:
+            return False
+
     done = skipped = 0
     stopped = False
     # 12-15 전국 점검: 부산 동해선(일광 등)·부산김해경전철·대구 대경선은 도시 자료(bs·dg)에 없어 「다음 열차 없음」 —
@@ -234,7 +250,10 @@ def main():
         cand = {n: [(op, ln, code[(op, ln, n)]) for op, ln in fam if (op, ln, n) in code] for n in dict.fromkeys(x for r in order.routes for x in r)}
         paths = {n: [os.path.join(DIR, re.sub(r"[^A-Za-z0-9_]", "", "_".join(c)) + ".json") for c in cs] for n, cs in cand.items() if cs}
         # 자료가 원래 없는 역(도라산 등)이 섞여 있어 열에 아홉이 새것이면 새것으로 봄 (노선째 한 번에 저장하므로 섞이지 않음)
-        if sum(any(fresh(p) for p in ps) for ps in paths.values()) >= len(paths) * 0.9:
+        if all(any(fresh(p) or tried_fresh(p) for p in ps) for ps in paths.values()) or (
+            sum(any(fresh(p) for p in ps) for ps in paths.values()) >= len(paths) * 0.9
+            and all(any(fresh(p) or tried_fresh(p) or os.path.exists(p) for p in ps) for ps in paths.values())
+        ):
             skipped += len(paths)
             continue
         todo = [(*c, dc) for cs in cand.values() for c in cs for dc in ("8", "7", "9") if (*c, dc) not in _tc]
@@ -259,6 +278,10 @@ def main():
             for n, d in t.items():
                 for w, v in d.items():
                     tab.setdefault(n, {})[f"{day}{w}"] = v
+        for n, ps in paths.items():
+            if n not in tab:
+                for p in ps:
+                    tried[os.path.basename(p)] = today
         if bad:
             print(f"  !! {lname}: 이상한 시간표라 저장하지 않음 ({len(bad)}건)", bad[:5])
             continue
@@ -302,6 +325,8 @@ def main():
             idx.setdefault(f"{st['n']}|{line_key(st.get('l', ''))}", fn[:-5])
     with open(idx_path, "w", encoding="utf-8") as f:
         json.dump(idx, f, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+    with open(tried_path, "w", encoding="utf-8") as f:
+        json.dump(tried, f, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
     if done:  # 같은 시간표를 쓰는 곳도 바로 맞춤: 동네 파일(st_*.json) · 3D 운행표(run)
         here = os.path.dirname(os.path.abspath(__file__))
         subprocess.run([sys.executable, os.path.join(here, "subway.py"), "--sw"], check=False)
