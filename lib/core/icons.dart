@@ -1,4 +1,7 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_svg/flutter_svg.dart';
 
 import 'theme.dart';
@@ -108,6 +111,15 @@ class LineIcon extends StatelessWidget {
     // 기본 색으로 부르면 색 아이콘(대표님 시안 11-23)을 쓴다. 색을 따로 준 곳(파랑 카드 위 흰 아이콘 등)은 선 아이콘 그대로.
     if (line == kInk && fill == kSoft) {
       if (kColorPng.contains(name)) {
+        // 지도 점처럼 그림으로 찍는 곳: 미리 풀어 둔 그림을 바로 그림 (12-31 대표님: 지도 CCTV 칸이 빈 흰 네모로 나옴)
+        final pre = kPngDecoded[name];
+        if (pre != null) {
+          return SizedBox(
+            width: size,
+            height: size,
+            child: OverflowBox(maxWidth: size * 1.18, maxHeight: size * 1.18, child: RawImage(image: pre, width: size * 1.18, height: size * 1.18, filterQuality: FilterQuality.medium)),
+          );
+        }
         return SizedBox(
           width: size,
           height: size,
@@ -233,3 +245,15 @@ const Map<String, String> kColorSvg = {
   'deals': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path d="M6 38l10-10 7 5 12-14 7-4v23H6z" fill="#DCF8E8"/><path d="M6 36l10-10 7 5 12-14" fill="none" stroke="#17C861" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M30 15h7v7" fill="none" stroke="#17C861" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   'lotto': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><circle cx="18" cy="21" r="10" fill="#FFC531"/><circle cx="31" cy="29" r="10" fill="#1EE470"/><circle cx="18" cy="21" r="4.5" fill="#fff"/><circle cx="31" cy="29" r="4.5" fill="#fff"/></svg>',
 };
+
+
+/// 지도 점(그림으로 찍기)용: 입체 아이콘을 미리 풀어 두기 — 찍는 순간 그림이 아직 안 읽혀 빈 칸으로 나오는 것 막음
+final Map<String, ui.Image> kPngDecoded = {};
+Future<void> loadPngIcon(String name) async {
+  if (kPngDecoded.containsKey(name) || !kColorPng.contains(name)) return;
+  try {
+    final d = await rootBundle.load('assets/icons/$name.png');
+    final codec = await ui.instantiateImageCodec(d.buffer.asUint8List(), targetWidth: 128, targetHeight: 128);
+    kPngDecoded[name] = (await codec.getNextFrame()).image;
+  } catch (_) {}
+}

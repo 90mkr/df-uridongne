@@ -105,7 +105,7 @@ class _NMapState extends State<_NMap> {
     final k = 'x|$icon|$name|$sel';
     final have = _img[k];
     if (have != null) return have;
-    if (kColorPng.contains(icon)) await precacheImage(AssetImage('assets/icons/$icon.png'), context);
+    await loadPngIcon(icon);
     if (!mounted) return NOverlayImage.fromAssetImage('assets/icons/apt.png');
     final img = await NOverlayImage.fromWidget(widget: PinBox(icon: icon, name: name, on: sel), size: pinBoxSize(name), context: context);
     _img[k] = img;
@@ -118,7 +118,7 @@ class _NMapState extends State<_NMap> {
     final k = 'b|$icon|$t|$sel';
     final have = _img[k];
     if (have != null) return have;
-    if (kColorPng.contains(icon)) await precacheImage(AssetImage('assets/icons/$icon.png'), context);
+    await loadPngIcon(icon);
     if (!mounted) return NOverlayImage.fromAssetImage('assets/icons/apt.png');
     final sz = _badgeSize(t);
     final w = SizedBox(
@@ -150,7 +150,7 @@ class _NMapState extends State<_NMap> {
     // 버스 정류장('bus')·그림 핀(pin_)은 웹 미리보기와 같은 정류장 쉼터 그림 (대표님 11-28: 설치 파일만 버스 그림으로 나옴)
     final pinFile = icon == 'bus' ? 'pin_busstop' : (icon.startsWith('pin_') ? icon : '');
     if (pinFile.isNotEmpty && mounted) await precacheImage(AssetImage('assets/icons/$pinFile.png'), context);
-    if (!apt && kColorPng.contains(icon) && mounted) await precacheImage(AssetImage('assets/icons/$icon.png'), context);
+    if (!apt) await loadPngIcon(icon);
     if (!mounted) return NOverlayImage.fromAssetImage('assets/icons/apt.png');
     final w = apt
         ? Image.asset('assets/icons/apt.png', width: 46, height: 46) // 우리 단지: 웃는 집 (대표님 11-24)
