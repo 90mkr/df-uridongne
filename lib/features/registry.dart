@@ -1,6 +1,7 @@
 // 기능 등록부 (본부 방만 고침)
 // 기능 방이 새 기능을 만들면 본부 방에 「등록 요청」을 남기고, 본부 방이 여기에 한 줄 넣는다.
 import '../core/feature.dart';
+import '../core/nav.dart' show isIOS;
 import '../core/remote.dart';
 import 'alarm/feature.dart';
 import 'anniv/feature.dart';
@@ -74,6 +75,9 @@ final List<Feature> allFeatures = [
   FunFeature(), // 생활 도구: 재미 (게임 모음 8개, 12-03 대표님 요청 · 홈 편집에서 끌 수 있음)
 ];
 
-List<Feature> get features => [for (final f in allFeatures) if (!remoteOff(f.id)) f];
+// 아이폰 앱에서만 빼는 기능 — 복권: 애플 심사 지침 2.3.6 (복권 정보가 있으면 「도박」 → 18세 이상 등급) 12-31 대표님
+const kIosOff = {'lotto'};
+
+List<Feature> get features => [for (final f in allFeatures) if (!remoteOff(f.id) && !(isIOS && kIosOff.contains(f.id))) f];
 
 Feature? featureById(String id) => features.where((f) => f.id == id).firstOrNull;

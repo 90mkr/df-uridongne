@@ -11,6 +11,7 @@ import 'data.dart';
 import 'home.dart';
 import 'icons.dart';
 import 'me.dart';
+import 'nav.dart' show isIOS;
 import 'theme.dart';
 import 'ui.dart';
 
@@ -453,7 +454,7 @@ class _ToolsMock extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.all(10),
           child: Wrap(spacing: 6, runSpacing: 6, children: [
-            for (final ic in ['toilet', 'weather', 'bus', 'trash', 'pharm', 'gas', 'charger', 'parking', 'post', 'subway', 'pet', 'school', 'event', 'alarm', 'lotto', 'public'])
+            for (final ic in ['toilet', 'weather', 'bus', 'trash', 'pharm', 'gas', 'charger', 'parking', 'post', 'subway', 'pet', 'school', 'event', 'alarm', if (!isIOS) 'lotto', 'public'])
               Container(width: 35, height: 40, decoration: _box(), alignment: Alignment.center, child: LineIcon(ic, size: 24)),
           ]),
         ),
