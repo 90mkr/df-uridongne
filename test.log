@@ -1,0 +1,42 @@
+
+Running Gradle task 'assembleDebug'...                          
+WARNING: Your app uses the following plugins that apply Kotlin Gradle Plugin (KGP): flutter_naver_map, in_app_review, in_app_update, package_info_plus, record_android, sensors_plus, share_plus
+Future versions of Flutter will fail to build if your app uses plugins that apply KGP.
+
+Please check the changelogs of these plugins and upgrade to a version that supports Built-in Kotlin.
+If no such version exists, report the issue to the plugin. If necessary, here is a guide on filing
+an issue against a plugin: https://docs.flutter.dev/release/breaking-changes/migrate-to-built-in-kotlin/for-app-developers#report-incompatible-kotlin-gradle-plugin-usage-to-plugin-authors
+
+If you are a plugin author, please migrate your plugin to Built-in Kotlin using this guide: https://docs.flutter.dev/release/breaking-changes/migrate-to-built-in-kotlin/for-plugin-authors
+Running Gradle task 'assembleDebug'...                             76.7s
+✓ Built build/app/outputs/flutter-apk/app-debug.apk
+Installing build/app/outputs/flutter-apk/app-debug.apk...           3.4s
+::group::❌ 지하철 안내 시연 (failed)
+무시한 경고: Do not use Image widget.
+Instead, using `NOverlayImage.fromAssetImage` or `.fromFile` or `.fromByteArray` Constructor.
+'package:flutter_naver_map/src/type/map/overlay/overlay_image.dart':
+Failed assertion: line 54 pos 9: 'widget.runtimeType != Image'
+무시한 경고: setState() or markNeedsBuild() called during build.
+This ListenableBuilder widget cannot be marked as needing to build because the framework is already in the process of building widgets. A widget can be marked as needing to be built during the build phase only if one of its ancestors is currently building. This exception is allowed because the framework builds parent widgets before children, which means a dirty descendant will always be built. Otherwise, the framework might not visit this widget during this build phase.
+The widget on which setState() or markNeedsBuild() was called was:
+  ListenableBuilder
+The widget which was currently being built when the offending call was made was:
+  Builder
+'package:flutter_test/src/binding.dart': Failed assertion: line 1926 pos 9: '_pendingExceptionDetails != null': A test overrode FlutterError.onError but either failed to return it to its original state, or had unexpected additional errors that it could not handle. Typically, this is caused by using expect() before restoring FlutterError.onError.
+dart:core                                                    _AssertionError._throwNew
+package:flutter_test/src/binding.dart 1926:9                 TestWidgetsFlutterBinding._runTest.handleUncaughtError
+package:flutter_test/src/binding.dart 1935:13                TestWidgetsFlutterBinding._runTest.<fn>
+===== asynchronous gap ===========================
+dart:async                                                   Zone.registerBinaryCallback
+package:dongne/core/nmap_native.dart 193:19                  _NMapState._sync
+package:dongne/core/nmap_native.dart 232:11                  _NMapState.build.<fn>
+package:flutter_naver_map/src/widget/map_widget.dart 295:26  _NaverMapState.onMapReady.<fn>
+package:flutter/src/scheduler/binding.dart 1433:15           SchedulerBinding._invokeFrameCallback
+package:flutter/src/scheduler/binding.dart 1360:11           SchedulerBinding.handleDrawFrame
+package:flutter_test/src/binding.dart 2941:13                LiveTestWidgetsFlutterBinding._handleDrawFrame
+dart:async                                                   Zone.run
+package:flutter_test/src/binding.dart 2930:18                LiveTestWidgetsFlutterBinding.handleDrawFrame
+package:flutter/src/scheduler/binding.dart 1201:5            SchedulerBinding._handleDrawFrame
+::endgroup::
+
+::error::0 tests passed, 1 failed.

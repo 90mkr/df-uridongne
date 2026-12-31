@@ -1,0 +1,93 @@
+ACTIVITY MANAGER SERVICES (dumpsys activity services)
+  User 0 active services:
+  * ServiceRecord{f332ada u0 kr.designfeel.dongne/com.baseflow.geolocator.GeolocatorLocationService c:kr.designfeel.dongne}
+    intent={cmp=kr.designfeel.dongne/com.baseflow.geolocator.GeolocatorLocationService}
+    packageName=kr.designfeel.dongne
+    processName=kr.designfeel.dongne
+    targetSdkVersion=36
+    baseDir=/data/app/~~2oBgev0HxL9IJ4-lSj0tjw==/kr.designfeel.dongne-rOvTUHUMNUoaalBN51b_oA==/base.apk
+    dataDir=/data/user/0/kr.designfeel.dongne
+    app=ProcessRecord{dcf4717 4850:kr.designfeel.dongne/u0a209}
+    useNewWiuLogic_forCapabilities()=true
+    useNewWiuLogic_forStart()=true
+    useNewBfslLogic()=true
+    mAllowWiu_noBinding=DENIED
+    mAllowWiu_inBindService=PROC_STATE_TOP
+    mAllowWiu_byBindings=DENIED
+    getFgsAllowWiu_legacy=PROC_STATE_TOP
+    getFgsAllowWiu_new=DENIED
+    getFgsAllowWiu_forStart=DENIED
+    getFgsAllowWiu_forCapabilities=DENIED
+    allowUiJobScheduling=false
+    recentCallingPackage=kr.designfeel.dongne
+    recentCallingUid=10209
+    mAllowStart_noBinding=DENIED
+    mAllowStart_inBindService=PROC_STATE_TOP
+    mAllowStart_byBindings=DENIED
+    getFgsAllowStart_legacy=PROC_STATE_TOP
+    getFgsAllowStart_new=DENIED
+    getFgsAllowStart=DENIED
+    startForegroundCount=0
+    infoAllowStartForeground=[callingPackage: kr.designfeel.dongne; callingUid: 10209; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { cmp=kr.designfeel.dongne/com.baseflow.geolocator.GeolocatorLocationService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:true]
+    createTime=-1m47s289ms startingBgTimeout=--
+    lastActivity=-1m47s289ms restartTime=-1m47s289ms createdFromFg=true
+    Bindings:
+    * IntentBindRecord{52854f6 CREATE}:
+      intent={cmp=kr.designfeel.dongne/com.baseflow.geolocator.GeolocatorLocationService}
+      binder=android.os.BinderProxy@85350f7
+      requested=true received=true hasBound=true doRebind=false
+      * Client AppBindRecord{42eeb64 ProcessRecord{dcf4717 4850:kr.designfeel.dongne/u0a209}}
+        Per-process Connections:
+          ConnectionRecord{787ac85 u0 CR kr.designfeel.dongne/com.baseflow.geolocator.GeolocatorLocationService:@279cdfc flags=0x1}
+    All Connections:
+      ConnectionRecord{787ac85 u0 CR kr.designfeel.dongne/com.baseflow.geolocator.GeolocatorLocationService:@279cdfc flags=0x1}
+
+  * ServiceRecord{e352287 u0 kr.designfeel.dongne/io.flutter.plugins.firebase.messaging.FlutterFirebaseMessagingService c:kr.designfeel.dongne}
+    intent={act=com.google.firebase.MESSAGING_EVENT pkg=kr.designfeel.dongne}
+    packageName=kr.designfeel.dongne
+    processName=kr.designfeel.dongne
+    targetSdkVersion=36
+    baseDir=/data/app/~~2oBgev0HxL9IJ4-lSj0tjw==/kr.designfeel.dongne-rOvTUHUMNUoaalBN51b_oA==/base.apk
+    dataDir=/data/user/0/kr.designfeel.dongne
+    app=ProcessRecord{dcf4717 4850:kr.designfeel.dongne/u0a209}
+    useNewWiuLogic_forCapabilities()=true
+    useNewWiuLogic_forStart()=true
+    useNewBfslLogic()=true
+    mAllowWiu_noBinding=DENIED
+    mAllowWiu_inBindService=PROC_STATE_TOP
+    mAllowWiu_byBindings=DENIED
+    getFgsAllowWiu_legacy=PROC_STATE_TOP
+    getFgsAllowWiu_new=DENIED
+    getFgsAllowWiu_forStart=DENIED
+    getFgsAllowWiu_forCapabilities=DENIED
+    allowUiJobScheduling=false
+    recentCallingPackage=kr.designfeel.dongne
+    recentCallingUid=10209
+    mAllowStart_noBinding=DENIED
+    mAllowStart_inBindService=PROC_STATE_TOP
+    mAllowStart_byBindings=DENIED
+    getFgsAllowStart_legacy=PROC_STATE_TOP
+    getFgsAllowStart_new=DENIED
+    getFgsAllowStart=DENIED
+    startForegroundCount=0
+    infoAllowStartForeground=[callingPackage: kr.designfeel.dongne; callingUid: 10209; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=com.google.firebase.MESSAGING_EVENT pkg=kr.designfeel.dongne }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:true]
+    createTime=-1m34s536ms startingBgTimeout=--
+    lastActivity=-1m34s536ms restartTime=-1m34s536ms createdFromFg=true
+    Bindings:
+    * IntentBindRecord{70ae1cd CREATE}:
+      intent={act=com.google.firebase.MESSAGING_EVENT pkg=kr.designfeel.dongne}
+      binder=android.os.BinderProxy@1fcca82
+      requested=true received=true hasBound=true doRebind=false
+      * Client AppBindRecord{e20593 ProcessRecord{dcf4717 4850:kr.designfeel.dongne/u0a209}}
+        Per-process Connections:
+          ConnectionRecord{3af32c6 u0 CR IMP kr.designfeel.dongne/io.flutter.plugins.firebase.messaging.FlutterFirebaseMessagingService:@94870a1 flags=0x41}
+    All Connections:
+      ConnectionRecord{3af32c6 u0 CR IMP kr.designfeel.dongne/io.flutter.plugins.firebase.messaging.FlutterFirebaseMessagingService:@94870a1 flags=0x41}
+
+  Connection bindings to services:
+  * ConnectionRecord{787ac85 u0 CR kr.designfeel.dongne/com.baseflow.geolocator.GeolocatorLocationService:@279cdfc flags=0x1}
+    binding=AppBindRecord{42eeb64 kr.designfeel.dongne/com.baseflow.geolocator.GeolocatorLocationService:kr.designfeel.dongne}
+    conn=android.os.BinderProxy@279cdfc flags=0x1
+  * ConnectionRecord{3af32c6 u0 CR IMP kr.designfeel.dongne/io.flutter.plugins.firebase.messaging.FlutterFirebaseMessagingService:@94870a1 flags=0x41}
+    binding=AppBindRecord{e20593 kr.designfeel.dongne/io.flutter.plugins.firebase.messaging.FlutterFirebaseMessagingService:kr.designfeel.dongne}
+    conn=android.os.BinderProxy@94870a1 flags=0x41

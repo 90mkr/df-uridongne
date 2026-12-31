@@ -1,0 +1,44 @@
+    NotificationRecord(0x04f0cdc9: pkg=kr.designfeel.dongne user=UserHandle{0} id=7201 tag=null importance=2 key=0|kr.designfeel.dongne|7201|null|10209: Notification(channel=ride shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONGOING_EVENT|ONLY_ALERT_ONCE|NO_CLEAR|FOREGROUND_SERVICE color=0xff17924f category=navigation actions=2 vis=PUBLIC))
+      uid=10209 userId=0
+      opPkg=kr.designfeel.dongne
+      icon=Icon(typ=RESOURCE pkg=kr.designfeel.dongne id=0x7f080072)
+      flags=ONGOING_EVENT|ONLY_ALERT_ONCE|NO_CLEAR|FOREGROUND_SERVICE
+      originalFlags=ONGOING_EVENT|ONLY_ALERT_ONCE|FOREGROUND_SERVICE
+      pri=0
+      key=0|kr.designfeel.dongne|7201|null|10209
+      seen=true
+      groupKey=0|kr.designfeel.dongne|7201|null|10209
+      notification=
+            fullscreenIntent=null
+            contentIntent=PendingIntent{bb10cce: PendingIntentRecord{9ddd88 kr.designfeel.dongne startActivity (allowlist: bd8d5a0:+30s0ms/0/NOTIFICATION_SERVICE/NotificationManagerService)}}
+            deleteIntent=null
+            number=0
+            groupAlertBehavior=0
+            when=1798699586091/1798699586091
+            tickerText=null
+            vis=1
+            contentView=null
+            bigContentView=null
+            headsUpContentView=null
+            color=0xff17924f
+            timeout=PT0S
+            actions={
+                [0] "지금 인천대입구역" -> PendingIntent{19d67ef: PendingIntentRecord{be6f321 kr.designfeel.dongne startService (allowlist: bd8d5a0:+30s0ms/0/NOTIFICATION_SERVICE/NotificationManagerService)}}
+                [1] "끝내기" -> PendingIntent{78a42fc: PendingIntentRecord{befc346 kr.designfeel.dongne startService (allowlist: bd8d5a0:+30s0ms/0/NOTIFICATION_SERVICE/NotificationManagerService)}}
+              }
+            extras={
+                android.title=String (지금 센트럴파크역 · 20분 남음)
+                android.reduced.images=Boolean (true)
+                android.subText=String (탄 시각 기준)
+                android.text=String (다음 인천대입구역 · 예술회관역까지 12정거장)
+                android.progress=Integer (1)
+                android.progressMax=Integer (1260)
+                android.appInfo=ApplicationInfo (ApplicationInfo{12f7d85 kr.designfeel.dongne})
+                android.showWhen=Boolean (false)
+                android.progressIndeterminate=Boolean (false)
+            }
+      publicNotification=
+            None
+      stats=SingleNotificationStats{posttimeElapsedMs=172766, posttimeToFirstClickMs=-1, posttimeToDismissMs=-1, airtimeCount=1, airtimeMs=0, currentAirtimeStartElapsedMs=184877, airtimeExpandedMs=0, posttimeToFirstVisibleExpansionMs=12123, currentAirtimeExpandedStartElapsedMs=184889, requestedImportance=3, naturalImportance=2, isNoisy=true}
+      mContactAffinity=0.0
+      mRecentlyIntrusive=false

@@ -1,0 +1,15 @@
+--------- beginning of main
+12-31 15:45:44.570 I/flutter ( 4850): The Dart VM service is listening on http://127.0.0.1:36223/hu2i96IGEc4=/
+12-31 15:45:44.592 I/flutter ( 4850): [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
+12-31 15:45:59.368 I/flutter ( 4850): MARK:tap 노선도 보기 ok
+12-31 15:46:05.552 I/flutter ( 4850): MARK:REC
+12-31 15:46:08.582 I/flutter ( 4850): MARK:tap 도착역 찾기 ok
+12-31 15:46:13.075 I/flutter ( 4850): MARK:tap 예술회관역 ok
+12-31 15:46:18.436 I/flutter ( 4850): MARK:tap 지하철 안내 시작 ok
+12-31 15:46:24.755 I/flutter ( 4850): MARK:tap 지금 탔어요 ok
+12-31 15:46:28.827 I/flutter ( 4850): MARK:SHADE1
+12-31 15:47:02.843 I/flutter ( 4850): MARK:tap 인천터미널역 ok
+12-31 15:47:05.976 I/flutter ( 4850): MARK:SHADE2
+12-31 15:47:22.041 I/flutter ( 4850): MARK:tap 안내 끝내기 ok
+12-31 15:47:25.105 I/flutter ( 4850): MARK:SHADE3
+12-31 15:47:37.135 I/flutter ( 4850): MARK:END
