@@ -6,6 +6,7 @@ adb shell settings put global window_animation_scale 1
 adb shell cmd alarm set-timezone Asia/Seoul || adb shell service call alarm 3 s16 Asia/Seoul
 adb shell settings put system screen_off_timeout 1800000
 adb shell date
+adb shell locksettings set-disabled false # 잠금 화면(밀어서 열기) 켜기
 adb emu geo fix 126.637689 37.396735
 adb logcat -G 8M; adb logcat -c
 stdbuf -oL adb logcat -v time flutter:V '*:S' > out/flutter.log &
