@@ -8,11 +8,11 @@ adb shell settings put system screen_off_timeout 1800000
 adb shell date
 adb emu geo fix 126.637689 37.396735
 adb logcat -G 8M; adb logcat -c
-adb logcat -v raw flutter:V '*:S' > out/flutter.log &
+stdbuf -oL adb logcat -v time flutter:V '*:S' > out/flutter.log &
 flutter test integration_test/ride_demo_test.dart -d emulator-5554 --dart-define=SHOT=true --dart-define=SHOTS=subway > out/test.log 2>&1 &
 T=$!
 ( for i in $(seq 1 500); do adb shell pm grant $PK android.permission.POST_NOTIFICATIONS 2>/dev/null; adb shell pm grant $PK android.permission.ACCESS_FINE_LOCATION 2>/dev/null; adb shell pm grant $PK android.permission.ACCESS_COARSE_LOCATION 2>/dev/null; sleep 2; done ) &
-until_mark() { for i in $(seq 1 1500); do grep -q "MARK:$1" out/flutter.log out/test.log 2>/dev/null && return 0; kill -0 $T 2>/dev/null || return 1; sleep 0.5; done; return 1; }
+until_mark() { for i in $(seq 1 1500); do grep -q "MARK:$1" out/flutter.log 2>/dev/null && return 0; kill -0 $T 2>/dev/null || return 1; sleep 0.5; done; return 1; }
 snap() { adb exec-out screencap -p > out/$1.png; }
 until_mark REC || { snap fail; tail -40 out/test.log; exit 1; }
 adb shell screenrecord --bit-rate 6000000 --time-limit 178 /sdcard/r.mp4 & R=$!
@@ -29,7 +29,7 @@ if until_mark SHADE1; then
 fi
 if until_mark SHADE2; then
   adb shell cmd statusbar expand-notifications; sleep 7; snap 4_alert
-  adb shell dumpsys vibrator_manager | tail -40 > out/vib.txt
+  adb shell dumpsys vibrator_manager | tail -60 > out/vib.txt
   adb shell cmd statusbar collapse
 fi
 if until_mark SHADE3; then
