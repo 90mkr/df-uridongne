@@ -190,7 +190,7 @@ class _RouteDetailState extends State<_RouteDetail> {
           ]),
         ),
         // 12-24 대표님: 카카오처럼 지금 역·남은 시간을 알림으로
-        if (r.steps.any(_ridable)) ...[
+        if (kRideGuide && r.steps.any(_ridable)) ...[
           const SizedBox(height: 10),
           RideStartBtn(specs: _rideSpecs, walkSecs: r.steps.takeWhile((s) => !_ridable(s)).fold<int>(0, (a, s) => a + s.secs)),
         ],

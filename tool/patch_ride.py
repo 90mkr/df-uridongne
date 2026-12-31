@@ -6,6 +6,12 @@
 import glob
 import os
 import re
+import sys
+
+# 앱 스위치(ride_ctl.dart 의 kRideGuide)가 꺼져 있으면 서비스·권한도 넣지 않는다 — 플레이 신고가 필요 없게 (대표님 12-31)
+if os.environ.get("RIDE") != "1" and "bool.fromEnvironment('RIDE', defaultValue: true)" not in open("lib/features/subway/ride_ctl.dart", encoding="utf-8").read():
+    print("지하철 가는 중 알림: 꺼짐 (kRideGuide)")
+    sys.exit(0)
 
 MANIFEST = "android/app/src/main/AndroidManifest.xml"
 RES = "android/app/src/main/res"

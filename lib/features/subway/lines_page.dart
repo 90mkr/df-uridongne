@@ -24,6 +24,7 @@ import '../../core/ui.dart';
 import 'data.dart';
 import 'last_train.dart';
 import 'ride.dart';
+import 'ride_ctl.dart' show kRideGuide;
 import 'ride_page.dart';
 import 'route.dart';
 import '../bus/go_page.dart' show GoPlace;
@@ -1714,8 +1715,10 @@ class _RoutePanel extends StatelessWidget {
         if (r != null) ...[
           const SizedBox(height: 6),
           // 12-24 대표님: 「어디 가겠다고 찍으면 지금 어느 역·몇 분 남았는지 알림으로」 — 결과를 내리지 않아도 바로 보이게 맨 위에
-          RideStartBtn(key: ValueKey('ride${routeKey(r)}'), specs: () async => rideSpecs(r)),
-          const SizedBox(height: 10),
+          if (kRideGuide) ...[
+            RideStartBtn(key: ValueKey('ride${routeKey(r)}'), specs: () async => rideSpecs(r)),
+            const SizedBox(height: 10),
+          ],
           // 결과는 카드 하나로 떼어 보여 줌 — 위(출발·도착 칸)·아래(단추)와 섞이지 않게 (대표님 11-28)
           Container(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
