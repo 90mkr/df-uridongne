@@ -1,25 +1,21 @@
 {
- "updated": "2026-12-31T20:34+09:00",
- "count": 592,
- "tiles": 100,
+ "updated": "2027-01-01T20:49+09:00",
+ "count": 507,
+ "tiles": 91,
  "tile": 10,
  "source": "한국문화정보원 한눈에보는문화정보",
  "sample": {
   "serviceName": "전시",
-  "seq": "246265",
-  "title": "개방 수장고 개편",
-  "startDate": "20201203",
-  "endDate": "20261231",
-  "place": "국립현대미술관 청주관",
+  "seq": "345441",
+  "title": "MMCA 해외 명작 : 수련과 샹들리에",
+  "startDate": "20251002",
+  "endDate": "20270103",
+  "place": "국립현대미술관 과천관",
   "realmName": "전시",
-  "area": "충북",
-  "sigungu": "청주시",
-  "thumbnail": "http://www.culture.go.kr/upload/rdf/23/05/show_202305231185612403.jpg",
-  "gpsX": "127.48991744317918",
-  "gpsY": "36.65544975133425"
- },
- "last_error": {
-  "at": "2027-01-01T12:28+09:00",
-  "error": "<urlopen error timed out>"
+  "area": "경기",
+  "sigungu": "과천시",
+  "thumbnail": "http://www.culture.go.kr/upload/rdf/25/09/rdf_2025091721221710441.jpg",
+  "gpsX": "127.02007201176697",
+  "gpsY": "37.43135813689219"
  }
 }
