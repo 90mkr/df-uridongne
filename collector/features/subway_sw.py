@@ -46,6 +46,11 @@ VER = 3  # 12-29 회사 경계를 이은 판 (2 = 12-16 종착역 고친 판) �
 CITY_OPS = ("BS", "DG", "GJ", "DJ")  # 도시별 자료(subway_metro·subway_dgdj)가 따로 있는 운영기관
 T0 = time.time()
 ALIAS = {("총신대입구", "7"): "이수"}  # 지도에는 이수역(7호선)으로 나옴 — 시간표를 못 찾던 것 (12-29)
+# 01-01 전국 점검: 역번호 표(CODE_URL, 2026.11.01 판)보다 늦게 생긴 역은 번호가 없어 노선을 다시 받아도 시간표를 안 물어봄
+#   (동해선 북울산 12-31 개통 → 울산 북구 「낮인데 다음 열차 없음」 지속). 같은 노선 번호가 차례로 붙으므로
+#   (개운포 K131 · 태화강 K132) 이어지는 번호로 물어봄. 표에 생기면 표 값을 씀. 틀린 번호면 자료가 안 오거나
+#   trips.check 에서 걸려 저장되지 않고 sw_tried.json 에 적힘 (해가 없음)
+HAND_CODE = {("KR", "K6", "북울산"): "K133"}
 
 
 def get(url, timeout=40):
@@ -193,6 +198,11 @@ def main():
             continue
         code[(op, ln, sn)] = stin
         cname[(op, stin)] = sn
+    for k, v in HAND_CODE.items():
+        if k not in code:
+            code[k] = v
+            cname.setdefault((k[0], v), k[2])
+            print(f"  역번호 표에 없는 새 역 {k[2]} ({k[0]} {k[1]}) → {v} 로 물어봄")
     os.makedirs(DIR, exist_ok=True)
     idx_path = os.path.join(DIR, "idx.json")
     try:
@@ -248,6 +258,9 @@ def main():
         order = trips.Order(routes)
         # 역마다 번호 (두 회사 표에 다 있으면 둘 다 — 자료가 있는 쪽을 씀)
         cand = {n: [(op, ln, code[(op, ln, n)]) for op, ln in fam if (op, ln, n) in code] for n in dict.fromkeys(x for r in order.routes for x in r)}
+        nocode = [n for n, cs in cand.items() if not cs]
+        if nocode:
+            print(f"  ? {lname}: 역번호 표에 없는 역 {nocode[:6]} — 시간표를 못 물어봄 (새 역이면 HAND_CODE 에 더하기)")
         paths = {n: [os.path.join(DIR, re.sub(r"[^A-Za-z0-9_]", "", "_".join(c)) + ".json") for c in cs] for n, cs in cand.items() if cs}
         # 자료가 원래 없는 역(도라산 등)이 섞여 있어 열에 아홉이 새것이면 새것으로 봄 (노선째 한 번에 저장하므로 섞이지 않음)
         if all(any(fresh(p) or tried_fresh(p) for p in ps) for ps in paths.values()) or (
