@@ -9,9 +9,12 @@ import '../../core/data.dart' show prefGet, prefSet;
 import '../../core/notify.dart';
 import 'ride.dart';
 
-/// 「지하철 안내 시작」 켜고 끄는 스위치 — 0.3.2 에서는 끔 (대표님 12-31 「알림은 다음 버전으로」).
-/// 켤 때는 defaultValue 를 true 로만 바꾸면 됨: 단추·아래 한 줄·안드로이드 알림 서비스와 권한(tool/patch_ride.py 가 이 줄을 읽음)이 함께 살아남.
-const kRideGuide = bool.fromEnvironment('RIDE', defaultValue: false);
+/// 「지하철 안내 시작」 켜고 끄는 스위치 — 0.3.3 부터 켬 (대표님 12-31 「업데이트 뜨면 바로 지하철알림버전으로」).
+/// 끄려면 defaultValue 를 false 로: 단추·아래 한 줄·안드로이드 알림 서비스와 권한(tool/patch_ride.py 가 이 줄을 읽음)이 함께 빠짐.
+const _ride = bool.fromEnvironment('RIDE', defaultValue: true);
+
+/// 아이폰은 고정 알림이 없고 시험도 안 해 아직 끔 (1-1)
+bool get kRideGuide => _ride && (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS);
 
 const _ch = MethodChannel('dongne/ride');
 bool get _android => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;

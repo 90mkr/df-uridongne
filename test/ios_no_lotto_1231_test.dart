@@ -19,5 +19,11 @@ void main() {
     expect(featureById('lotto'), isNotNull);
   });
 
-  test('지하철 안내 알림은 꺼져 있다', () => expect(kRideGuide, isFalse));
+  // 1-1: 0.3.3 부터 안드로이드는 켬 (대표님 12-31 「업데이트 뜨면 바로 지하철알림버전으로」), 아이폰은 시험 전이라 끔
+  test('지하철 안내 알림은 안드로이드만 켜져 있다', () {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    expect(kRideGuide, isTrue);
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    expect(kRideGuide, isFalse);
+  });
 }
